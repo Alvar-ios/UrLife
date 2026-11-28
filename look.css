@@ -3274,3 +3274,11 @@ html[data-look="nuevo"] .avp-mini > span:nth-child(2) > span { font-size: 12.5px
 html[data-look="nuevo"] .avp-mini > .i { flex: none; width: 18px; height: 18px; color: var(--accent); }
 html[data-look="nuevo"] .avp-mini.en-crear { margin: 4px 0 0; min-height: 48px; border-style: dashed; background: transparent; }
 html[data-look="nuevo"] .avp-mini.en-crear > span:nth-child(2) > span { display: none; }
+/* 29/11 · guía de avisos: «Paso N de M» y estado ✔ / ✘ */
+html[data-look="nuevo"] .gd-paso { text-align: center; font-size: 13px; font-weight: 600; color: var(--text-muted); margin: 0 0 6px; }
+html[data-look="nuevo"] .gd-est { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 8px; font-size: 14px; font-weight: 700; }
+html[data-look="nuevo"] .gd-est svg { width: 18px; height: 18px; flex: none; }
+html[data-look="nuevo"] .gd-est.ok { color: var(--income); }
+html[data-look="nuevo"] .gd-est.ko { color: var(--warn); }
+html[data-look="nuevo"] .gd-lista { text-align: left; margin: 8px 0 10px; padding-left: 22px; font-size: 14px; line-height: 1.5; color: var(--text); }
+html[data-look="nuevo"] .gd-lista li { margin-bottom: 6px; }
