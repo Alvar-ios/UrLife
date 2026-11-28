@@ -1555,7 +1555,8 @@ function renderMovTab() {
   if (v !== 'lista') { const p = movPerNorm(S.movPeriodo); if (!/^m:/.test(p) && !(v === 'resumen' && /^y:/.test(p))) S.movPeriodo = mesHoyClave(); }
   const cuerpo = v === 'resumen' ? renderMovResumen() : v === 'calendario' ? renderMovCal() : renderMovimientos();
   const vacio = v === 'resumen' && !S.movimientos.length && !(S.traspasos || []).length && !(S.compartidos || []).length && movPerNorm(S.movPeriodo) === mesHoyClave() ? movVacioHtml() : ''; // docs/32 A10
-  return movVistaSegHtml() + vacio + (S.volverA ? '<button class="link volver" ' + act('volver') + '>' + ic('chevL') + ' Volver a ' + escapeHtml(S.volverA.label) + '</button>' : '') +
+  const avisoMov = vacio ? avisosPromoHtml() : v !== 'calendario' && S.movimientos.length < 8 && !S.movQuery ? avisosMiniHtml(false) : '';
+  return movVistaSegHtml() + vacio + avisoMov + (S.volverA ? '<button class="link volver" ' + act('volver') + '>' + ic('chevL') + ' Volver a ' + escapeHtml(S.volverA.label) + '</button>' : '') +
     movCabHtml(dir) + '<div class="mov-marco"><div id="movCuerpo" class="mov-cuerpo-' + v + '">' + cuerpo + '</div></div>';
 }
 function movLimpiarFiltros() { S.movFiltroTipo = 'Todos'; S.movQuery = ''; S.movSub = ''; S.movSoloTicket = false; S.movSoloComp = false; S._movBuscando = false; S.movLimit = MOV_FILAS; }
@@ -4276,7 +4277,7 @@ function crearHtmlV3() {
       (hab.length ? '<div class="crear-rep"><span class="crear-rep-l">Lo de siempre</span><div class="crear-rep-f">' + hab.map((m) => '<button type="button" class="chip tappable" ' + act('crearRepetir', m.id) + '>' + ic('repeat') + '<span>' + escapeHtml(m.descripcion || m.categoria || 'Gasto') + ' · <b class="tnum">' + money(m.importe) + '</b></span></button>').join('') + '</div></div>' : '') +
       '<div class="crear-grid crear-peq">' + rapidos.map((x) => x[1]).join('') + '</div>' +
       (bas ? '<button type="button" class="link crear-desc" ' + act('descAbrir') + '>' + ic('sparkle') + ' Descubre para qué sirve cada una ' + ic('chevR') + '</button>' : '') + '</div>' : '') +
-    (compararOn() ? '<button type="button" class="crear-antes" ' + act('crearVersion', 1) + '>' + ic('comparar') + ' Ver la versión anterior</button>' : '');
+    avisosMiniHtml(true) + (compararOn() ? '<button type="button" class="crear-antes" ' + act('crearVersion', 1) + '>' + ic('comparar') + ' Ver la versión anterior</button>' : '');
 }
 function crearHtmlV2() {
   const op = (accion, args, icono, txt, cls) => '<button class="crear-op tappable ' + cls + '" ' + act(accion, ...args) + '><span class="crear-ic">' + ic(icono) + '</span><span>' + txt + '</span></button>';
@@ -4293,7 +4294,7 @@ function crearHtmlV2() {
     (bas && !S.crearMas ? '<button type="button" class="crear-mas tappable" aria-expanded="false" ' + act('crearMasToggle') + '><span class="crear-ic">' + ic('more') + '</span><span><b>Más opciones</b><span>' + peq.map((x) => x[0]).join(', ') + '…</span></span>' + ic('chevD') + '</button>' :
     '<div class="crear-grid crear-peq">' + peq.filter((x) => bas || !x[2]).map((x) => x[1]).join('') + '</div>' +
       (bas ? '<button type="button" class="link crear-desc" ' + act('descAbrir') + '>' + ic('sparkle') + ' Descubre para qué sirve cada una ' + ic('chevR') + '</button>' : '')) +
-    (compararOn() ? '<button type="button" class="crear-antes" ' + act('crearVersion', 0) + '>' + ic('comparar') + ' Ver la versión nueva</button>' : '');
+    avisosMiniHtml(true) + (compararOn() ? '<button type="button" class="crear-antes" ' + act('crearVersion', 0) + '>' + ic('comparar') + ' Ver la versión nueva</button>' : '');
 }
 /* ============================================================
    TRAYECTO (07/11/2026, docs/31-calculadora-trayecto.md): cuánto cuesta un viaje en coche.
@@ -4550,7 +4551,7 @@ function renderTuV2() {
       ...(agcOn() ? [q(it('agcAbrir', [], 'calendar', 'Compartir mi agenda', badge('agendaComp') + (agcCompartoAlgo() ? '<span class="menu-extra">' + S.agcPermisos.length + (S.agcPermisos.length === 1 ? ' persona o grupo' : ' personas o grupos') + '</span>' : ''), 'compartir agenda ver calendario pareja familia privada'))] : []),
       it('openGrupos', [], 'users', 'Grupos y personas', badge('grupos') + '<span class="menu-extra">' + (nGr == null ? '' : nGr + (nGr === 1 ? ' grupo' : ' grupos')) + '</span>', 'compartir invitar whatsapp juntos')]) +
     grupo('Traer y guardar', [it('impAbrir', [], 'fileIn', 'Importar extracto o Excel', badge('importar'), 'banco csv'),
-      notifNat() ? it('avAbrir', [], 'bell', 'Avisos', '<span class="menu-extra">' + (avNat() ? 'del banco y recordatorios' : 'recordatorios') + '</span>', 'avisos notificaciones banco recordatorios apuntar solo automatico') : '',
+      notifNat() ? it('avAbrir', [], 'bell', 'Avisos', '<span class="menu-extra">' + avisosTuTxt(avNat() ? 'del banco y recordatorios' : 'recordatorios') + '</span>', 'avisos notificaciones banco recordatorios apuntar solo automatico') : '',
       ticketsDisponible() ? it('ticketsInfo', [], 'receipt', 'Fotos de tickets', ticketsFilaExtra(), 'tickets lecturas foto camara recibo quedan') : '',
       q(it('openPapelera', [], 'trash', 'Papelera', badge('papelera') + '<span class="menu-extra">' + (papeleraItems().length ? papeleraItems().length + ' dentro' : 'vacía') + '</span>', 'borrados recuperar eliminados')),
       q(it('exportCsv', [], 'download', 'Descargar mis movimientos (Excel)', '', 'exportar excel csv hoja de calculo')),
@@ -4634,7 +4635,7 @@ function tuRamas() {
     [{ id: 'dinero', ic: 'wallet', c: 'd', d: 'Cuentas, categorías, cobros y pagos fijos, tu mes', bd: ['cuentas', 'patrimonio', 'categorias', 'reglas', 'cobros', 'tumes', 'informes'] },
       juntosOn() ? { id: 'juntos', n: 'Juntos', ic: 'users', c: 'j', d: nGr ? nGr + (nGr === 1 ? ' grupo' : ' grupos') : 'Grupos y personas', a: act('openGrupos'), bd: ['grupos'], k: 'compartir invitar whatsapp grupos personas' } : null,
       agendaOn() ? { id: 'agenda', ic: 'calendar', c: 'a', d: agcOn() ? 'Categorías de tareas y compartir tu agenda' : 'Categorías de tareas', bd: ['agendaComp'] } : null,
-      notifNat() ? { id: 'avisos', n: 'Avisos', ic: 'bell', c: 'v', d: avNat() && herrOn('avisosBanco') ? 'Del banco y recordatorios' : 'Recordatorios', a: act('avAbrir'), k: 'avisos notificaciones banco recordatorios apuntar solo automatico' } : null].filter(Boolean),
+      notifNat() ? { id: 'avisos', n: 'Avisos', ic: 'bell', c: 'v', d: avisosTuTxt(avNat() && herrOn('avisosBanco') ? 'Del banco y recordatorios' : 'Recordatorios'), a: act('avAbrir'), k: 'avisos notificaciones banco recordatorios apuntar solo automatico' } : null].filter(Boolean),
     [{ id: 'seguridad', ic: 'shield', c: 's', d: window.__nativo && window.__nativo.huella ? (window.__nativo.ios ? 'Face ID, ocultar cifras, privacidad, borrar cuenta' : 'Huella, ocultar cifras, privacidad, borrar cuenta') : 'Ocultar cifras, privacidad, borrar cuenta' },
       { id: 'apariencia', ic: 'palette', c: 'p', d: 'Aspecto, tema' + (window.I18N ? ' e idioma' : ''), bd: ['aspecto', 'oscuro'] },
       { id: 'datos', ic: 'archive', c: 'x', d: 'Importar, descargar en Excel, copia, papelera', bd: ['importar', 'papelera'] }],
@@ -4767,11 +4768,11 @@ function renderInicioNuevo() {
   if (agcOn() && !S._agcTs && !S._agcCargando && S.grupos) setTimeout(() => agcCargar(), 0); // para que «Privada» esté a mano desde el +
   const piezas = () => (inicioV3() ? inicioPiezasHtml() : insightsHtmlV2() + estosDiasHtml(true));
   if (basico()) { // docs/38 §2.1: una sola tarjeta de ayuda; las piezas, cuando ya no se ve «Primeros pasos»; al final, «Descubre PalomApp»
-    const avisoB = inv || guiaInicioHtml() || tuMesSugHtml() || infAvisoHtml(), pp = avisoB ? '' : ppEstado();
+    const promo = ppEstado() === 'tarjeta' ? '' : avisosPromoHtml(), avisoB = inv || promo || guiaInicioHtml() || tuMesSugHtml() || infAvisoHtml(), pp = avisoB ? '' : ppEstado(); // con «Primeros pasos» abierto, los avisos van dentro de él
     const ayuda = avisoB || (pp === 'tarjeta' || pp === 'hecho' ? ppTarjetaHtml() : (pp === 'linea' ? ppLineaHtml() : '') + sugerenciaHtml());
     return heroMesHtmlV2() + avisosInicioHtml() + ayuda + (pp === 'tarjeta' && !S.inicioEd ? '' : piezas()) + descLineaHtml();
   }
-  return heroMesHtmlV2() + avisosInicioHtml() + (inv || guiaInicioHtml() || tuMesSugHtml() || aviso30Html() || infAvisoHtml()) + (S.movimientos.length ? '' : empiezaHtml()) + piezas() + herrPistaHtml('inicio');
+  return heroMesHtmlV2() + avisosInicioHtml() + (inv || avisosPromoHtml() || guiaInicioHtml() || tuMesSugHtml() || aviso30Html() || infAvisoHtml()) + (S.movimientos.length ? '' : empiezaHtml()) + piezas() + herrPistaHtml('inicio');
 }
 // la cifra grande, con los céntimos más pequeños
 function cifraHtml(v) { const t = money(v), i = t.lastIndexOf(','); return i < 0 ? escapeHtml(t) : escapeHtml(t.slice(0, i)) + '<small>' + escapeHtml(t.slice(i)) + '</small>'; }
@@ -5583,17 +5584,18 @@ function ppGrupoInv() { const u = cfg().unidoA; return u && u.gid ? u : null; }
 function compMio(c) { const yo = miUid(); return !!c && c.tipo !== 'Liquidación' && (c.creadoPor ? esMio(c.grupoId, c.creadoPor) : esMio(c.grupoId, c.pagadoPor)) && !!yo; }
 function grupoMio(g) { return g.tipo === 'grupo' && (g.creadoPor ? g.creadoPor === miUid() : !!g.soyAdmin); } // los grupos no traen quién los creó: vale ser administrador (quien lo crea lo es)
 function ppFilas() { return bvPpActiva() ? bvPpFilas() : ppFilasBase(); } // 13/11 (docs/45 §6): con la bienvenida por objetivos, lo saltado y lo recortado primero
+function ppFilaAvisos() { return avisosPlat() && herrOn('avisosBanco') ? [{ ic: 'bolt', t: 'Que se apunten solos tus pagos', d: 'Son 3 minutos.', a: act('avisosPromoActivar'), hecho: avisosActivos() === true }] : []; }
 function ppFilasBase() {
   const inv = ppGrupoInv(), cs = S.compartidos || [], movs = (S.movimientos || []).filter((m) => !m.compartidoId);
   if (inv) {
     const n0 = String(inv.nombre || 'tu grupo'), nom = n0.length > 20 ? n0.slice(0, 18).trim() + '…' : n0; // un nombre muy largo no ocupa dos líneas
     return [{ ic: 'users', t: 'Añade lo que pagues en «' + escapeHtml(nom) + '»', d: 'La app lo reparte entre todos.', a: act('compRapido', 'g:' + inv.gid), hecho: cs.some((c) => c.grupoId === inv.gid && compMio(c)) },
       { ic: 'plus', t: 'Apunta un gasto tuyo', d: 'Solo lo ves tú.', a: act('crearIr', 'gasto'), hecho: movs.length > 0 },
-      { ic: 'send', t: 'Crea tu propio grupo', d: 'Para la casa, la pareja o el próximo viaje.', a: act('openGrupos'), hecho: (S.grupos || []).some((g) => g.id !== inv.gid && grupoMio(g)) }];
+      { ic: 'send', t: 'Crea tu propio grupo', d: 'Para la casa, la pareja o el próximo viaje.', a: act('openGrupos'), hecho: (S.grupos || []).some((g) => g.id !== inv.gid && grupoMio(g)) }].concat(ppFilaAvisos());
   }
   return [{ ic: 'plus', t: 'Apunta tu primer gasto', d: herrOn('tickets') ? 'O hazle una foto al ticket.' : 'Lo que te has gastado hoy.', a: act('crearIr', 'gasto'), hecho: (S.movimientos || []).length > 0 }].concat(compartidosDisponible() && juntosOn() ? [
     { ic: 'users', t: 'Comparte un gasto con alguien', d: 'Basta con su nombre: no hace falta que tenga la app.', a: act('crearIr', 'compartido'), hecho: cs.some(compMio) }] : []).concat([
-    { ic: 'bank', t: 'Pon el saldo de tu banco', d: 'Copia el de la app de tu banco.', a: act('openCuentas'), hecho: cuentasCfg().some(conSaldo) }]); // sin Juntos disponible, la fila de compartir no sale
+    { ic: 'bank', t: 'Pon el saldo de tu banco', d: 'Copia el de la app de tu banco.', a: act('openCuentas'), hecho: cuentasCfg().some(conSaldo) }]).concat(ppFilaAvisos()); // sin Juntos disponible, la fila de compartir no sale
 }
 // estado: '' (no sale), 'tarjeta', 'linea' (plegada a los 7 días) o 'hecho' (¡Ya lo tienes!, ese día)
 function ppEstado() {
@@ -5617,6 +5619,46 @@ function ppTarjetaHtml(enHoja) {
   return '<div class="empieza pp"><div class="empieza-cab"><h3>Primeros pasos</h3><span class="pp-cab-d">' + (bvPpActiva() ? '<span class="pp-n" aria-label="Tu PalomApp al ' + bvPct(null) + ' %">Al ' + bvPct(null) + ' %</span>' : '<span class="pp-n">' + n + ' de ' + fs.length + '</span>') + '<button type="button" class="link" ' + act('empiezaOcultar') + '>Ocultar</button></span></div>' + fs.map(fila).join('') + '</div>';
 }
 function ppLineaHtml() { const fs = ppFilas(), n = fs.filter((f) => f.hecho).length; return '<button type="button" class="pp-linea tappable" ' + act('ppAbrir') + '><span>Primeros pasos · ' + (bvPpActiva() ? 'al ' + bvPct(null) + ' %' : n + ' de ' + fs.length) + '</span>' + ic('chevR') + '</button>'; }
+/* ---- Avisos del banco: que se vea y se entienda la ventaja (28/11/2026) ----
+   «Que tus gastos se apunten solos» solo en las apps (la web no puede leer avisos). No toca la guía (guia*): solo la abre con guiaAbrir('').
+   Estado: cfg().avisosPromo = { hasta: ms (no volver a enseñarlo hasta entonces), n: veces que dijo «Ahora no», nunca: true }. */
+function avisosPlat() { return avNat() ? 'android' : atajosNat() ? 'ios' : ''; }
+function avisosActivos() { // true / false / null (todavía no lo sé)
+  if (avNat()) { const e = S._avEst; return e ? !!(e.activo && e.permiso) : null; }
+  if (atajosNat()) { const i = S._atajosInfo; return i ? !!(Number(i.usado) > 0 || (S.movimientos || []).some((m) => m.origen === 'aviso')) : null; }
+  return null;
+}
+function avisosIosViejo() { const i = S._atajosInfo, v = i ? parseInt(i.ios, 10) : 0; return !avNat() && v > 0 && v < 27 ? v : 0; } // iOS 26: solo SMS y Apple Pay
+function avisosPromoVisible(ignorarPausa) {
+  if (!avisosPlat() || S.onboarding || !herrOn('avisosBanco') || avisosActivos() !== false) return false;
+  if (avNat() && S._avEst && S._avEst.activo) return false; // activado pero sin permiso: sale «Los avisos del banco se han parado»
+  const q = cfg().avisosPromo || {}; if (q.nunca) return false;
+  return !!ignorarPausa || !(Number(q.hasta) > Date.now());
+}
+function avisosPromoTextos() {
+  const v = avisosIosViejo();
+  return v ? { t: 'Que tus pagos con Apple Pay se apunten solos', d: 'Cada pago con el iPhone aparece aquí al momento. Son 3 minutos.', i: 'Tu iPhone tiene iOS ' + v + '. Con iOS 27 también se apuntan solos los avisos de tu banco.' }
+    : { t: 'Que tus gastos se apunten solos', d: 'Cada pago de tu banco aparece aquí al momento, sin escribir nada. Son 3 minutos.', i: 'Cuando tu banco te avisa de un pago, yo lo apunto y puedes «Deshacer». El texto del aviso no sale de tu móvil.' };
+}
+// la tarjeta grande (Inicio, Movimientos vacío)
+function avisosPromoHtml() {
+  if (!avisosPromoVisible()) return '';
+  const T = avisosPromoTextos();
+  return '<div class="card avp" role="region" aria-label="' + escapeHtml(T.t) + '"><div class="avp-ilu" aria-hidden="true"><span class="avp-ch a">' + ic('bell') + '</span><i class="avp-linea"></i><span class="avp-ch b">' + ic('check') + '</span></div>' +
+    '<b class="avp-t">' + T.t + '</b><span class="avp-d">' + T.d + '</span>' +
+    '<button type="button" class="btn accent block" ' + act('avisosPromoActivar') + '>Activar</button>' +
+    '<div class="avp-pie"><button type="button" class="link" ' + act('avisosPromoPausa') + '>Ahora no</button><button type="button" class="link" ' + act('avisosPromoNunca') + '>No me interesa</button></div>' + infoSola('Cómo funciona', T.i) + '</div>';
+}
+// la fila pequeña (Movimientos con pocos apuntes y el +)
+function avisosMiniHtml(enCrear) {
+  if (!avisosPromoVisible(!!enCrear)) return '';
+  return '<button type="button" class="avp-mini tappable' + (enCrear ? ' en-crear' : '') + '" ' + act('avisosPromoActivar') + '><span class="avp-ch a">' + ic('bolt') + '</span><span><b>Apúntalos solos</b><span>Los pagos de tu banco, sin escribir nada</span></span>' + ic('chevR') + '</button>';
+}
+function avisosTuTxt(def) { return avisosPromoVisible(true) ? 'Actívalos: tus pagos se apuntan solos' : def; }
+function avisosPromoGuardar(extra) {
+  const q = Object.assign({}, cfg().avisosPromo || {}, extra), g = Object.assign({}, cfg().guiaAvisos || {}, { inicioVisto: true }); // la tarjeta pequeña de la guía no vuelve sola
+  saveConfig({ avisosPromo: q, guiaAvisos: g });
+}
 /* ---- Sugerencias según el uso (solo en «Lo básico», una al día como mucho) ---- */
 function sugCandidatas() {
   const d = diasAlta(), hoy = todayISO(), movs = movsPersonales(), gastos = movs.filter((m) => m.tipo === 'Gasto'), manual = gastos.filter(esManual);
@@ -13909,6 +13951,9 @@ const H = {
   avAbrir: () => avisosAbrir(),
   // docs/47 · la guía «Que se apunten solos»
   guiaAbrirDesde: ([paso]) => { if (FORM && FORM.avisos) closeSheet(); setTimeout(() => guiaAbrir(paso || ''), FORM && FORM.avisos ? 280 : 0); },
+  avisosPromoActivar: () => { const b = $('#sheetBackdrop'), hoja = !!b && !b.dataset.cerrando; if (hoja) closeSheet(); setTimeout(() => guiaAbrir(''), hoja ? 280 : 0); },
+  avisosPromoPausa: () => { const q = cfg().avisosPromo || {}, n = (Number(q.n) || 0) + 1; avisosPromoGuardar({ n, hasta: Date.now() + (n < 2 ? 4 : 10) * 86400000 }); render(); },
+  avisosPromoNunca: () => { avisosPromoGuardar({ nunca: true }); render(); },
   guiaInicio: ([que]) => { saveConfig({ guiaAvisos: Object.assign({}, cfg().guiaAvisos || {}, { inicioVisto: true }) }); if (que === 'ver') guiaAbrir(''); else render(); },
   guiaCerrar: () => { closeSheet(); render(); },
   guiaIosEsperar: ([si]) => guiaIosEsperar(si),

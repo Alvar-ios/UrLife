@@ -3015,7 +3015,7 @@ html[data-look="nuevo"] .sheet .actions:not(.fija) { position: relative; z-index
 
 /* ---------- Tanda 1 (28/11): arreglos visuales ---------- */
 /* 1 · aire entre la tarjeta grande de Inicio y lo que va justo debajo (avisos, invitaciones, sugerencias…) */
-html[data-look="nuevo"] .hero2 + :is(.av-card, .inv-ini, .gd-ini, .sug-card, .inf-ini, .tumes-sug, .iw-editar, .desc-linea) { margin-top: 16px; }
+html[data-look="nuevo"] .hero2 + :is(.av-card, .inv-ini, .gd-ini, .sug-card, .inf-ini, .tumes-sug, .iw-editar, .desc-linea, .avp) { margin-top: 16px; }
 /* 2 · scroll horizontal solo horizontal: sin deslizamiento vertical dentro ni salto de la hoja al llegar al borde */
 html[data-look="nuevo"] :is(.pill-row, .prox-scroll, .chips-nav, .mov-tools, .amigos-fila, .ins-scroll, .ins-circ, .cr-con, .cr-caras, .dm-tarros, .crear-rep-f, .jv-objs, .tr-lineas, .tema-chips, .plan-con, .agc-caras, .hist-chips, .jv6-amigos) {
   overflow-y: hidden; overscroll-behavior-x: contain;
@@ -3250,3 +3250,27 @@ html[data-look="nuevo"] .mov-ic .cuenta-logo.bco-ficha { position: absolute; rig
 html[data-look="nuevo"] .mov-ic .cuenta-logo.bco-ficha img { width: 62%; height: 62%; object-fit: contain; display: block; }
 html[data-look="nuevo"] .mov-ic .cuenta-logo.bco-ficha.icono { background: #fff; }
 html[data-look="nuevo"] .mov-ic .cuenta-logo.bco-ficha.icono img { width: 100%; height: 100%; object-fit: cover; }
+/* ---- Avisos del banco: tarjeta destacada y fila pequeña (28/11/2026) ---- */
+html[data-look="nuevo"] .avp { display: flex; flex-direction: column; gap: 8px; padding: 18px 16px 8px; border: 1.5px solid var(--accent); background: linear-gradient(160deg, var(--accent-soft), transparent 70%), var(--paper-raised); }
+html[data-look="nuevo"] .avp-ilu { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+html[data-look="nuevo"] .avp-ch { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+html[data-look="nuevo"] .avp-ch .i { width: 22px; height: 22px; }
+html[data-look="nuevo"] .avp-ch.b { background: var(--income-soft); color: var(--income); }
+html[data-look="nuevo"] .avp-linea { flex: 0 1 56px; height: 0; border-top: 2.5px dotted var(--accent); opacity: .7; animation: avpLinea 1.6s linear infinite; }
+html[data-look="nuevo"] .avp-t { font-size: 18px; line-height: 1.25; }
+html[data-look="nuevo"] .avp-d { font-size: 14px; line-height: 1.4; color: var(--text-muted); }
+html[data-look="nuevo"] .avp .btn { margin-top: 4px; }
+html[data-look="nuevo"] .avp-pie { display: flex; justify-content: space-between; gap: 8px; }
+html[data-look="nuevo"] .avp-pie .link { min-height: 44px; padding: 0 4px; font-size: 14px; }
+html[data-look="nuevo"] .avp .info-fila { margin: 0 0 4px; }
+@keyframes avpLinea { from { opacity: .35; } 50% { opacity: .9; } to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { html[data-look="nuevo"] .avp-linea { animation: none; } }
+html[data-look="nuevo"] .avp-mini { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 0 0 var(--sp-3, 12px); padding: 8px 12px; border: 1px solid var(--accent); border-radius: var(--r-l); background: var(--accent-soft); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+html[data-look="nuevo"] .avp-mini .avp-ch { width: 36px; height: 36px; border-radius: 11px; background: var(--paper-raised); }
+html[data-look="nuevo"] .avp-mini .avp-ch .i { width: 18px; height: 18px; }
+html[data-look="nuevo"] .avp-mini > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+html[data-look="nuevo"] .avp-mini b { font-size: 14px; }
+html[data-look="nuevo"] .avp-mini > span:nth-child(2) > span { font-size: 12.5px; color: var(--text-muted); line-height: 1.3; }
+html[data-look="nuevo"] .avp-mini > .i { flex: none; width: 18px; height: 18px; color: var(--accent); }
+html[data-look="nuevo"] .avp-mini.en-crear { margin: 4px 0 0; min-height: 48px; border-style: dashed; background: transparent; }
+html[data-look="nuevo"] .avp-mini.en-crear > span:nth-child(2) > span { display: none; }
