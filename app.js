@@ -7958,15 +7958,16 @@ function invFilaV3(g, vv, mx) {
     '<span class="inv-f3-v">' + (p != null ? '<b class="tnum ' + clsGan(p) + '">' + pct1(p) + '</b><span class="tnum ' + clsGan(vv.gan) + '">' + signoN(vv.gan) + money(Math.abs(vv.gan)) + '</span>' : '<b class="tnum">—</b>') + '</span></button>' +
     (p != null ? '<span class="inv-f3-b" aria-hidden="true"><i class="' + (p < 0 ? 'neg' : 'pos') + '" style="width:' + w.toFixed(1) + '%"></i></span>' : '') + invDetalleHtml(g, vv) + '</div>';
 }
+// con la versión nueva, si nunca elegiste, el gráfico sale en «Rentabilidad» (lo primero que quiero ver)
+function invModoAct() { return S.invModo === 'rentab' || (invNuevaOn() && lsGet('invModo') == null) ? 'rentab' : 'valor'; }
 function renderInversionesNueva(enPestana) {
   const R = invResumen(), grupos = R.grupos;
   let h = enPestana ? '' : '<button type="button" class="dm-volver" ' + act('dmVer', '') + '>' + ic('chevL') + ' Dinero</button><h2 class="dm-h1">Inversiones</h2>';
   if (!grupos.length) return h + '<div class="card" style="text-align:center;color:var(--text-faint);font-size:13.5px;">Aún no hay inversiones. Añade un movimiento de tipo <b>Inversión</b> y busca el activo (por nombre, ticker o ISIN).</div>';
   const hay = R.vals.some(Boolean), cl = clsGan(R.gan);
-  // 1. cuánto rindes
-  h += '<div class="card inv-hero ' + (R.todas ? cl : '') + '"><div class="inv-hero-l"><span>Rentabilidad</span>' + infoI('Lo que valen hoy tus inversiones frente a lo que metiste. No mira cuándo metiste cada euro: eso lo tienes en «Al año».') + '</div>' +
-    (R.todas ? '<b class="inv-hero-p tnum ' + cl + '">' + (R.pct != null ? pct1(R.pct) : signoN(R.gan) + money(Math.abs(R.gan))) + '</b><span class="inv-hero-e tnum ' + cl + '">' + (R.gan >= 0 ? 'Ganas ' : 'Pierdes ') + signoN(R.gan) + money(Math.abs(R.gan)) + '</span>'
-      : '<b class="inv-hero-p tnum">' + (hay ? 'En camino…' : '—') + '</b><span class="inv-hero-e">Aún faltan precios</span>') + '</div>';
+  // 1. lo primero: el gráfico de rentabilidad (con su cifra en la cabecera y el cambio a «Valor»)
+  if (hay) h += evolucionHtml(grupos, R.todas ? R.valor : null);
+  else h += '<div class="card inv-hero"><div class="inv-hero-l"><span>Rentabilidad</span></div><b class="inv-hero-p tnum">' + (hay ? 'En camino…' : '—') + '</b><span class="inv-hero-e">Aún faltan precios</span></div>';
   // 2. las tres cifras
   h += '<div class="inv-3"><div><span>Has metido</span><b class="tnum">' + money(R.metido) + '</b></div><div><span>Valen hoy</span><b class="tnum">' + (hay ? money(R.valor) : '—') + '</b></div><div class="' + (R.todas ? cl : '') + '"><span>' + (R.gan >= 0 ? 'Ganas' : 'Pierdes') + '</span><b class="tnum">' + (R.todas ? signoN(R.gan) + money(Math.abs(R.gan)) : '—') + '</b></div></div>';
   // 3. reparto de la cartera
@@ -7974,8 +7975,6 @@ function renderInversionesNueva(enPestana) {
   if (grupos.length > 1 && tot > 0) { const ord = grupos.map((g, i) => ({ g, v: parte(g, i) })).sort((a, b) => b.v - a.v);
     h += '<div class="card inv-rep"><div class="inv-rep-t">Cómo está repartido</div><div class="inv-rep-b" role="img" aria-label="Reparto por activo">' + ord.map((x) => '<i style="flex:' + (x.v / tot).toFixed(4) + ';background:' + (colorActivo(x.g.activoId) || COLOR_OTRAS) + '"></i>').join('') + '</div><div class="inv-rep-l">' +
       ord.slice(0, 6).map((x) => '<span><i style="background:' + (colorActivo(x.g.activoId) || COLOR_OTRAS) + '"></i>' + escapeHtml(invCorto(x.g.activoId, x.g.nombre)) + ' <b class="tnum">' + Math.round(x.v / tot * 100) + ' %</b></span>').join('') + (ord.length > 6 ? '<span>y ' + (ord.length - 6) + ' más</span>' : '') + '</div></div>'; }
-  // 4. cómo ha ido (la gráfica de siempre)
-  if (hay) h += evolucionHtml(grupos, R.todas ? R.valor : null);
   // 5. cada uno
   h += invCadaUnoHtml(R);
   // 6. la lista
@@ -9895,7 +9894,7 @@ function evolucionHtml(grupos, valorActual) {
     let i0 = serie.findIndex((p) => p.d >= ini); if (i0 < 0) i0 = 0;
     const prev = i0 > 0 ? serie[i0 - 1] : { d: desde, v: 0, inv: 0, I: 1 };
     const baseI = prev.I || 1;
-    const modoR = S.invModo === 'rentab';
+    const modoR = invModoAct() === 'rentab';
     const pts = reducirPuntos(serie.slice(i0), 48).map((p) => Object.assign({}, p, { r: ((p.I || 1) / baseI - 1) * 100 }));
     const fin = pts[pts.length - 1];
     const ch = cambioPeriodo(prev, fin);
@@ -9967,10 +9966,14 @@ function evolucionHtml(grupos, valorActual) {
     if (dineroV3()) cuerpo += invLineasChipsHtml(movs, H.series, multi, apila) + (multi ? '<div class="tr-vals" id="invVals"></div>' : '');
   } else {
     cabecera = valorActual != null ? '<div class="tr-big tnum">' + eur2(valorActual) + '</div>' : '';
+    if (invNuevaOn() && invModoAct() === 'rentab') { // mientras llega el histórico, la cifra de siempre: tu rentabilidad total
+      const R0 = invResumen();
+      if (R0.todas && R0.pct != null) cabecera = '<div class="tr-big tnum" style="color:' + (R0.gan >= 0 ? 'var(--income)' : 'var(--expense)') + '">' + pct1(R0.pct) + '</div><div class="tr-chg tnum">' + (R0.gan >= 0 ? 'Has ganado ' : 'Has perdido ') + fmt2(Math.abs(R0.gan)) + ' € <span class="tr-when">desde el inicio</span></div>';
+    }
     S._invChart = null;
     cuerpo = '<div class="tr-chart tr-empty">' + (H && H.clave === clave && H.error ? 'No se ha podido cargar la evolución. Se volverá a intentar en un momento.' : 'Cargando evolución…') + '</div>';
   }
-  const modos = S._invChart || (H && H.clave === clave && !H.error) ? '<div class="segmented tr-modo">' + [['valor', 'Valor'], ['rentab', 'Rentabilidad']].map((x) => '<button class="' + (S.invModo === x[0] ? 'active' : '') + '" ' + act('setInvModo', x[0]) + '>' + x[1] + (x[0] === 'rentab' ? badge('rentab') : '') + '</button>').join('') + '</div>' : '';
+  const modos = S._invChart || (H && H.clave === clave && !H.error) ? '<div class="segmented tr-modo">' + [['valor', 'Valor'], ['rentab', 'Rentabilidad']].map((x) => '<button class="' + (invModoAct() === x[0] ? 'active' : '') + '" ' + act('setInvModo', x[0]) + '>' + x[1] + (x[0] === 'rentab' ? badge('rentab') : '') + '</button>').join('') + '</div>' : '';
   return '<div class="card tr-card" id="invCard">' + modos + '<div class="tr-head">' + cabecera + '<div class="tr-fecha" id="invFecha"></div></div>' + cuerpo + chips + '</div>';
 }
 // suavizado ligero (1-2-1, dos pasadas) para que la línea no tenga picos de un día; el primer y el último punto no cambian
@@ -15527,11 +15530,11 @@ const H = {
   unirseOtraCuenta: async () => { closeSheet(); S._uniendo = false; await window.Auth.signOut(); toast('Inicia sesión con la otra cuenta y se completará la invitación'); },
   setInvPeriodo: ([k]) => { if (PERIODOS_INV.some((x) => x[0] === k)) { S.invPeriodo = k; render(); } },
   setInvModo: ([k]) => {
-    const nuevo = k === 'rentab' ? 'rentab' : 'valor'; if (nuevo === S.invModo) return;
+    const nuevo = k === 'rentab' ? 'rentab' : 'valor'; if (nuevo === invModoAct()) return;
     // al pasar de Valor a Rentabilidad (o al revés) la línea se mueve hasta su nueva forma, sin redibujarse desde cero
     const ids = ['invLineV', 'invArea', 'invRef'], antes = {}; ids.forEach((id) => { const e = document.getElementById(id); if (e) antes[id] = e.getAttribute('d'); });
     const lin = document.getElementById('invLineV'), colorAntes = lin ? lin.style.stroke : '';
-    S.invModo = nuevo; lsSet('invModo', S.invModo); if (S.invModo === 'rentab') verBadge('rentab'); render();
+    S.invModo = nuevo; lsSet('invModo', nuevo); if (nuevo === 'rentab') verBadge('rentab'); render();
     if (reduceMotion()) return;
     ids.forEach((id) => { const e = document.getElementById(id); if (e && antes[id]) morphPath(e, antes[id], e.getAttribute('d'), 650); });
     const l2 = document.getElementById('invLineV');

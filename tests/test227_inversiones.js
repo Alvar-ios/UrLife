@@ -26,10 +26,12 @@ const serieDesde = (f0, base, paso) => { const s = []; for (let d = new Date(f0 
   ok(w.querySelector('.iw-ti-v').classList.contains('bueno'), 'Inicio: color de ingreso si ganas');
   // 2. Dinero → Inversiones, nueva: rentabilidad primero
   S.tab = 'dinero'; S.dm3Tab = 'inversiones'; S.dineroVer = ''; A.render(); await sleep(20);
-  const hero = doc.querySelector('.inv-hero');
-  ok(hero && /\+16,7 %/.test(hero.querySelector('.inv-hero-p').textContent) && /Ganas/.test(hero.textContent), 'Dinero: cabecera con la rentabilidad total');
-  const orden = [...doc.querySelectorAll('#dmCuerpo > *')].map((n) => n.className);
-  ok(/inv-hero/.test(orden[0]) && /inv-3/.test(orden[1]), 'la rentabilidad va la primera y luego las tres cifras');
+  const gra = doc.querySelector('#invCard .tr-head');
+  ok(gra && /\+16,7 %/.test(gra.textContent) && /Has ganado/.test(gra.textContent), 'Dinero: el gráfico lleva la rentabilidad total (% y €) en su cabecera');
+  ok(!doc.querySelector('.inv-hero'), 'ya no hay un bloque de rentabilidad aparte');
+  ok(/Valor/.test(doc.querySelector('#invCard .tr-modo').textContent) && doc.querySelector('#invCard .tr-modo .active').textContent.indexOf('Rentabilidad') === 0, 'selector Rentabilidad | Valor, empieza en Rentabilidad');
+  const orden = [...doc.querySelectorAll('#dmCuerpo > *')].map((n) => n.id + ' ' + n.className);
+  ok(/invCard/.test(orden[0]) && /inv-3/.test(orden[1]), 'el gráfico va el primero y luego las tres cifras');
   ok(doc.querySelectorAll('.inv-3 > div').length === 3 && /Has metido/.test(doc.querySelector('.inv-3').textContent) && /Valen hoy/.test(doc.querySelector('.inv-3').textContent), 'tres cifras: Has metido / Valen hoy / Ganas');
   ok(doc.querySelector('.inv-rep-b') && doc.querySelectorAll('.inv-rep-b i').length === 2, 'barra de reparto por activo');
   ok(doc.querySelectorAll('.inv-f3').length === 2 && doc.querySelectorAll('details.inv-det').length === 2, 'lista de activos con «Ver detalle»');
