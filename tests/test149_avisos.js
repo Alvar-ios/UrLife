@@ -48,7 +48,7 @@ const hoyISO = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0
   click(e, 'avAbrir'); await sleep(80);
   const sh = () => (e.doc.querySelector('#sheetHost') || {}).textContent || '';
   ok(/Que se apunten solos tus pagos/.test(sh()) && /no sale de tu móvil/.test(sh()) && !!e.doc.querySelector('#sheetHost .gd-movil'), 'antes de pedir el permiso, la tarjeta de la guía explica qué hace (docs/47)');
-  click(e, 'guiaAbrirDesde'); await sleep(500);
+  click(e, 'guiaAbrirDesde', ''); await sleep(500);
   ok(/Que se apunten solos/.test(sh()) && /nunca mensajes, WhatsApp, códigos ni claves/.test(sh()), 'la guía se abre por su portada');
   e.w.__APP__.H.guiaIr(['acceso']); await sleep(80);
   click(e, 'guiaAcceso'); await sleep(150);
