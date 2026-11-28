@@ -4855,6 +4855,7 @@ const VERSIONES = {
   agenda: { txt: 'Agenda', desde: '2026-10-22', cerrada: '2026-10-29', def: 0, variantes: [['nueva', 'Nueva'], ['antes', 'Antes']] },
   crear: { txt: 'Botón +', desde: '2026-11-28', cerrada: '2026-11-28', def: 0, variantes: [['v3', 'Apuntes rápidos'], ['v2', 'Antes'], ['antes', '22 oct']] }, // 28/11 (docs/53 A): cuatro grandes y «Apuntes rápidos»; «Antes» = el + de 22/10 (las pruebas antiguas fijan v2: crear 1)
   apuntar: { txt: 'Apuntar un gasto', desde: '2026-11-28', cerrada: '2026-11-28', def: 0, variantes: [['v2', '¿De qué?'], ['antes', 'Antes']] }, // 28/11 (docs/53 B): un solo campo «¿De qué?», categorías con iconos y «Compartir» arriba; las pruebas antiguas fijan «antes» (apuntar 1)
+  inversiones: { txt: 'Inversiones', desde: '2026-11-29', variantes: [['nueva', 'Nueva'], ['antes', 'Antes']] }, // 29/11 (docs/54): rentabilidad primero, reparto, filas con barra y «Ver detalle»; «Antes» = la pantalla de 28/11 (las pruebas antiguas fijan «antes»)
   informe: { txt: 'Informe', desde: '2026-11-28', variantes: [['nueva', 'Nuevo'], ['antes', 'Antes']] }, // 28/11 (docs/53 D): carita, asesor, 4 tarjetas con hojas visuales; «Antes» = el informe de texto
   inicioEd: { txt: 'Editar Inicio', desde: '2026-11-28', variantes: [['nueva', 'Nueva'], ['antes', 'Antes']] }, // 28/11 (docs/53 E): editar en la propia pantalla, arrastrando; «Antes» = la hoja con lista
   balance: { txt: 'Mes cerrado', desde: '2026-10-29', variantes: [['nueva', 'Balance'], ['antes', 'Antes']] },
@@ -4866,6 +4867,7 @@ function seccionVersion() {
   if (S.tab === 'inicio' && (S.inicioVista || 'hoy') === 'hoy') return 'inicio';
   if (S.tab === 'movimientos' && movVistaAct() === 'resumen') { const p = movPerNorm(S.movPeriodo); if (/^m:/.test(p) ? mesCerrado(+p.slice(2, 6), +p.slice(7, 9)) : /^y:/.test(p) && +p.slice(2) < mesActual().y) return 'balance'; if (/^m:/.test(p)) return 'movResumen'; }
   if (S.tab === 'juntos' && gruposDisponible() && (S.grupos || []).length && !S.juntosVer) return 'juntos';
+  if (S.tab === 'dinero' && (S.dineroVer === 'inversiones' || (!S.dineroVer && dineroV3() && dm3Tab() === 'inversiones'))) return 'inversiones';
   if (S.tab === 'dinero' && !S.dineroVer) return 'dinero';
   if (S.tab === 'tu') return 'tu';
   if (S.tab === 'inicio' && ['tareas', 'calendario'].indexOf(S.inicioVista) >= 0) return 'agenda';
@@ -5865,6 +5867,12 @@ function iwMesesHtml(x, i) {
     '<div class="iw-mb-pie"><span class="iw-mb-ley"><i class="ing"></i>Entra<i class="gas"></i>Gastas</span><span>' + escapeHtml(MESES[ult.m - 1]) + ': <b class="tnum ' + (dif >= 0 ? 'bueno' : 'malo') + '">' + (dif >= 0 ? '+' : '−') + escapeHtml(moneyShort(Math.abs(dif))) + '</b></span></div>');
 }
 const IW_INV_PER = [['1m', '1M', 30], ['6m', '6M', 182], ['1a', '1A', 365], ['max', 'Máx', 0]];
+// rentabilidad «desde que empezaste» (la misma cuenta que Dinero → Inversiones: lo que valen hoy contra lo que metiste); si aún no hay precio de todos, la de la gráfica
+function invRentabTotal(fin) {
+  let R = null; try { R = invResumen(); } catch (e) { R = null; }
+  if (R && R.todas) return { gan: R.gan, pct: R.pct, valor: R.valor, metido: R.metido };
+  const gan = fin.v - fin.inv; return { gan, pct: fin.inv > 0 ? gan / fin.inv * 100 : null, valor: fin.v, metido: fin.inv };
+}
 function iwInvHtml(x, i) {
   const per = IW_INV_PER.find((p) => p[0] === (x.o && x.o.per)) || IW_INV_PER[1];
   const tit = 'Inversiones', a = act('iwIrInv');
@@ -5881,12 +5889,12 @@ function iwInvHtml(x, i) {
   if (serie.length < 2) return iwCaja('inv', tit, per[1], a, iwVacio('Aún no hay suficientes días para la gráfica.'));
   const ini = per[2] ? addDiasISO(todayISO(), -per[2]) : desde; let i0 = serie.findIndex((p) => p.d >= ini); if (i0 < 0) i0 = 0;
   const prev = i0 > 0 ? serie[i0 - 1] : { d: desde, v: 0, inv: 0 }, pts = reducirPuntos(serie.slice(i0), 40), fin = serie[serie.length - 1];
-  const gan = fin.v - fin.inv, pctG = fin.inv > 0 ? gan / fin.inv * 100 : null, ch = cambioPeriodo(prev, fin), sube = ch.delta >= 0;
+  const ch = cambioPeriodo(prev, fin), sube = ch.delta >= 0, RG = invRentabTotal(fin);
   const W = 300, Hh = 64, vs = pts.map((p) => p.v), lo = Math.min(...vs), hi = Math.max(...vs), rg = hi - lo || 1;
   const xy = pts.map((p, j) => [(j / Math.max(1, pts.length - 1) * W).toFixed(1), (Hh - 4 - (p.v - lo) / rg * (Hh - 8)).toFixed(1)]);
   const linea = 'M' + xy.map((q) => q.join(' ')).join(' L'), area = linea + ' L' + W + ' ' + Hh + ' L0 ' + Hh + ' Z';
   const pct1 = (v) => (v >= 0 ? '+' : '−') + fmt2(Math.abs(v)).replace(/,00$/, '') + ' %';
-  return iwCaja('inv', tit, per[1], a, '<div class="iw-invb' + (sube ? ' sube' : ' baja') + '"><div class="iw-inv-c"><b class="iw-ti-v tnum">' + escapeHtml(moneyShort(fin.v)) + '</b><span class="tnum ' + (gan >= 0 ? 'bueno' : 'malo') + '">' + (gan >= 0 ? '+' : '−') + escapeHtml(moneyShort(Math.abs(gan))) + (pctG == null ? '' : ' · ' + pct1(pctG)) + '</span></div>' +
+  return iwCaja('inv', tit, per[1], a, '<div class="iw-invb' + (sube ? ' sube' : ' baja') + '"><div class="iw-inv-c"><b class="iw-ti-v tnum ' + (RG.gan >= 0 ? 'bueno' : 'malo') + '">' + (RG.pct == null ? (RG.gan >= 0 ? '+' : '−') + escapeHtml(moneyShort(Math.abs(RG.gan))) : escapeHtml(pct1(RG.pct))) + '</b><span class="tnum ' + (RG.gan >= 0 ? 'bueno' : 'malo') + '">' + (RG.pct == null ? '' : (RG.gan >= 0 ? '+' : '−') + escapeHtml(moneyShort(Math.abs(RG.gan)))) + '</span><span class="iw-inv-val tnum">Valen ' + escapeHtml(moneyShort(RG.valor)) + '</span></div>' +
     '<svg class="iw-inv-g" viewBox="0 0 ' + W + ' ' + Hh + '" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="' + area + '"/><path class="ln" d="' + linea + '" vector-effect="non-scaling-stroke"/></svg>' +
     '<span class="iw-ti-l">' + (per[0] === 'max' ? 'Desde el inicio' : 'En ' + ({ '1m': '1 mes', '6m': '6 meses', '1a': '1 año' })[per[0]]) + ': <b class="tnum ' + (sube ? 'bueno' : 'malo') + '">' + (sube ? '+' : '−') + escapeHtml(moneyShort(Math.abs(ch.delta))) + '</b></span></div>');
 }
@@ -6122,6 +6130,54 @@ function infNivel(P, pres) {
   if (t < 0.25) return 4;
   return pres && pres.pasadas.length ? 4 : 5;
 }
+
+/* ---- Inversiones en los informes (29/11, docs/54): solo con precios guardados y tus aportaciones; si falta el precio de aquel día, lo dice ---- */
+function infInv(P) {
+  const hoy = todayISO(), hasta = P.hasta > hoy ? hoy : P.hasta, aport = P.k.inversion;
+  if (!S.movimientos.some((m) => m.tipo === 'Inversión' && m.fecha && m.fecha.slice(0, 10) <= hasta)) return null;
+  let grupos; try { grupos = inversionesPorActivo(); } catch (e) { return null; }
+  const movs = movsValorables(grupos), base = { aport, P };
+  if (!movs.length) return Object.assign(base, { estado: 'sin-part' });
+  if (movs[0].fecha > hasta) return Object.assign(base, { estado: 'antes' });
+  const ids = [...new Set(movs.map((m) => m.id))].sort(), desde = movs[0].fecha, clave = ids.join(',') + '|' + desde, Hs = S.historico;
+  const vigente = Hs && Hs.clave === clave && Date.now() - Hs.ts < (Hs.error ? 60000 : 600000);
+  if (!vigente && !S._histCarga && !S._histProg && activosDisponible()) S._histProg = setTimeout(() => { S._histProg = null; cargarHistorico(ids, desde, clave); }, 0);
+  if (!Hs || Hs.clave !== clave || !Object.keys(Hs.series || {}).length) return Object.assign(base, { estado: Hs && Hs.clave === clave && Hs.error ? 'error' : 'carga' });
+  const dIni = addDiasISO(P.desde, -1), nombre = (id) => (grupos.find((g) => g.activoId === id) || {}).nombre || 'Activo';
+  // el precio de cada activo que ya tenías tiene que llegar hasta ese día; si no, no invento
+  const falta = (d) => ids.filter((id) => movs.some((m) => m.id === id && m.fecha <= d) && !((Hs.series[id] || []).length && Hs.series[id][0][0] <= d))[0];
+  const f0 = P.desde > desde ? falta(dIni) : null, f1 = falta(hasta);
+  if (f0 || f1) return Object.assign(base, { estado: 'sin-precio', activo: nombre(f0 || f1) });
+  const en = (serie, d) => { let r = null; for (let i = 0; i < serie.length && serie[i].d <= d; i++) r = serie[i]; return r; };
+  const abierto = P.hasta >= hoy; // si el periodo llega a hoy, el valor final es el de Dinero (la valoración de hoy), como en la gráfica
+  const calc = (mv, vNow) => { const sr = serieCartera(mv, Hs.series), fin0 = en(sr, hasta), fin = fin0 && abierto && vNow != null ? Object.assign({}, fin0, { v: vNow }) : fin0, ini = P.desde > mv[0].fecha ? en(sr, dIni) : null; if (!fin) return null;
+    const prev = ini || { v: 0, inv: 0 }, ch = cambioPeriodo(prev, fin); return { vIni: prev.v, vFin: fin.v, aport: fin.inv - prev.inv, gan: ch.delta, pct: ch.pct, sr }; };
+  let RS = null; try { RS = invResumen(); } catch (e) { RS = null; }
+  const T = calc(movs, RS && RS.todas ? RS.valor : null); if (!T) return Object.assign(base, { estado: 'antes' });
+  const cada = ids.map((id) => { const gi = grupos.findIndex((g) => g.activoId === id), vv = RS && RS.todas && gi >= 0 ? RS.vals[gi] : null, r = calc(movs.filter((m) => m.id === id), vv ? vv.valor : null); return r && (r.vIni > 0 || r.aport > 0) ? Object.assign({ id, nombre: nombre(id) }, r) : null; }).filter(Boolean).sort((a, b) => b.gan - a.gan);
+  const i0 = T.sr.findIndex((p) => p.d >= P.desde), pts = reducirPuntos(T.sr.filter((p) => p.d >= P.desde && p.d <= hasta), 30);
+  return Object.assign(base, T, { estado: 'ok', cada, pts: pts.length > 1 ? pts : [], mejor: cada.length > 1 ? cada[0] : null, peor: cada.length > 1 ? cada[cada.length - 1] : null, aport: T.aport });
+}
+function infInvCardHtml(clave, inv) {
+  if (!inv) return '';
+  const ok = inv.estado === 'ok', cl = ok ? clsGan(inv.gan) : '', sub = ok ? signoN(inv.gan) + m0(Math.abs(inv.gan)) : inv.estado === 'carga' ? 'Cargando precios…' : inv.estado === 'error' ? 'Sin precios ahora' : inv.estado === 'sin-precio' ? 'Falta un precio' : inv.estado === 'sin-part' ? 'Sin participaciones' : 'Aún sin precios';
+  return '<button type="button" class="inf-card tappable inv ' + cl + '" ' + act('infHoja', clave, 'inv') + '><span class="inf-card-l">Inversiones</span><b class="tnum">' + escapeHtml(ok && inv.pct != null ? pct1(inv.pct) : ok ? signoN(inv.gan) + m0(Math.abs(inv.gan)) : inv.aport > 0.004 ? m0(inv.aport) : '—') + '</b><span class="inf-card-s tnum">' + escapeHtml(ok && inv.pct != null ? sub : ok ? '' : inv.aport > 0.004 ? 'Aportaste · ' + sub : sub) + '</span><span class="inf-card-go">' + ic('chevR') + '</span></button>';
+}
+function infInvHojaHtml(P, inv, cabeza, ver) {
+  const ok = inv.estado === 'ok', cl = ok ? clsGan(inv.gan) : '';
+  const msg = { 'sin-part': 'No tengo las participaciones de tus compras, así que no puedo calcular lo ganado.', carga: 'Cargando precios…', error: 'No he podido cargar los precios.', antes: 'Aún no tenías inversiones con precio en este periodo.', 'sin-precio': 'No tengo el precio de ' + (inv.activo || 'un activo') + ' de ese día, así que no calculo lo ganado.' };
+  let h = cabeza + infHojaTitulo(P, 'Tus inversiones', ok ? (inv.pct != null ? pct1(inv.pct) : signoN(inv.gan) + m0(Math.abs(inv.gan))) : inv.aport > 0.004 ? m0(inv.aport) : '—', cl === 'bueno' ? 'ing' : cl === 'malo' ? 'gas' : '');
+  if (!ok) return h + (inv.aport > 0.004 ? '<p class="inf-hoja-sub">Aportaste ' + escapeHtml(m0(inv.aport)) + ' en este periodo.</p>' : '') + '<p class="inf-vacio">' + escapeHtml(msg[inv.estado] || '') + '</p>' + ver('Inversión', 'Ver las inversiones');
+  const fila = (l, v, c) => '<div class="inf-kv"><span>' + l + '</span><b class="tnum ' + (c || '') + '">' + escapeHtml(v) + '</b></div>';
+  h += '<div class="card inf-h-c"><div class="inf-h-t">Cómo sale ' + infoI('Valor al acabar menos valor al empezar menos lo que aportaste: es lo que ganaron o perdieron tus inversiones. Uso los precios guardados y tus aportaciones con participaciones.') + '</div>' +
+    fila('Valían al empezar', m0(inv.vIni)) + fila('Aportaste', m0(inv.aport)) + fila('Valían al acabar', m0(inv.vFin)) + fila(inv.gan >= 0 ? 'Ganaste' : 'Perdiste', signoN(inv.gan) + m0(Math.abs(inv.gan)), cl) + '</div>';
+  if (inv.pts.length > 1) { const W = 300, Hh = 80, vs = inv.pts.map((p) => p.v), lo = Math.min(...vs), hi = Math.max(...vs), rg = hi - lo || 1,
+      xy = inv.pts.map((p, j) => [(j / (inv.pts.length - 1) * W).toFixed(1), (Hh - 6 - (p.v - lo) / rg * (Hh - 12)).toFixed(1)]), linea = 'M' + xy.map((q) => q.join(' ')).join(' L');
+    h += '<div class="card inf-h-c"><div class="inf-h-t">Lo que valían, día a día</div><svg class="inf-inv-g ' + cl + '" viewBox="0 0 ' + W + ' ' + Hh + '" preserveAspectRatio="none" role="img" aria-label="Valor de tus inversiones en el periodo"><path class="ar" d="' + linea + ' L' + W + ' ' + Hh + ' L0 ' + Hh + ' Z"/><path class="ln" d="' + linea + '" vector-effect="non-scaling-stroke"/></svg></div>'; }
+  if (inv.cada.length) { const mx = Math.max(1, ...inv.cada.map((x) => Math.abs(x.gan)));
+    h += '<div class="card inf-h-c"><div class="inf-h-t">Cada una</div>' + inv.cada.map((x) => '<div class="inf-cmp"><div class="inf-cmp-h"><span>' + escapeHtml(invCorto(x.id, x.nombre)) + '</span><b class="tnum ' + clsGan(x.gan) + '">' + escapeHtml(signoN(x.gan) + m0(Math.abs(x.gan))) + '</b>' + (x.pct != null ? '<span class="inf-de tnum">' + escapeHtml(pct1(x.pct)) + '</span>' : '') + '</div><div class="inf-cmp-b" role="img" aria-label="' + escapeHtml(x.nombre + ': ' + signoN(x.gan) + m0(Math.abs(x.gan))) + '"><i class="' + (x.gan >= 0 ? 'ing' : 'gas') + '" style="width:' + (Math.abs(x.gan) / mx * 100).toFixed(1) + '%"></i></div></div>').join('') + '</div>'; }
+  return h + ver('Inversión', 'Ver las inversiones');
+}
 function infSinCara(P) {
   const k = P.k; if (P.tipo === 'semana') return '';
   if (!P.cerrado) return '';
@@ -6149,8 +6205,11 @@ function infAsesor(P, cmp, pres) {
   if (P.tipo === 'mes' && gas >= 50) { const dia = {}; k.movs.forEach((x) => { if (x.tipo === 'Gasto' || x.tipo === 'Factura') { const f = x.fecha.slice(0, 10); dia[f] = (dia[f] || 0) + num(x.importe); } });
     const d = Object.entries(dia).sort((a, b) => b[1] - a[1])[0]; if (d && d[1] / gas > 0.25) R.push({ mal: 'El ' + fechaCortaU(d[0]) + ' concentró ' + m0(d[1]) + ' de lo gastado.', cons: 'Mira qué pasó ese día antes de que se repita.' }); }
   if (P.tipo === 'semana' && cmp.ok && !R.length && Math.abs(gas - cmp.gas) >= 1) R.push({ mal: (c ? 'Gastaste ' : 'Llevas gastados ') + m0(gas) + ', ' + m0(Math.abs(gas - cmp.gas)) + (gas > cmp.gas ? ' más' : ' menos') + ' que ' + cmp.rot + '.', cons: gas > cmp.gas ? 'Si fue algo puntual, no pasa nada; si no, mira en qué se fue.' : 'Así da gusto.' });
+  const inv = infInv(P), invOk = inv && inv.estado === 'ok' && Math.abs(inv.gan) >= 1 && inv.pct != null;
+  if (invOk && inv.gan < 0 && inv.pct <= -2) R.push({ mal: 'Tus inversiones perdieron ' + m0(-inv.gan) + ' en ' + P.nombre + '.', cons: 'Es normal que suban y bajen: mira cómo va cada una en Dinero.' });
   const bien = !R.length;
   if (bien) R.push({ mal: P.tipo === 'semana' ? (c ? 'Semana tranquila: sin sustos.' : 'Va tranquila: sin sustos por ahora.') : (c ? (P.tipo === 'mes' ? 'Mes' : P.tipo === 'trimestre' ? 'Trimestre' : 'Año') + ' tranquilo: sin sustos.' : 'Va tranquilo: sin sustos por ahora.'), cons: bal > 0.5 && completo ? (c ? 'Lo que te sobró, ' + m0(bal) + ', puedes llevarlo a una meta.' : 'Si sigue así, te sobrará algo para llevarlo a una meta.') : 'Sigue así.' });
+  if (invOk && inv.gan > 0) { const tx = 'Tus inversiones ganaron ' + m0(inv.gan) + ' (' + pct1(inv.pct) + ') en ' + P.nombre + '.'; if (bien) R[0].mal += ' ' + tx; else R.push({ mal: tx, cons: '' }); }
   const notas = R.slice(1, 3).map((x) => x.mal);
   const sig = []; if (P.tipo === 'mes' && c) { const S1 = infPeriodo(P.sig), pv = previstoMes(S1.y, S1.m); if (pv) sig.push('A fin de ' + MESES[S1.m - 1].toLowerCase() + ', con tu nómina y tus pagos fijos, te quedarían unos ' + m0(Math.round(pv.total)) + '. Es una previsión, no un dato.'); }
   return { frase: R[0].mal, cons: R[0].cons, bien, notas, sig };
@@ -6188,7 +6247,7 @@ function infHtmlV2(clave) {
     : va ? '<div class="inf-v2-cab"><div class="inf-v2-et"><b>' + va + '</b>' + (t != null ? '<span>' + escapeHtml(sub.replace('Te quedó', 'Te queda').replace('Gastaste', 'Llevas gastado')) + '</span>' : '') + '</div></div>' : sin ? '<div class="inf-v2-cab"><div class="inf-v2-et"><span>' + escapeHtml(sin) + '</span></div></div>' : '';
   const hero = '<div class="card inf-v2 ' + (nivel ? 'n' + nivel : '') + '">' + cabecera + '<p class="inf-asesor">' + escapeHtml(A.frase + ' ' + A.cons) + '</p>' + (!P.cerrado ? '<span class="inf-aviso">' + escapeHtml((P.tipo === 'semana' ? 'La semana' : P.tipo === 'anio' ? 'El año' : P.tipo === 'trimestre' ? 'El trimestre' : 'El mes') + ' aún no ha terminado: cuenta lo apuntado hasta hoy.') + '</span>' : '') + '</div>';
   const card = (v, cls, l, val, ref, verde, signo) => '<button type="button" class="inf-card tappable ' + cls + '" ' + act('infHoja', clave, v) + '><span class="inf-card-l">' + l + '</span><b class="tnum">' + escapeHtml(signo ? conSigno(val) : m0(val)) + '</b>' + (cmp.ok ? infChip(val, ref, verde) : '') + '<span class="inf-card-go">' + ic('chevR') + '</span></button>';
-  const cards = '<div class="inf-cards">' + card('ing', 'ing', 'Entró', k.ingresos, cmp.ing, true) + card('gas', 'gas', 'Gastaste', gas, cmp.gas, false) + card('aho', 'aho', 'Apartaste e invertiste', aho, cmp.aho, true) + card('bal', 'bal', 'Balance', bal, cmp.bal, true, true) + '</div>';
+  const cards = '<div class="inf-cards">' + card('ing', 'ing', 'Entró', k.ingresos, cmp.ing, true) + card('gas', 'gas', 'Gastaste', gas, cmp.gas, false) + card('aho', 'aho', 'Apartaste e invertiste', aho, cmp.aho, true) + card('bal', 'bal', 'Balance', bal, cmp.bal, true, true) + infInvCardHtml(clave, infInv(P)) + '</div>';
   let frente = '';
   if (pres) { const pc = pres.total > 0 ? Math.min(100, pres.gasto / pres.total * 100) : 0, pasa = pres.gasto > pres.total + 0.004;
     frente = '<div class="inf-sec"><div class="inf-sec-t">' + ic('target') + 'Frente a tu presupuesto ' + infoI('Cuento solo lo gastado en las categorías que tienen presupuesto.') + '</div><div class="card inf-cmp-c"><div class="inf-cmp"><div class="inf-cmp-h"><span>Gastaste <b class="tnum">' + escapeHtml(m0(pres.gasto)) + '</b> de <b class="tnum">' + escapeHtml(m0(pres.total)) + '</b> previstos</span></div>' +
@@ -6245,6 +6304,7 @@ function infHojaHtml(clave, vista) {
       (ents.length ? '<div class="card inf-h-c">' + ents.map(([n, v]) => { const r = metas[normName(n)]; return '<div class="inf-cmp"><div class="inf-cmp-h"><span>' + escapeHtml(n) + '</span><b class="tnum">' + escapeHtml(m0(v)) + '</b></div><div class="inf-cmp-b" role="img" aria-label="' + escapeHtml(n + ': ' + m0(v)) + '"><i class="aho" style="width:' + (v / (max * 1.05) * 100).toFixed(1) + '%"></i></div>' + (r && r.obj > 0 ? '<small>Llevas ' + escapeHtml(m0(Math.max(0, r.valor))) + ' de ' + escapeHtml(m0(r.obj)) + '</small>' : '') + '</div>'; }).join('') + '</div>' : '<p class="inf-vacio">No apartaste ni invertiste nada.</p>') +
       (cmp.ok ? '<div class="card inf-h-c"><div class="inf-h-t">Frente a ' + escapeHtml(cmp.rot) + '</div>' + infFilaCmp('Apartaste e invertiste', aho, cmp.aho, true, 'aho') + '</div>' : '') + ver('_ahorro', 'Ver lo apartado');
   }
+  if (vista === 'inv') { const inv = infInv(P); if (inv) return infInvHojaHtml(P, inv, cabeza, ver); }
   // balance: la cascada y los últimos periodos
   const base = Math.max(k.ingresos, gas + aho + k.deuda, 1), pw = (x) => (Math.max(0, x) / base * 100).toFixed(1);
   const f = (cls, l, v, signo) => '<div class="inf-cas ' + cls + '"><span>' + l + '</span><span class="inf-cas-b"><i style="width:' + pw(v) + '%"></i></span><b class="tnum">' + escapeHtml((v > 0.004 ? signo : '') + m0(v)) + '</b></div>';
@@ -7868,7 +7928,9 @@ function dmInversionesHtml() {
     orden.slice(0, 3).map(([g, v]) => invFilaV2(g, v, false)).join('') +
     (orden.length > 3 ? '<button type="button" class="dm-inv-mas" ' + act('dmVer', 'inversiones') + '>y ' + (orden.length - 3) + ' más ' + ic('chevR') + '</button>' : '') + '</div>';
 }
+function invNuevaOn() { return versionDe('inversiones') === 'nueva'; }
 function renderInversionesTodo(enPestana) {
+  if (invNuevaOn()) return renderInversionesNueva(enPestana);
   const R = invResumen(), grupos = R.grupos;
   let h = enPestana ? '' : '<button type="button" class="dm-volver" ' + act('dmVer', '') + '>' + ic('chevL') + ' Dinero</button><h2 class="dm-h1">Inversiones</h2>';
   if (!grupos.length) return h + '<div class="card" style="text-align:center;color:var(--text-faint);font-size:13.5px;">Aún no hay inversiones. Añade un movimiento de tipo <b>Inversión</b> y busca el activo (por nombre, ticker o ISIN).</div>';
@@ -7885,6 +7947,51 @@ function renderInversionesTodo(enPestana) {
       tipos.map(([k, v], i) => '<span><i class="dot" style="background:' + colT[i % colT.length] + '"></i>' + escapeHtml(k) + ' ' + Math.round(v / totT * 100) + ' %</span>').join('') + '</div></div>' : '') +
     grupos.map((g, i) => [g, R.vals[i]]).sort((a, b) => (b[1] ? b[1].valor : b[0].total) - (a[1] ? a[1].valor : a[0].total)).map(([g, v]) => invFilaV2(g, v, true)).join('') + '</div>';
   // avisos
+  const sinVinc = grupos.filter((g) => !(g.activoId && g.conPart === g.n));
+  h += sinVinc.map((g) => '<div class="dm-aviso">' + ic('alert') + '<span>' + escapeHtml(g.nombre) + ' no tiene precio porque falta elegir el activo.</span><button class="link" ' + act('verActivo', g.nombre) + '>Buscarlo</button></div>').join('');
+  h += R.todas ? (enPestana ? invRentaFilaHtml(grupos, R.valor) : inflacionV2Html(grupos, R.valor)) : '';
+  h += '<button type="button" class="dm-precios" ' + act('dmPrecios') + '>' + ic(enPestana ? 'info' : 'alert') + '<span>De dónde salen los precios</span>' + ic('chevR') + '</button>';
+  return h;
+}
+
+/* ---- Inversiones nueva (29/11, docs/54): primero cuánto rindes; luego reparto, evolución, cada uno y la lista con «Ver detalle» ---- */
+const clsGan = (n) => (n >= 0 ? 'bueno' : 'malo');
+function invDetalleHtml(g, vv) {
+  const fila = (l, v) => '<div><dt>' + l + '</dt><dd class="tnum">' + v + '</dd></div>', an = vv ? invAnualActivo(g, vv) : null;
+  return '<details class="inv-det"><summary><span>Ver detalle</span>' + ic('chevD') + '</summary><dl>' +
+    (g.conPart === g.n && g.part ? fila('Participaciones', g.part.toLocaleString(LOC(), { maximumFractionDigits: 4 })) : '') +
+    fila('Aportaste', money(g.total)) + (vv ? fila('Vale hoy', money(vv.valor)) + fila(vv.gan >= 0 ? 'Ganas' : 'Pierdes', '<span class="' + clsGan(vv.gan) + '">' + signoN(vv.gan) + money(Math.abs(vv.gan)) + '</span>') : '') +
+    (vv && an != null ? fila('Al año', '<span class="' + clsGan(an) + '">' + invAnualTxt(an) + '</span>') : '') + (g.ultima ? fila('Última aportación', fechaCorta(g.ultima)) : '') + '</dl></details>';
+}
+function invFilaV3(g, vv, mx) {
+  const col = colorActivo(g.activoId), p = vv && vv.pct != null ? vv.pct : null, w = p == null ? 0 : Math.max(2, Math.min(100, Math.abs(p) / mx * 100));
+  return '<div class="inv-f3"><button type="button" class="inv-f3-t tappable" ' + act('verActivo', g.nombre) + '><span class="dm-ic inv"' + (col ? ' style="--ac:' + col + '"' : '') + '>' + ic(invIcono(g.tipoActivo)) + '</span>' +
+    '<span class="dm-emp-x"><b>' + escapeHtml(g.nombre) + '</b><span>' + (vv ? 'Vale ' + money(vv.valor) : 'Sin precio todavía · aportaste ' + m0(g.total)) + '</span></span>' +
+    '<span class="inv-f3-v">' + (p != null ? '<b class="tnum ' + clsGan(p) + '">' + pct1(p) + '</b><span class="tnum ' + clsGan(vv.gan) + '">' + signoN(vv.gan) + money(Math.abs(vv.gan)) + '</span>' : '<b class="tnum">—</b>') + '</span></button>' +
+    (p != null ? '<span class="inv-f3-b" aria-hidden="true"><i class="' + (p < 0 ? 'neg' : 'pos') + '" style="width:' + w.toFixed(1) + '%"></i></span>' : '') + invDetalleHtml(g, vv) + '</div>';
+}
+// con la versión nueva, si nunca elegiste, el gráfico sale en «Rentabilidad» (lo primero que quiero ver)
+function invModoAct() { return S.invModo === 'rentab' || (invNuevaOn() && lsGet('invModo') == null) ? 'rentab' : 'valor'; }
+function renderInversionesNueva(enPestana) {
+  const R = invResumen(), grupos = R.grupos;
+  let h = enPestana ? '' : '<button type="button" class="dm-volver" ' + act('dmVer', '') + '>' + ic('chevL') + ' Dinero</button><h2 class="dm-h1">Inversiones</h2>';
+  if (!grupos.length) return h + '<div class="card" style="text-align:center;color:var(--text-faint);font-size:13.5px;">Aún no hay inversiones. Añade un movimiento de tipo <b>Inversión</b> y busca el activo (por nombre, ticker o ISIN).</div>';
+  const hay = R.vals.some(Boolean), cl = clsGan(R.gan);
+  // 1. lo primero: el gráfico de rentabilidad (con su cifra en la cabecera y el cambio a «Valor»)
+  if (hay) h += evolucionHtml(grupos, R.todas ? R.valor : null);
+  else h += '<div class="card inv-hero"><div class="inv-hero-l"><span>Rentabilidad</span></div><b class="inv-hero-p tnum">' + (hay ? 'En camino…' : '—') + '</b><span class="inv-hero-e">Aún faltan precios</span></div>';
+  // 2. las tres cifras
+  h += '<div class="inv-3"><div><span>Has metido</span><b class="tnum">' + money(R.metido) + '</b></div><div><span>Valen hoy</span><b class="tnum">' + (hay ? money(R.valor) : '—') + '</b></div><div class="' + (R.todas ? cl : '') + '"><span>' + (R.gan >= 0 ? 'Ganas' : 'Pierdes') + '</span><b class="tnum">' + (R.todas ? signoN(R.gan) + money(Math.abs(R.gan)) : '—') + '</b></div></div>';
+  // 3. reparto de la cartera
+  const parte = (g, i) => (R.vals[i] ? R.vals[i].valor : g.total), tot = grupos.reduce((a, g, i) => a + parte(g, i), 0);
+  if (grupos.length > 1 && tot > 0) { const ord = grupos.map((g, i) => ({ g, v: parte(g, i) })).sort((a, b) => b.v - a.v);
+    h += '<div class="card inv-rep"><div class="inv-rep-t">Cómo está repartido</div><div class="inv-rep-b" role="img" aria-label="Reparto por activo">' + ord.map((x) => '<i style="flex:' + (x.v / tot).toFixed(4) + ';background:' + (colorActivo(x.g.activoId) || COLOR_OTRAS) + '"></i>').join('') + '</div><div class="inv-rep-l">' +
+      ord.slice(0, 6).map((x) => '<span><i style="background:' + (colorActivo(x.g.activoId) || COLOR_OTRAS) + '"></i>' + escapeHtml(invCorto(x.g.activoId, x.g.nombre)) + ' <b class="tnum">' + Math.round(x.v / tot * 100) + ' %</b></span>').join('') + (ord.length > 6 ? '<span>y ' + (ord.length - 6) + ' más</span>' : '') + '</div></div>'; }
+  // 5. cada uno
+  h += invCadaUnoHtml(R);
+  // 6. la lista
+  const orden = grupos.map((g, i) => [g, R.vals[i]]).sort((a, b) => (b[1] ? b[1].valor : b[0].total) - (a[1] ? a[1].valor : a[0].total)), mx = Math.max(1, ...orden.map(([, v]) => (v && v.pct != null ? Math.abs(v.pct) : 0)));
+  h += '<div class="section-title">Tus activos<span class="dm-cuenta-n">' + grupos.length + '</span></div><div class="card inv-lista">' + orden.map(([g, v]) => invFilaV3(g, v, mx)).join('') + '</div>';
   const sinVinc = grupos.filter((g) => !(g.activoId && g.conPart === g.n));
   h += sinVinc.map((g) => '<div class="dm-aviso">' + ic('alert') + '<span>' + escapeHtml(g.nombre) + ' no tiene precio porque falta elegir el activo.</span><button class="link" ' + act('verActivo', g.nombre) + '>Buscarlo</button></div>').join('');
   h += R.todas ? (enPestana ? invRentaFilaHtml(grupos, R.valor) : inflacionV2Html(grupos, R.valor)) : '';
@@ -9716,6 +9823,7 @@ async function cargarHistorico(ids, desde, clave) {
   } catch (e) { S.historico = { ts: Date.now(), clave, series: {}, error: true }; }
   S._histCarga = false;
   if ((S.tab === 'dinero' && (dineroSub() === 'inversiones' || (dineroV2() && dineroV3()))) || S.tab === 'inicio') render();
+  if (FORM && FORM.kind === 'informe' && $('#sheetBackdrop') && !$('#sheetBackdrop').dataset.cerrando) updateSheet(FORM.vista ? infHojaHtml(FORM.clave, FORM.vista) : infHtml(FORM.clave));
 }
 // Un punto por día desde la primera aportación: participaciones acumuladas × último cierre conocido (en €).
 function serieCartera(movs, series) {
@@ -9798,7 +9906,7 @@ function evolucionHtml(grupos, valorActual) {
     let i0 = serie.findIndex((p) => p.d >= ini); if (i0 < 0) i0 = 0;
     const prev = i0 > 0 ? serie[i0 - 1] : { d: desde, v: 0, inv: 0, I: 1 };
     const baseI = prev.I || 1;
-    const modoR = S.invModo === 'rentab';
+    const modoR = invModoAct() === 'rentab';
     const pts = reducirPuntos(serie.slice(i0), 48).map((p) => Object.assign({}, p, { r: ((p.I || 1) / baseI - 1) * 100 }));
     const fin = pts[pts.length - 1];
     const ch = cambioPeriodo(prev, fin);
@@ -9870,10 +9978,14 @@ function evolucionHtml(grupos, valorActual) {
     if (dineroV3()) cuerpo += invLineasChipsHtml(movs, H.series, multi, apila) + (multi ? '<div class="tr-vals" id="invVals"></div>' : '');
   } else {
     cabecera = valorActual != null ? '<div class="tr-big tnum">' + eur2(valorActual) + '</div>' : '';
+    if (invNuevaOn() && invModoAct() === 'rentab') { // mientras llega el histórico, la cifra de siempre: tu rentabilidad total
+      const R0 = invResumen();
+      if (R0.todas && R0.pct != null) cabecera = '<div class="tr-big tnum" style="color:' + (R0.gan >= 0 ? 'var(--income)' : 'var(--expense)') + '">' + pct1(R0.pct) + '</div><div class="tr-chg tnum">' + (R0.gan >= 0 ? 'Has ganado ' : 'Has perdido ') + fmt2(Math.abs(R0.gan)) + ' € <span class="tr-when">desde el inicio</span></div>';
+    }
     S._invChart = null;
     cuerpo = '<div class="tr-chart tr-empty">' + (H && H.clave === clave && H.error ? 'No se ha podido cargar la evolución. Se volverá a intentar en un momento.' : 'Cargando evolución…') + '</div>';
   }
-  const modos = S._invChart || (H && H.clave === clave && !H.error) ? '<div class="segmented tr-modo">' + [['valor', 'Valor'], ['rentab', 'Rentabilidad']].map((x) => '<button class="' + (S.invModo === x[0] ? 'active' : '') + '" ' + act('setInvModo', x[0]) + '>' + x[1] + (x[0] === 'rentab' ? badge('rentab') : '') + '</button>').join('') + '</div>' : '';
+  const modos = S._invChart || (H && H.clave === clave && !H.error) ? '<div class="segmented tr-modo">' + [['valor', 'Valor'], ['rentab', 'Rentabilidad']].map((x) => '<button class="' + (invModoAct() === x[0] ? 'active' : '') + '" ' + act('setInvModo', x[0]) + '>' + x[1] + (x[0] === 'rentab' ? badge('rentab') : '') + '</button>').join('') + '</div>' : '';
   return '<div class="card tr-card" id="invCard">' + modos + '<div class="tr-head">' + cabecera + '<div class="tr-fecha" id="invFecha"></div></div>' + cuerpo + chips + '</div>';
 }
 // suavizado ligero (1-2-1, dos pasadas) para que la línea no tenga picos de un día; el primer y el último punto no cambian
@@ -15431,11 +15543,11 @@ const H = {
   unirseOtraCuenta: async () => { closeSheet(); S._uniendo = false; await window.Auth.signOut(); toast('Inicia sesión con la otra cuenta y se completará la invitación'); },
   setInvPeriodo: ([k]) => { if (PERIODOS_INV.some((x) => x[0] === k)) { S.invPeriodo = k; render(); } },
   setInvModo: ([k]) => {
-    const nuevo = k === 'rentab' ? 'rentab' : 'valor'; if (nuevo === S.invModo) return;
+    const nuevo = k === 'rentab' ? 'rentab' : 'valor'; if (nuevo === invModoAct()) return;
     // al pasar de Valor a Rentabilidad (o al revés) la línea se mueve hasta su nueva forma, sin redibujarse desde cero
     const ids = ['invLineV', 'invArea', 'invRef'], antes = {}; ids.forEach((id) => { const e = document.getElementById(id); if (e) antes[id] = e.getAttribute('d'); });
     const lin = document.getElementById('invLineV'), colorAntes = lin ? lin.style.stroke : '';
-    S.invModo = nuevo; lsSet('invModo', S.invModo); if (S.invModo === 'rentab') verBadge('rentab'); render();
+    S.invModo = nuevo; lsSet('invModo', nuevo); if (nuevo === 'rentab') verBadge('rentab'); render();
     if (reduceMotion()) return;
     ids.forEach((id) => { const e = document.getElementById(id); if (e && antes[id]) morphPath(e, antes[id], e.getAttribute('d'), 650); });
     const l2 = document.getElementById('invLineV');
@@ -16007,6 +16119,6 @@ async function main() {
   });
 }
 
-window.__APP__ = { juntosCircHtml, juntosAro, iwDestino, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+window.__APP__ = {  infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
 if (!window.__NO_AUTOSTART__) main();
 })();

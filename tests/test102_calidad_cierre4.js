@@ -40,6 +40,7 @@ const dia = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.
   // 3) versiones cerradas: sin botón «Antes» y con la variante nueva
   // 22/11 (docs/46 tanda 3): Juntos vuelve a tener «Antes» (filas | tarjetas y círculos); lo prueba test197
   for (const k of ['inicio', 'dinero', 'agenda', 'importe']) ok(A.VERSIONES[k].cerrada && A.VERSIONES[k].def === 0, 'versión «' + k + '» cerrada en la nueva');
+  A.S.dm3Tab = 'cuentas'; // 29/11: la pestaña Inversiones de Dinero tiene su propio «Antes» (docs/54)
   for (const t of ['inicio', 'dinero', 'agenda']) { H.goTab([t]); await sleep(20); ok(!doc.querySelector('.cmp-fab, .comparar-fab, [data-click^="compararCambiar"]'), 'sin botón «Antes» en ' + t); }
   A.S.verAnterior = Object.assign({}, A.S.verAnterior, { importe: 0 }); H.goTab(['inicio']); A.openMovForm ? A.openMovForm(null) : H.openMovForm && H.openMovForm([]); await sleep(30);
   aviso(!doc.querySelector('.tec-antes'), 'sin botón «Antes» en la hoja de apuntar importe (VERSIONES.importe cerrada)'); H.closeSheet && H.closeSheet(); await sleep(10);
