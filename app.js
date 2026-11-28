@@ -4044,7 +4044,16 @@ function iconoCat(tipo, categoria, descripcion) {
 function movIcHtml(m, cuenta) {
   const g = m.tipo === 'Gasto' || m.tipo === 'Factura';
   return '<span class="mov-ic t-' + (TIPO_COLOR[m.tipo] || 'debt') + (g && m.categoria ? ' t-cat' : '') + '"' + (g && m.categoria ? ' style="--cc:' + colorCat(m.categoria) + '"' : '') + ' aria-hidden="true">' + ic(iconoCat(m.tipo, m.categoria, m.descripcion)) +
-    (cuenta ? '<i class="dot cuenta-dot" title="' + escapeHtml(cuenta.nombre) + '" style="background:' + colorCuenta(cuenta) + '"></i>' : '') + '</span>';
+    cuentaMarcaHtml(cuenta) + '</span>';
+}
+// 28/11: la cuenta del movimiento, en la esquina del icono: el logo pequeño de su banco (guardado en la app, sin red) o, si no tiene logo, el punto de color de siempre.
+// Para quitar los logos de un golpe, pon LOGO_BANCO_MOV = false.
+const LOGO_BANCO_MOV = true;
+function cuentaMarcaHtml(cuenta) {
+  if (!cuenta) return '';
+  const b = LOGO_BANCO_MOV ? bancoDe(cuenta) : null, n = escapeHtml(cuenta.nombre);
+  if (b && b.logo) return '<span class="cuenta-dot cuenta-logo bco-ficha' + (/-app\./.test(b.logo) ? ' icono' : '') + '" role="img" aria-label="' + n + '" title="' + n + '" style="--bc:' + b.color + '"><img src="logos/' + b.logo + '" alt="" decoding="async"></span>';
+  return '<i class="dot cuenta-dot" title="' + n + '" style="background:' + colorCuenta(cuenta) + '"></i>';
 }
 // Anillo de progreso (metas)
 function anilloHtml(pct, color, tam) {

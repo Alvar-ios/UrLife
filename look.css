@@ -3244,3 +3244,9 @@ html[data-look="nuevo"] .jv5-cab .jv-ficha b { font-size: 26px; line-height: 1.1
 html[data-look="nuevo"] .jv5-cab .jv-ficha i { font-size: 13px; color: var(--text-muted); }
 html[data-look="nuevo"] .jv5-cab .jv-ficha.de { background: color-mix(in srgb, var(--expense) 14%, var(--paper-sunken)); }
 html[data-look="nuevo"] .jv5-cab .jv-ficha.te { background: color-mix(in srgb, var(--income) 14%, var(--paper-sunken)); }
+
+/* 28/11: logo pequeño del banco en la esquina del icono del movimiento (en vez del punto); respaldo: el punto de siempre */
+html[data-look="nuevo"] .mov-ic .cuenta-logo.bco-ficha { position: absolute; right: -4px; bottom: -4px; width: 17px; height: 17px; margin: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--paper-raised); overflow: hidden; display: grid; place-items: center; background: var(--bc); }
+html[data-look="nuevo"] .mov-ic .cuenta-logo.bco-ficha img { width: 62%; height: 62%; object-fit: contain; display: block; }
+html[data-look="nuevo"] .mov-ic .cuenta-logo.bco-ficha.icono { background: #fff; }
+html[data-look="nuevo"] .mov-ic .cuenta-logo.bco-ficha.icono img { width: 100%; height: 100%; object-fit: cover; }
