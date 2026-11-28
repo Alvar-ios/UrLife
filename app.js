@@ -6451,6 +6451,8 @@ function juntosV2() { return versionDe('juntos') !== 'antes'; }
 function juntosV3() { const v = versionDe('juntos'); return v === 'nueva' || v === 'filas' || v === 'v5'; }
 function juntosV4() { const v = versionDe('juntos'); return v === 'filas' || v === 'v5'; }
 function juntosV5() { return versionDe('juntos') === 'v5'; }
+const JV_AMIGOS_DEF = 'historias'; // cambia a 'circulos' para que sea la vista de salida
+function juntosAmigosVista() { const v = cfg().juntosAmigosVista; return v === 'circulos' || v === 'historias' ? v : JV_AMIGOS_DEF; }
 /* ---- Juntos v3 (23/10/2026, docs/14 B1 y B3): lo que debes y te deben en círculos (Personas | Grupos) y la actividad arriba, con lo nuevo marcado ---- */
 function eurosR(v) { return (v < 0 ? '−' : '') + agrupar(Math.round(Math.abs(v)).toLocaleString(LOC())) + ' ' + sym(); }
 function cifraCirc(v) { return Math.abs(v) < 1 ? money(Math.abs(v)) : eurosR(Math.abs(v)); } // menos de 1 €: con céntimos (si no, «0 €»)
@@ -6461,7 +6463,7 @@ function juntosAro(v, max, i) {
 function juntosCircHtml(x, max, i) {
   const v = x.v, paz = Math.abs(v) < 0.005, tono = paz ? 'paz' : v < 0 ? 'malo' : 'bueno';
   const est = paz ? 'en paz' : x.grupo ? (v < 0 ? 'debes' : 'te deben') : (v < 0 ? 'le debes' : 'te debe');
-  return '<button type="button" class="ins-c jv-c tappable ' + tono + '" aria-label="' + escapeHtml(x.nombre + ': ' + (paz ? 'en paz' : est + ' ' + money(Math.abs(v)))) + '" ' + x.a + '>' +
+  return '<button type="button" class="ins-c jv-c tappable ' + tono + (x.n ? ' nuevo' : '') + '" aria-label="' + escapeHtml(x.nombre + ': ' + (paz ? 'en paz' : est + ' ' + money(Math.abs(v))) + (x.n ? ', con novedades' : '')) + '" ' + x.a + '>' +
     '<span class="ins-aro">' + juntosAro(v, max, i) + (paz ? '<span class="jv-c-ok" aria-hidden="true">' + ic('check') + '</span>' : '<b class="tnum' + (cifraCirc(v).length > 7 ? ' largo muy-largo' : cifraCirc(v).length > 5 ? ' largo' : '') + '">' + escapeHtml(cifraCirc(v)) + '</b>') +
     '<span class="jv-c-cara">' + x.cara + '</span></span><span class="ins-l1">' + escapeHtml(x.nombre) + '</span><span class="ins-l2">' + est + '</span></button>';
 }
@@ -6604,8 +6606,14 @@ function juntosV5Html(ps, gs, debes, teDeben, hayComp) {
     return '<button type="button" class="jv6-am tappable' + (n ? ' nuevo' : '') + (pz ? ' paz' : v < 0 ? ' malo' : ' bueno') + '" ' + act('personaVer', x.k) + '>' +
       '<span class="jv6-aro">' + caraHtml(x.k, x.nombre) + '</span><b class="jv6-an">' + escapeHtml(String(x.nombre || '').trim().split(/\s+/)[0]) + '</b><span class="jv6-af tnum">' + (pz ? 'en paz' : '<span class="sr-only">' + est + ' </span>' + escapeHtml(cifraCirc(v))) + (n ? '<span class="sr-only">Novedades</span>' : '') + '</span></button>';
   };
-  h += '<section class="jv4-sec jv6-sec"><div class="section-title">Amigos' + infoI('Cada cifra suma lo de todos tus grupos.') + '</div><div class="jv6-amigos">' +
-    '<button type="button" class="jv6-am tappable jv6-inv" ' + act('juntosInvitar') + '><span class="jv6-aro mas" aria-hidden="true">' + ic('plus') + '</span><b class="jv6-an">Invitar</b></button>' + pers.slice(0, 24).map(amigo).join('') + '</div></section>';
+  // 29/11: Amigos en dos formatos, a elegir (cfg().juntosAmigosVista): «Historias» (la cara con su aro de novedades) o «Círculos» (los de la versión del 13/11: aro con lo que debe cada uno)
+  const vista = juntosAmigosVista(), maxA = Math.max(0, ...pers.map((x) => Math.abs(x.v)));
+  const selector = '<span class="segmented jv6-vsel" role="group" aria-label="Cómo ver a los amigos">' + [['historias', 'Historias'], ['circulos', 'Círculos']].map(([k, l]) => '<button type="button" class="' + (vista === k ? 'active' : '') + '" aria-pressed="' + (vista === k) + '" ' + act('juntosAmigosVista', k) + '>' + l + '</button>').join('') + '</span>';
+  const cuerpoA = vista === 'circulos'
+    ? '<div class="ins-circ jv3-circ muchos jv6-circ">' + '<button type="button" class="ins-c jv-c tappable jv6-inv-c" ' + act('juntosInvitar') + '><span class="ins-aro"><span class="jv6-mas" aria-hidden="true">' + ic('plus') + '</span></span><span class="ins-l1">Invitar</span></button>' +
+      pers.slice(0, 24).map((x, i) => juntosCircHtml({ nombre: x.nombre, v: x.v, cara: caraHtml(x.k, x.nombre, 'mini'), a: act('personaVer', x.k), n: (nuevo.p[x.k] || {}).n || 0 }, maxA, i)).join('') + '</div>'
+    : '<div class="jv6-amigos">' + '<button type="button" class="jv6-am tappable jv6-inv" ' + act('juntosInvitar') + '><span class="jv6-aro mas" aria-hidden="true">' + ic('plus') + '</span><b class="jv6-an">Invitar</b></button>' + pers.slice(0, 24).map(amigo).join('') + '</div>';
+  h += '<section class="jv4-sec jv6-sec"><div class="section-title">Amigos' + infoI('Cada cifra suma lo de todos tus grupos.') + selector + '</div>' + cuerpoA + '</section>';
   // Grupos: tarjetas de dos en dos, con foto
   const grs = gs.map((g) => { const hay = (S.compartidos || []).some((c) => c.grupoId === g.id); return { k: g.id, g, nombre: nombreDestino(g), hay, v: hay ? miSaldo(g.id) : 0 }; }).sort(jvPorUso(uso.g));
   const MAX = 6, n = todos.grupos ? grs.length : MAX;
@@ -6862,7 +6870,7 @@ function grupoSituacionHtml(g, cs, mias) {
     '<div class="jv-sit-b"><button type="button" class="btn sm accent" ' + act('grupoTab', 'saldos') + '>Ver quién y saldar</button></div></div>';
 }
 /* ---- foto del grupo (23/11/2026, docs/46 tanda 5): pequeña, en la fila del grupo (grupos.foto), la ven solo sus miembros ---- */
-const FOTO_LADO = 192, FOTO_MAX = 60000;
+const FOTO_LADOS = [400, 336, 288, 240, 192], FOTO_MAX = 60000; // la regla de la base de datos tope en 60 000 caracteres: se busca la foto más grande y nítida que quepa
 function gruposFotoOn() { return !!(S.db && S.db.grupos && S.db.grupos.foto); }
 function fotoValida(f) { return typeof f === 'string' && f.length <= FOTO_MAX && /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(f); }
 function grupoIcHtml(g, cls) { return g && g.foto ? '<img class="jv-g-foto ' + (cls || '') + '" src="' + g.foto + '" alt="">' : '<span class="jv-g-ic ' + (cls || '') + '">' + escapeHtml(iniciales(g ? g.nombre : '?')) + '</span>'; }
@@ -6876,9 +6884,13 @@ function fotoReducir(file) {
     const url = URL.createObjectURL(file), im = new Image();
     im.onload = () => { try {
       const lado = Math.min(im.naturalWidth || im.width, im.naturalHeight || im.height); if (!lado) throw new Error('vacia');
-      const cv = document.createElement('canvas'); cv.width = cv.height = FOTO_LADO;
-      const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, FOTO_LADO, FOTO_LADO); cx.drawImage(im, ((im.naturalWidth || im.width) - lado) / 2, ((im.naturalHeight || im.height) - lado) / 2, lado, lado, 0, 0, FOTO_LADO, FOTO_LADO);
-      let q = 0.8, d = cv.toDataURL('image/jpeg', q); while (d.length > FOTO_MAX && q > 0.35) { q -= 0.15; d = cv.toDataURL('image/jpeg', q); }
+      const W = im.naturalWidth || im.width, Hh = im.naturalHeight || im.height; let d = '';
+      for (const L of FOTO_LADOS) { // recorte cuadrado centrado; de más a menos grande, y en cada tamaño de más a menos calidad
+        const cv = document.createElement('canvas'); cv.width = cv.height = L;
+        const cx = cv.getContext('2d'); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.fillStyle = '#fff'; cx.fillRect(0, 0, L, L); cx.drawImage(im, (W - lado) / 2, (Hh - lado) / 2, lado, lado, 0, 0, L, L);
+        for (let q = 0.86; q >= 0.5; q -= 0.06) { d = cv.toDataURL('image/jpeg', q); if (d.length <= FOTO_MAX) break; }
+        if (d.length <= FOTO_MAX) break;
+      }
       URL.revokeObjectURL(url); if (!fotoValida(d)) throw new Error('grande'); res(d);
     } catch (e) { URL.revokeObjectURL(url); rej(e); } };
     im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('no_imagen')); };
@@ -14694,6 +14706,7 @@ const H = {
   origenVer: ([gid, volver]) => { const tabG = FORM && FORM.kind === 'grupo' && FORM.id === gid ? FORM.grupoTab : ''; FORM = { kind: 'origen', gid, volver: volver || '', grupoTab: tabG }; if ($('#sheetBackdrop')) updateSheet(origenHtml(gid, volver)); else openSheet(origenHtml(gid, volver)); },
   juntosFiltro: ([k]) => { S._juntosFiltro = k || ''; render(); },
   juntosVer: ([k]) => { S.juntosVer = k || ''; sentir('tic'); render(); window.scrollTo && window.scrollTo(0, 0); },
+  juntosAmigosVista: ([k]) => { if (k !== 'circulos' && k !== 'historias') return; if (juntosAmigosVista() === k) return; saveConfig({ juntosAmigosVista: k }); sentir('tic'); render(); },
   juntosTodos: ([k]) => { const t = S.juntosTodos = Object.assign({}, S.juntosTodos); t[k] = !t[k]; sentir('tic'); render(); },
   personaVer: ([uid]) => {
     juntosVioPersona(uid);
