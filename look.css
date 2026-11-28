@@ -3056,22 +3056,25 @@ html[data-look="nuevo"] .jv6-aro.mas .i { width: 22px; height: 22px; }
 html[data-look="nuevo"] .jv6-an { max-width: 72px; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; text-align: center; line-height: 1.2; }
 html[data-look="nuevo"] .jv6-af { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
 html[data-look="nuevo"] .jv6-am.bueno .jv6-af { color: var(--income); } html[data-look="nuevo"] .jv6-am.malo .jv6-af { color: var(--expense); }
-html[data-look="nuevo"] .jv6-grupos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+html[data-look="nuevo"] .jv6-grupos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 html[data-look="nuevo"] .jv6-grupos.uno { grid-template-columns: 1fr; }
 html[data-look="nuevo"] .jv6-g { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; padding: 0 0 12px; text-align: left; background: var(--paper-raised); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; color: inherit; font: inherit; }
 html[data-look="nuevo"] .jv6-g.nuevo { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-html[data-look="nuevo"] .jv6-img { position: relative; display: block; margin: 8px 8px 4px; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; background: var(--paper-sunken); }
+html[data-look="nuevo"] .jv6-img { position: relative; display: block; margin: 6px 6px 2px; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; background: var(--paper-sunken); }
 html[data-look="nuevo"] .jv6-grupos.uno .jv6-g { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 4px; align-content: center; padding-bottom: 8px; }
 html[data-look="nuevo"] .jv6-grupos.uno .jv6-img { grid-row: 1 / span 3; align-self: center; margin: 8px 4px 0 8px; }
 html[data-look="nuevo"] .jv6-grupos.uno .jv6-gn { align-self: end; padding-top: 10px; }
 html[data-look="nuevo"] .jv6-grupos.uno .jv6-gs { align-self: start; }
 html[data-look="nuevo"] .jv6-foto { display: block; width: 100%; height: 100%; aspect-ratio: 1 / 1; object-fit: cover; image-rendering: auto; }
 html[data-look="nuevo"] .jv6-ini { display: grid; place-items: center; width: 100%; height: 100%; color: #fff; font-size: 30px; font-weight: 700; }
-html[data-look="nuevo"] .jv6-pill { position: absolute; top: 8px; right: 8px; padding: 2px 9px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11.5px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
-html[data-look="nuevo"] .jv6-gn { padding: 6px 12px 0; font-size: 15px; line-height: 1.2; overflow-wrap: anywhere; }
-html[data-look="nuevo"] .jv6-gm { display: flex; align-items: center; gap: 6px; padding: 0 12px; min-height: 24px; }
+html[data-look="nuevo"] .jv6-pill { position: absolute; top: 5px; right: 5px; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 10.5px; line-height: 1.5; white-space: nowrap; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+html[data-look="nuevo"] .jv6-gn { padding: 4px 6px 0; font-size: 13px; line-height: 1.2; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html[data-look="nuevo"] .jv6-gm { display: flex; align-items: center; gap: 4px; padding: 0 6px; min-height: 22px; }
 html[data-look="nuevo"] .jv6-gm i { font-style: normal; font-size: 12px; color: var(--text-muted); }
-html[data-look="nuevo"] .jv6-gs { padding: 0 12px; font-size: 13px; color: var(--text-muted); }
+html[data-look="nuevo"] .jv6-gs { padding: 0 6px; font-size: 12px; line-height: 1.25; color: var(--text-muted); }
+html[data-look="nuevo"] .jv6-gs b { display: block; font-size: 13px; }
+html[data-look="nuevo"] .jv6-grupos.uno .jv6-gn { padding: 10px 12px 0; font-size: 15px; } html[data-look="nuevo"] .jv6-grupos.uno .jv6-gm, html[data-look="nuevo"] .jv6-grupos.uno .jv6-gs { padding: 0 12px; } html[data-look="nuevo"] .jv6-grupos.uno .jv6-gs { font-size: 13px; } html[data-look="nuevo"] .jv6-grupos.uno .jv6-gs b { display: inline; font-size: inherit; }
+html[data-look="nuevo"] .jv6-ini { font-size: 26px; }
 html[data-look="nuevo"] .jv6-g.bueno .jv6-gs b { color: var(--income); } html[data-look="nuevo"] .jv6-g.malo .jv6-gs b { color: var(--expense); }
 /* Apuntar · tanda 10 (28/11, docs/53): «Con», «Pagó» y el reparto con caras; «Más detalles» plegado */
 html[data-look="nuevo"] .cv-con, html[data-look="nuevo"] .cv-pago { overflow-y: hidden; overscroll-behavior-x: contain; padding: 4px 2px 6px; margin: 0 -2px; }
