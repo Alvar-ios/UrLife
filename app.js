@@ -1555,7 +1555,8 @@ function renderMovTab() {
   if (v !== 'lista') { const p = movPerNorm(S.movPeriodo); if (!/^m:/.test(p) && !(v === 'resumen' && /^y:/.test(p))) S.movPeriodo = mesHoyClave(); }
   const cuerpo = v === 'resumen' ? renderMovResumen() : v === 'calendario' ? renderMovCal() : renderMovimientos();
   const vacio = v === 'resumen' && !S.movimientos.length && !(S.traspasos || []).length && !(S.compartidos || []).length && movPerNorm(S.movPeriodo) === mesHoyClave() ? movVacioHtml() : ''; // docs/32 A10
-  return movVistaSegHtml() + vacio + (S.volverA ? '<button class="link volver" ' + act('volver') + '>' + ic('chevL') + ' Volver a ' + escapeHtml(S.volverA.label) + '</button>' : '') +
+  const avisoMov = vacio ? avisosPromoHtml() : v !== 'calendario' && S.movimientos.length < 8 && !S.movQuery ? avisosMiniHtml(false) : '';
+  return movVistaSegHtml() + vacio + avisoMov + (S.volverA ? '<button class="link volver" ' + act('volver') + '>' + ic('chevL') + ' Volver a ' + escapeHtml(S.volverA.label) + '</button>' : '') +
     movCabHtml(dir) + '<div class="mov-marco"><div id="movCuerpo" class="mov-cuerpo-' + v + '">' + cuerpo + '</div></div>';
 }
 function movLimpiarFiltros() { S.movFiltroTipo = 'Todos'; S.movQuery = ''; S.movSub = ''; S.movSoloTicket = false; S.movSoloComp = false; S._movBuscando = false; S.movLimit = MOV_FILAS; }
@@ -4044,7 +4045,16 @@ function iconoCat(tipo, categoria, descripcion) {
 function movIcHtml(m, cuenta) {
   const g = m.tipo === 'Gasto' || m.tipo === 'Factura';
   return '<span class="mov-ic t-' + (TIPO_COLOR[m.tipo] || 'debt') + (g && m.categoria ? ' t-cat' : '') + '"' + (g && m.categoria ? ' style="--cc:' + colorCat(m.categoria) + '"' : '') + ' aria-hidden="true">' + ic(iconoCat(m.tipo, m.categoria, m.descripcion)) +
-    (cuenta ? '<i class="dot cuenta-dot" title="' + escapeHtml(cuenta.nombre) + '" style="background:' + colorCuenta(cuenta) + '"></i>' : '') + '</span>';
+    cuentaMarcaHtml(cuenta) + '</span>';
+}
+// 28/11: la cuenta del movimiento, en la esquina del icono: el logo pequeño de su banco (guardado en la app, sin red) o, si no tiene logo, el punto de color de siempre.
+// Para quitar los logos de un golpe, pon LOGO_BANCO_MOV = false.
+const LOGO_BANCO_MOV = true;
+function cuentaMarcaHtml(cuenta) {
+  if (!cuenta) return '';
+  const b = LOGO_BANCO_MOV ? bancoDe(cuenta) : null, n = escapeHtml(cuenta.nombre);
+  if (b && b.logo) return '<span class="cuenta-dot cuenta-logo bco-ficha' + (/-app\./.test(b.logo) ? ' icono' : '') + '" role="img" aria-label="' + n + '" title="' + n + '" style="--bc:' + b.color + '"><img src="logos/' + b.logo + '" alt="" decoding="async"></span>';
+  return '<i class="dot cuenta-dot" title="' + n + '" style="background:' + colorCuenta(cuenta) + '"></i>';
 }
 // Anillo de progreso (metas)
 function anilloHtml(pct, color, tam) {
@@ -4267,7 +4277,7 @@ function crearHtmlV3() {
       (hab.length ? '<div class="crear-rep"><span class="crear-rep-l">Lo de siempre</span><div class="crear-rep-f">' + hab.map((m) => '<button type="button" class="chip tappable" ' + act('crearRepetir', m.id) + '>' + ic('repeat') + '<span>' + escapeHtml(m.descripcion || m.categoria || 'Gasto') + ' · <b class="tnum">' + money(m.importe) + '</b></span></button>').join('') + '</div></div>' : '') +
       '<div class="crear-grid crear-peq">' + rapidos.map((x) => x[1]).join('') + '</div>' +
       (bas ? '<button type="button" class="link crear-desc" ' + act('descAbrir') + '>' + ic('sparkle') + ' Descubre para qué sirve cada una ' + ic('chevR') + '</button>' : '') + '</div>' : '') +
-    (compararOn() ? '<button type="button" class="crear-antes" ' + act('crearVersion', 1) + '>' + ic('comparar') + ' Ver la versión anterior</button>' : '');
+    avisosMiniHtml(true) + (compararOn() ? '<button type="button" class="crear-antes" ' + act('crearVersion', 1) + '>' + ic('comparar') + ' Ver la versión anterior</button>' : '');
 }
 function crearHtmlV2() {
   const op = (accion, args, icono, txt, cls) => '<button class="crear-op tappable ' + cls + '" ' + act(accion, ...args) + '><span class="crear-ic">' + ic(icono) + '</span><span>' + txt + '</span></button>';
@@ -4284,7 +4294,7 @@ function crearHtmlV2() {
     (bas && !S.crearMas ? '<button type="button" class="crear-mas tappable" aria-expanded="false" ' + act('crearMasToggle') + '><span class="crear-ic">' + ic('more') + '</span><span><b>Más opciones</b><span>' + peq.map((x) => x[0]).join(', ') + '…</span></span>' + ic('chevD') + '</button>' :
     '<div class="crear-grid crear-peq">' + peq.filter((x) => bas || !x[2]).map((x) => x[1]).join('') + '</div>' +
       (bas ? '<button type="button" class="link crear-desc" ' + act('descAbrir') + '>' + ic('sparkle') + ' Descubre para qué sirve cada una ' + ic('chevR') + '</button>' : '')) +
-    (compararOn() ? '<button type="button" class="crear-antes" ' + act('crearVersion', 0) + '>' + ic('comparar') + ' Ver la versión nueva</button>' : '');
+    avisosMiniHtml(true) + (compararOn() ? '<button type="button" class="crear-antes" ' + act('crearVersion', 0) + '>' + ic('comparar') + ' Ver la versión nueva</button>' : '');
 }
 /* ============================================================
    TRAYECTO (07/11/2026, docs/31-calculadora-trayecto.md): cuánto cuesta un viaje en coche.
@@ -4541,7 +4551,7 @@ function renderTuV2() {
       ...(agcOn() ? [q(it('agcAbrir', [], 'calendar', 'Compartir mi agenda', badge('agendaComp') + (agcCompartoAlgo() ? '<span class="menu-extra">' + S.agcPermisos.length + (S.agcPermisos.length === 1 ? ' persona o grupo' : ' personas o grupos') + '</span>' : ''), 'compartir agenda ver calendario pareja familia privada'))] : []),
       it('openGrupos', [], 'users', 'Grupos y personas', badge('grupos') + '<span class="menu-extra">' + (nGr == null ? '' : nGr + (nGr === 1 ? ' grupo' : ' grupos')) + '</span>', 'compartir invitar whatsapp juntos')]) +
     grupo('Traer y guardar', [it('impAbrir', [], 'fileIn', 'Importar extracto o Excel', badge('importar'), 'banco csv'),
-      notifNat() ? it('avAbrir', [], 'bell', 'Avisos', '<span class="menu-extra">' + (avNat() ? 'del banco y recordatorios' : 'recordatorios') + '</span>', 'avisos notificaciones banco recordatorios apuntar solo automatico') : '',
+      notifNat() ? it('avAbrir', [], 'bell', 'Avisos', '<span class="menu-extra">' + avisosTuTxt(avNat() ? 'del banco y recordatorios' : 'recordatorios') + '</span>', 'avisos notificaciones banco recordatorios apuntar solo automatico') : '',
       ticketsDisponible() ? it('ticketsInfo', [], 'receipt', 'Fotos de tickets', ticketsFilaExtra(), 'tickets lecturas foto camara recibo quedan') : '',
       q(it('openPapelera', [], 'trash', 'Papelera', badge('papelera') + '<span class="menu-extra">' + (papeleraItems().length ? papeleraItems().length + ' dentro' : 'vacía') + '</span>', 'borrados recuperar eliminados')),
       q(it('exportCsv', [], 'download', 'Descargar mis movimientos (Excel)', '', 'exportar excel csv hoja de calculo')),
@@ -4625,7 +4635,7 @@ function tuRamas() {
     [{ id: 'dinero', ic: 'wallet', c: 'd', d: 'Cuentas, categorías, cobros y pagos fijos, tu mes', bd: ['cuentas', 'patrimonio', 'categorias', 'reglas', 'cobros', 'tumes', 'informes'] },
       juntosOn() ? { id: 'juntos', n: 'Juntos', ic: 'users', c: 'j', d: nGr ? nGr + (nGr === 1 ? ' grupo' : ' grupos') : 'Grupos y personas', a: act('openGrupos'), bd: ['grupos'], k: 'compartir invitar whatsapp grupos personas' } : null,
       agendaOn() ? { id: 'agenda', ic: 'calendar', c: 'a', d: agcOn() ? 'Categorías de tareas y compartir tu agenda' : 'Categorías de tareas', bd: ['agendaComp'] } : null,
-      notifNat() ? { id: 'avisos', n: 'Avisos', ic: 'bell', c: 'v', d: avNat() && herrOn('avisosBanco') ? 'Del banco y recordatorios' : 'Recordatorios', a: act('avAbrir'), k: 'avisos notificaciones banco recordatorios apuntar solo automatico' } : null].filter(Boolean),
+      notifNat() ? { id: 'avisos', n: 'Avisos', ic: 'bell', c: 'v', d: avisosTuTxt(avNat() && herrOn('avisosBanco') ? 'Del banco y recordatorios' : 'Recordatorios'), a: act('avAbrir'), k: 'avisos notificaciones banco recordatorios apuntar solo automatico' } : null].filter(Boolean),
     [{ id: 'seguridad', ic: 'shield', c: 's', d: window.__nativo && window.__nativo.huella ? (window.__nativo.ios ? 'Face ID, ocultar cifras, privacidad, borrar cuenta' : 'Huella, ocultar cifras, privacidad, borrar cuenta') : 'Ocultar cifras, privacidad, borrar cuenta' },
       { id: 'apariencia', ic: 'palette', c: 'p', d: 'Aspecto, tema' + (window.I18N ? ' e idioma' : ''), bd: ['aspecto', 'oscuro'] },
       { id: 'datos', ic: 'archive', c: 'x', d: 'Importar, descargar en Excel, copia, papelera', bd: ['importar', 'papelera'] }],
@@ -4758,11 +4768,11 @@ function renderInicioNuevo() {
   if (agcOn() && !S._agcTs && !S._agcCargando && S.grupos) setTimeout(() => agcCargar(), 0); // para que «Privada» esté a mano desde el +
   const piezas = () => (inicioV3() ? inicioPiezasHtml() : insightsHtmlV2() + estosDiasHtml(true));
   if (basico()) { // docs/38 §2.1: una sola tarjeta de ayuda; las piezas, cuando ya no se ve «Primeros pasos»; al final, «Descubre PalomApp»
-    const avisoB = inv || guiaInicioHtml() || tuMesSugHtml() || infAvisoHtml(), pp = avisoB ? '' : ppEstado();
+    const promo = ppEstado() === 'tarjeta' ? '' : avisosPromoHtml(), avisoB = inv || promo || guiaInicioHtml() || tuMesSugHtml() || infAvisoHtml(), pp = avisoB ? '' : ppEstado(); // con «Primeros pasos» abierto, los avisos van dentro de él
     const ayuda = avisoB || (pp === 'tarjeta' || pp === 'hecho' ? ppTarjetaHtml() : (pp === 'linea' ? ppLineaHtml() : '') + sugerenciaHtml());
     return heroMesHtmlV2() + avisosInicioHtml() + ayuda + (pp === 'tarjeta' && !S.inicioEd ? '' : piezas()) + descLineaHtml();
   }
-  return heroMesHtmlV2() + avisosInicioHtml() + (inv || guiaInicioHtml() || tuMesSugHtml() || aviso30Html() || infAvisoHtml()) + (S.movimientos.length ? '' : empiezaHtml()) + piezas() + herrPistaHtml('inicio');
+  return heroMesHtmlV2() + avisosInicioHtml() + (inv || avisosPromoHtml() || guiaInicioHtml() || tuMesSugHtml() || aviso30Html() || infAvisoHtml()) + (S.movimientos.length ? '' : empiezaHtml()) + piezas() + herrPistaHtml('inicio');
 }
 // la cifra grande, con los céntimos más pequeños
 function cifraHtml(v) { const t = money(v), i = t.lastIndexOf(','); return i < 0 ? escapeHtml(t) : escapeHtml(t.slice(0, i)) + '<small>' + escapeHtml(t.slice(i)) + '</small>'; }
@@ -5574,17 +5584,18 @@ function ppGrupoInv() { const u = cfg().unidoA; return u && u.gid ? u : null; }
 function compMio(c) { const yo = miUid(); return !!c && c.tipo !== 'Liquidación' && (c.creadoPor ? esMio(c.grupoId, c.creadoPor) : esMio(c.grupoId, c.pagadoPor)) && !!yo; }
 function grupoMio(g) { return g.tipo === 'grupo' && (g.creadoPor ? g.creadoPor === miUid() : !!g.soyAdmin); } // los grupos no traen quién los creó: vale ser administrador (quien lo crea lo es)
 function ppFilas() { return bvPpActiva() ? bvPpFilas() : ppFilasBase(); } // 13/11 (docs/45 §6): con la bienvenida por objetivos, lo saltado y lo recortado primero
+function ppFilaAvisos() { return avisosPlat() && herrOn('avisosBanco') ? [{ ic: 'bolt', t: 'Que se apunten solos tus pagos', d: 'Son 3 minutos.', a: act('avisosPromoActivar'), hecho: avisosActivos() === true }] : []; }
 function ppFilasBase() {
   const inv = ppGrupoInv(), cs = S.compartidos || [], movs = (S.movimientos || []).filter((m) => !m.compartidoId);
   if (inv) {
     const n0 = String(inv.nombre || 'tu grupo'), nom = n0.length > 20 ? n0.slice(0, 18).trim() + '…' : n0; // un nombre muy largo no ocupa dos líneas
     return [{ ic: 'users', t: 'Añade lo que pagues en «' + escapeHtml(nom) + '»', d: 'La app lo reparte entre todos.', a: act('compRapido', 'g:' + inv.gid), hecho: cs.some((c) => c.grupoId === inv.gid && compMio(c)) },
       { ic: 'plus', t: 'Apunta un gasto tuyo', d: 'Solo lo ves tú.', a: act('crearIr', 'gasto'), hecho: movs.length > 0 },
-      { ic: 'send', t: 'Crea tu propio grupo', d: 'Para la casa, la pareja o el próximo viaje.', a: act('openGrupos'), hecho: (S.grupos || []).some((g) => g.id !== inv.gid && grupoMio(g)) }];
+      { ic: 'send', t: 'Crea tu propio grupo', d: 'Para la casa, la pareja o el próximo viaje.', a: act('openGrupos'), hecho: (S.grupos || []).some((g) => g.id !== inv.gid && grupoMio(g)) }].concat(ppFilaAvisos());
   }
   return [{ ic: 'plus', t: 'Apunta tu primer gasto', d: herrOn('tickets') ? 'O hazle una foto al ticket.' : 'Lo que te has gastado hoy.', a: act('crearIr', 'gasto'), hecho: (S.movimientos || []).length > 0 }].concat(compartidosDisponible() && juntosOn() ? [
     { ic: 'users', t: 'Comparte un gasto con alguien', d: 'Basta con su nombre: no hace falta que tenga la app.', a: act('crearIr', 'compartido'), hecho: cs.some(compMio) }] : []).concat([
-    { ic: 'bank', t: 'Pon el saldo de tu banco', d: 'Copia el de la app de tu banco.', a: act('openCuentas'), hecho: cuentasCfg().some(conSaldo) }]); // sin Juntos disponible, la fila de compartir no sale
+    { ic: 'bank', t: 'Pon el saldo de tu banco', d: 'Copia el de la app de tu banco.', a: act('openCuentas'), hecho: cuentasCfg().some(conSaldo) }]).concat(ppFilaAvisos()); // sin Juntos disponible, la fila de compartir no sale
 }
 // estado: '' (no sale), 'tarjeta', 'linea' (plegada a los 7 días) o 'hecho' (¡Ya lo tienes!, ese día)
 function ppEstado() {
@@ -5608,6 +5619,46 @@ function ppTarjetaHtml(enHoja) {
   return '<div class="empieza pp"><div class="empieza-cab"><h3>Primeros pasos</h3><span class="pp-cab-d">' + (bvPpActiva() ? '<span class="pp-n" aria-label="Tu PalomApp al ' + bvPct(null) + ' %">Al ' + bvPct(null) + ' %</span>' : '<span class="pp-n">' + n + ' de ' + fs.length + '</span>') + '<button type="button" class="link" ' + act('empiezaOcultar') + '>Ocultar</button></span></div>' + fs.map(fila).join('') + '</div>';
 }
 function ppLineaHtml() { const fs = ppFilas(), n = fs.filter((f) => f.hecho).length; return '<button type="button" class="pp-linea tappable" ' + act('ppAbrir') + '><span>Primeros pasos · ' + (bvPpActiva() ? 'al ' + bvPct(null) + ' %' : n + ' de ' + fs.length) + '</span>' + ic('chevR') + '</button>'; }
+/* ---- Avisos del banco: que se vea y se entienda la ventaja (28/11/2026) ----
+   «Que tus gastos se apunten solos» solo en las apps (la web no puede leer avisos). No toca la guía (guia*): solo la abre con guiaAbrir('').
+   Estado: cfg().avisosPromo = { hasta: ms (no volver a enseñarlo hasta entonces), n: veces que dijo «Ahora no», nunca: true }. */
+function avisosPlat() { return avNat() ? 'android' : atajosNat() ? 'ios' : ''; }
+function avisosActivos() { // true / false / null (todavía no lo sé)
+  if (avNat()) { const e = S._avEst; return e ? !!(e.activo && e.permiso) : null; }
+  if (atajosNat()) { const i = S._atajosInfo; return i ? !!(Number(i.usado) > 0 || (S.movimientos || []).some((m) => m.origen === 'aviso')) : null; }
+  return null;
+}
+function avisosIosViejo() { const i = S._atajosInfo, v = i ? parseInt(i.ios, 10) : 0; return !avNat() && v > 0 && v < 27 ? v : 0; } // iOS 26: solo SMS y Apple Pay
+function avisosPromoVisible(ignorarPausa) {
+  if (!avisosPlat() || S.onboarding || !herrOn('avisosBanco') || avisosActivos() !== false) return false;
+  if (avNat() && S._avEst && S._avEst.activo) return false; // activado pero sin permiso: sale «Los avisos del banco se han parado»
+  const q = cfg().avisosPromo || {}; if (q.nunca) return false;
+  return !!ignorarPausa || !(Number(q.hasta) > Date.now());
+}
+function avisosPromoTextos() {
+  const v = avisosIosViejo();
+  return v ? { t: 'Que tus pagos con Apple Pay se apunten solos', d: 'Cada pago con el iPhone aparece aquí al momento. Son 3 minutos.', i: 'Tu iPhone tiene iOS ' + v + '. Con iOS 27 también se apuntan solos los avisos de tu banco.' }
+    : { t: 'Que tus gastos se apunten solos', d: 'Cada pago de tu banco aparece aquí al momento, sin escribir nada. Son 3 minutos.', i: 'Cuando tu banco te avisa de un pago, yo lo apunto y puedes «Deshacer». El texto del aviso no sale de tu móvil.' };
+}
+// la tarjeta grande (Inicio, Movimientos vacío)
+function avisosPromoHtml() {
+  if (!avisosPromoVisible()) return '';
+  const T = avisosPromoTextos();
+  return '<div class="card avp" role="region" aria-label="' + escapeHtml(T.t) + '"><div class="avp-ilu" aria-hidden="true"><span class="avp-ch a">' + ic('bell') + '</span><i class="avp-linea"></i><span class="avp-ch b">' + ic('check') + '</span></div>' +
+    '<b class="avp-t">' + T.t + '</b><span class="avp-d">' + T.d + '</span>' +
+    '<button type="button" class="btn accent block" ' + act('avisosPromoActivar') + '>Activar</button>' +
+    '<div class="avp-pie"><button type="button" class="link" ' + act('avisosPromoPausa') + '>Ahora no</button><button type="button" class="link" ' + act('avisosPromoNunca') + '>No me interesa</button></div>' + infoSola('Cómo funciona', T.i) + '</div>';
+}
+// la fila pequeña (Movimientos con pocos apuntes y el +)
+function avisosMiniHtml(enCrear) {
+  if (!avisosPromoVisible(!!enCrear)) return '';
+  return '<button type="button" class="avp-mini tappable' + (enCrear ? ' en-crear' : '') + '" ' + act('avisosPromoActivar') + '><span class="avp-ch a">' + ic('bolt') + '</span><span><b>Apúntalos solos</b><span>Los pagos de tu banco, sin escribir nada</span></span>' + ic('chevR') + '</button>';
+}
+function avisosTuTxt(def) { return avisosPromoVisible(true) ? 'Actívalos: tus pagos se apuntan solos' : def; }
+function avisosPromoGuardar(extra) {
+  const q = Object.assign({}, cfg().avisosPromo || {}, extra), g = Object.assign({}, cfg().guiaAvisos || {}, { inicioVisto: true }); // la tarjeta pequeña de la guía no vuelve sola
+  saveConfig({ avisosPromo: q, guiaAvisos: g });
+}
 /* ---- Sugerencias según el uso (solo en «Lo básico», una al día como mucho) ---- */
 function sugCandidatas() {
   const d = diasAlta(), hoy = todayISO(), movs = movsPersonales(), gastos = movs.filter((m) => m.tipo === 'Gasto'), manual = gastos.filter(esManual);
@@ -12044,8 +12095,11 @@ function guiaDibujo(k, G) {
 function guiaPuntos(G) {
   const pasos = ['notif', 'acceso', 'bateria'].filter((k) => k !== 'notif' || notifNat()), cur = G.paso === 'gris' ? 'acceso' : G.paso;
   if (pasos.indexOf(cur) < 0) return '';
-  return '<div class="gd-puntos" aria-label="Paso ' + (pasos.indexOf(cur) + 1) + ' de ' + pasos.length + '">' + pasos.map((k) => '<i class="' + (k === cur ? 'cur' : guiaHecho(G, k) ? 'ok' : '') + '"></i>').join('') + '</div>';
+  return guiaPasoTxt(pasos.indexOf(cur) + 1, pasos.length) + '<div class="gd-puntos" aria-hidden="true">' + pasos.map((k) => '<i class="' + (k === cur ? 'cur' : guiaHecho(G, k) ? 'ok' : '') + '"></i>').join('') + '</div>';
 }
+// 29/11 · «Paso 2 de 4» escrito (antes solo eran puntos): se entiende cuánto falta
+function guiaPasoTxt(n, total) { return '<p class="gd-paso">Paso ' + n + ' de ' + total + '</p>'; }
+function guiaAtrasLink(G) { return G && G.hist && G.hist.length ? '<button type="button" class="link gd-link" ' + act('guiaAtras') + '>Atrás</button>' : ''; }
 function guiaCuerpoHtml(G, enBienv) {
   const p = G.paso, e = G.est || {}, t = (x) => enBienv ? '<h1 class="ob2-h">' + x + '</h1>' : '<h2 class="gd-t">' + x + '</h2>', txt = (x) => '<p class="' + (enBienv ? 'ob2-p' : 'gd-p') + '">' + x + '</p>';
   const auto = GUIA_MARCAS_INICIO.indexOf(e.marca || '') >= 0, listo = guiaHecho(G, 'acceso');
@@ -12062,7 +12116,8 @@ function guiaCuerpoHtml(G, enBienv) {
   const funciona = guiaHecho(G, 'prueba');
   return guiaDibujo('prueba') + t(funciona ? '¡Funciona!' : '¡Listo! Ahora, pruébalo') +
     txt(funciona ? 'Ya se ha apuntado solo tu primer pago. Lo verás en Inicio con «Deshacer».' : 'Paga algo con tarjeta o pide a alguien un Bizum de 1 €. En unos segundos lo verás apuntado en Inicio.') +
-    (listo ? '' : '<p class="gd-nota">' + ic('alert') + ' Falta el paso 2: sin él no se apunta nada.</p>');
+    (listo ? '' : '<p class="gd-nota">' + ic('alert') + ' Falta el paso 2: sin él no se apunta nada.</p>') +
+    (funciona ? '' : infoSola('Si no llega', 'Pon la batería de PalomApp en «Sin restricciones», revisa que la app de tu banco tenga los avisos activados y que el modo No molestar no los silencie. Si sigue sin llegar, toca «Mandarme un aviso de prueba».'));
 }
 // los botones de cada paso. `fuera`: la acción de «Ahora no» / de terminar (en la bienvenida, seguir; en la hoja, cerrar)
 function guiaBotones(G, enBienv) {
@@ -12074,7 +12129,7 @@ function guiaBotones(G, enBienv) {
   if (p === 'acceso') return dos('Abrir ajustes', act('guiaAcceso'), 'Ahora no', ahoraNo);
   if (p === 'gris') return prim('Abrir ajustes de PalomApp', act('guiaAbrirApp')) + link('Volver al paso 2', act('guiaIr', 'acceso'));
   if (p === 'bateria') return dos('Abrir ajustes de PalomApp', act('guiaAbrirApp'), 'Saltar', act('guiaIr', 'prueba')) + link('Ya lo he hecho', act('guiaBatHecho'));
-  return prim(enBienv ? 'Seguir' : 'Entendido', seguir) + (guiaHecho(G, 'prueba') || !notifNat() ? '' : link('Mandarme un aviso de prueba', act('avProbar')));
+  return prim(enBienv ? 'Seguir' : 'Entendido', seguir) + (guiaHecho(G, 'prueba') || !notifNat() ? '' : link('Mandarme un aviso de prueba', act('avProbar'))) + (enBienv ? '' : guiaAtrasLink(G));
 }
 function guiaActual() { const ob = S.onboarding; return ob && ob.guia && bienvV2(ob) && ob.paso === 'G5' ? ob.guia : S._guia || null; }
 function guiaHojaAbierta() { const b = $('#sheetBackdrop'); return !!(FORM && FORM.guia && b && !b.dataset.cerrando); }
@@ -12111,10 +12166,11 @@ function guiaInicioHtml() {
 // 25/11 · iPhone, Tú → Avisos: cuándo llegó el último aviso por Atajos y cómo comprobarlo
 function atajosEstadoHtml() {
   const i = S._atajosInfo; if (!i) return '';
-  const usado = Number(i.usado) || 0, viejo = usado && Date.now() - usado > 14 * 86400000;
+  const usado = Number(i.usado) || 0, viejo = usado && Date.now() - usado > 14 * 86400000, bien = usado && !viejo;
   const linea = usado ? 'Último aviso recibido: <b>' + haceTxtTs(usado).toLowerCase() + '</b>' : 'Todavía no ha llegado ningún aviso por Atajos.';
-  return '<div class="card gd-estado"><span>' + linea + '</span>' + (viejo ? '<p class="gd-nota">' + ic('alert') + ' Hace más de dos semanas que no llega ninguno. Si has pagado con tarjeta, revisa tu automatización en Atajos.</p>' : '') +
-    '<button type="button" class="btn ghost block" ' + act('guiaAbrirDesde', 'prueba') + '>Comprobar ahora</button></div>';
+  const cab = bien ? '<p class="gd-est ok">' + ic('check') + ' Activado</p>' : '<p class="gd-est ko">' + ic('alert') + ' No recibo avisos</p>';
+  return '<div class="card gd-estado">' + cab + '<span>' + linea + '</span>' + (viejo ? '<p class="gd-nota">' + ic('alert') + ' Hace más de dos semanas que no llega ninguno. Si has pagado con tarjeta, revisa tu automatización en Atajos.</p>' : '') +
+    '<button type="button" class="btn ghost block" ' + act('guiaAbrirDesde', 'prueba') + '>Comprobar ahora</button>' + (bien ? '' : '<button type="button" class="btn accent block" ' + act('guiaAbrirDesde', 'ayuda') + '>Arreglar</button>') + '</div>';
 }
 // Tú → Avisos: la portada de la guía en pequeño
 function guiaTarjetaHtml() {
@@ -12177,40 +12233,63 @@ function guiaIosDibujo(k) {
     movil('<div class="gd-cab"><b>Notificación</b></div><span class="gd-fila gd-tu"><span class="gd-ico b">' + ic('bank') + '</span><b>App: tu banco</b></span><span class="gd-op on"><i></i>Ejecutar inmediatamente</span>' + guiaDedo('47%', '14%'), 'gd-peq') + '</div></div>';
   if (k === 'accion') return '<div class="gd" aria-hidden="true">' + movil('<div class="gd-cab"><b>Acción</b></div><span class="gd-fila"><span class="gd-barra" style="width:40%"></span><small>PalomApp</small></span>' +
     '<span class="gd-fila gd-tu">' + guiaApp() + '<b>Apuntar aviso en PalomApp</b></span><span class="gd-fila"><small>Banco:</small> <b class="gd-var">El tuyo</b></span><span class="gd-fila"><small>Texto del aviso:</small> <b class="gd-var">Entrada del atajo</b></span>' + guiaDedo('38%', '93%')) + '</div>';
+  if (k === 'inmediato') return '<div class="gd" aria-hidden="true">' + movil('<div class="gd-cab"><b>Notificación</b></div><span class="gd-fila gd-tu"><span class="gd-ico b">' + ic('bank') + '</span><b>App: tu banco</b></span>' +
+    '<span class="gd-op on"><i></i>Ejecutar inmediatamente</span><span class="gd-op"><i></i>Preguntar antes de ejecutar</span>' + guiaDedo('43%', '14%')) + '</div>';
+  if (k === 'actualizar') return '<div class="gd" aria-hidden="true">' + movil('<div class="gd-cab"><b>General</b></div><span class="gd-fila"><span class="gd-barra" style="width:55%"></span></span><span class="gd-fila gd-tu"><span class="gd-ico b">' + ic('download') + '</span><b>Actualización de software</b></span><span class="gd-fila"><small>iOS 27 disponible</small></span>' + guiaDedo('28%', '88%')) + '</div>';
   if (k === 'applepay') return '<div class="gd" aria-hidden="true">' + movil('<div class="gd-cab"><b>Wallet</b></div><span class="gd-fila gd-tu"><span class="gd-ico b">' + ic('wallet') + '</span><b>Tus tarjetas</b></span>' +
     '<span class="gd-fila">' + guiaApp() + '<b>Apuntar pago de Apple Pay</b></span><span class="gd-fila"><small>Importe:</small> <b class="gd-var">Importe</b></span><span class="gd-fila"><small>Comercio:</small> <b class="gd-var">Comercio</b></span>') + '</div>';
   return guiaDibujo(k);
 }
+// 29/11 · versión de iOS: la que dice la app de iPhone; si no, la del navegador; si no se sabe, se da por buena (iOS 27 o más)
+function guiaIosVersion(G) {
+  const i = (G && G.info) || {}; let v = parseInt(i.ios, 10) || 0;
+  if (!v) { const m = /OS (\d+)[_.]/.exec((typeof navigator !== 'undefined' && navigator.userAgent) || ''); v = m ? parseInt(m[1], 10) : 0; }
+  return v;
+}
+const GUIA_IOS_PASOS = ['abrir', 'disparador', 'accion', 'inmediato'];
 function guiaIosCuerpo(G) {
-  const p = G.paso, t = (x) => '<h2 class="gd-t">' + x + '</h2>', txt = (x) => '<p class="gd-p">' + x + '</p>', i = G.info || {}, v = parseInt(i.ios, 10) || 0, viejo = v && v < 27;
-  const puntos = () => { const ps = ['abrir', 'disparador', 'accion'], c = ps.indexOf(p); return c < 0 ? '' : '<div class="gd-puntos" aria-label="Paso ' + (c + 1) + ' de 3">' + ps.map((k, j) => '<i class="' + (j === c ? 'cur' : j < c ? 'ok' : '') + '"></i>').join('') + '</div>'; };
+  const p = G.paso, t = (x) => '<h2 class="gd-t">' + x + '</h2>', txt = (x) => '<p class="gd-p">' + x + '</p>', i = G.info || {}, v = guiaIosVersion(G), viejo = v > 0 && v < 27;
+  const puntos = () => { const c = GUIA_IOS_PASOS.indexOf(p); return c < 0 ? '' : guiaPasoTxt(c + 1, GUIA_IOS_PASOS.length) + '<div class="gd-puntos" aria-hidden="true">' + GUIA_IOS_PASOS.map((k, j) => '<i class="' + (j === c ? 'cur' : j < c ? 'ok' : '') + '"></i>').join('') + '</div>'; };
+  const lista = (xs) => '<ol class="gd-lista">' + xs.map((x) => '<li>' + x + '</li>').join('') + '</ol>';
   if (p === 'portada') return guiaDibujo('portada') + t('Que se apunten solos') +
-    txt(viejo ? 'Tu iPhone tiene iOS ' + v + '. Con iOS 27 se apuntan solos los avisos de tu banco; hasta entonces, puedes hacer que se apunten tus pagos con Apple Pay.' : 'Con la app Atajos de tu iPhone, cada aviso de tu banco se apunta solo en PalomApp. Lo preparas una vez y tardas dos minutos.') +
-    '<div class="ob2-filas bv-filas">' + obFila('shield', 'v', 'El texto del aviso no sale de tu móvil', 'solo pasa el importe, el comercio y la fecha') + obFila('bank', 'r', 'Solo las apps que tú elijas', 'en Atajos eliges de qué apps se leen los avisos') + '</div>';
+    txt(viejo ? 'Tu iPhone tiene iOS ' + v + '. Para leer los avisos de la app de tu banco necesitas <b>iOS 27</b>: actualizar es gratis.' : 'Con la app Atajos de tu iPhone, cada aviso de tu banco se apunta solo en PalomApp. Lo preparas una vez y tardas dos minutos.') +
+    '<div class="ob2-filas bv-filas">' + obFila('shield', 'v', 'El texto del aviso no sale de tu móvil', 'solo pasa el importe, el comercio y la fecha') + obFila('bank', 'r', 'Solo las apps que tú elijas', 'en Atajos eliges de qué apps se leen los avisos') + '</div>' +
+    (viejo ? infoSola('Mientras tanto', 'Con iOS ' + v + ' puedes apuntar solos tus pagos con Apple Pay. Los avisos de la app del banco llegan con iOS 27.') : '');
+  if (p === 'actualizar') return guiaIosDibujo('actualizar') + t('Actualiza a iOS 27') + txt('Abre <b>Ajustes</b>, entra en <b>General</b> → <b>Actualización de software</b> y elige <b>iOS 27</b>. Luego vuelve a PalomApp.') +
+    infoSola('Tu iPhone', 'iOS 27 funciona en todos los iPhone que ya tienen iOS 26 (del iPhone 11 en adelante). Si no te sale, tu iPhone aún no lo ofrece: prueba en unos días.');
   if (p === 'abrir') return puntos() + guiaIosDibujo('abrir') + t('Abre Atajos') + txt('Abre la app <b>Atajos</b>, entra en <b>Automatización</b> y toca el <b>+</b> de arriba.');
-  if (p === 'disparador') return puntos() + guiaIosDibujo('disparador') + t('Elige tu banco') + txt('Toca <b>Notificación</b>, elige la app de tu banco y marca <b>Ejecutar inmediatamente</b>. Toca <b>Siguiente</b>.');
+  if (p === 'disparador') return puntos() + guiaIosDibujo('disparador') + t('Elige tu banco') + txt('Toca <b>Notificación</b>, elige la app de tu banco y toca <b>Siguiente</b>.');
   if (p === 'accion') return puntos() + guiaIosDibujo('accion') + t('Añade PalomApp') + txt('Busca <b>PalomApp</b> y elige <b>Apuntar aviso en PalomApp</b>. En «Banco» elige el tuyo y en «Texto del aviso» pon <b>Entrada del atajo</b>. Toca <b>OK</b>.') +
-    '' + infoSola('Varios bancos', '¿Tienes más de un banco? Repite estos pasos con cada uno.') + '';
+    infoSola('Varios bancos', '¿Tienes más de un banco? Repite estos pasos con cada uno.');
+  if (p === 'inmediato') return puntos() + guiaIosDibujo('inmediato') + t('Que no te pregunte') + txt('Abre la automatización que acabas de crear y elige <b>Ejecutar inmediatamente</b>.') +
+    infoSola('Si no lo encuentras', 'Según tu iPhone se llama «Ejecutar inmediatamente» o «Preguntar antes de ejecutar» (apágalo). Para que funcione con el iPhone bloqueado, activa en la automatización la opción de ejecutarse con el iPhone bloqueado.');
   if (p === 'applepay') return guiaIosDibujo('applepay') + t('Tus pagos con Apple Pay') + txt('En Atajos → <b>Automatización</b> → <b>+</b>, elige <b>Wallet</b> (o «Transacción»), marca tus tarjetas y <b>Ejecutar inmediatamente</b>. Añade <b>Apuntar pago de Apple Pay</b> y pon <b>Importe</b> y <b>Comercio</b> de la entrada del atajo.') +
-    '' + infoSola('Pagos repetidos', 'Si un pago llega por los dos caminos, se apunta una sola vez.') + '';
-  // 25/11: «Comprobar ahora»: la app espera a que llegue algo por Atajos y lo confirma
-  if (G.pruebaOk) return guiaDibujo('prueba') + t('¡Funciona!') + (G.pruebaOk === 'real' ? txt('Ha llegado tu aviso y PalomApp lo ha leído. Míralo en Inicio, con «Deshacer».') :
+    infoSola('Pagos repetidos', 'Si un pago llega por los dos caminos, se apunta una sola vez.');
+  // 25/11: «Comprobar ahora»: la app espera a que llegue algo y lo confirma. 29/11: ✔ / ✘ claros y qué revisar si no llega
+  if (G.pruebaOk) return guiaDibujo('prueba') + '<p class="gd-est ok">' + ic('check') + ' Funciona</p>' + t('¡Funciona!') + (G.pruebaOk === 'real' ? txt('Ha llegado tu aviso y PalomApp lo ha leído. Míralo en Inicio, con «Deshacer».') :
     txt('Atajos y PalomApp se hablan bien. Para comprobar tu automatización de verdad, haz un pago pequeño o pide un Bizum de 1 €.'));
+  if (G.pruebaKo) return '<p class="gd-est ko">' + ic('alert') + ' No ha llegado nada</p>' + t('No me ha llegado ningún aviso') + txt('Revisa esto, por orden:') +
+    lista(['En Atajos, tu automatización está <b>activada</b> y en <b>Ejecutar inmediatamente</b>.', 'La app de tu banco puede mandarte avisos (Ajustes → Notificaciones).', 'No tienes un modo Concentración que los silencie.', 'Haz un pago de verdad: «Probar PalomApp» solo prueba la conexión.']) +
+    infoSola('Más ayuda', 'Si usas más de un banco, cada uno necesita su automatización. Si cambiaste el nombre de la automatización o el banco, vuelve a elegirlo en «Apuntar aviso en PalomApp».');
   if (G.pruebaEsp) return guiaDibujo('prueba') + t('Esperando tu prueba…') + txt('Haz ahora un pago con Apple Pay o con la tarjeta de tu banco, o pide un Bizum de 1 €. Cuando llegue a PalomApp te lo diré aquí. Puedes salir de la app y volver.') +
-    '' + infoSola('Si tarda', '' + ic('alert') + ' ¿Tarda? En Atajos, la automatización debe tener <b>Ejecutar inmediatamente</b> y, en «Texto del aviso», <b>Entrada del atajo</b>. Con Apple Pay, en Ajustes → Wallet deja los <b>datos móviles</b> activados.') + '';
+    infoSola('Si tarda', '' + ic('alert') + ' ¿Tarda? En Atajos, la automatización debe tener <b>Ejecutar inmediatamente</b> y, en «Texto del aviso», <b>Entrada del atajo</b>. Con Apple Pay, en Ajustes → Wallet deja los <b>datos móviles</b> activados.');
   return guiaDibujo('prueba') + t(i.usado ? '¡Funciona!' : '¡Listo! Ahora, pruébalo') + txt(i.usado ? 'Ya ha llegado tu primer aviso. Lo verás en Inicio, con «Deshacer».' : 'Pulsa «Comprobar ahora» y paga con tarjeta o pide un Bizum de 1 €. Sin pagar: en Atajos, pulsa <b>Probar PalomApp</b>.');
 }
 function guiaIosBotones(G) {
-  const p = G.paso, i = G.info || {}, viejo = (parseInt(i.ios, 10) || 99) < 27, prim = (t, a) => '<button type="button" class="btn accent block" ' + a + '>' + t + '</button>', link = (t, a) => '<button type="button" class="link gd-link" ' + a + '>' + t + '</button>';
+  const p = G.paso, viejo = (guiaIosVersion(G) || 99) < 27, prim = (t, a) => '<button type="button" class="btn accent block" ' + a + '>' + t + '</button>', link = (t, a) => '<button type="button" class="link gd-link" ' + a + '>' + t + '</button>';
   const dos = (t, a, t2, a2) => '<div class="ob2-dos"><button class="btn ghost" ' + a2 + '>' + t2 + '</button>' + prim(t, a) + '</div>';
-  if (p === 'portada') return viejo ? dos('Con Apple Pay', act('guiaIr', 'applepay'), 'Ahora no', act('guiaCerrar')) : dos('Empezar', act('guiaIr', 'abrir'), 'Ahora no', act('guiaCerrar')) + link('También con Apple Pay', act('guiaIr', 'applepay'));
-  if (p === 'abrir') return '<div class="ob2-dos"><button class="btn ghost" ' + act('guiaIr', 'disparador') + '>Siguiente</button><a class="btn accent block" href="shortcuts://">Abrir Atajos</a></div>';
-  if (p === 'disparador') return prim('Siguiente', act('guiaIr', 'accion'));
-  if (p === 'accion') return prim('Ya está', act('guiaIr', 'prueba'));
-  if (p === 'applepay') return '<div class="ob2-dos"><button class="btn ghost" ' + act('guiaIr', 'prueba') + '>Ya está</button><a class="btn accent block" href="shortcuts://">Abrir Atajos</a></div>';
+  const atras = guiaAtrasLink(G);
+  if (p === 'portada') return viejo ? dos('Cómo actualizar', act('guiaIr', 'actualizar'), 'Ahora no', act('guiaCerrar')) + link('Solo con Apple Pay', act('guiaIr', 'applepay')) : dos('Empezar', act('guiaIr', 'abrir'), 'Ahora no', act('guiaCerrar')) + link('También con Apple Pay', act('guiaIr', 'applepay'));
+  if (p === 'actualizar') return prim('Entendido', act('guiaCerrar')) + link('Mientras tanto, Apple Pay', act('guiaIr', 'applepay')) + atras;
+  if (p === 'abrir') return '<div class="ob2-dos"><button class="btn ghost" ' + act('guiaIr', 'disparador') + '>Siguiente</button><a class="btn accent block" href="shortcuts://">Abrir Atajos</a></div>' + atras;
+  if (p === 'disparador') return prim('Siguiente', act('guiaIr', 'accion')) + atras;
+  if (p === 'accion') return prim('Siguiente', act('guiaIr', 'inmediato')) + atras;
+  if (p === 'inmediato') return prim('Ya está', act('guiaIr', 'prueba')) + atras;
+  if (p === 'applepay') return '<div class="ob2-dos"><button class="btn ghost" ' + act('guiaIr', 'prueba') + '>Ya está</button><a class="btn accent block" href="shortcuts://">Abrir Atajos</a></div>' + atras;
   if (G.pruebaOk) return prim('Entendido', act('guiaCerrar'));
+  if (G.pruebaKo) return '<div class="ob2-dos"><button class="btn ghost" ' + act('guiaCerrar') + '>Entendido</button>' + prim('Probar otra vez', act('guiaIosEsperar', 'si')) + '</div><a class="link gd-link" href="shortcuts://">Abrir Atajos</a>';
   if (G.pruebaEsp) return '<div class="ob2-dos"><button class="btn ghost" ' + act('guiaIosEsperar', 'no') + '>Cancelar</button><a class="btn accent block" href="shortcuts://">Abrir Atajos</a></div>';
-  return '<div class="ob2-dos"><button class="btn ghost" ' + act('guiaCerrar') + '>Entendido</button>' + prim('Comprobar ahora', act('guiaIosEsperar', 'si')) + '</div>' + (viejo ? '' : link('También con Apple Pay', act('guiaIr', 'applepay')));
+  return '<div class="ob2-dos"><button class="btn ghost" ' + act('guiaCerrar') + '>Entendido</button>' + prim('Comprobar ahora', act('guiaIosEsperar', 'si')) + '</div>' + (viejo ? '' : link('También con Apple Pay', act('guiaIr', 'applepay'))) + atras;
 }
 // ¿ha llegado algo por Atajos desde que se pulsó «Comprobar ahora»? 'real' = un aviso/pago de verdad; 'prueba' = el atajo «Probar PalomApp»; '' = nada
 function guiaIosLlegado(desde, i) { i = i || {}; return Number(i.usado) > desde ? 'real' : Number(i.prueba) > desde ? 'prueba' : ''; }
@@ -12222,18 +12301,20 @@ function guiaIosRevisar(G, i) {
 async function guiaIosEsperar(si) {
   const G = S._guia, a = atajosNat(); if (!G || !G.ios) return;
   if (si !== 'si') { G.pruebaEsp = 0; return guiaPintar(); }
-  G.pruebaOk = ''; G.pruebaEsp = Date.now() - 2000; guiaPintar(); // 2 s de margen por si el reloj del móvil y el de la app no coinciden al milisegundo
+  G.pruebaOk = ''; G.pruebaKo = false; G.pruebaEsp = Date.now() - 2000; guiaPintar(); // 2 s de margen por si el reloj del móvil y el de la app no coinciden al milisegundo
   const mia = G.pruebaEsp; // mientras la hoja sigue abierta y en primer plano, se mira cada 2 s (al volver de otra app se mira en guiaVolver)
   for (let n = 0; n < 150 && S._guia === G && G.pruebaEsp === mia && guiaHojaAbierta(); n++) {
     await new Promise((r) => setTimeout(r, 2000));
     if (S._guia !== G || G.pruebaEsp !== mia) return;
     const i = await a.info().catch(() => null); if (i && guiaIosRevisar(G, i)) return;
   }
+  if (S._guia === G && G.pruebaEsp === mia) { G.pruebaEsp = 0; G.pruebaKo = true; guiaPintar(); } // 29/11: 5 minutos sin nada → «No ha llegado nada» y qué revisar
 }
 async function guiaIosAbrir(paso) {
   const a = atajosNat(); if (!a) return;
   const G = S._guia = guiaNueva(false); G.ios = true; G.info = await a.info().catch(() => ({})) || {};
   if (paso === 'prueba') G.paso = 'prueba'; // 25/11: «Comprobar ahora» desde Tú → Avisos
+  if (paso === 'ayuda') { G.paso = 'prueba'; G.pruebaKo = true; } // 29/11: «Arreglar» desde Tú → Avisos
   FORM = { guia: true }; openSheet(guiaHojaHtml());
 }
 // La hoja «Avisos» (Tú)
@@ -12266,13 +12347,13 @@ function avisosHtml() {
   if (!e) return h + '<p class="rec-hint">Los avisos del banco solo están en la app de Android.</p>';
   if (!herrOn('avisosBanco') && !e.activo) return h + '<p class="rec-hint">Los avisos del banco están apagados en Tú → Mis herramientas.</p>';
   h += '<div class="section-title">Avisos del banco</div>';
-  if (!e.activo || !e.permiso) return h + guiaTarjetaHtml() + avComprobarHtml(e, nok); // 24/11 (docs/47): la guía con dibujos
+  if (!e.activo || !e.permiso) return h + '<div class="card gd-estado"><p class="gd-est ko">' + ic('alert') + ' No recibo avisos</p><button type="button" class="btn accent block" ' + act('guiaAbrirDesde', 'acceso') + '>Arreglar</button></div>' + guiaTarjetaHtml() + avComprobarHtml(e, nok); // 24/11 (docs/47): la guía con dibujos
   const marcados = new Set(e.bancos || []);
   const filaB = (pkg, nombre, prop) => fila(escapeHtml(nombreDePaquete(pkg, nombre)), prop ? 'Ha avisado de un pago: ¿la leemos?' : '', sw(marcados.has(pkg), 'avBanco', pkg));
   const conocidas = PAQ_BANCOS.map((x) => x[1]), mias = new Set(cuentasCfg().map((c) => c.banco).filter(Boolean));
   const orden = conocidas.slice().sort((a, b) => (mias.has(bancoDePaquete(b)) ? 1 : 0) - (mias.has(bancoDePaquete(a)) ? 1 : 0));
   const otras = [...marcados].filter((p) => conocidas.indexOf(p) < 0);
-  h += '<div class="card">' + fila('Leer los avisos del banco', e.pendientes ? e.pendientes + ' por apuntar' : 'Activado', sw(true, 'avApagar')) +
+  h += '<div class="card gd-estado"><p class="gd-est ok">' + ic('check') + ' Activado</p></div><div class="card">' + fila('Leer los avisos del banco', e.pendientes ? e.pendientes + ' por apuntar' : 'Activado', sw(true, 'avApagar')) +
     fila('Avisarme cuando apunte algo', 'Sin cifras con el móvil bloqueado', sw(e.avisarme !== false, 'avAvisarme')) + '</div>';
   if ((e.candidatos || []).length) h += '<div class="section-title">Apps que han avisado de un pago</div><div class="card">' + e.candidatos.map((c) => filaB(c.pkg, c.nombre, true)).join('') + '</div>';
   h += '<div class="section-title">Qué apps se leen</div><div class="card">' + orden.concat(otras).map((p) => filaB(p, '')).join('') + '</div>' +
@@ -13900,10 +13981,14 @@ const H = {
   avAbrir: () => avisosAbrir(),
   // docs/47 · la guía «Que se apunten solos»
   guiaAbrirDesde: ([paso]) => { if (FORM && FORM.avisos) closeSheet(); setTimeout(() => guiaAbrir(paso || ''), FORM && FORM.avisos ? 280 : 0); },
+  avisosPromoActivar: () => { const b = $('#sheetBackdrop'), hoja = !!b && !b.dataset.cerrando; if (hoja) closeSheet(); setTimeout(() => guiaAbrir(''), hoja ? 280 : 0); },
+  avisosPromoPausa: () => { const q = cfg().avisosPromo || {}, n = (Number(q.n) || 0) + 1; avisosPromoGuardar({ n, hasta: Date.now() + (n < 2 ? 4 : 10) * 86400000 }); render(); },
+  avisosPromoNunca: () => { avisosPromoGuardar({ nunca: true }); render(); },
   guiaInicio: ([que]) => { saveConfig({ guiaAvisos: Object.assign({}, cfg().guiaAvisos || {}, { inicioVisto: true }) }); if (que === 'ver') guiaAbrir(''); else render(); },
   guiaCerrar: () => { closeSheet(); render(); },
   guiaIosEsperar: ([si]) => guiaIosEsperar(si),
   guiaIr: ([paso]) => { const G = guiaActual(); if (!G) return; if (G.paso && G.paso !== paso) (G.hist = G.hist || []).push(G.paso); G.paso = paso; sentir('tic'); guiaPintar(); }, // 26/11: G.hist = pasos de antes (atrás vuelve uno)
+  guiaAtras: () => { const G = guiaActual(); if (!G || !(G.hist || []).length) return; G.paso = G.hist.pop(); G.pruebaKo = false; sentir('tic'); guiaPintar(); },
   guiaNotif: async () => { const G = guiaActual(), nn = notifNat(); if (!G || !nn) return;
     if (G.notifNegado) { if (avNat() && avNat().abrirApp) await avNat().abrirApp('notif').catch(() => {}); return; }
     if (S.user) lsSet('notifPedido:' + miUid(), '1');

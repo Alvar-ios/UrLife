@@ -29,9 +29,9 @@ const arrancar = async (est, opts) => {
   // 2) segunda vez: sale una vez; «Ahora no» lo quita para siempre (en la configuración)
   est = { permiso: false, activo: false, bancos: [], vistos: [], instalador: 'otro', bateriaLibre: false, marca: 'xiaomi' };
   e = await arrancar(est, { abre: 1 });
-  ok(/Tus pagos pueden apuntarse solos/.test(e.txt()) && !!e.w.document.querySelector('[data-click="guiaInicio|ver"]'), 'a la segunda, Inicio enseña «Tus pagos pueden apuntarse solos» con «Ver cómo»');
-  e.H.guiaInicio(['no']); await sleep(150);
-  ok(!/Tus pagos pueden apuntarse solos/.test(e.txt()) && e.store.cfg.app.guiaAvisos && e.store.cfg.app.guiaAvisos.inicioVisto === true, '«Ahora no» lo quita y se guarda en la configuración (no vuelve en otro móvil)');
+  ok(/Que tus gastos se apunten solos/.test(e.txt()) && !!e.w.document.querySelector('[data-click="avisosPromoActivar"]'), 'a la segunda, Inicio enseña la tarjeta «Que tus gastos se apunten solos» con «Activar» (sustituye al aviso antiguo de la guía)');
+  e.H.avisosPromoPausa([]); await sleep(150);
+  ok(!/Que tus gastos se apunten solos/.test(e.txt()) && e.store.cfg.app.guiaAvisos && e.store.cfg.app.guiaAvisos.inicioVisto === true, '«Ahora no» la quita y se guarda en la configuración (no vuelve en otro móvil)');
   // la guía, paso a paso, desde Primeros pasos / Tú
   e.H.guiaAbrirDesde(['']); await sleep(400);
   ok(/Que se apunten solos/.test(e.hoja()) && !!e.w.document.querySelector('#sheetHost .gd-movil') && /Son 3 pasos/.test(e.hoja()), 'la guía abre por su portada, con dibujo');
