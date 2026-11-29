@@ -1,60 +1,13 @@
 // Inicio: la presentación completa en una página (docs/56 §3.2). Todas las cifras y nombres son inventados.
 const { ic, u, esc, tienda, navegador, APP, S } = require('../plantilla.js');
 
-const movil = (pantalla, cls) => `<div class="movil ${cls || ''}"><div class="movil-pant">${pantalla}</div></div>`;
-const barraEstado = '<div class="ap-estado"><span>9:41</span><span class="ap-estado-d"><i></i><i></i><i></i></span></div>';
-const fila = (icn, col, t, s, imp, cls) => `<div class="ap-fila ${cls || ''}"><span class="ap-ic" style="--c:${col}">${ic(icn)}</span><span class="ap-txt"><b>${t}</b><small>${s}</small></span><span class="ap-imp${imp.startsWith('+') ? ' ap-in' : ''}">${imp}</span></div>`;
-
-// El Inicio de la app, con el aviso del banco que cae y se convierte en movimiento.
-const pantallaInicio = `${barraEstado}
-<div class="ap-cab"><small>Hola, Lucía</small><b>Inicio</b></div>
-<div class="ap-hero">
-  <small>Te queda este mes</small>
-  <b class="ap-cifra" data-cifra data-desde="0" data-a="412.30" data-luego="388.90">412,30&nbsp;€</b>
-  <div class="ap-barra"><i></i></div>
-  <div class="ap-hero-pie"><span>Entró <b>1.850,00&nbsp;€</b></span><span>Gastado <b data-gastado data-a="1437.70" data-luego="1461.10">1.437,70&nbsp;€</b></span></div>
-</div>
-<p class="ap-sec">Hoy</p>
-<div class="ap-lista">
-  <div class="ap-nueva">${fila('cart', 'var(--c-cat-1)', 'Mercadona', 'Súper · Tarjeta', '−23,40&nbsp;€')}</div>
-  ${fila('fork', 'var(--c-cat-2)', 'Café con Marta', 'Comer fuera', '−2,80&nbsp;€')}
-  ${fila('car', 'var(--c-cat-3)', 'Metro', 'Transporte', '−1,50&nbsp;€')}
-  ${fila('swap', 'var(--c-cat-4)', 'Bizum de Leo', 'Cena del viernes', '+20,00&nbsp;€')}
-</div>
-<div class="ap-aviso" aria-hidden="true"><span class="ap-aviso-ic">${ic('bank')}</span><span><small>Tu banco · ahora</small><b>Pago con tarjeta en MERCADONA por 23,40&nbsp;€</b></span></div>
-<div class="ap-tabbar" aria-hidden="true">${['home', 'list', 'plus', 'users', 'wallet'].map((n, i) => `<span class="${i === 0 ? 'on' : ''}${n === 'plus' ? ' fab' : ''}">${ic(n)}</span>`).join('')}</div>`;
-
-// Escenas de la historia (teclado, aviso, balance).
-const escenaTeclado = `${barraEstado}<div class="ap-tec">
-  <small class="ap-tec-l">Nuevo gasto</small>
-  <b class="ap-tec-cifra">12,50<span>€</span></b>
-  <div class="ap-chips">${[['cart', 'Súper'], ['fork', 'Comer fuera', 1], ['car', 'Transporte'], ['heart', 'Salud']].map(([i, t, on]) => `<span class="${on ? 'on' : ''}">${ic(i)}${t}</span>`).join('')}</div>
-  <div class="ap-teclas">${['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫'].map((k) => `<span>${k}</span>`).join('')}</div>
-  <span class="ap-guardar">Guardar</span>
-</div>`;
-const escenaAviso = `${barraEstado}<div class="ap-cab"><small>Movimientos</small><b>Noviembre</b></div>
-<div class="ap-aviso ap-aviso-fijo"><span class="ap-aviso-ic">${ic('bank')}</span><span><small>Tu banco · hace 1 min</small><b>Pago con tarjeta en FARMACIA CENTRO por 8,95&nbsp;€</b></span></div>
-<div class="ap-flecha">${ic('arrowDown')}</div>
-<div class="ap-lista">${fila('heart', 'var(--c-cat-3)', 'Farmacia', 'Salud · De tus avisos', '−8,95&nbsp;€', 'ap-resalta')}${fila('cart', 'var(--c-cat-1)', 'Mercadona', 'Súper', '−23,40&nbsp;€')}${fila('fork', 'var(--c-cat-2)', 'Café', 'Comer fuera', '−2,80&nbsp;€')}</div>`;
-const escenaBalance = `${barraEstado}<div class="ap-cab"><small>Octubre, cerrado</small><b>Tu mes</b></div>
-<div class="ap-bal">
-  ${[['Entró', '1.850&nbsp;€', 100, 'var(--income)'], ['Gastaste', '1.312&nbsp;€', 71, 'var(--expense)'], ['Apartaste', '300&nbsp;€', 16, 'var(--savings)']].map(([t, v, w, c]) => `<div class="ap-bal-f"><span>${t}</span><b>${v}</b><i style="--w:${w}%;--c:${c}"></i></div>`).join('')}
-  <div class="ap-bal-tot"><span>Te quedó</span><b>238&nbsp;€</b></div>
-</div>`;
+const { movil, barraEstado, fila, pantallaInicio, escenaTeclado, escenaAviso, escenaBalance, donut } = require('../pantallas.js');
 
 const PASOS = [
   { t: 'Apunta en tres segundos', d: 'Escribe la cifra, toca la categoría y listo. Con su propio teclado, sin menús.', p: escenaTeclado },
   { t: 'O deja que se apunte solo', d: 'En Android, cada aviso de tu banco se convierte en un movimiento. En iPhone, con Atajos y Apple Pay.', p: escenaAviso },
   { t: 'Y mira tu mes', d: 'Lo que entró, lo que salió y lo que te queda. Cada mes se cierra como un balance.', p: escenaBalance },
 ];
-
-// Rejilla de funciones: cada tarjeta con su pequeño dibujo.
-const donut = (() => {
-  const partes = [[38, 'var(--c-cat-1)'], [24, 'var(--c-cat-2)'], [18, 'var(--c-cat-3)'], [12, 'var(--c-cat-4)'], [8, 'var(--line-2)']];
-  let cum = 0;
-  const arcos = partes.map(([p, c]) => { const s = `<circle r="15.9" cx="21" cy="21" fill="none" stroke="${c}" stroke-width="5" pathLength="100" stroke-dasharray="${(p - 1.4).toFixed(1)} 100" stroke-dashoffset="${(-cum).toFixed(1)}"/>`; cum += p; return s; }).join('');
-  return `<svg class="bt-donut" viewBox="0 0 42 42" aria-hidden="true">${arcos}</svg>`;
-})();
 
 const BENTO = [
   { id: 'movimientos', ic: 'list', t: 'Movimientos', h: 'Apunta en tres segundos', d: 'Resumen, lista y calendario. Tus categorías con su color, siempre el mismo.', cls: 'bt-mov',
@@ -251,4 +204,5 @@ module.exports = {
   cuerpo,
   schema: [APP(), FAQ],
   PREGUNTAS,
+  BENTO,
 };

@@ -21,6 +21,10 @@ function ic(n, cls) {
 
 let BASE = '/';
 const ponerBase = (b) => { BASE = b; };
+// Rutas que existen en este montaje: los menús solo enlazan a páginas que ya están hechas.
+let RUTAS = null;
+const ponerRutas = (lista) => { RUTAS = new Set(lista); };
+const hay = (r) => !RUTAS || /^(https?:|mailto:)/.test(r) || S.paginasDeLaApp.includes(r.split('#')[0]) || RUTAS.has(r.split('#')[0]);
 // Enlace interno respetando la base (para poder montar la web en una subcarpeta de prueba).
 // Las páginas que viven junto a la app (privacidad.html…) van siempre a la raíz.
 const u = (r) => (/^(https?:|mailto:|#)/.test(r) || S.paginasDeLaApp.includes(r.split('#')[0]) ? r : BASE.replace(/\/$/, '') + r);
@@ -37,6 +41,15 @@ const FUNCIONES = [
   { id: 'se-apunta-solo', ic: 'bell', t: 'Se apunta solo', d: 'Los avisos de tu banco, apuntados' },
   { id: 'informes', ic: 'chart', t: 'Informes', d: 'Tu mes y tu año, cerrados' },
 ];
+// Enlace de cada función: su página si ya existe; si no, su tarjeta en Inicio.
+const fnHref = (f) => (hay('/funciones/' + f.id + '/') ? '/funciones/' + f.id + '/' : '/#' + f.id);
+const PARA_QUIEN = [
+  { r: '/gastos-en-pareja/', ic: 'heart', t: 'En pareja', d: 'Lo de los dos, claro y sin discutir' },
+  { r: '/piso-compartido/', ic: 'home', t: 'Piso compartido', d: 'Alquiler, luz y la compra' },
+  { r: '/viajes/', ic: 'plane', t: 'Viajes con amigos', d: 'Quién pagó qué, al céntimo' },
+  { r: '/dividir-gastos/', ic: 'users', t: 'Dividir gastos', d: 'Cenas, regalos y planes' },
+  { r: '/apuntar-gastos-automaticamente/', ic: 'bell', t: 'Que se apunte solo', d: 'Sin escribir cada gasto' },
+];
 
 // Botón de tienda. «Muy pronto» mientras la tienda no esté abierta (sitio.js).
 function tienda(k, extra) {
@@ -50,8 +63,12 @@ function tienda(k, extra) {
 const navegador = (txt) => `<a class="btn btn-sec" href="${esc(S.appUrl)}">${txt || 'Abrir en el navegador'}${ic('chevR')}</a>`;
 
 function cabecera(ruta) {
-  const mega = FUNCIONES.map((f) => `<a href="${u('/#' + f.id)}" class="mega-it">${ic(f.ic)}<span><b>${f.t}</b><small>${f.d}</small></span></a>`).join('');
-  const act = (r) => (ruta === r ? ' aria-current="page"' : '');
+  const it = (h, i, t, d) => `<a href="${u(h)}" class="mega-it">${ic(i)}<span><b>${t}</b><small>${d}</small></span></a>`;
+  const mega = FUNCIONES.map((f) => it(fnHref(f), f.ic, f.t, f.d)).join('') + (hay('/funciones/') ? `<a href="${u('/funciones/')}" class="mega-todas">Ver todas las funciones${ic('chevR')}</a>` : '');
+  const quien = PARA_QUIEN.filter((q) => hay(q.r));
+  const act = (r) => (ruta === r || (r !== '/' && ruta.startsWith(r)) ? ' aria-current="page"' : '');
+  const navs = [['/seguridad/', 'Seguridad'], ['/blog/', 'Blog'], ['/ayuda/', 'Ayuda']].filter(([r]) => hay(r));
+  const navsInicio = navs.length ? navs : [['/#seguridad', 'Seguridad'], ['/#preguntas', 'Preguntas']];
   return `<a class="saltar" href="#contenido">Saltar al contenido</a>
 <header class="cab" id="cab">
   <div class="cab-in">
@@ -61,9 +78,11 @@ function cabecera(ruta) {
         <button type="button" class="nav-a" aria-expanded="false" aria-controls="mega" data-mega>Funciones${ic('chevD')}</button>
         <div class="mega" id="mega" hidden><div class="mega-in">${mega}</div></div>
       </div>
-      <a class="nav-a" href="${u('/#juntos')}">Juntos</a>
-      <a class="nav-a" href="${u('/#seguridad')}">Seguridad</a>
-      <a class="nav-a" href="${u('/#preguntas')}">Preguntas</a>
+      ${quien.length ? `<div class="nav-mega">
+        <button type="button" class="nav-a" aria-expanded="false" aria-controls="mega2" data-mega>Para quién${ic('chevD')}</button>
+        <div class="mega mega-1" id="mega2" hidden><div class="mega-in">${quien.map((q) => it(q.r, q.ic, q.t, q.d)).join('')}</div></div>
+      </div>` : ''}
+      ${navsInicio.map(([r, t]) => `<a class="nav-a" href="${u(r)}"${act(r)}>${t}</a>`).join('')}
     </nav>
     <div class="cab-der">
       <a class="nav-a entrar" href="${esc(S.appUrl)}">Entrar</a>
@@ -76,10 +95,10 @@ function cabecera(ruta) {
 <div class="hoja" id="hoja" role="dialog" aria-modal="true" aria-label="Menú" hidden>
   <div class="hoja-asa" aria-hidden="true"></div>
   <p class="hoja-tit">Funciones</p>
-  <div class="hoja-funcs">${FUNCIONES.map((f) => `<a href="${u('/#' + f.id)}" data-cerrar-ir>${ic(f.ic)}<span>${f.t}</span></a>`).join('')}</div>
+  <div class="hoja-funcs">${FUNCIONES.map((f) => `<a href="${u(fnHref(f))}" data-cerrar-ir>${ic(f.ic)}<span>${f.t}</span></a>`).join('')}</div>
+  ${quien.length ? `<p class="hoja-tit hoja-tit2">Para quién</p><div class="hoja-quien">${quien.map((q) => `<a href="${u(q.r)}" data-cerrar-ir>${ic(q.ic)}${q.t}</a>`).join('')}</div>` : ''}
   <nav class="hoja-nav" aria-label="Menú del móvil">
-    <a href="${u('/#seguridad')}" data-cerrar-ir>Seguridad</a>
-    <a href="${u('/#preguntas')}" data-cerrar-ir>Preguntas</a>
+    ${navsInicio.map(([r, t]) => `<a href="${u(r)}" data-cerrar-ir>${t}</a>`).join('')}
     <a href="${u('/descargar/')}" data-cerrar-ir>Descargar</a>
     <a href="${esc(S.appUrl)}">Entrar en la app</a>
   </nav>
@@ -89,7 +108,7 @@ function cabecera(ruta) {
 }
 
 function pie() {
-  const col = (t, links) => `<div class="pie-col"><h2>${t}</h2><ul>${links.map(([h, x]) => `<li><a href="${h.startsWith('mailto:') || /^https?:/.test(h) ? esc(h) : u(h)}">${x}</a></li>`).join('')}</ul></div>`;
+  const col = (t, links) => { links = links.filter(([h]) => hay(h)); return links.length ? `<div class="pie-col"><h2>${t}</h2><ul>${links.map(([h, x]) => `<li><a href="${h.startsWith('mailto:') || /^https?:/.test(h) ? esc(h) : u(h)}">${x}</a></li>`).join('')}</ul></div>` : ''; };
   const redes = Object.entries(S.redes).filter(([, v]) => v).map(([k, v]) => `<a href="${esc(v)}" rel="noopener me">${k === 'tiktok' ? 'TikTok' : 'Instagram'}</a>`).join('');
   return `<footer class="pie">
   <div class="env pie-in">
@@ -99,13 +118,15 @@ function pie() {
       <div class="pie-tiendas">${tienda('android')}${tienda('ios')}</div>
     </div>
     <div class="pie-cols">
-      ${col('Producto', FUNCIONES.map((f) => ['/#' + f.id, f.t]).concat([['/descargar/', 'Descargar']]))}
-      ${col('Ayuda', [['/#preguntas', 'Preguntas'], ['/#seguridad', 'Seguridad'], ['/soporte.html', 'Soporte'], ['mailto:' + S.correo, 'Escríbenos']])}
+      ${col('Producto', FUNCIONES.map((f) => [fnHref(f), f.t]).concat([['/descargar/', 'Descargar'], ['/novedades/', 'Novedades']]))}
+      ${col('Para quién', PARA_QUIEN.map((q) => [q.r, q.t]).concat([['/alternativa-splitwise/', 'Alternativa a Splitwise'], ['/alternativa-tricount/', 'Alternativa a Tricount']]))}
+      ${col('Recursos', [['/blog/', 'Blog'], ['/ayuda/', 'Ayuda'], ['/seguridad/', 'Seguridad'], ['/herramientas/dividir-cuenta/', 'Dividir una cuenta'], ['/herramientas/gasolina/', 'Gasolina de un viaje'], ['/#preguntas', 'Preguntas']])}
+      ${col('Nosotros', [['/sobre-nosotros/', 'Sobre nosotros'], ['/soporte.html', 'Soporte'], ['mailto:' + S.correo, 'Escríbenos']])}
       ${col('Legal', [['/privacidad.html', 'Privacidad'], ['/legal/terminos/', 'Términos'], ['/legal/cookies/', 'Cookies'], ['/legal/aviso-legal/', 'Aviso legal'], ['/accesibilidad/', 'Accesibilidad'], ['/borrar-cuenta.html', 'Borrar mi cuenta']])}
     </div>
   </div>
   <div class="env pie-baja">
-    <span>© 2026 PalomApp</span>
+    <span>© 2026 PalomApp Studios · Madrid</span>
     ${redes ? `<span class="pie-redes">${redes}</span>` : ''}
     <div class="tema" role="group" aria-label="Tema de la web">
       <button type="button" data-tema="auto" aria-pressed="true">Auto</button><button type="button" data-tema="claro" aria-pressed="false">Claro</button><button type="button" data-tema="oscuro" aria-pressed="false">Oscuro</button>
@@ -124,6 +145,7 @@ const migas = (items) => `<nav class="migas" aria-label="Estás en"><ol>${items.
 
 // Página entera. p = { ruta, titulo, descripcion, cuerpo, schema:[], clase, noindex }
 function pagina(p) {
+  if (typeof p.cuerpo === 'function') p = Object.assign({}, p, { cuerpo: p.cuerpo() });
   const canon = S.url + p.ruta;
   const grafo = { '@context': 'https://schema.org', '@graph': [ORG(), SITIO()].concat(p.schema || []) };
   const titulo = p.ruta === '/' ? p.titulo : p.titulo + ' · PalomApp';
@@ -189,4 +211,4 @@ function legal(o) {
   return { ruta: o.ruta, titulo: o.titulo, descripcion: o.descripcion, cuerpo, schema: [MIGAS([['Inicio', '/']].concat(o.migas || [[o.titulo, o.ruta]]))] };
 }
 
-module.exports = { ic, u, esc, paloma, tienda, navegador, pagina, legal, migas, ponerBase, FUNCIONES, APP, MIGAS, S, ICONOS };
+module.exports = { ic, u, esc, paloma, tienda, navegador, pagina, legal, migas, ponerBase, ponerRutas, hay, fnHref, FUNCIONES, PARA_QUIEN, APP, MIGAS, S, ICONOS };

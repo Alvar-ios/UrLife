@@ -10,7 +10,7 @@ if (!chromium) { console.error('Falta Playwright.'); process.exit(1); }
 const arg = (k, def) => { const a = process.argv.find((x) => x.startsWith('--' + k)); return a ? (a.includes('=') ? a.split('=')[1] : true) : def; };
 
 const CAPT = arg('capturas', '/tmp/web-capt');
-const PAGINAS = { inicio: '/', descargar: '/descargar/', terminos: '/legal/terminos/', cookies: '/legal/cookies/', aviso: '/legal/aviso-legal/', accesibilidad: '/accesibilidad/', '404': '/404.html' };
+let PAGINAS = {}; // se rellena con las páginas que monta construir.js (clave: la ruta sin barras, «inicio» para «/»)
 const ANCHOS = [[360, 740], [390, 844], [1280, 800], [1440, 900]];
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8' };
 
@@ -34,12 +34,14 @@ function servir(dir) {
     console.log('og.png rehecha'); await nav.close(); return;
   }
   const salida = fs.mkdtempSync(path.join(os.tmpdir(), 'web-'));
-  require('../construir.js')({ salida });
+  const montada = require('../construir.js')({ salida, base: '/' });
+  montada.paginas.forEach((p) => { PAGINAS[p.ruta === '/' ? 'inicio' : p.ruta.replace(/^\/|\/$|\.html$/g, '').replace(/\//g, '-')] = p.ruta; });
   const srv = await servir(salida), base = 'http://localhost:' + srv.address().port;
   fs.mkdirSync(CAPT, { recursive: true });
-  const solo = arg('solo') ? String(arg('solo')).split(',') : Object.keys(PAGINAS);
+  const solo = arg('solo') ? String(arg('solo')).split(',').flatMap((k) => (PAGINAS[k] ? [k] : Object.keys(PAGINAS).filter((x) => x.startsWith(k)))) : Object.keys(PAGINAS);
+  const anchos = arg('anchos') ? String(arg('anchos')).split(',').map((w) => ANCHOS.find((a) => a[0] === +w)).filter(Boolean) : ANCHOS;
   let avisos = 0;
-  for (const tema of ['claro', 'oscuro']) for (const [w, h] of ANCHOS) {
+  for (const tema of (arg('tema') ? [arg('tema')] : ['claro', 'oscuro'])) for (const [w, h] of anchos) {
     const ctx = await nav.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, reducedMotion: 'reduce', colorScheme: tema === 'oscuro' ? 'dark' : 'light' });
     const pg = await ctx.newPage();
     for (const k of solo) {
@@ -61,6 +63,7 @@ function servir(dir) {
     }
     await ctx.close();
   }
+  if (arg('sinanim')) { await nav.close(); srv.close(); console.log((avisos ? avisos + ' avisos' : 'Sin avisos') + ' · capturas en ' + CAPT); return; }
   // El móvil de arriba en movimiento (aviso cayendo), en 390 y 1440.
   for (const [w, h] of [[390, 844], [1440, 900]]) {
     const ctx = await nav.newContext({ viewport: { width: w, height: h } }); const pg = await ctx.newPage();

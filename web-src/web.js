@@ -45,18 +45,21 @@
     lin(); addEventListener('scroll', lin, { passive: true });
   }
 
-  // ---- Mega menú de «Funciones» (escritorio) ----
-  var bm = $('[data-mega]'), mega = $('#mega');
-  if (bm && mega) {
-    var abrirMega = function (si) { bm.setAttribute('aria-expanded', String(si)); mega.hidden = !si; };
-    bm.addEventListener('click', function () { abrirMega(mega.hidden); });
-    var caja = bm.parentNode, tm;
-    caja.addEventListener('mouseenter', function () { if (matchMedia('(hover: hover)').matches) { clearTimeout(tm); abrirMega(true); } });
-    caja.addEventListener('mouseleave', function () { if (matchMedia('(hover: hover)').matches) tm = setTimeout(function () { abrirMega(false); }, 160); });
-    d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !mega.hidden) { abrirMega(false); bm.focus(); } });
-    d.addEventListener('click', function (e) { if (!caja.contains(e.target)) abrirMega(false); });
-    $$('a', mega).forEach(function (a) { a.addEventListener('click', function () { abrirMega(false); }); });
-  }
+  // ---- Menús desplegables de la cabecera (Funciones, Para quién) en escritorio ----
+  var megas = $$('.nav-mega').map(function (caja) {
+    var bm = $('[data-mega]', caja), mega = $('.mega', caja), tm;
+    var abrir = function (si) {
+      if (si) megas.forEach(function (o) { if (o.caja !== caja) o.abrir(false); });
+      bm.setAttribute('aria-expanded', String(si)); mega.hidden = !si;
+    };
+    bm.addEventListener('click', function () { abrir(mega.hidden); });
+    caja.addEventListener('mouseenter', function () { if (matchMedia('(hover: hover)').matches) { clearTimeout(tm); abrir(true); } });
+    caja.addEventListener('mouseleave', function () { if (matchMedia('(hover: hover)').matches) tm = setTimeout(function () { abrir(false); }, 160); });
+    $$('a', mega).forEach(function (a) { a.addEventListener('click', function () { abrir(false); }); });
+    return { caja: caja, bm: bm, mega: mega, abrir: abrir };
+  });
+  d.addEventListener('keydown', function (e) { if (e.key === 'Escape') megas.forEach(function (m) { if (!m.mega.hidden) { m.abrir(false); m.bm.focus(); } }); });
+  d.addEventListener('click', function (e) { megas.forEach(function (m) { if (!m.caja.contains(e.target)) m.abrir(false); }); });
 
   // ---- Menú del móvil: hoja que sube desde abajo ----
   var hoja = $('#hoja'), fondo = $('.hoja-fondo'), bmenu = $('[data-menu]'), antes = null;

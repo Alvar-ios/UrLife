@@ -17,13 +17,14 @@ function construir(opc) {
   P.ponerBase(BASE);
   const S = P.S;
 
-  const paginas = [].concat(require('./paginas/inicio.js'), require('./paginas/descargar.js'), require('./paginas/legal.js'), require('./paginas/no-encontrada.js'));
+  const paginas = [].concat(require('./paginas/inicio.js'), require('./paginas/funciones.js'), require('./paginas/descargar.js'), require('./paginas/legal.js'), require('./paginas/no-encontrada.js'));
 
   fs.rmSync(SALIDA, { recursive: true, force: true });
   const escribir = (rel, txt) => { const f = path.join(SALIDA, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, txt); };
   const copiar = (de, a) => { const f = path.join(SALIDA, a); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.copyFileSync(de, f); };
   const archivoDe = (ruta) => (ruta.endsWith('/') ? ruta.slice(1) + 'index.html' : ruta.slice(1));
 
+  P.ponerRutas(paginas.map((p) => p.ruta));
   for (const p of paginas) escribir(archivoDe(p.ruta), P.pagina(p));
 
   // Estilo y guion: se quitan comentarios y espacios de sobra (sin herramientas externas).
