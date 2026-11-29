@@ -1,0 +1,7 @@
+# PalomApp: la app vive en la raíz y la web en /web/.
+User-agent: *
+Allow: /
+Disallow: /panel.html
+Disallow: /importar.html
+
+Sitemap: https://www.palomapp.es/web/sitemap.xml

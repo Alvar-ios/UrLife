@@ -1,0 +1,30 @@
+# PalomApp
+
+> PalomApp es una app española para apuntar tus gastos e ingresos, repartir gastos con tu pareja, tu piso o tus amigos (Juntos), ver todo tu dinero (cuentas, metas, inversiones y deudas), organizar tareas y ver cada mes cerrado como un balance. Funciona en Android, en iPhone y en el navegador. No se conecta con tu banco: apuntas tú o, si lo activas, se apuntan solos los avisos de tu banco, que se leen en tu móvil.
+
+## Lo esencial
+- Web: https://www.palomapp.es/web/
+- App en el navegador: https://www.palomapp.es/
+- Para quién: personas y parejas en España que quieren llevar sus cuentas y las que comparten.
+- Plataformas: Android, iPhone (iOS) y navegador. Las apps funcionan sin conexión.
+- Precio: hoy no cuesta nada; la lectura de tickets con foto tiene un límite de lecturas al mes.
+- Privacidad: sin publicidad ni seguimiento; no vende datos; se puede borrar la cuenta desde la app.
+- Contacto: cortex.studio.mkt@gmail.com
+
+## Páginas
+- [PalomApp · Tu dinero y el que compartes](https://www.palomapp.es/web/): Apunta tus gastos, repártelos con tu pareja y tus amigos y mira cuánto te queda este mes. Para Android, iPhone y navegador.
+- [Descargar](https://www.palomapp.es/web/descargar/): Descarga PalomApp para Android o iPhone, o úsala en el navegador. Qué hace cada versión y código QR para el móvil.
+- [Términos de uso](https://www.palomapp.es/web/legal/terminos/): Las condiciones para usar PalomApp: qué es, qué te pedimos, qué no hacemos y cómo terminar.
+- [Cookies](https://www.palomapp.es/web/legal/cookies/): Qué guarda la web de PalomApp en tu navegador: sin cookies de publicidad ni de seguimiento.
+- [Aviso legal](https://www.palomapp.es/web/legal/aviso-legal/): Quién está detrás de PalomApp y de esta web: datos del titular y condiciones de uso de la web.
+- [Accesibilidad](https://www.palomapp.es/web/accesibilidad/): Qué hacemos para que la web de PalomApp se pueda usar por todo el mundo y cómo avisarnos de un fallo.
+- [Privacidad](https://www.palomapp.es/privacidad.html): qué datos guarda PalomApp, para qué y cómo borrarlos.
+- [Borrar mi cuenta](https://www.palomapp.es/borrar-cuenta.html): cómo borrar tu cuenta y tus datos.
+
+## Preguntas frecuentes
+- ¿Cuánto cuesta? Hoy PalomApp no cuesta nada. La lectura de tickets con foto tiene un número de lecturas al mes.
+- ¿Necesita entrar en mi banco? No. PalomApp no se conecta con tu banco ni te pide sus claves. Apuntas tú o, si lo activas, lo apuntan los avisos de tu banco, que se leen en tu móvil.
+- ¿Mi pareja o mis amigos tienen que instalarla? No. En Juntos basta con su nombre. Le mandas por WhatsApp un enlace con lo que le toca y lo ve sin instalar nada.
+- ¿Funciona en iPhone? Sí. Hay app de iPhone y de Android (llegan ya a sus tiendas) y también funciona en el navegador. En iPhone, los pagos con Apple Pay se apuntan solos con Atajos, y desde iOS 27 también los avisos del banco.
+- ¿Puedo borrar mis datos? Sí. En la app, en Tú → Tu cuenta → «Borrar mi cuenta». También te lo explicamos en la página «Borrar mi cuenta».
+- ¿Se puede usar sin internet? En las apps de Android y iPhone, sí: lo que apuntas se guarda en el móvil y se sube cuando vuelve la conexión. La versión del navegador necesita conexión.

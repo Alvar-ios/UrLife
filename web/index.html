@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="es" data-tema="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PalomApp · Tu dinero y el que compartes</title>
+<meta name="description" content="Apunta tus gastos, repártelos con tu pareja y tus amigos y mira cuánto te queda este mes. Para Android, iPhone y navegador.">
+<link rel="canonical" href="https://www.palomapp.es/web/">
+<link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/">
+<link rel="alternate" hreflang="x-default" href="https://www.palomapp.es/web/">
+<meta name="theme-color" content="#F5F5F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A0A0C" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PalomApp">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="PalomApp · Tu dinero y el que compartes">
+<meta property="og:description" content="Apunta tus gastos, repártelos con tu pareja y tus amigos y mira cuánto te queda este mes. Para Android, iPhone y navegador.">
+<meta property="og:url" content="https://www.palomapp.es/web/">
+<meta property="og:image" content="https://www.palomapp.es/web/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/web/assets/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/web/assets/icono-180.png">
+<link rel="preload" href="/web/assets/fuentes/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/web/assets/fuentes/work-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem('pw-tema'),c=localStorage.getItem('pw-paleta');if(t)d.setAttribute('data-tema',t);if(c)d.setAttribute('data-paleta',c)}catch(e){}document.documentElement.classList.add('js')})();</script>
+<link rel="stylesheet" href="/web/assets/estilo.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.palomapp.es/web/#org","name":"PalomApp","url":"https://www.palomapp.es/web/","logo":"https://www.palomapp.es/web/assets/icono-512.png","email":"cortex.studio.mkt@gmail.com"},{"@type":"WebSite","@id":"https://www.palomapp.es/web/#web","name":"PalomApp","url":"https://www.palomapp.es/web/","inLanguage":"es","publisher":{"@id":"https://www.palomapp.es/web/#org"}},{"@type":"SoftwareApplication","name":"PalomApp","applicationCategory":"FinanceApplication","operatingSystem":"Android, iOS, Web","url":"https://www.palomapp.es/web/","description":"Apunta tus gastos, repártelos con tu pareja y tus amigos y mira cuánto te queda este mes.","publisher":{"@id":"https://www.palomapp.es/web/#org"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"¿Cuánto cuesta?","acceptedAnswer":{"@type":"Answer","text":"Hoy PalomApp no cuesta nada. La lectura de tickets con foto tiene un número de lecturas al mes."}},{"@type":"Question","name":"¿Necesita entrar en mi banco?","acceptedAnswer":{"@type":"Answer","text":"No. PalomApp no se conecta con tu banco ni te pide sus claves. Apuntas tú o, si lo activas, lo apuntan los avisos de tu banco, que se leen en tu móvil."}},{"@type":"Question","name":"¿Mi pareja o mis amigos tienen que instalarla?","acceptedAnswer":{"@type":"Answer","text":"No. En Juntos basta con su nombre. Le mandas por WhatsApp un enlace con lo que le toca y lo ve sin instalar nada."}},{"@type":"Question","name":"¿Funciona en iPhone?","acceptedAnswer":{"@type":"Answer","text":"Sí. Hay app de iPhone y de Android (llegan ya a sus tiendas) y también funciona en el navegador. En iPhone, los pagos con Apple Pay se apuntan solos con Atajos, y desde iOS 27 también los avisos del banco."}},{"@type":"Question","name":"¿Puedo borrar mis datos?","acceptedAnswer":{"@type":"Answer","text":"Sí. En la app, en Tú → Tu cuenta → «Borrar mi cuenta». También te lo explicamos en la página «Borrar mi cuenta»."}},{"@type":"Question","name":"¿Se puede usar sin internet?","acceptedAnswer":{"@type":"Answer","text":"En las apps de Android y iPhone, sí: lo que apuntas se guarda en el móvil y se sube cuando vuelve la conexión. La versión del navegador necesita conexión."}}]}]}</script>
+</head>
+<body class="p-inicio">
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header class="cab" id="cab">
+  <div class="cab-in">
+    <a class="marca" href="/web/" aria-label="PalomApp, inicio"><svg class="paloma" viewBox="70 180 374 206" aria-hidden="true"><path d="M84 238 Q112 202 172 198 Q224 196 256 246 Q288 196 340 194 Q402 194 430 214" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="256" cy="334" r="48" fill="#FFC93C"/></svg><span>PalomApp</span></a>
+    <nav class="nav" aria-label="Principal">
+      <div class="nav-mega">
+        <button type="button" class="nav-a" aria-expanded="false" aria-controls="mega" data-mega>Funciones<svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="mega" id="mega" hidden><div class="mega-in"><a href="/web/#movimientos" class="mega-it"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span><b>Movimientos</b><small>Apunta en tres segundos</small></span></a><a href="/web/#juntos" class="mega-it"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.8 14.2c2.4-.3 4.3 1.2 4.9 4.3"/></svg><span><b>Juntos</b><small>Gastos con tu pareja y amigos</small></span></a><a href="/web/#dinero" class="mega-it"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18a1 1 0 0 1 1 1v2"/><path d="M3 7.5v10A2.5 2.5 0 0 0 5.5 20H19a1 1 0 0 0 1-1v-3"/><rect x="14" y="11" width="8" height="6" rx="1.4"/><circle cx="17" cy="14" r=".9" fill="currentColor" stroke="none"/></svg><span><b>Dinero</b><small>Cuentas, metas e inversiones</small></span></a><a href="/web/#agenda" class="mega-it"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span><b>Agenda</b><small>Tareas y planes, también juntos</small></span></a><a href="/web/#se-apunta-solo" class="mega-it"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span><b>Se apunta solo</b><small>Los avisos de tu banco, apuntados</small></span></a><a href="/web/#informes" class="mega-it"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M11 19V4M18 19v-6"/><path d="M3 19h18"/></svg><span><b>Informes</b><small>Tu mes y tu año, cerrados</small></span></a></div></div>
+      </div>
+      <a class="nav-a" href="/web/#juntos">Juntos</a>
+      <a class="nav-a" href="/web/#seguridad">Seguridad</a>
+      <a class="nav-a" href="/web/#preguntas">Preguntas</a>
+    </nav>
+    <div class="cab-der">
+      <a class="nav-a entrar" href="https://www.palomapp.es/">Entrar</a>
+      <a class="btn btn-pri btn-s" href="/web/descargar/">Descargar</a>
+      <button type="button" class="menu-btn" aria-label="Abrir el menú" aria-expanded="false" aria-controls="hoja" data-menu><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="hoja-fondo" data-cerrar hidden></div>
+<div class="hoja" id="hoja" role="dialog" aria-modal="true" aria-label="Menú" hidden>
+  <div class="hoja-asa" aria-hidden="true"></div>
+  <p class="hoja-tit">Funciones</p>
+  <div class="hoja-funcs"><a href="/web/#movimientos" data-cerrar-ir><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Movimientos</span></a><a href="/web/#juntos" data-cerrar-ir><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.8 14.2c2.4-.3 4.3 1.2 4.9 4.3"/></svg><span>Juntos</span></a><a href="/web/#dinero" data-cerrar-ir><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18a1 1 0 0 1 1 1v2"/><path d="M3 7.5v10A2.5 2.5 0 0 0 5.5 20H19a1 1 0 0 0 1-1v-3"/><rect x="14" y="11" width="8" height="6" rx="1.4"/><circle cx="17" cy="14" r=".9" fill="currentColor" stroke="none"/></svg><span>Dinero</span></a><a href="/web/#agenda" data-cerrar-ir><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Agenda</span></a><a href="/web/#se-apunta-solo" data-cerrar-ir><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span>Se apunta solo</span></a><a href="/web/#informes" data-cerrar-ir><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M11 19V4M18 19v-6"/><path d="M3 19h18"/></svg><span>Informes</span></a></div>
+  <nav class="hoja-nav" aria-label="Menú del móvil">
+    <a href="/web/#seguridad" data-cerrar-ir>Seguridad</a>
+    <a href="/web/#preguntas" data-cerrar-ir>Preguntas</a>
+    <a href="/web/descargar/" data-cerrar-ir>Descargar</a>
+    <a href="https://www.palomapp.es/">Entrar en la app</a>
+  </nav>
+  <div class="hoja-tiendas"><span class="tienda pronto" data-so="android" aria-label="Android: muy pronto en Google Play"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span><small>Muy pronto en</small><b>Google Play</b></span></span><span class="tienda pronto" data-so="ios" aria-label="iPhone: muy pronto en App Store"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span><small>Muy pronto en</small><b>App Store</b></span></span></div>
+  <button type="button" class="hoja-x" data-cerrar aria-label="Cerrar el menú"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</div>
+<main id="contenido">
+
+<section class="hero">
+  <div class="env hero-in">
+    <div class="hero-txt">
+      <p class="eti entra" style="--d:0">Android · iPhone · Navegador</p>
+      <h1 class="entra" style="--d:1">Tu dinero y el que compartes</h1>
+      <p class="hero-sub entra" style="--d:2">Apunta tus gastos, repártelos con tu pareja y tus amigos y mira cuánto te queda este mes.</p>
+      <div class="hero-acc entra" style="--d:3">
+        <div class="tiendas"><span class="tienda pronto" data-so="android" aria-label="Android: muy pronto en Google Play"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span><small>Muy pronto en</small><b>Google Play</b></span></span><span class="tienda pronto" data-so="ios" aria-label="iPhone: muy pronto en App Store"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span><small>Muy pronto en</small><b>App Store</b></span></span></div>
+        <a class="btn btn-sec" href="https://www.palomapp.es/">Abrir en el navegador<svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+      </div>
+    </div>
+    <div class="hero-vis">
+      <div class="halo" aria-hidden="true"></div>
+      <div class="movil movil-hero"><div class="movil-pant"><div class="ap-estado"><span>9:41</span><span class="ap-estado-d"><i></i><i></i><i></i></span></div>
+<div class="ap-cab"><small>Hola, Lucía</small><b>Inicio</b></div>
+<div class="ap-hero">
+  <small>Te queda este mes</small>
+  <b class="ap-cifra" data-cifra data-desde="0" data-a="412.30" data-luego="388.90">412,30&nbsp;€</b>
+  <div class="ap-barra"><i></i></div>
+  <div class="ap-hero-pie"><span>Entró <b>1.850,00&nbsp;€</b></span><span>Gastado <b data-gastado data-a="1437.70" data-luego="1461.10">1.437,70&nbsp;€</b></span></div>
+</div>
+<p class="ap-sec">Hoy</p>
+<div class="ap-lista">
+  <div class="ap-nueva"><div class="ap-fila "><span class="ap-ic" style="--c:var(--c-cat-1)"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6.2"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg></span><span class="ap-txt"><b>Mercadona</b><small>Súper · Tarjeta</small></span><span class="ap-imp">−23,40&nbsp;€</span></div></div>
+  <div class="ap-fila "><span class="ap-ic" style="--c:var(--c-cat-2)"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 3c-2 2-2 6 0 8v10"/></svg></span><span class="ap-txt"><b>Café con Marta</b><small>Comer fuera</small></span><span class="ap-imp">−2,80&nbsp;€</span></div>
+  <div class="ap-fila "><span class="ap-ic" style="--c:var(--c-cat-3)"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13.5" r=".8"/><circle cx="16.5" cy="13.5" r=".8"/></svg></span><span class="ap-txt"><b>Metro</b><small>Transporte</small></span><span class="ap-imp">−1,50&nbsp;€</span></div>
+  <div class="ap-fila "><span class="ap-ic" style="--c:var(--c-cat-4)"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4-4 4 4 4"/><path d="M3 8h14"/><path d="m17 12 4 4-4 4"/><path d="M21 16H7"/></svg></span><span class="ap-txt"><b>Bizum de Leo</b><small>Cena del viernes</small></span><span class="ap-imp ap-in">+20,00&nbsp;€</span></div>
+</div>
+<div class="ap-aviso" aria-hidden="true"><span class="ap-aviso-ic"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10 12 4l8 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3.5 21h17"/></svg></span><span><small>Tu banco · ahora</small><b>Pago con tarjeta en MERCADONA por 23,40&nbsp;€</b></span></div>
+<div class="ap-tabbar" aria-hidden="true"><span class="on"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></svg></span><span class=""><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></span><span class=" fab"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class=""><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.8 14.2c2.4-.3 4.3 1.2 4.9 4.3"/></svg></span><span class=""><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18a1 1 0 0 1 1 1v2"/><path d="M3 7.5v10A2.5 2.5 0 0 0 5.5 20H19a1 1 0 0 0 1-1v-3"/><rect x="14" y="11" width="8" height="6" rx="1.4"/><circle cx="17" cy="14" r=".9" fill="currentColor" stroke="none"/></svg></span></div></div></div>
+    </div>
+  </div>
+  <ul class="env hechos" aria-label="Lo básico">
+    <li class="rev" style="--d:0"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2"/></svg><span>No entra en tu banco</span></li><li class="rev" style="--d:1"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15"/><path d="M9 7V5.2A1.2 1.2 0 0 1 10.2 4h3.6A1.2 1.2 0 0 1 15 5.2V7"/><path d="M6.5 7 7.3 19a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7"/></svg><span>Borras tu cuenta cuando quieras</span></li><li class="rev" style="--d:2"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span>Android, iPhone y web</span></li><li class="rev" style="--d:3"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg><span>Hecha en España</span></li>
+  </ul>
+</section>
+
+<section class="sec" id="funciones" aria-labelledby="t-funciones">
+  <div class="env">
+    <header class="sec-cab rev"><p class="eti">Funciones</p><h2 id="t-funciones">Todo en un solo sitio</h2><p>Seis piezas que se entienden entre ellas.</p></header>
+    <div class="bento">
+      <article class="bt bt-mov rev" id="movimientos" style="--d:0">
+        <div class="bt-vis"><div class="bt-mov-vis"><svg class="bt-donut" viewBox="0 0 42 42" aria-hidden="true"><circle r="15.9" cx="21" cy="21" fill="none" stroke="var(--c-cat-1)" stroke-width="5" pathLength="100" stroke-dasharray="36.6 100" stroke-dashoffset="0.0"/><circle r="15.9" cx="21" cy="21" fill="none" stroke="var(--c-cat-2)" stroke-width="5" pathLength="100" stroke-dasharray="22.6 100" stroke-dashoffset="-38.0"/><circle r="15.9" cx="21" cy="21" fill="none" stroke="var(--c-cat-3)" stroke-width="5" pathLength="100" stroke-dasharray="16.6 100" stroke-dashoffset="-62.0"/><circle r="15.9" cx="21" cy="21" fill="none" stroke="var(--c-cat-4)" stroke-width="5" pathLength="100" stroke-dasharray="10.6 100" stroke-dashoffset="-80.0"/><circle r="15.9" cx="21" cy="21" fill="none" stroke="var(--line-2)" stroke-width="5" pathLength="100" stroke-dasharray="6.6 100" stroke-dashoffset="-92.0"/></svg><div class="bt-mov-ley"><span><i style="background:var(--c-cat-1)"></i>Súper<b>546 €</b></span><span><i style="background:var(--c-cat-2)"></i>Comer fuera<b>344 €</b></span><span><i style="background:var(--c-cat-3)"></i>Transporte<b>258 €</b></span><span><i style="background:var(--c-cat-4)"></i>Casa<b>172 €</b></span></div></div></div>
+        <div class="bt-txt"><p class="bt-eti"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Movimientos</p><h3>Apunta en tres segundos</h3><p>Resumen, lista y calendario. Tus categorías con su color, siempre el mismo.</p></div>
+      </article><article class="bt bt-jun rev" id="juntos" style="--d:1">
+        <div class="bt-vis"><div class="bt-jun-vis"><span class="bt-cara" style="--c:var(--p1);--i:0"><b>Tú</b><small>+40 €</small></span><span class="bt-cara" style="--c:var(--p2);--i:1"><b>M</b><small>−20 €</small></span><span class="bt-cara" style="--c:var(--p3);--i:2"><b>L</b><small>−20 €</small></span></div></div>
+        <div class="bt-txt"><p class="bt-eti"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.8 14.2c2.4-.3 4.3 1.2 4.9 4.3"/></svg>Juntos</p><h3>Cuentas claras</h3><p>Grupos, pareja y amigos. Quién debe a quién, al céntimo.</p></div>
+      </article><article class="bt bt-din rev" id="dinero" style="--d:2">
+        <div class="bt-vis"><div class="bt-din-vis"><small>Lo que tienes</small><b>12.480&nbsp;€</b><svg viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="btGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.28"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs><path class="bt-area" d="M0 30 L15 27 L30 28 L45 22 L60 23 L75 16 L90 17 L105 9 L120 6 L120 36 L0 36Z"/><path class="bt-linea" pathLength="100" d="M0 30 L15 27 L30 28 L45 22 L60 23 L75 16 L90 17 L105 9 L120 6"/></svg></div></div>
+        <div class="bt-txt"><p class="bt-eti"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18a1 1 0 0 1 1 1v2"/><path d="M3 7.5v10A2.5 2.5 0 0 0 5.5 20H19a1 1 0 0 0 1-1v-3"/><rect x="14" y="11" width="8" height="6" rx="1.4"/><circle cx="17" cy="14" r=".9" fill="currentColor" stroke="none"/></svg>Dinero</p><h3>Lo que tienes</h3><p>Cuentas, metas, inversiones y deudas en una sola cifra.</p></div>
+      </article><article class="bt bt-age rev" id="agenda" style="--d:0">
+        <div class="bt-vis"><div class="bt-age-vis"><span class=""><small>L</small><b>24</b><i><em></em></i></span><span class=""><small>M</small><b>25</b><i></i></span><span class=""><small>X</small><b>26</b><i><em></em><em></em></i></span><span class="hoy"><small>J</small><b>27</b><i><em></em></i></span><span class=""><small>V</small><b>28</b><i><em></em><em></em><em></em></i></span><span class=""><small>S</small><b>29</b><i><em></em></i></span><span class=""><small>D</small><b>30</b><i></i></span></div></div>
+        <div class="bt-txt"><p class="bt-eti"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Agenda</p><h3>Tu semana</h3><p>Tareas y planes, también compartidos con quien vives.</p></div>
+      </article><article class="bt bt-inf rev" id="informes" style="--d:1">
+        <div class="bt-vis"><div class="bt-inf-vis"><i style="--h:62%;--i:0"></i><i style="--h:48%;--i:1"></i><i style="--h:71%;--i:2"></i><i style="--h:55%;--i:3"></i><i style="--h:80%;--i:4"></i><i style="--h:66%;--i:5"></i></div></div>
+        <div class="bt-txt"><p class="bt-eti"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M11 19V4M18 19v-6"/><path d="M3 19h18"/></svg>Informes</p><h3>Tu mes, cerrado</h3><p>Un balance claro de cada mes y de cada año.</p></div>
+      </article><article class="bt bt-solo rev" id="se-apunta-solo" style="--d:2">
+        <div class="bt-vis"><div class="bt-solo-vis"><div class="bt-solo-aviso"><span class="ap-aviso-ic"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10 12 4l8 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3.5 21h17"/></svg></span><span><small>Tu banco</small><b>Pago en ZARA por 39,95&nbsp;€</b></span></div><span class="bt-solo-fl"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span><div class="ap-fila bt-solo-fila"><span class="ap-ic" style="--c:var(--c-cat-2)"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 3 7l2 4 3-1v10h8V10l3 1 2-4-5-3a4 4 0 0 1-8 0z"/></svg></span><span class="ap-txt"><b>Zara</b><small>Ropa · Apuntado solo</small></span><span class="ap-imp">−39,95&nbsp;€</span></div></div></div>
+        <div class="bt-txt"><p class="bt-eti"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>Se apunta solo</p><h3>Tu banco avisa. PalomApp apunta.</h3><p>Los avisos del banco se leen en tu móvil y se convierten en movimientos. Sin conectarnos a tu banco.</p></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="sec historia" aria-labelledby="t-historia">
+  <div class="env">
+    <header class="sec-cab rev"><p class="eti">En el día a día</p><h2 id="t-historia">Tres segundos y listo</h2></header>
+    <div class="hist">
+      <ol class="hist-pasos">
+        <li class="hist-paso" data-paso="0">
+          <span class="hist-n">1</span>
+          <h3>Apunta en tres segundos</h3><p>Escribe la cifra, toca la categoría y listo. Con su propio teclado, sin menús.</p>
+          <div class="hist-mini"><div class="movil movil-mini"><div class="movil-pant"><div class="ap-estado"><span>9:41</span><span class="ap-estado-d"><i></i><i></i><i></i></span></div><div class="ap-tec">
+  <small class="ap-tec-l">Nuevo gasto</small>
+  <b class="ap-tec-cifra">12,50<span>€</span></b>
+  <div class="ap-chips"><span class=""><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6.2"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg>Súper</span><span class="on"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 3c-2 2-2 6 0 8v10"/></svg>Comer fuera</span><span class=""><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13.5" r=".8"/><circle cx="16.5" cy="13.5" r=".8"/></svg>Transporte</span><span class=""><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Salud</span></div>
+  <div class="ap-teclas"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>,</span><span>0</span><span>⌫</span></div>
+  <span class="ap-guardar">Guardar</span>
+</div></div></div></div>
+        </li><li class="hist-paso" data-paso="1">
+          <span class="hist-n">2</span>
+          <h3>O deja que se apunte solo</h3><p>En Android, cada aviso de tu banco se convierte en un movimiento. En iPhone, con Atajos y Apple Pay.</p>
+          <div class="hist-mini"><div class="movil movil-mini"><div class="movil-pant"><div class="ap-estado"><span>9:41</span><span class="ap-estado-d"><i></i><i></i><i></i></span></div><div class="ap-cab"><small>Movimientos</small><b>Noviembre</b></div>
+<div class="ap-aviso ap-aviso-fijo"><span class="ap-aviso-ic"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10 12 4l8 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3.5 21h17"/></svg></span><span><small>Tu banco · hace 1 min</small><b>Pago con tarjeta en FARMACIA CENTRO por 8,95&nbsp;€</b></span></div>
+<div class="ap-flecha"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></div>
+<div class="ap-lista"><div class="ap-fila ap-resalta"><span class="ap-ic" style="--c:var(--c-cat-3)"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><span class="ap-txt"><b>Farmacia</b><small>Salud · De tus avisos</small></span><span class="ap-imp">−8,95&nbsp;€</span></div><div class="ap-fila "><span class="ap-ic" style="--c:var(--c-cat-1)"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6.2"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg></span><span class="ap-txt"><b>Mercadona</b><small>Súper</small></span><span class="ap-imp">−23,40&nbsp;€</span></div><div class="ap-fila "><span class="ap-ic" style="--c:var(--c-cat-2)"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 3c-2 2-2 6 0 8v10"/></svg></span><span class="ap-txt"><b>Café</b><small>Comer fuera</small></span><span class="ap-imp">−2,80&nbsp;€</span></div></div></div></div></div>
+        </li><li class="hist-paso" data-paso="2">
+          <span class="hist-n">3</span>
+          <h3>Y mira tu mes</h3><p>Lo que entró, lo que salió y lo que te queda. Cada mes se cierra como un balance.</p>
+          <div class="hist-mini"><div class="movil movil-mini"><div class="movil-pant"><div class="ap-estado"><span>9:41</span><span class="ap-estado-d"><i></i><i></i><i></i></span></div><div class="ap-cab"><small>Octubre, cerrado</small><b>Tu mes</b></div>
+<div class="ap-bal">
+  <div class="ap-bal-f"><span>Entró</span><b>1.850&nbsp;€</b><i style="--w:100%;--c:var(--income)"></i></div><div class="ap-bal-f"><span>Gastaste</span><b>1.312&nbsp;€</b><i style="--w:71%;--c:var(--expense)"></i></div><div class="ap-bal-f"><span>Apartaste</span><b>300&nbsp;€</b><i style="--w:16%;--c:var(--savings)"></i></div>
+  <div class="ap-bal-tot"><span>Te quedó</span><b>238&nbsp;€</b></div>
+</div></div></div></div>
+        </li>
+      </ol>
+      <div class="hist-fijo" aria-hidden="true">
+        <div class="movil movil-hist"><div class="movil-pant"><div class="hist-esc on" data-esc="0"><div class="ap-estado"><span>9:41</span><span class="ap-estado-d"><i></i><i></i><i></i></span></div><div class="ap-tec">
+  <small class="ap-tec-l">Nuevo gasto</small>
+  <b class="ap-tec-cifra">12,50<span>€</span></b>
+  <div class="ap-chips"><span class=""><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6.2"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg>Súper</span><span class="on"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 3c-2 2-2 6 0 8v10"/></svg>Comer fuera</span><span class=""><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13.5" r=".8"/><circle cx="16.5" cy="13.5" r=".8"/></svg>Transporte</span><span class=""><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Salud</span></div>
+  <div class="ap-teclas"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>,</span><span>0</span><span>⌫</span></div>
+  <span class="ap-guardar">Guardar</span>
+</div></div><div class="hist-esc" data-esc="1"><div class="ap-estado"><span>9:41</span><span class="ap-estado-d"><i></i><i></i><i></i></span></div><div class="ap-cab"><small>Movimientos</small><b>Noviembre</b></div>
+<div class="ap-aviso ap-aviso-fijo"><span class="ap-aviso-ic"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10 12 4l8 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3.5 21h17"/></svg></span><span><small>Tu banco · hace 1 min</small><b>Pago con tarjeta en FARMACIA CENTRO por 8,95&nbsp;€</b></span></div>
+<div class="ap-flecha"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></div>
+<div class="ap-lista"><div class="ap-fila ap-resalta"><span class="ap-ic" style="--c:var(--c-cat-3)"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><span class="ap-txt"><b>Farmacia</b><small>Salud · De tus avisos</small></span><span class="ap-imp">−8,95&nbsp;€</span></div><div class="ap-fila "><span class="ap-ic" style="--c:var(--c-cat-1)"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6.2"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg></span><span class="ap-txt"><b>Mercadona</b><small>Súper</small></span><span class="ap-imp">−23,40&nbsp;€</span></div><div class="ap-fila "><span class="ap-ic" style="--c:var(--c-cat-2)"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 3c-2 2-2 6 0 8v10"/></svg></span><span class="ap-txt"><b>Café</b><small>Comer fuera</small></span><span class="ap-imp">−2,80&nbsp;€</span></div></div></div><div class="hist-esc" data-esc="2"><div class="ap-estado"><span>9:41</span><span class="ap-estado-d"><i></i><i></i><i></i></span></div><div class="ap-cab"><small>Octubre, cerrado</small><b>Tu mes</b></div>
+<div class="ap-bal">
+  <div class="ap-bal-f"><span>Entró</span><b>1.850&nbsp;€</b><i style="--w:100%;--c:var(--income)"></i></div><div class="ap-bal-f"><span>Gastaste</span><b>1.312&nbsp;€</b><i style="--w:71%;--c:var(--expense)"></i></div><div class="ap-bal-f"><span>Apartaste</span><b>300&nbsp;€</b><i style="--w:16%;--c:var(--savings)"></i></div>
+  <div class="ap-bal-tot"><span>Te quedó</span><b>238&nbsp;€</b></div>
+</div></div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="banda" id="juntos-demo" aria-labelledby="t-juntos">
+  <div class="env banda-in">
+    <div class="banda-txt rev">
+      <p class="eti">Juntos</p>
+      <h2 id="t-juntos">Cuentas claras con quien compartes</h2>
+      <p>Pareja, piso, viajes o la cena del viernes. Apunta quién pagó y PalomApp calcula el resto.</p>
+      <p class="banda-dest"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>La otra persona no necesita instalar nada.</p>
+    </div>
+    <div class="demo rev" data-demo>
+      <div class="demo-cab">
+        <span class="demo-ic"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 3c-2 2-2 6 0 8v10"/></svg></span>
+        <label class="demo-imp"><span>Cena del viernes</span><span class="demo-campo"><input type="text" inputmode="decimal" value="60" aria-label="Importe de la cena en euros" data-demo-imp maxlength="7">€</span></label>
+        <small>Pagaste tú · a partes iguales</small>
+      </div>
+      <div class="demo-caras">
+        <div class="demo-cara" style="--c:var(--p1)" data-cara="tu"><span class="demo-av">Tú</span><b>Tú</b><small data-parte>20,00&nbsp;€</small></div><div class="demo-cara" style="--c:var(--p2)" data-cara="m"><span class="demo-av">M</span><b>Marta</b><small data-parte>20,00&nbsp;€</small></div><div class="demo-cara" style="--c:var(--p3)" data-cara="l"><span class="demo-av">L</span><b>Leo</b><small data-parte>20,00&nbsp;€</small></div>
+      </div>
+      <template data-ic-ok><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.7-5"/></svg></template>
+      <div class="demo-res" aria-live="polite"><span data-demo-res>Te deben <b>40,00&nbsp;€</b></span></div>
+      <div class="demo-acc">
+        <button type="button" class="btn btn-claro" data-demo-saldar>Saldar todo</button>
+        <button type="button" class="btn btn-fant" data-demo-otra hidden>Volver a empezar</button>
+      </div>
+      <div class="demo-wa" aria-label="Mensaje de ejemplo por WhatsApp">
+        <p>Hola, Marta. De <b>Cena del viernes</b> te toca <b data-demo-wa>20,00&nbsp;€</b>. Aquí tienes el detalle: palomapp.es/…</p>
+        <span>Pedir por WhatsApp</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec gusto" aria-labelledby="t-gusto">
+  <div class="env gusto-in">
+    <div class="rev">
+      <p class="eti">A tu gusto</p>
+      <h2 id="t-gusto">Elige tu color</h2>
+      <p class="gusto-p">Cinco colores, en claro o en oscuro. Pruébalos: cambian esta web igual que cambian la app.</p>
+      <div class="paletas" role="radiogroup" aria-label="Color">
+        <button type="button" role="radio" aria-checked="true" class="pal pal-violeta" data-paleta="violeta" aria-label="Violeta"><span></span></button><button type="button" role="radio" aria-checked="false" class="pal pal-cobalto" data-paleta="cobalto" aria-label="Cobalto"><span></span></button><button type="button" role="radio" aria-checked="false" class="pal pal-turquesa" data-paleta="turquesa" aria-label="Turquesa"><span></span></button><button type="button" role="radio" aria-checked="false" class="pal pal-frambuesa" data-paleta="frambuesa" aria-label="Frambuesa"><span></span></button><button type="button" role="radio" aria-checked="false" class="pal pal-esmeralda" data-paleta="esmeralda" aria-label="Esmeralda"><span></span></button>
+      </div>
+      <div class="tema gusto-tema" role="group" aria-label="Claro u oscuro"><button type="button" data-tema="auto" aria-pressed="true">Auto</button><button type="button" data-tema="claro" aria-pressed="false">Claro</button><button type="button" data-tema="oscuro" aria-pressed="false">Oscuro</button></div>
+    </div>
+    <div class="gusto-vis rev" aria-hidden="true">
+      <div class="gusto-tarjeta"><small>Te queda este mes</small><b>412,30&nbsp;€</b><div class="ap-barra"><i></i></div></div>
+      <div class="gusto-chips"><span class="on">Resumen</span><span>Lista</span><span>Calendario</span></div>
+      <span class="gusto-btn"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Apuntar</span>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="seguridad" aria-labelledby="t-seg">
+  <div class="env seg">
+    <header class="sec-cab rev"><p class="eti">Seguridad y privacidad</p><h2 id="t-seg">Tus datos son tuyos</h2></header>
+    <ul class="seg-lista">
+      <li class="rev" style="--d:0"><span class="seg-ic"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10 12 4l8 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3.5 21h17"/></svg></span><div><h3>No nos conectamos con tu banco</h3><p>Ni te pedimos sus claves. Lo que apuntas, lo apuntas tú o lo apuntan tus avisos.</p></div></li><li class="rev" style="--d:1"><span class="seg-ic"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span><div><h3>Los avisos se leen en tu móvil</h3><p>El texto del aviso se descarta allí. A tu cuenta solo llega el movimiento.</p></div></li><li class="rev" style="--d:2"><span class="seg-ic"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></span><div><h3>Sin publicidad ni seguimiento</h3><p>No vendemos tus datos ni los usamos para anuncios.</p></div></li><li class="rev" style="--d:3"><span class="seg-ic"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15"/><path d="M9 7V5.2A1.2 1.2 0 0 1 10.2 4h3.6A1.2 1.2 0 0 1 15 5.2V7"/><path d="M6.5 7 7.3 19a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7"/></svg></span><div><h3>Bórralo todo cuando quieras</h3><p>Tu cuenta y tus datos, desde la propia app.</p></div></li>
+    </ul>
+    <p class="seg-mas rev"><a class="enlace" href="/privacidad.html">Lee la política de privacidad<svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></p>
+  </div>
+</section>
+
+<section class="sec descarga" id="descarga" aria-labelledby="t-desc">
+  <div class="env">
+    <div class="desc-caja rev">
+      <div class="desc-txt">
+        <h2 id="t-desc">Llévala contigo</h2>
+        <p>En Android, en iPhone o en el navegador. Tus datos, los mismos en todos.</p>
+        <div class="tiendas"><span class="tienda pronto" data-so="android" aria-label="Android: muy pronto en Google Play"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span><small>Muy pronto en</small><b>Google Play</b></span></span><span class="tienda pronto" data-so="ios" aria-label="iPhone: muy pronto en App Store"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span><small>Muy pronto en</small><b>App Store</b></span></span></div>
+        <p class="desc-nav">o <a class="enlace" href="https://www.palomapp.es/">úsala en el navegador<svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></p>
+      </div>
+      <figure class="qr"><img src="/web/assets/qr-descargar.svg" width="168" height="168" alt="Código QR que abre palomapp.es/descargar"><figcaption>Escanéalo con la cámara del móvil</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="preguntas" aria-labelledby="t-faq">
+  <div class="env faq">
+    <header class="sec-cab rev"><p class="eti">Preguntas</p><h2 id="t-faq">Lo que más nos preguntan</h2></header>
+    <div class="faq-lista">
+      <details class="faq-it rev"><summary>¿Cuánto cuesta?<span class="faq-mas" aria-hidden="true"></span></summary><p>Hoy PalomApp no cuesta nada. La lectura de tickets con foto tiene un número de lecturas al mes.</p></details><details class="faq-it rev"><summary>¿Necesita entrar en mi banco?<span class="faq-mas" aria-hidden="true"></span></summary><p>No. PalomApp no se conecta con tu banco ni te pide sus claves. Apuntas tú o, si lo activas, lo apuntan los avisos de tu banco, que se leen en tu móvil.</p></details><details class="faq-it rev"><summary>¿Mi pareja o mis amigos tienen que instalarla?<span class="faq-mas" aria-hidden="true"></span></summary><p>No. En Juntos basta con su nombre. Le mandas por WhatsApp un enlace con lo que le toca y lo ve sin instalar nada.</p></details><details class="faq-it rev"><summary>¿Funciona en iPhone?<span class="faq-mas" aria-hidden="true"></span></summary><p>Sí. Hay app de iPhone y de Android (llegan ya a sus tiendas) y también funciona en el navegador. En iPhone, los pagos con Apple Pay se apuntan solos con Atajos, y desde iOS 27 también los avisos del banco.</p></details><details class="faq-it rev"><summary>¿Puedo borrar mis datos?<span class="faq-mas" aria-hidden="true"></span></summary><p>Sí. En la app, en Tú → Tu cuenta → «Borrar mi cuenta». También te lo explicamos en la página «Borrar mi cuenta».</p></details><details class="faq-it rev"><summary>¿Se puede usar sin internet?<span class="faq-mas" aria-hidden="true"></span></summary><p>En las apps de Android y iPhone, sí: lo que apuntas se guarda en el móvil y se sube cuando vuelve la conexión. La versión del navegador necesita conexión.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="sec blog-prox" aria-labelledby="t-blog">
+  <div class="env">
+    <header class="sec-cab rev"><p class="eti">Blog <span class="pronto">Muy pronto</span></p><h2 id="t-blog">Ideas para tu dinero</h2></header>
+    <div class="blog-tarjetas">
+      <article class="blog-t rev" style="--d:0"><p class="blog-cat">Pareja y casa</p><h3>Cómo repartir los gastos en pareja: tres formas y cuál elegir</h3><p class="blog-pie">Próximamente</p></article><article class="blog-t rev" style="--d:1"><p class="blog-cat">Amigos y viajes</p><h3>Dividir los gastos de un viaje con amigos sin perder la cuenta</h3><p class="blog-pie">Próximamente</p></article><article class="blog-t rev" style="--d:2"><p class="blog-cat">Ahorro y presupuesto</p><h3>La regla 50/30/20 explicada con un sueldo español</h3><p class="blog-pie">Próximamente</p></article>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="pie">
+  <div class="env pie-in">
+    <div class="pie-marca">
+      <a class="marca" href="/web/" aria-label="PalomApp, inicio"><svg class="paloma" viewBox="70 180 374 206" aria-hidden="true"><path d="M84 238 Q112 202 172 198 Q224 196 256 246 Q288 196 340 194 Q402 194 430 214" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="256" cy="334" r="48" fill="#FFC93C"/></svg><span>PalomApp</span></a>
+      <p>Tu dinero y el que compartes.</p>
+      <div class="pie-tiendas"><span class="tienda pronto" data-so="android" aria-label="Android: muy pronto en Google Play"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span><small>Muy pronto en</small><b>Google Play</b></span></span><span class="tienda pronto" data-so="ios" aria-label="iPhone: muy pronto en App Store"><svg aria-hidden="true" focusable="false" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span><small>Muy pronto en</small><b>App Store</b></span></span></div>
+    </div>
+    <div class="pie-cols">
+      <div class="pie-col"><h2>Producto</h2><ul><li><a href="/web/#movimientos">Movimientos</a></li><li><a href="/web/#juntos">Juntos</a></li><li><a href="/web/#dinero">Dinero</a></li><li><a href="/web/#agenda">Agenda</a></li><li><a href="/web/#se-apunta-solo">Se apunta solo</a></li><li><a href="/web/#informes">Informes</a></li><li><a href="/web/descargar/">Descargar</a></li></ul></div>
+      <div class="pie-col"><h2>Ayuda</h2><ul><li><a href="/web/#preguntas">Preguntas</a></li><li><a href="/web/#seguridad">Seguridad</a></li><li><a href="/soporte.html">Soporte</a></li><li><a href="mailto:cortex.studio.mkt@gmail.com">Escríbenos</a></li></ul></div>
+      <div class="pie-col"><h2>Legal</h2><ul><li><a href="/privacidad.html">Privacidad</a></li><li><a href="/web/legal/terminos/">Términos</a></li><li><a href="/web/legal/cookies/">Cookies</a></li><li><a href="/web/legal/aviso-legal/">Aviso legal</a></li><li><a href="/web/accesibilidad/">Accesibilidad</a></li><li><a href="/borrar-cuenta.html">Borrar mi cuenta</a></li></ul></div>
+    </div>
+  </div>
+  <div class="env pie-baja">
+    <span>© 2026 PalomApp</span>
+    <span class="pie-redes"><a href="https://www.instagram.com/palomapp_es/" rel="noopener me">Instagram</a><a href="https://www.tiktok.com/@palomapp_es" rel="noopener me">TikTok</a></span>
+    <div class="tema" role="group" aria-label="Tema de la web">
+      <button type="button" data-tema="auto" aria-pressed="true">Auto</button><button type="button" data-tema="claro" aria-pressed="false">Claro</button><button type="button" data-tema="oscuro" aria-pressed="false">Oscuro</button>
+    </div>
+  </div>
+</footer>
+<script src="/web/assets/web.js" defer></script>
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>

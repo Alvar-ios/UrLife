@@ -22,7 +22,8 @@ function ic(n, cls) {
 let BASE = '/';
 const ponerBase = (b) => { BASE = b; };
 // Enlace interno respetando la base (para poder montar la web en una subcarpeta de prueba).
-const u = (r) => (/^(https?:|mailto:|#)/.test(r) ? r : BASE.replace(/\/$/, '') + r);
+// Las páginas que viven junto a la app (privacidad.html…) van siempre a la raíz.
+const u = (r) => (/^(https?:|mailto:|#)/.test(r) || S.paginasDeLaApp.includes(r.split('#')[0]) ? r : BASE.replace(/\/$/, '') + r);
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // La paloma de la marca (marca/paloma-*.svg) con el trazo del color del texto.
@@ -163,6 +164,8 @@ ${p.cuerpo}
 </main>
 ${pie()}
 <script src="${u('/assets/web.js')}" defer></script>
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
 `;

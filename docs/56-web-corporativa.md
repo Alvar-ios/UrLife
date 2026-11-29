@@ -1,5 +1,7 @@
 # 56 · Web de PalomApp (la web que presenta la app)
 
+> **Decisión del dueño (29/11/2026):** la app se queda en la raíz y la web va en **palomapp.es/web/** (se descarta mover la app a `/app/`). Quien tenga sesión y entre en la web, se queda en la web. Titular del aviso legal: PalomApp Studios, Madrid, sin NIF. Edad mínima 14 años. Landings comparativas con Splitwise y Tricount: sí, con datos verdaderos. Visitas con Vercel Web Analytics (sin cookies). Inglés y página de Precios, más adelante (precio solo en preguntas). Detalle técnico en `web-src/README.md`.
+
 *Producto y Diseño · 29 de noviembre de 2026. Es una propuesta: no se ha programado nada. Las capturas y cifras que salgan en la web serán siempre con datos inventados.*
 
 ## Conclusión

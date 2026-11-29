@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Capturas de la web con Chromium y avisos de cosas que se salen (no va en `npm test`).
-// Uso: node web/herramientas/capturas.js [--capturas=/tmp/web-capt] [--solo=inicio,descargar] [--og]
-//   --og rehace web/img/og.png desde web/img/og.html.
+// Uso: node web-src/herramientas/capturas.js [--capturas=/tmp/web-capt] [--solo=inicio,descargar] [--og]
+//   --og rehace web-src/img/og.png desde web/img/og.html.
 // Necesita Playwright (como tests/capturas/). Monta la web antes en una carpeta temporal.
 const path = require('path'), fs = require('fs'), http = require('http'), os = require('os');
 let chromium;

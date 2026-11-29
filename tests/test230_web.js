@@ -1,22 +1,24 @@
-// La web que presenta PalomApp (web/, docs/56): se monta sola y cada página tiene título,
+// La web que presenta PalomApp (fuentes en web-src/, salida en web/ = palomapp.es/web/, docs/56): se monta sola y cada página tiene título,
 // descripción, un solo h1, datos para Google bien escritos y enlaces internos que llevan a algo.
 const fs = require('fs'), path = require('path'), os = require('os');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 
 const RAIZ = path.join(__dirname, '..');
-const construir = require(path.join(RAIZ, 'web', 'construir.js'));
-const S = require(path.join(RAIZ, 'web', 'sitio.js'));
+const construir = require(path.join(RAIZ, 'web-src', 'construir.js'));
+const S = require(path.join(RAIZ, 'web-src', 'sitio.js'));
 
-for (const base of ['/', '/prueba-web/']) {
+for (const base of ['/web/', '/']) {
   const salida = fs.mkdtempSync(path.join(os.tmpdir(), 'web-test-'));
   const r = construir({ salida, base });
   ok(r.paginas.length >= 7, base + ': se montan al menos 7 páginas (' + r.paginas.length + ')');
-  for (const f of ['sitemap.xml', 'robots.txt', 'llms.txt', 'assets/estilo.css', 'assets/web.js', 'assets/og.png', 'assets/qr-descargar.svg', 'assets/fuentes/bricolage-grotesque.woff2'])
+  for (const f of ['sitemap.xml', 'llms.txt', 'assets/estilo.css', 'assets/web.js', 'assets/og.png', 'assets/qr-descargar.svg', 'assets/fuentes/bricolage-grotesque.woff2'])
     ok(fs.existsSync(path.join(salida, f)), base + ': existe ' + f);
 
   const existe = (href) => {
     let p = href.split('#')[0].split('?')[0];
     if (!p) return true;
+    if (S.paginasDeLaApp.includes(p)) return fs.existsSync(path.join(RAIZ, p.slice(1))); // las de hoy, junto a la app (raíz)
+    if (p.startsWith('/_vercel/')) return true; // medición de Vercel (sin cookies)
     if (!p.startsWith(base)) return false;
     p = '/' + p.slice(base.length);
     if (S.paginasDeLaApp.includes(p)) return fs.existsSync(path.join(RAIZ, p.slice(1))); // las de hoy, junto a la app
@@ -51,11 +53,25 @@ for (const base of ['/', '/prueba-web/']) {
   ok(!/gratis|sin límites/i.test(inicio), base + ': Inicio no promete «gratis» ni «sin límites»');
   const sm = fs.readFileSync(path.join(salida, 'sitemap.xml'), 'utf8');
   ok(sm.includes(S.url + '/descargar/') && !sm.includes('404'), base + ': el sitemap lleva Descargar y no la 404');
-  ok(/Disallow: \/app\//.test(fs.readFileSync(path.join(salida, 'robots.txt'), 'utf8')), base + ': robots.txt no deja indexar /app/');
   const aviso = fs.readFileSync(path.join(salida, 'legal/aviso-legal/index.html'), 'utf8');
   ok(aviso.includes(S.correo), base + ': el aviso legal lleva el correo de contacto');
-  if (/^\[/.test(S.titular.nif)) ok(/class="pend"/.test(aviso), base + ': los datos del titular sin rellenar se ven marcados');
+  ok(aviso.includes('PalomApp Studios') && aviso.includes('Madrid') && !/\[|NIF/.test(aviso.replace(/<script[\s\S]*?<\/script>/g, '')), base + ': el aviso legal lleva el titular, sin huecos ni NIF');
   fs.rmSync(salida, { recursive: true, force: true });
+}
+
+// La web que se sube (web/) está al día con sus fuentes (web-src/): si cambias algo, monta con «node web-src/construir.js».
+{
+  const fresca = fs.mkdtempSync(path.join(os.tmpdir(), 'web-fresca-'));
+  construir({ salida: fresca, base: '/web/' });
+  const lista = (d, r = '') => fs.readdirSync(path.join(d, r), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? lista(d, path.join(r, e.name)) : [path.join(r, e.name)])).sort();
+  const a = lista(fresca), b = fs.existsSync(path.join(RAIZ, 'web')) ? lista(path.join(RAIZ, 'web')) : [];
+  const distintos = a.filter((f) => !b.includes(f) || !fs.readFileSync(path.join(fresca, f)).equals(fs.readFileSync(path.join(RAIZ, 'web', f)))).concat(b.filter((f) => !a.includes(f)));
+  ok(!distintos.length, 'web/ está al día con web-src/' + (distintos.length ? ' · distintos: ' + distintos.slice(0, 8).join(', ') : ''));
+  const pi = fs.readFileSync(path.join(fresca, 'index.html'), 'utf8');
+  ok(pi.includes('<link rel="canonical" href="https://www.palomapp.es/web/">') && pi.includes('href="/web/descargar/"') && pi.includes('href="/privacidad.html"'), 'la web vive en /web/ y enlaza privacidad en la raíz');
+  ok(/Sitemap: https:\/\/www\.palomapp\.es\/web\/sitemap\.xml/.test(fs.readFileSync(path.join(RAIZ, 'robots.txt'), 'utf8')), 'robots.txt de la raíz apunta al sitemap de la web y no bloquea la app');
+  ok(!/Disallow: \/\s*$/m.test(fs.readFileSync(path.join(RAIZ, 'robots.txt'), 'utf8')), 'robots.txt no bloquea todo');
+  fs.rmSync(fresca, { recursive: true, force: true });
 }
 
 // La web no toca la app: la dirección de la app sigue siendo la de hoy hasta que el dueño decida el enrutado.

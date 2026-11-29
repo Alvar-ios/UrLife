@@ -1,22 +1,21 @@
 #!/usr/bin/env node
-// Monta la web de PalomApp en web/dist/ (HTML estático, sin frameworks ni dependencias).
-// Uso: node web/construir.js [--salida=carpeta] [--base=/ruta/]
-//   --base sirve para verla en una subcarpeta de prueba (por defecto, la raíz «/»).
-// No toca la app. Para juntar web + app al publicar, ver web/montar.js y web/README.md.
+// Monta la web de PalomApp (fuentes en web-src/) en web/, que se sube al repositorio y Vercel sirve en palomapp.es/web/.
+// Uso: node web-src/construir.js [--salida=carpeta] [--base=/ruta/]
+//   Por defecto: salida web/ y base /web/. Después de montar, sube también web/ (la prueba 230 lo comprueba).
+// No toca la app.
 const fs = require('fs'), path = require('path');
 const arg = (k, def) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : def; };
 
 function construir(opc) {
   opc = opc || {};
   const WEB = __dirname, RAIZ = path.join(WEB, '..');
-  const SALIDA = path.resolve(opc.salida || arg('salida', path.join(WEB, 'dist')));
-  const BASE = (opc.base || arg('base', '/')).replace(/\/?$/, '/');
+  const SALIDA = path.resolve(opc.salida || arg('salida', path.join(RAIZ, 'web')));
+  const BASE = (opc.base || arg('base', '/web/')).replace(/\/?$/, '/');
   // Se recargan las piezas cada vez (así una prueba puede montar con otra base).
   Object.keys(require.cache).filter((k) => k.startsWith(WEB + path.sep) && !k.endsWith('construir.js')).forEach((k) => delete require.cache[k]);
   const P = require('./plantilla.js');
   P.ponerBase(BASE);
   const S = P.S;
-  if (opc.appUrl) S.appUrl = opc.appUrl; // al montar con la app en /app/ (web/montar.js)
 
   const paginas = [].concat(require('./paginas/inicio.js'), require('./paginas/descargar.js'), require('./paginas/legal.js'), require('./paginas/no-encontrada.js'));
 
@@ -46,16 +45,8 @@ function construir(opc) {
   escribir('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${indexables.map((p) => `  <url><loc>${S.url + p.ruta}</loc><lastmod>${S.actualizado}</lastmod></url>`).join('\n')}
-${S.paginasDeLaApp.map((r) => `  <url><loc>${S.url + r}</loc></url>`).join('\n')}
+${S.paginasDeLaApp.map((r) => `  <url><loc>${S.dominio + r}</loc></url>`).join('\n')}
 </urlset>
-`);
-  escribir('robots.txt', `User-agent: *
-Allow: /
-Disallow: /app/
-Disallow: /panel.html
-Disallow: /importar.html
-
-Sitemap: ${S.url}/sitemap.xml
 `);
   const inicio = paginas.find((p) => p.ruta === '/');
   escribir('llms.txt', `# PalomApp
@@ -64,6 +55,7 @@ Sitemap: ${S.url}/sitemap.xml
 
 ## Lo esencial
 - Web: ${S.url}/
+- App en el navegador: ${S.appUrl}
 - Para quién: personas y parejas en España que quieren llevar sus cuentas y las que comparten.
 - Plataformas: Android, iPhone (iOS) y navegador. Las apps funcionan sin conexión.
 - Precio: hoy no cuesta nada; la lectura de tickets con foto tiene un límite de lecturas al mes.
@@ -72,12 +64,14 @@ Sitemap: ${S.url}/sitemap.xml
 
 ## Páginas
 ${indexables.map((p) => `- [${p.titulo.replace(/ · PalomApp$/, '')}](${S.url + p.ruta}): ${p.descripcion}`).join('\n')}
-- [Privacidad](${S.url}/privacidad.html): qué datos guarda PalomApp, para qué y cómo borrarlos.
-- [Borrar mi cuenta](${S.url}/borrar-cuenta.html): cómo borrar tu cuenta y tus datos.
+- [Privacidad](${S.dominio}/privacidad.html): qué datos guarda PalomApp, para qué y cómo borrarlos.
+- [Borrar mi cuenta](${S.dominio}/borrar-cuenta.html): cómo borrar tu cuenta y tus datos.
 
 ## Preguntas frecuentes
 ${inicio.PREGUNTAS.map(([q, a]) => `- ${q} ${a}`).join('\n')}
 `);
+  // llms.txt también en la raíz del dominio (donde lo buscan las IAs), solo al montar la de verdad.
+  if (SALIDA === path.join(RAIZ, 'web')) fs.copyFileSync(path.join(SALIDA, 'llms.txt'), path.join(RAIZ, 'llms.txt'));
   return { salida: SALIDA, paginas: paginas.map((p) => ({ ruta: p.ruta, archivo: archivoDe(p.ruta), noindex: !!p.noindex })) };
 }
 

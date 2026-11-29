@@ -22,5 +22,3 @@ movil/ios/DerivedData/
 xcuserdata/
 *.p8
 GoogleService-Info.plist
-web/dist/
-publicar/

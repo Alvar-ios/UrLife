@@ -1,8 +1,7 @@
 // Páginas legales nuevas (docs/56 §1): Términos, Cookies, Aviso legal y Accesibilidad.
-// Los datos del titular salen de sitio.js; mientras lleven [ ], se ven marcados como pendientes.
+// Los datos del titular salen de sitio.js.
 const { legal, u, esc, S } = require('../plantilla.js');
 
-const pend = (v) => (/^\[.*\]$/.test(v) ? `<mark class="pend">${esc(v)}</mark>` : esc(v));
 const T = S.titular, F = '29 de noviembre de 2026';
 const correo = `<a href="mailto:${esc(S.correo)}">${esc(S.correo)}</a>`;
 
@@ -26,11 +25,11 @@ const terminos = legal({
 const cookies = legal({
   ruta: '/legal/cookies/', titulo: 'Cookies', fecha: F, migas: [['Cookies', '/legal/cookies/']],
   descripcion: 'Qué guarda la web de PalomApp en tu navegador: sin cookies de publicidad ni de seguimiento.',
-  resumen: 'Esta web no usa cookies de publicidad ni de seguimiento, y por eso no te mostramos un aviso de cookies. Solo recuerda en tu navegador el tema y el color que elijas.',
+  resumen: 'Esta web no usa cookies: ni de publicidad, ni de seguimiento, ni de medición. Por eso no te mostramos un aviso de cookies. Solo recuerda en tu navegador el tema y el color que elijas.',
   secciones: [
     { id: 'web', t: 'En esta web', h: '<p>La web no pone cookies. Si eliges un tema (claro u oscuro) o un color, lo guarda en tu navegador (almacenamiento local) para recordarlo la próxima vez. No sale de tu navegador y puedes borrarlo desde los ajustes del navegador.</p><p>Las letras y los dibujos se sirven desde la propia web, sin servicios de terceros.</p>' },
     { id: 'app', t: 'Al entrar en la app', h: `<p>La app en el navegador guarda en tu navegador tu sesión para que no tengas que entrar cada vez. Al entrar o crear la cuenta, Cloudflare Turnstile comprueba que no eres un robot y puede usar datos técnicos del navegador. Todo esto es necesario para que funcione y se explica en la <a href="${u('/privacidad.html')}">política de privacidad</a>.</p>` },
-    { id: 'medir', t: 'Medición de visitas', h: '<p>Hoy no medimos las visitas a la web. Si algún día lo hacemos, será con una herramienta sin cookies que no te siga entre webs, y lo pondremos aquí.</p>' },
+    { id: 'medir', t: 'Medición de visitas', h: '<p>Contamos las visitas a la web con Vercel Web Analytics, que <b>no usa cookies</b> ni guarda nada en tu navegador. Solo nos dice cifras de conjunto, como cuántas personas visitan cada página y desde qué tipo de aparato. No te sigue entre webs ni sirve para saber quién eres. Por eso no te pedimos permiso con un aviso de cookies.</p>' },
     { id: 'contacto', t: 'Contacto', h: `<p>Para cualquier duda, ${correo}.</p>` },
   ],
 });
@@ -38,9 +37,9 @@ const cookies = legal({
 const aviso = legal({
   ruta: '/legal/aviso-legal/', titulo: 'Aviso legal', fecha: F, migas: [['Aviso legal', '/legal/aviso-legal/']],
   descripcion: 'Quién está detrás de PalomApp y de esta web: datos del titular y condiciones de uso de la web.',
-  resumen: 'Aquí están los datos de quién publica PalomApp, como pide la ley española de servicios de la sociedad de la información (LSSI).',
+  resumen: 'PalomApp la hace PalomApp Studios, desde Madrid. Aquí están sus datos, como pide la ley española de servicios de la sociedad de la información (LSSI).',
   secciones: [
-    { id: 'titular', t: 'Titular', h: `<dl class="datos"><dt>Nombre</dt><dd>${pend(T.nombre)}</dd><dt>NIF</dt><dd>${pend(T.nif)}</dd><dt>Domicilio</dt><dd>${pend(T.domicilio)}</dd><dt>Correo</dt><dd>${correo}</dd><dt>Web</dt><dd>${esc(S.url.replace('https://', ''))}</dd></dl>` },
+    { id: 'titular', t: 'Titular', h: `<dl class="datos"><dt>Nombre</dt><dd>${esc(T.nombre)}</dd><dt>Domicilio</dt><dd>${esc(T.domicilio)}</dd><dt>Correo</dt><dd>${correo}</dd><dt>Web</dt><dd>${esc(S.url.replace('https://', ''))}</dd></dl>` },
     { id: 'objeto', t: 'Para qué es esta web', h: '<p>Esta web presenta PalomApp, explica cómo funciona y lleva a su descarga. El uso de la app se rige por los <a href="' + u('/legal/terminos/') + '">términos de uso</a> y la <a href="' + u('/privacidad.html') + '">política de privacidad</a>.</p>' },
     { id: 'propiedad', t: 'Propiedad intelectual', h: '<p>El nombre PalomApp, la paloma, los textos, los dibujos y el diseño de esta web y de la app son de su titular. Las marcas de terceros que se citen (bancos, tiendas de apps) son de sus dueños y solo se nombran para explicar con qué funciona PalomApp. Las letras usadas tienen licencia SIL Open Font License.</p>' },
     { id: 'enlaces', t: 'Enlaces a otras webs', h: '<p>Si enlazamos a otra web, no respondemos de lo que publique. Lo hacemos solo cuando creemos que te sirve.</p>' },
