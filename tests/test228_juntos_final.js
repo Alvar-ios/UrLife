@@ -62,6 +62,10 @@ console.error = () => {};
   ok(!!q('.jv6-g img.jv6-foto') && q('.jv6-g img.jv6-foto').getAttribute('src') === FOTO, 'la tarjeta enseña la foto del grupo');
   ok(/FOTO_LADOS = \[400,/.test(src) && /FOTO_MAX = 60000/.test(src), 'la foto se guarda hasta 400 px (antes 192) y sigue dentro de los 60 000 caracteres de la base de datos');
 
+  ok(/\.jv6-grupos\s*\{[^}]*grid-template-columns:\s*repeat\(3,/.test(css), 'los grupos van de 3 en fila');
+  ok(/\.jv6-gn\s*\{[^}]*-webkit-line-clamp:\s*2/.test(css), 'el nombre del grupo ocupa como mucho 2 líneas');
+  ok(/\.jv6-grupos\.uno\s*\{\s*grid-template-columns:\s*1fr/.test(css), 'un solo grupo sigue en una fila ancha');
+
   // fotoReducir con un lienzo falso: elige el tamaño más grande que cabe y baja calidad antes que tamaño
   { const w = e.w, tam = (L, q) => 'data:image/jpeg;base64,' + 'A'.repeat(Math.round(L * L * q * 0.55)), usados = [];
     w.HTMLCanvasElement.prototype.getContext = function () { const cv = this; return { fillRect() {}, drawImage() {}, set imageSmoothingEnabled(v) {}, set imageSmoothingQuality(v) {}, set fillStyle(v) {} }; };
