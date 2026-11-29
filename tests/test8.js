@@ -26,7 +26,11 @@ const hoy=new Date().toISOString().slice(0,10);
  ok(big===fmt(sumValor)+' €','cifra grande = valor actual ('+big+' vs '+fmt(sumValor)+')');
  const chg=doc.querySelector('#invChg').textContent;
  const gan=sumValor-inv;
- ok(chg.includes(fmt(Math.abs(gan)))&&/desde el inicio/.test(chg),'Máx: resultado total '+chg);
+ ok(/^\s*[▲▼] /.test(chg)&&/desde el inicio/.test(chg)&&/%/.test(chg),'Máx: cambio total en % '+chg);
+ click(e,'invCambioAlt');await sleep(20);
+ const chgE=doc.querySelector('#invChg').textContent;
+ ok(chgE.includes(fmt(Math.abs(gan)))&&/desde el inicio/.test(chgE),'Máx: al tocarlo, en euros '+chgE);
+ click(e,'invCambioAlt');await sleep(20);
  // re-render no vuelve a pedir histórico
  click(e,'setInvPeriodo','1m');await sleep(50);
  ok(calls.filter(c=>c==='historico').length===1,'cambiar periodo no repite consulta');
