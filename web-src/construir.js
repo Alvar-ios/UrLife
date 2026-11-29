@@ -17,7 +17,7 @@ function construir(opc) {
   P.ponerBase(BASE);
   const S = P.S;
 
-  const paginas = [].concat(require('./paginas/inicio.js'), require('./paginas/funciones.js'), require('./paginas/info.js'), require('./paginas/descargar.js'), require('./paginas/legal.js'), require('./paginas/no-encontrada.js'));
+  const paginas = [].concat(require('./paginas/inicio.js'), require('./paginas/funciones.js'), require('./paginas/info.js'), require('./paginas/blog.js'), require('./paginas/landings.js'), require('./paginas/herramientas.js'), require('./paginas/descargar.js'), require('./paginas/legal.js'), require('./paginas/no-encontrada.js'));
 
   fs.rmSync(SALIDA, { recursive: true, force: true });
   const escribir = (rel, txt) => { const f = path.join(SALIDA, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, txt); };
@@ -40,6 +40,8 @@ function construir(opc) {
   copiar(path.join(RAIZ, 'marca', 'icono-512.png'), 'assets/icono-512.png');
   copiar(path.join(WEB, 'img', 'og.png'), 'assets/og.png');
   copiar(path.join(WEB, 'img', 'qr-descargar.svg'), 'assets/qr-descargar.svg');
+
+  escribir('blog/rss.xml', require('./paginas/blog.js').rss());
 
   // Para buscadores e IAs.
   const indexables = paginas.filter((p) => !p.noindex);

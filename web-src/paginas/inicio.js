@@ -42,11 +42,7 @@ const PREGUNTAS = [
   ['¿Se puede usar sin internet?', 'En las apps de Android y iPhone, sí: lo que apuntas se guarda en el móvil y se sube cuando vuelve la conexión. La versión del navegador necesita conexión.'],
 ];
 
-const BLOG = [
-  ['Pareja y casa', 'Cómo repartir los gastos en pareja: tres formas y cuál elegir'],
-  ['Amigos y viajes', 'Dividir los gastos de un viaje con amigos sin perder la cuenta'],
-  ['Ahorro y presupuesto', 'La regla 50/30/20 explicada con un sueldo español'],
-];
+const ULTIMOS = require('./blog.js').ARTS.slice(0, 3);
 
 const PALETAS = [['violeta', 'Violeta'], ['cobalto', 'Cobalto'], ['turquesa', 'Turquesa'], ['frambuesa', 'Frambuesa'], ['esmeralda', 'Esmeralda']];
 
@@ -187,10 +183,11 @@ const cuerpo = `
 
 <section class="sec blog-prox" aria-labelledby="t-blog">
   <div class="env">
-    <header class="sec-cab rev"><p class="eti">Blog <span class="pronto">Muy pronto</span></p><h2 id="t-blog">Ideas para tu dinero</h2></header>
-    <div class="blog-tarjetas">
-      ${BLOG.map(([c, t], n) => `<article class="blog-t rev" style="--d:${n}"><p class="blog-cat">${c}</p><h3>${t}</h3><p class="blog-pie">Próximamente</p></article>`).join('')}
+    <header class="sec-cab rev"><p class="eti">Blog</p><h2 id="t-blog">Ideas para tu dinero</h2></header>
+    <div class="blog-tarjetas blog-lista">
+      ${ULTIMOS.map((a, n) => `<a class="blog-t rev" href="${u(a.ruta)}" style="--d:${n}"><p class="blog-cat">${esc(a.categoria)}</p><h3>${esc(a.titulo)}</h3><p class="blog-pie">${a.minutos} min de lectura</p></a>`).join('')}
     </div>
+    <p class="seg-mas rev"><a class="enlace" href="${u('/blog/')}">Ver todos los artículos${ic('chevR')}</a></p>
   </div>
 </section>`;
 

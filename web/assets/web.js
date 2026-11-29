@@ -181,4 +181,25 @@ es.forEach(function (e) { if (e.isIntersecting) ind.forEach(function (a) { a.cla
 }, { rootMargin: '-20% 0px -70% 0px' });
 $$('.prosa section').forEach(function (s) { obsL.observe(s); });
 }
+var cd = $('[data-dividir]');
+if (cd) {
+var cT = $('[data-total]', cd), cP = $('[data-pers]', cd), cC = $('[data-cada]', cd), cD = $('[data-detalle]', cd), cW = $('[data-wa]', cd);
+var pers = 4, prop = 0;
+var num = function (t) { t = String(t).replace(/\s|€/g, ''); if (/,/.test(t)) t = t.replace(/\./g, '').replace(',', '.'); var n = parseFloat(t); return isFinite(n) && n > 0 ? n : 0; };
+var calc = function () {
+var tot = num(cT.value), cent = Math.round(tot * (1 + prop / 100) * 100), base = Math.floor(cent / pers), resto = cent - base * pers;
+cP.textContent = pers;
+cC.textContent = eur(base / 100);
+var det = 'Total ' + eur(cent / 100) + (prop ? ' con ' + prop + ' % de propina' : '');
+if (resto) det += ' · ' + resto + (resto === 1 ? ' persona paga' : ' personas pagan') + ' 1 céntimo más';
+cD.textContent = tot ? det : 'Escribe el total de la cuenta';
+cW.href = 'https://wa.me/?text=' + encodeURIComponent('Somos ' + pers + ': toca a ' + eur(base / 100) + ' cada uno (' + det.charAt(0).toLowerCase() + det.slice(1) + ').');
+cW.hidden = !tot;
+};
+cT.addEventListener('input', calc);
+$('[data-mas]', cd).addEventListener('click', function () { if (pers < 50) { pers++; calc(); } });
+$('[data-menos]', cd).addEventListener('click', function () { if (pers > 2) { pers--; calc(); } });
+$$('[data-prop]', cd).forEach(function (b) { b.addEventListener('click', function () { prop = +b.getAttribute('data-prop'); $$('[data-prop]', cd).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); calc(); }); });
+calc();
+}
 })();

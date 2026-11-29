@@ -21,7 +21,9 @@ La prueba automática es `tests/test230_web.js` (va en `npm test`).
 |---|---|
 | Tiendas («Muy pronto» o enlace), redes, correo, datos del titular del aviso legal, dirección de la app | `web-src/sitio.js` (todo es público) |
 | Cabecera, pie, plantilla de página y de las legales | `web-src/plantilla.js` |
-| Páginas | `web-src/paginas/*.js` (Inicio, Descargar, legales, 404) |
+| Páginas | `web-src/paginas/*.js` (Inicio, funciones, Seguridad/Ayuda/Sobre nosotros/Novedades en `info.js`, blog, landings, herramientas, Descargar, legales, 404) |
+| Artículos del blog | `web-src/blog/<tema>.md`: arriba, entre `---`, `titulo`, `descripcion`, `categoria` (una de las de `paginas/blog.js`), `fecha` (AAAA-MM-DD) y `respuesta` (la «respuesta corta»); debajo, el texto en Markdown sencillo (`##`, listas, tablas, **negrita**, [enlaces](/ruta/)). El montaje hace la página, su categoría, el RSS, el sitemap y `llms.txt` |
+| Novedades | Salen solas de `NOVEDADES` en `app.js` |
 | Colores, letras y diseño | `web-src/estilo.css` (sale de `look.css`) |
 | Menú, tema y color, animaciones y la demo de Juntos | `web-src/web.js` |
 | Iconos | Se leen de `ICONS` en `app.js`: los mismos de la app |
@@ -39,4 +41,4 @@ La prueba automática es `tests/test230_web.js` (va en `npm test`).
 
 ## Pendiente (tandas 2-5 de `docs/56`)
 
-Páginas de cada función, Seguridad, Ayuda, Sobre nosotros, blog (Markdown → página, RSS), Novedades automáticas, landings, herramientas sin cuenta, inglés (`/en/`), Prensa y las páginas de hoy (`privacidad.html`…) con el diseño nuevo.
+Hecho en la tanda 2 (29/11): funciones, Seguridad, Ayuda, Sobre nosotros, Novedades, blog con 5 artículos y RSS, 7 landings (incluidas las comparativas con Splitwise y Tricount, con fecha) y «Dividir una cuenta». Queda: «Gasolina de un viaje» (los precios del día de `precios_carburante` solo se leen con sesión: haría falta una lectura pública o una función), inglés (`/en/`), Prensa y las páginas de hoy (`privacidad.html`…) con el diseño nuevo.

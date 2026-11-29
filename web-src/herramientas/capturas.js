@@ -50,7 +50,7 @@ function servir(dir) {
         const out = [], W = innerWidth;
         if (document.documentElement.scrollWidth > W + 1) out.push('la página se sale de lado: ' + document.documentElement.scrollWidth + ' > ' + W);
         document.querySelectorAll('main *, header *, footer *').forEach((el) => {
-          const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || el.closest('[hidden], .hoja, .tabla-env, .movil, .mega, .halo')) return;
+          const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || el.closest('[hidden], .hoja, .tabla-env, .movil, .mega, .halo, .vh')) return;
           const b = el.getBoundingClientRect(); if (!b.width) return;
           if (b.right > W + 1 || b.left < -1) out.push('se sale: ' + el.tagName.toLowerCase() + '.' + el.className + ' (' + Math.round(b.left) + '–' + Math.round(b.right) + ')');
           if (el.matches('.btn, .tienda, .nav-a, .est, .eti') && b.height > 64) out.push('botón partido: ' + el.textContent.trim().slice(0, 40));

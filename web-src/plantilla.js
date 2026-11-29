@@ -148,7 +148,7 @@ function pagina(p) {
   if (typeof p.cuerpo === 'function') p = Object.assign({}, p, { cuerpo: p.cuerpo() });
   const canon = S.url + p.ruta;
   const grafo = { '@context': 'https://schema.org', '@graph': [ORG(), SITIO()].concat(p.schema || []) };
-  const titulo = p.ruta === '/' ? p.titulo : p.titulo + ' · PalomApp';
+  const titulo = p.ruta === '/' || (p.titulo + ' · PalomApp').length > 65 ? p.titulo : p.titulo + ' · PalomApp';
   return `<!doctype html>
 <html lang="es" data-tema="auto">
 <head>
@@ -161,7 +161,8 @@ ${p.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" 
 <link rel="alternate" hreflang="x-default" href="${canon}">`}
 <meta name="theme-color" content="#F5F5F2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A0A0C" media="(prefers-color-scheme: dark)">
-<meta property="og:type" content="website">
+<meta property="og:type" content="${p.tipoOg || 'website'}">
+<link rel="alternate" type="application/rss+xml" title="Blog de PalomApp" href="${S.url}/blog/rss.xml">
 <meta property="og:site_name" content="PalomApp">
 <meta property="og:locale" content="es_ES">
 <meta property="og:title" content="${esc(titulo)}">
