@@ -44,6 +44,17 @@ let malos = 0; const mal = (m) => { malos++; console.log('  MAL ' + m); };
     await foto('3-dinero-inversiones-scroll');
     await p.evaluate(() => window.scrollTo(0, 1500)); await p.waitForTimeout(400); await foto('4-dinero-inversiones-abajo');
     const alto = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); if (alto > 1) mal('desborda en horizontal ' + alto + ' px');
+    // 29/11: con y sin activos en el gráfico de rentabilidad, la línea del Total debe ser idéntica
+    await ir('A.S.tab="dinero";A.S.dm3Tab="inversiones";A.S.dineroVer="";A.S.invModo="rentab";A.S.invLineas=[];A.render();window.scrollTo(0,0)');
+    const dT = () => p.evaluate(() => { const e = document.querySelector('#invLineV'); return e ? e.getAttribute('d') + '|' + e.getAttribute('style') : null; });
+    const sin = await dT(); await p.evaluate(() => { document.querySelector('#invCard').scrollIntoView({ block: 'start' }); }); await p.waitForTimeout(300); await foto('7-rentab-sin-activos');
+    const ids = await p.evaluate(() => [...document.querySelectorAll('.tr-lineas .chip[data-click^="invLinea|"]')].map((b) => b.getAttribute('data-click').split('|')[1]).filter((x) => x !== 'total'));
+    for (const id of ids.slice(0, 4)) { await ir('A.H.invLinea(["' + id + '"])'); }
+    await p.evaluate(() => { document.querySelector('#invCard').scrollIntoView({ block: 'start' }); }); await p.waitForTimeout(400); await foto('8-rentab-con-activos');
+    const con = await dT(); console.log(V + ' total con ' + ids.slice(0, 4).length + ' activos: ' + (con === sin ? 'IGUAL' : 'DISTINTO')); if (con !== sin) mal('la línea del Total cambia al elegir activos');
+    if (await p.evaluate(() => !!document.querySelector('.tr-etq'))) mal('hay etiquetas encima del gráfico');
+    if (await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) > 1) mal('desborda en horizontal con activos');
+    await ir('A.S.invLineas=[]');
     await ir('A.H.closeSheet([]);A.H.infVer(["m:"+new Date().toISOString().slice(0,7)])'); await p.waitForTimeout(400); await foto('5-informe');
     await ir('A.H.infHoja(["m:"+new Date().toISOString().slice(0,7),"inv"])'); await p.waitForTimeout(400); await foto('6-informe-hoja-inversiones');
     if (err.length) mal('errores de página: ' + err.slice(0, 3).join(' | '));

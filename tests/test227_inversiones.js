@@ -27,7 +27,7 @@ const serieDesde = (f0, base, paso) => { const s = []; for (let d = new Date(f0 
   // 2. Dinero → Inversiones, nueva: rentabilidad primero
   S.tab = 'dinero'; S.dm3Tab = 'inversiones'; S.dineroVer = ''; A.render(); await sleep(20);
   const gra = doc.querySelector('#invCard .tr-head');
-  ok(gra && /\+16,7 %/.test(gra.textContent) && /Has ganado/.test(gra.textContent), 'Dinero: el gráfico lleva la rentabilidad total (% y €) en su cabecera');
+  ok(gra && /\+16,7 %/.test(gra.textContent) && /has ganado/.test(gra.textContent), 'Dinero: el gráfico lleva la rentabilidad total (% y €) en su cabecera');
   ok(!doc.querySelector('.inv-hero'), 'ya no hay un bloque de rentabilidad aparte');
   ok(/Valor/.test(doc.querySelector('#invCard .tr-modo').textContent) && doc.querySelector('#invCard .tr-modo .active').textContent.indexOf('Rentabilidad') === 0, 'selector Rentabilidad | Valor, empieza en Rentabilidad');
   const orden = [...doc.querySelectorAll('#dmCuerpo > *')].map((n) => n.id + ' ' + n.className);
@@ -66,5 +66,35 @@ const serieDesde = (f0, base, paso) => { const s = []; for (let d = new Date(f0 
   await sleep(200);
   e2.w.__APP__.H.infVer([cm]); await sleep(30);
   ok(!e2.doc.querySelector('.inf-card.inv') && e2.doc.querySelector('.inf-card'), 'sin inversiones no sale la tarjeta');
+
+  // 5. 29/11: al elegir activos el Total no se mueve; sin etiquetas encima; % y euros coherentes
+  S.tab = 'dinero'; S.dm3Tab = 'inversiones'; S.invModo = 'rentab'; S.invLineas = []; A.render(); await sleep(30);
+  const dTot = () => doc.querySelector('#invLineV').getAttribute('d'), colTot = () => doc.querySelector('#invLineV').getAttribute('style');
+  const d0 = dTot(), c0 = colTot(), ref0 = doc.querySelector('#invRef').getAttribute('d');
+  H.invLinea(['a1']); await sleep(40); H.invLinea(['a2']); await sleep(40);
+  ok(doc.querySelectorAll('.tr-linea-a').length === 2, 'con dos activos elegidos salen sus dos líneas');
+  ok(dTot() === d0 && colTot() === c0, 'la línea del Total es exactamente la misma con o sin activos (forma, escala y color)');
+  ok(doc.querySelector('#invRef').getAttribute('d') === ref0, 'el 0 % no se mueve');
+  ok(!doc.querySelector('.tr-etq') && doc.querySelector('.tr-cero') && doc.querySelector('.tr-legend'), 'sin etiquetas sobre el gráfico; siguen el «0 %» y la leyenda');
+  ok(/[+−]\d/.test(doc.querySelector('.tr-lineas .chip.active b').textContent), 'el % de cada activo elegido va en su botón');
+  ok(doc.querySelector('#invChart svg').getAttribute('viewBox') === '0 0 320 150', 'misma altura del gráfico');
+  H.invLinea(['a1']); H.invLinea(['a2']); await sleep(40);
+  ok(dTot() === d0, 'al quitar los activos vuelve igual');
+  // incoherencia: más dinero cuando estaba caro → el % sube pero en euros pierdes; debe decirlo y llevar el mismo signo que la explicación
+  const f1 = mesAtras(3, 1), f2 = mesAtras(1, 1), dd = (a, b) => (new Date(b) - new Date(a)) / 864e5, p2 = 100 + dd(f1, f2) * 0.3, pr = (d) => (d < f2 ? 100 + dd(f1, d) * 0.3 : p2 - dd(f2, d) * 0.2), met2 = 100 + 9 * p2;
+  const sr = []; for (let d = new Date(f1 + 'T00:00:00'); d <= hoy; d.setDate(d.getDate() + 1)) sr.push([iso(d), pr(iso(d))]);
+  const eX = makeEnv({ movs: [{ id: 'w1', tipo: 'Inversión', categoria: 'Fondo A', activoId: 'a1', participaciones: 1, importe: 100, fecha: f1 }, { id: 'w2', tipo: 'Inversión', categoria: 'Fondo A', activoId: 'a1', participaciones: 9, importe: 9 * p2, fecha: f2 }], version: { inversiones: 0, dinero: 0, informe: 0, inicio: 0 }, cfg: { app: { categoriasGasto: [{ nombre: 'Comida' }] }, meta: { onboarded: true } } });
+  await sleep(200);
+  const A2 = eX.w.__APP__, S2 = A2.S, d2 = eX.doc, ult = sr[sr.length - 1][1];
+  S2.valoracion = { ts: Date.now(), valores: { a1: { cierre_eur: ult } } };
+  S2.historico = { ts: Date.now(), clave: 'a1|' + f1, series: { a1: sr } };
+  S2.tab = 'dinero'; S2.dm3Tab = 'inversiones'; S2.invModo = 'rentab'; S2.invPeriodo = 'max'; A2.render(); await sleep(30);
+  const R2 = { gan: 10 * ult - met2, pct: (10 * ult - met2) / met2 * 100 }, cab = d2.querySelector('#invCard .tr-head');
+  const pctTxt = d2.querySelector('#invBig').textContent, eurTxt = d2.querySelector('#invChg').textContent;
+  const pctPos = /^\+/.test(pctTxt), eurPos = !/perdido/.test(eurTxt);
+  ok(R2.gan < 0 && /^\+/.test(d2.querySelector('#invBig').textContent), 'escenario: el % sube y en euros has perdido (' + R2.gan.toFixed(2) + ')');
+  ok(/En euros has perdido/.test(eurTxt) && new RegExp('−' + Math.abs(R2.pct).toFixed(1).replace('.', ',') + ' %').test(eurTxt), 'los euros salen con su % de siempre (el mismo que Inicio y las tres cifras): ' + eurTxt);
+  ok(pctPos === eurPos || (d2.querySelector('#invNota') && !d2.querySelector('#invNota').hidden && /en euros/.test(d2.querySelector('#invNota').textContent)), 'si el % y los euros van en sentidos distintos, lo explica a la vista (' + pctTxt + ' / ' + eurTxt + ')');
+  ok(d2.querySelector('#invCard .tr-legend .info-i'), 'la «i» explica la diferencia');
   console.log(fails ? 'FAILED ' + fails : 'ALL OK'); process.exit(fails ? 1 : 0);
 })().catch((err) => { console.log(String(err && err.stack || err)); process.exit(1); });

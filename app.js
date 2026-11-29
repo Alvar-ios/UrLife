@@ -8072,13 +8072,13 @@ function invCortoAuto(nombre) {
   const ch = Array.from(t); // por letras enteras: un emoji no se parte
   return ch.length > 16 ? ch.slice(0, 15).join('').trim() + '…' : t || '?';
 }
-function invLineasChipsHtml(movs, series, multi, apila) {
+function invLineasChipsHtml(movs, series, multi, apila, extra) {
   const as = invActivosConSerie(movs, series); if (as.length < 1) return '';
   const sel = invLineasSel(), R = invResumen(), valor = (id) => { const i = R.grupos.findIndex((g) => g.activoId === id); return i < 0 ? 0 : R.vals[i] ? R.vals[i].valor : R.grupos[i].total; };
   const orden = as.slice().sort((a, b) => valor(b.id) - valor(a.id)), vis = as.length > 5 ? orden.slice(0, 4) : orden;
   sel.forEach((id) => { if (!vis.some((a) => a.id === id)) { const a = as.find((x) => x.id === id); if (a) vis.push(a); } });
   return '<div class="tr-lineas" role="group" aria-label="Activos en la gráfica"><button type="button" class="chip tr-tot' + (multi ? '' : ' active') + '" aria-pressed="' + !multi + '" ' + act('invLinea', 'total') + '><i style="background:' + (apila ? 'var(--ink)' : 'var(--accent)') + '"></i>Total</button>' +
-    vis.map((a) => '<button type="button" class="chip' + (sel.indexOf(a.id) >= 0 ? ' active' : '') + '" aria-pressed="' + (sel.indexOf(a.id) >= 0) + '" aria-label="' + escapeHtml(a.nombre) + '" title="' + escapeHtml(a.nombre) + '" ' + act('invLinea', a.id) + '><i style="background:' + a.color + '"></i>' + escapeHtml(invCorto(a.id, a.nombre)) + '</button>').join('') +
+    vis.map((a) => '<button type="button" class="chip' + (sel.indexOf(a.id) >= 0 ? ' active' : '') + '" aria-pressed="' + (sel.indexOf(a.id) >= 0) + '" aria-label="' + escapeHtml(a.nombre) + '" title="' + escapeHtml(a.nombre) + '" ' + act('invLinea', a.id) + '><i style="background:' + a.color + '"></i>' + escapeHtml(invCorto(a.id, a.nombre)) + (extra && sel.indexOf(a.id) >= 0 ? (() => { const l = extra.find((x) => x.id === a.id); return l ? ' <b class="tnum">' + pct1(l.vals[l.vals.length - 1]) + '</b>' : ''; })() : '') + '</button>').join('') +
     (as.length > vis.length ? '<button type="button" class="chip" ' + act('invLineasElegir') + '>Elegir…</button>' : '') + '</div>' +
     '' + infoSola('Cómo leerlo', '' + (multi ? (apila ? 'Cada franja es lo que vale ese activo; lo gris, el resto. El borde de arriba es el total.' : 'La línea gruesa es el total; las finas, cada activo.') : 'Toca un activo para verlo en la gráfica.') + '') + '';
 }
@@ -9884,6 +9884,12 @@ function xirr(flujos) {
 const pct1 = (n) => (n >= 0 ? '+' : '−') + agrupar(Math.abs(n).toFixed(1).replace('.', ',')) + ' %';
 const eurS = (n) => (n >= 0 ? '+' : '−') + fmt2(Math.abs(n)) + ' €';
 function fechaCorta(iso) { const d = parseISO(iso); return d ? d.getDate() + ' ' + MESES_ABR[d.getMonth()].toLowerCase() + ' ' + d.getFullYear() : ''; }
+// «Rentabilidad»: el % no cuenta lo que metes o sacas; los euros sí (lo que vale hoy menos lo que has metido).
+function invChgR(ch, cola) { return 'En euros has ' + (ch.delta >= 0 ? 'ganado ' : 'perdido ') + fmt2(Math.abs(ch.delta)) + ' €' + (ch.pct == null ? '' : ' (' + pct1(ch.pct) + ')') + ' <span class="tr-when">' + cola + '</span>'; }
+function invNotaSignos(r, ch) {
+  if (r == null || !ch || Math.abs(ch.delta) < 0.5 || (r >= 0) === (ch.delta >= 0)) return '';
+  return r >= 0 ? 'Tu rentabilidad sube, pero en euros pierdes: metiste más dinero cuando estaba más caro.' : 'Tu rentabilidad baja, pero en euros ganas: metiste más dinero cuando estaba más barato.';
+}
 function evolucionHtml(grupos, valorActual) {
   const movs = movsValorables(grupos);
   if (!movs.length) return '';
@@ -9918,19 +9924,19 @@ function evolucionHtml(grupos, valorActual) {
     const vals = modoR ? pts.map((p) => p.r).concat([0]) : pts.map((p) => p.v).concat(pts.map((p) => p.inv));
     let mn = Math.min(...vals), mx = Math.max(...vals); const pad = (mx - mn) * 0.1 || 1; mn -= pad; mx += pad;
     S._invChart.mn = mn; S._invChart.mx = mx;
-    const xf = invLineasSel().length && modoR && dineroV3() ? 0.8 : 1; S._invChart.xf = xf; // 29/10: deja sitio a la derecha para los nombres
+    const xf = 1; S._invChart.xf = xf; // 29/11: la línea del Total no se mueve al elegir activos
     const X = (i) => (pts.length > 1 ? i / (pts.length - 1) * W * xf : W * xf / 2), Y = (v) => Hh - (v - mn) / (mx - mn) * Hh;
     // la línea se dibuja algo suavizada (sin tocar el primer ni el último punto); las cifras siguen siendo las de verdad
     const ys = suavizarSerie(pts.map(val)), ysInv = suavizarSerie(pts.map((p) => p.inv));
     S._invChart.ys = ys;
     const curvaV = (arr) => curvaSuave(arr.map((v, i) => [X(i), Y(v)]));
     const extra = invLineasExtra(movs, H.series, serie, i0, pts, modoR), multi = extra.length > 0;
-    if (multi) { const todos = vals.concat(...extra.map((l) => l.vals)); mn = Math.min(...todos); mx = Math.max(...todos); const pd = (mx - mn) * 0.1 || 1; mn -= pd; mx += pd; S._invChart.mn = mn; S._invChart.mx = mx; }
+    if (multi && !modoR) { const todos = vals.concat(...extra.map((l) => l.vals)); mn = Math.min(...todos); mx = Math.max(...todos); const pd = (mx - mn) * 0.1 || 1; mn -= pd; mx += pd; S._invChart.mn = mn; S._invChart.mx = mx; }
     S._invChart.extra = extra.map((l) => Object.assign({}, l, { corto: invCorto(l.id, l.nombre) }));
     // 24/10 (docs/19): en «Valor» los activos elegidos se apilan desde 0 (el borde de arriba es el total); en «Rentabilidad», líneas en %
     const apila = multi && !modoR;
     if (apila) { mn = 0; mx = Math.max(...pts.map((p) => p.v)) * 1.08 || 1; S._invChart.mn = mn; S._invChart.mx = mx; }
-    const color = multi ? 'var(--accent)' : sube ? 'var(--income)' : 'var(--expense)';
+    const color = multi && !modoR ? 'var(--accent)' : sube ? 'var(--income)' : 'var(--expense)';
     const lineaV = curvaV(ys), suelo = modoR ? Y(0) : Hh;
     let franjas = '', etiquetas = [];
     if (apila) {
@@ -9944,10 +9950,8 @@ function evolucionHtml(grupos, valorActual) {
       franjas += '<defs><pattern id="invRaya" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--text-faint)" stroke-width="1.2" opacity=".55"/></pattern></defs>' + banda(base, resto, 'url(#invRaya)', '1'); // «Otros»: rayas grises
       if (Y(base[nB]) - Y(resto[nB]) > 16) etiquetas.push({ y: (Y(base[nB]) + Y(resto[nB])) / 2, txt: 'Otros', color: 'var(--text-dim)', banda: true });
       etiquetas.push({ y: Y(ys[ys.length - 1]), txt: 'Total ' + eur0(pts[pts.length - 1].v), color: 'var(--ink)', total: true });
-    } else if (multi) {
-      etiquetas = [{ y: Y(ys[ys.length - 1]), txt: 'Total ' + pct1(fin.r), color: 'var(--accent)', total: true }]
-        .concat(extra.map((l) => ({ y: Y(l.vals[l.vals.length - 1]), txt: invCorto(l.id, l.nombre) + ' ' + pct1(l.vals[l.vals.length - 1]), color: l.color })));
-    }
+    } // en «Rentabilidad» con activos no hay etiquetas sobre el gráfico: el % de cada uno va en su botón de abajo
+
     // etiquetas al final de cada línea; si dos chocan, se separan
     const sueltas = etiquetas.filter((e) => !e.banda); sueltas.sort((a, b) => a.y - b.y); for (let k = 1; k < sueltas.length; k++) if (sueltas[k].y - sueltas[k - 1].y < 15) sueltas[k].y = sueltas[k - 1].y + 15;
     if (sueltas.length > 5) etiquetas = etiquetas.filter((x) => x.total || x.banda);
@@ -9955,7 +9959,7 @@ function evolucionHtml(grupos, valorActual) {
     const area = lineaV + ' L' + X(pts.length - 1).toFixed(1) + ' ' + suelo.toFixed(1) + ' L' + X(0).toFixed(1) + ' ' + suelo.toFixed(1) + ' Z';
     cabecera = modoR
       ? '<div class="tr-big tnum' + (Date.now() < (S._trCambiaHasta || 0) ? ' tr-cambia' : '') + '" id="invBig" style="color:' + color + '">' + pct1(fin.r) + '</div>' +
-        '<div class="tr-chg tnum" id="invChg">' + (ch.delta >= 0 ? 'Has ganado ' : 'Has perdido ') + fmt2(Math.abs(ch.delta)) + ' € <span class="tr-when">' + label + '</span></div>'
+        '<div class="tr-chg tnum" id="invChg">' + invChgR(ch, label) + '</div><div class="tr-nota" id="invNota"' + (invNotaSignos(fin.r, ch) ? '' : ' hidden') + '>' + escapeHtml(invNotaSignos(fin.r, ch)) + '</div>'
       : '<div class="tr-big tnum' + (Date.now() < (S._trCambiaHasta || 0) ? ' tr-cambia' : '') + '" id="invBig">' + eur2(fin.v) + '</div>' +
         '<div class="tr-chg tnum" id="invChg" style="color:' + color + '">' + (ch.delta >= 0 ? '▲ ' : '▼ ') + eurS(ch.delta) + (ch.pct == null ? '' : ' (' + pct1(ch.pct) + ')') + ' <span class="tr-when">' + label + '</span></div>';
     cuerpo = '<div class="tr-chart" id="invChart"><svg viewBox="0 0 ' + W + ' ' + Hh + '" preserveAspectRatio="none"><defs>' + degradado('invGrad', color, 0.2) +
@@ -9963,19 +9967,19 @@ function evolucionHtml(grupos, valorActual) {
       // la línea de referencia (lo metido, o el 0 %) es siempre una curva con los mismos puntos: así puede «moverse» al cambiar de vista
       '<path id="invRef" d="' + curvaV(modoR ? pts.map(() => 0) : ysInv) + '" fill="none" stroke="var(--text-faint)" stroke-width="1.2" stroke-dasharray="2 4" vector-effect="non-scaling-stroke" opacity="' + (apila ? 0 : '.7') + '"/>' +
       '<g clip-path="url(#invClip)">' + franjas + '<path id="invArea" d="' + area + '" fill="url(#invGrad)" stroke="none"' + (apila ? ' opacity="0"' : '') + '/>' +
-      (apila ? '' : extra.map((l) => '<path class="tr-linea-a' + (l.id === S._invLineaNueva ? ' nueva' : '') + '" d="' + curvaV(suavizarSerie(l.vals)) + '" fill="none" style="stroke:' + l.color + '" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>').join('')) +
-      '<path id="invLineV" class="tr-linea' + (multi ? ' total' : '') + '" d="' + lineaV + '" fill="none" style="stroke:' + (apila ? 'var(--ink)' : color) + '" stroke-width="' + (multi ? 3.4 : 2.2) + '" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+      (apila ? '' : extra.map((l) => '<path class="tr-linea-a' + (l.id === S._invLineaNueva ? ' nueva' : '') + '" d="' + curvaV(suavizarSerie(l.vals)) + '" fill="none" style="stroke:' + l.color + '" stroke-opacity=".7" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>').join('')) +
+      '<path id="invLineV" class="tr-linea' + (multi ? ' total' : '') + '" d="' + lineaV + '" fill="none" style="stroke:' + (apila ? 'var(--ink)' : color) + '" stroke-width="' + (multi && !modoR ? 3.4 : 2.2) + '" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
       '</g></svg>' + etiqHtml +
-      (modoR && !multi ? '<div class="tr-cero" style="top:' + (Y(0) / Hh * 100).toFixed(1) + '%">0 %</div>' : '') +
+      (modoR ? '<div class="tr-cero" style="top:' + (Y(0) / Hh * 100).toFixed(1) + '%">0 %</div>' : '') +
       '<div class="tr-cursor" id="invLine"></div><div class="tr-dot" id="invDot" style="background:' + (apila ? 'var(--ink)' : color) + '"></div></div>' +
-      (multi ? '' : modoR ? '<div class="tr-legend"><span><i style="background:' + color + '"></i>Tu rentabilidad</span><span>no cambia al meter o sacar dinero</span></div>'
+      (modoR ? '<div class="tr-legend"><span><i style="background:' + color + '"></i>Tu rentabilidad</span><span>no cuenta lo que metes o sacas ' + infoI('Los euros sí cuentan lo que has metido: son lo que vale hoy menos lo que has puesto. Por eso el % y los euros pueden ir en sentidos distintos si metiste dinero en un mal o buen momento.') + '</span></div>' : multi ? ''
         : '<div class="tr-legend"><span><i style="background:' + color + '"></i>Valor de tu cartera</span><span><i class="dash"></i>Lo que has metido</span></div>');
     const notas = [];
     if (movs.some((m) => m.ajuste)) notas.push('Los tramos que vienen de movimientos de «Ajuste» son aproximados: se cuentan desde la fecha del ajuste.');
     if (ids.some((id) => !(H.series[id] || []).length)) notas.push('Algún activo aún no tiene histórico de precios; se completará en la próxima actualización.');
     if (H.limite) notas.push('Hoy se ha llegado al límite diario de consultas del proveedor de precios; el histórico se completará mañana.');
     if (notas.length) cuerpo += '<div class="tr-note">' + notas.join(' ') + '</div>';
-    if (dineroV3()) cuerpo += invLineasChipsHtml(movs, H.series, multi, apila) + (multi ? '<div class="tr-vals" id="invVals"></div>' : '');
+    if (dineroV3()) cuerpo += invLineasChipsHtml(movs, H.series, multi, apila, modoR ? extra : null) + (multi ? '<div class="tr-vals" id="invVals"></div>' : '');
   } else {
     cabecera = valorActual != null ? '<div class="tr-big tnum">' + eur2(valorActual) + '</div>' : '';
     if (invNuevaOn() && invModoAct() === 'rentab') { // mientras llega el histórico, la cifra de siempre: tu rentabilidad total
@@ -10022,7 +10026,8 @@ function bindInvChart() {
     const ch = cambioPeriodo(C.prev, p);
     if (C.modoR) {
       if (big) { big.textContent = pct1(p.r); big.style.color = colorDe(p.r >= 0); }
-      if (chg) { chg.style.color = ''; chg.innerHTML = (ch.delta >= 0 ? 'Has ganado ' : 'Has perdido ') + fmt2(Math.abs(ch.delta)) + ' € <span class="tr-when">' + cola + '</span>'; }
+      if (chg) { chg.style.color = ''; chg.innerHTML = invChgR(ch, cola); }
+      const nota = document.getElementById('invNota'); if (nota) { const t = invNotaSignos(p.r, ch); nota.textContent = t; nota.hidden = !t; }
     } else {
       if (big) big.textContent = eur2(p.v);
       if (chg) { chg.style.color = colorDe(ch.delta >= 0); chg.innerHTML = (ch.delta >= 0 ? '▲ ' : '▼ ') + eurS(ch.delta) + (ch.pct == null ? '' : ' (' + pct1(ch.pct) + ')') + ' <span class="tr-when">' + cola + '</span>'; }

@@ -88,7 +88,7 @@ const hoy=new Date().toISOString().slice(0,10);
  ok(!!doc.querySelector('[data-click="setInvModo|rentab"]'),'hay selector Valor / Rentabilidad');
  click(e,'setInvModo','rentab');await sleep(20);
  ok(doc.querySelector('#invBig').textContent==='+10,0 %','Rentabilidad: +10,0 % aunque metieras 1.100 € más ('+doc.querySelector('#invBig').textContent+')');
- ok(/Has ganado 100,00 €/.test(doc.querySelector('#invChg').textContent),'y lo que has ganado en euros: '+doc.querySelector('#invChg').textContent);
+ ok(/ganado 100,00 €/.test(doc.querySelector('#invChg').textContent),'y lo que has ganado en euros: '+doc.querySelector('#invChg').textContent);
  ok(e.w.__APP__.S.invModo==='rentab','queda elegida');
  ok(!!doc.querySelector('.tr-cero')&&/ C/.test(doc.querySelector('#invChart g path:last-child').getAttribute('d')),'línea del 0 % y curva suave');
  // deslizar al principio: 0 %
