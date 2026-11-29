@@ -4,6 +4,7 @@
 
 ## Lo esencial
 - Web: https://www.palomapp.es/web/
+- English version: https://www.palomapp.es/web/en/ (llms.txt: https://www.palomapp.es/web/en/llms.txt)
 - App en el navegador: https://www.palomapp.es/
 - Para quién: personas y parejas en España que quieren llevar sus cuentas y las que comparten.
 - Plataformas: Android, iPhone (iOS) y navegador. Las apps funcionan sin conexión.

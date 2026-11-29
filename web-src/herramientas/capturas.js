@@ -36,6 +36,7 @@ function servir(dir) {
   const salida = fs.mkdtempSync(path.join(os.tmpdir(), 'web-'));
   const montada = require('../construir.js')({ salida, base: '/' });
   montada.paginas.forEach((p) => { PAGINAS[p.ruta === '/' ? 'inicio' : p.ruta.replace(/^\/|\/$|\.html$/g, '').replace(/\//g, '-')] = p.ruta; });
+  (montada.paginasEn || []).forEach((p) => { PAGINAS['en-' + (p.ruta === '/' ? 'inicio' : p.ruta.replace(/^\/|\/$|\.html$/g, '').replace(/\//g, '-'))] = '/' + p.archivo.replace(/index\.html$/, ''); });
   const srv = await servir(salida), base = 'http://localhost:' + srv.address().port;
   fs.mkdirSync(CAPT, { recursive: true });
   const solo = arg('solo') ? String(arg('solo')).split(',').flatMap((k) => (PAGINAS[k] ? [k] : Object.keys(PAGINAS).filter((x) => x.startsWith(k)))) : Object.keys(PAGINAS);

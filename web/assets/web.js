@@ -5,7 +5,9 @@ var quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)')
 var $ = function (s, c) { return (c || d).querySelector(s); };
 var $$ = function (s, c) { return Array.prototype.slice.call((c || d).querySelectorAll(s)); };
 var guardar = function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento: no pasa nada */ } };
-var eur = function (n) { return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; };
+var EN = document.documentElement.lang === 'en';
+var L = function (es, en) { return EN ? en : es; };
+var eur = function (n) { return EN ? '€' + n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; };
 function pintarTema() {
 var t = raiz.getAttribute('data-tema') || 'auto';
 $$('[data-tema]', d.body).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-tema') === t)); });
@@ -143,20 +145,28 @@ es.forEach(function (e) { if (e.isIntersecting) marcar(+e.target.getAttribute('d
 }, { rootMargin: '-45% 0px -45% 0px' });
 pasos.forEach(function (p) { obsP.observe(p); });
 }
+var parseNum = function (txt) {
+var x = String(txt).replace(/[\s€]/g, '');
+var c = x.lastIndexOf(','), p = x.lastIndexOf('.');
+if (c >= 0 && p >= 0) x = c > p ? x.replace(/\./g, '').replace(',', '.') : x.replace(/,/g, '');
+else if (c >= 0) x = (EN && /^\d{1,3}(,\d{3})+$/.test(x)) ? x.replace(/,/g, '') : x.replace(',', '.');
+else if (p >= 0 && !EN && /^\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g, '');
+return parseFloat(x);
+};
 var demo = $('[data-demo]');
 if (demo) {
 var inp = $('[data-demo-imp]', demo), res = $('[data-demo-res]', demo), wa = $('[data-demo-wa]', demo);
 var bS = $('[data-demo-saldar]', demo), bO = $('[data-demo-otra]', demo), caras = $$('.demo-cara', demo), tplOk = $('[data-ic-ok]', demo);
 var saldado = false;
-var leer = function () { var v = parseFloat(String(inp.value).replace(/\./g, '').replace(',', '.')); return isFinite(v) && v > 0 ? Math.min(v, 99999) : 0; };
+var leer = function () { var v = parseNum(inp.value); return isFinite(v) && v > 0 ? Math.min(v, 99999) : 0; };
 var pintar = function (salta) {
 var tot = leer(), parte = Math.round(tot / 3 * 100) / 100, otros = Math.round((tot - parte) * 100) / 100;
 caras.forEach(function (c) {
-$('[data-parte]', c).textContent = saldado ? (c.getAttribute('data-cara') === 'tu' ? eur(parte) : 'En paz') : eur(parte);
+$('[data-parte]', c).textContent = saldado ? (c.getAttribute('data-cara') === 'tu' ? eur(parte) : L('En paz', 'All square')) : eur(parte);
 if (salta && !quieto) { c.classList.remove('salta'); void c.offsetWidth; c.classList.add('salta'); }
 });
 wa.textContent = eur(parte);
-res.innerHTML = saldado ? '<span class="paz">' + (tplOk ? tplOk.innerHTML : '') + 'Todo saldado</span>' : (tot ? 'Te deben <b>' + eur(otros) + '</b>' : 'Escribe cuánto costó');
+res.innerHTML = saldado ? '<span class="paz">' + (tplOk ? tplOk.innerHTML : '') + L('Todo saldado', 'All settled') + '</span>' : (tot ? L('Te deben', "You're owed") + ' <b>' + eur(otros) + '</b>' : L('Escribe cuánto costó', 'Enter what it cost'));
 };
 var ultimo = '';
 inp.addEventListener('input', function () {
@@ -185,15 +195,15 @@ var cd = $('[data-dividir]');
 if (cd) {
 var cT = $('[data-total]', cd), cP = $('[data-pers]', cd), cC = $('[data-cada]', cd), cD = $('[data-detalle]', cd), cW = $('[data-wa]', cd);
 var pers = 4, prop = 0;
-var num = function (t) { t = String(t).replace(/\s|€/g, ''); if (/,/.test(t)) t = t.replace(/\./g, '').replace(',', '.'); var n = parseFloat(t); return isFinite(n) && n > 0 ? n : 0; };
+var num = function (x) { var n = parseNum(x); return isFinite(n) && n > 0 ? n : 0; };
 var calc = function () {
 var tot = num(cT.value), cent = Math.round(tot * (1 + prop / 100) * 100), base = Math.floor(cent / pers), resto = cent - base * pers;
 cP.textContent = pers;
 cC.textContent = eur(base / 100);
-var det = 'Total ' + eur(cent / 100) + (prop ? ' con ' + prop + ' % de propina' : '');
-if (resto) det += ' · ' + resto + (resto === 1 ? ' persona paga' : ' personas pagan') + ' 1 céntimo más';
-cD.textContent = tot ? det : 'Escribe el total de la cuenta';
-cW.href = 'https://wa.me/?text=' + encodeURIComponent('Somos ' + pers + ': toca a ' + eur(base / 100) + ' cada uno (' + det.charAt(0).toLowerCase() + det.slice(1) + ').');
+var det = 'Total ' + eur(cent / 100) + (prop ? L(' con ' + prop + ' % de propina', ' with a ' + prop + '% tip') : '');
+if (resto) det += ' · ' + resto + (EN ? (resto === 1 ? ' person pays' : ' people pay') + ' 1 cent more' : (resto === 1 ? ' persona paga' : ' personas pagan') + ' 1 céntimo más');
+cD.textContent = tot ? det : L('Escribe el total de la cuenta', 'Enter the bill total');
+cW.href = 'https://wa.me/?text=' + encodeURIComponent(L('Somos ' + pers + ': toca a ' + eur(base / 100) + ' cada uno (' + det.charAt(0).toLowerCase() + det.slice(1) + ').', 'There are ' + pers + ' of us: ' + eur(base / 100) + ' each (' + det.charAt(0).toLowerCase() + det.slice(1) + ').'));
 cW.hidden = !tot;
 };
 cT.addEventListener('input', calc);

@@ -108,6 +108,11 @@ a.tienda:hover { transform: translateY(-2px); }
 .nav-a .ic { width: 16px; height: 16px; transition: transform .25s var(--ease); }
 .nav-a[aria-expanded="true"] .ic { transform: rotate(180deg); }
 .entrar { display: none; }
+/* Selector de idioma (ES · EN): en la cabecera solo en pantallas anchas; en el móvil va en el menú y en el pie. */
+.idioma { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 10px; border-radius: 999px; text-decoration: none; font: 600 13px/1 var(--f-ui); letter-spacing: .06em; color: var(--muted); transition: color .2s, background-color .2s; }
+.idioma:hover { color: var(--ink); background: var(--sunken); }
+.cab-der .idioma { display: none; }
+.pie-idioma .idioma { min-width: 0; padding: 0 4px; letter-spacing: 0; font-size: 14px; font-weight: 500; }
 .menu-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--sunken); cursor: pointer; }
 .nav-mega { position: relative; }
 .mega { position: absolute; top: calc(100% + 10px); left: -12px; width: 560px; background: var(--raised); border: 1px solid var(--card-border); border-radius: var(--r-l); box-shadow: 0 30px 60px -30px rgba(20,22,43,.35), var(--shadow); padding: 10px; transform-origin: 20% 0; animation: megaEntra .28s var(--ease); }
@@ -141,6 +146,7 @@ html.hoja-on body { overflow: hidden; }
   :root { --pad: 32px; }
   .nav { display: flex; align-items: center; gap: 2px; margin-left: 24px; }
   .entrar { display: inline-flex; }
+  .cab-der .idioma { display: inline-flex; }
   .menu-btn { display: none; }
   .hoja, .hoja-fondo { display: none !important; }
 }

@@ -42,7 +42,8 @@ const PREGUNTAS = [
   ['¿Se puede usar sin internet?', 'En las apps de Android y iPhone, sí: lo que apuntas se guarda en el móvil y se sube cuando vuelve la conexión. La versión del navegador necesita conexión.'],
 ];
 
-const ULTIMOS = require('./blog.js').ARTS.slice(0, 3);
+const BLOG = require('./blog.js');
+const ULTIMOS = BLOG.ARTS.slice(0, 3);
 
 const PALETAS = [['violeta', 'Violeta'], ['cobalto', 'Cobalto'], ['turquesa', 'Turquesa'], ['frambuesa', 'Frambuesa'], ['esmeralda', 'Esmeralda']];
 
@@ -185,7 +186,7 @@ const cuerpo = `
   <div class="env">
     <header class="sec-cab rev"><p class="eti">Blog</p><h2 id="t-blog">Ideas para tu dinero</h2></header>
     <div class="blog-tarjetas blog-lista">
-      ${ULTIMOS.map((a, n) => `<a class="blog-t rev" href="${u(a.ruta)}" style="--d:${n}"><p class="blog-cat">${esc(a.categoria)}</p><h3>${esc(a.titulo)}</h3><p class="blog-pie">${a.minutos} min de lectura</p></a>`).join('')}
+      ${ULTIMOS.map((a, n) => `<a class="blog-t rev" href="${u(a.ruta)}" style="--d:${n}"><p class="blog-cat">${esc(BLOG.catTxt(a.categoria))}</p><h3>${esc(a.titulo)}</h3><p class="blog-pie">${BLOG.propio(BLOG.minLectura(a.minutos))}</p></a>`).join('')}
     </div>
     <p class="seg-mas rev"><a class="enlace" href="${u('/blog/')}">Ver todos los artículos${ic('chevR')}</a></p>
   </div>
