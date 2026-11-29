@@ -180,3 +180,8 @@ Amigos (13/10/2026): amigos_y_enlace_para_varios.
 
 - `2026-11-26_updated_at_movs_tareas.sql` — **APLICADA el 26/11/2026.** Columna `updated_at` (con disparador) en `movimientos` y `tareas`,
   solo aditiva, para detectar cambios hechos desde otro móvil al subir lo apuntado sin conexión (docs/52).
+
+- `2026-11-29_kpis_plataformas.sql` — **APLICADA el 29/11/2026.** Función nueva `kpis_plataformas(desde, hasta)` (solo lee; solo administradores
+  de `kpis_admins` y service_role): cuenta personas por aparato (Android, iPhone, web) a partir de `config.app.plataformas`, con «<5» para 1–4.
+  Revisada por Datos y Seguridad (fechas comparadas como texto para que un dato raro no la rompa; «un aparato/varios» se ocultan juntos si
+  alguno es de 1–4). Sin datos hasta que la app (rama `fase39/kpis-plataforma`) anote la plataforma. Deshacer: `drop function if exists public.kpis_plataformas(date, date);`
