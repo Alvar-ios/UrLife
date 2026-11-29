@@ -823,7 +823,7 @@ function subscribeAll() {
   if (S.db.carpetas) _unsubs.push(S.db.carpetas.suscribir((rows) => { S.carpetas = rows; render(); refrescarSheetCompartido(); }, (e) => { console.error(e); S.carpetas = S.carpetas || []; }));
   if (S.db.objetivos) _unsubs.push(S.db.objetivos.suscribir((rows) => { S.objetivos = rows; render(); refrescarSheetCompartido(); }, (e) => { console.error(e); S.objetivos = S.objetivos || []; }));
   _unsubs.push(S.db.doc('config/app').onSnapshot((snap) => {
-    S.config = cfgConPendientes(snap.exists ? snap.data() : null); S.loaded.cfg = true; idiomaDesdeConfig(snap.exists); if (S._movsRaw) aplicarMovs(); sincronizarMes(); maybeStartOnboarding(); pedirRender(); maybeUnirse(); maybeNovedades(); asegurarIdsMetas(); setTimeout(revisarNivel30, 0); setTimeout(completarIngresosSerie, 0); setTimeout(avisosTrasCargar, 0); if (S.grupos == null && !S._gruposCargando) { S._gruposCargando = true; cargarGrupos().then(() => { S._gruposCargando = false; }); }
+    S.config = cfgConPendientes(snap.exists ? snap.data() : null); S.loaded.cfg = true; idiomaDesdeConfig(snap.exists); if (S._movsRaw) aplicarMovs(); sincronizarMes(); maybeStartOnboarding(); pedirRender(); maybeUnirse(); maybeNovedades(); asegurarIdsMetas(); setTimeout(revisarNivel30, 0); setTimeout(anotarPlataforma, 0); setTimeout(completarIngresosSerie, 0); setTimeout(avisosTrasCargar, 0); if (S.grupos == null && !S._gruposCargando) { S._gruposCargando = true; cargarGrupos().then(() => { S._gruposCargando = false; }); }
   }, fail('cfg', 'No se pudo cargar la configuración')));
 }
 
@@ -5512,6 +5512,18 @@ function completarIngresosSerie() {
     nueva = ing.concat(INGRESOS_SERIE.filter((n) => ya.indexOf(n) < 0));
   }
   if (nueva) saveConfig({ ingresos: nueva, ingresosSerie: 2 });
+}
+/* 29/11 · Qué aparato usas (para el panel de KPIs, docs/57): como mucho una vez al día por aparato se anota en tu configuración
+   plataformas = { android|ios|web: 'AAAA-MM-DD' } (el último día de uso). Solo eso: nada de modelo, versión ni IP.
+   La función kpis_plataformas (supabase/propuestas) lee exactamente esa forma. En las pruebas automáticas (jsdom) no hace nada salvo en su propia prueba. */
+function plataformaActual() { const N = window.__nativo; return N && N.android ? 'android' : N && N.ios ? 'ios' : 'web'; }
+function anotarPlataforma() {
+  if (/jsdom/i.test(navigator.userAgent || '') && !window.__plataformaTest) return;
+  if (!S.loaded.cfg || S.onboarding || !S.db) return;
+  const p = plataformaActual(), hoy = todayISO(), ya = cfg().plataformas;
+  if (ya && typeof ya === 'object' && ya[p] === hoy) return; // ya anotado hoy: ni escribe ni repinta
+  const job = saveConfig({ plataformas: Object.assign({}, ya && typeof ya === 'object' ? ya : {}, { [p]: hoy }) });
+  if (job && job.catch) job.catch(() => { /* sin conexión o sin sesión: se intentará en la próxima apertura */ });
 }
 function revisarNivel30() {
   if (S._nivel30 || !S.loaded.cfg || S.onboarding || !S.db) return;
@@ -16089,7 +16101,7 @@ function widgetsTrasCargar() {
   }
   widgetsPronto();
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) widgetsPronto(); }); // al volver a la app (puede haber empezado otro mes)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { widgetsPronto(); anotarPlataforma(); } }); // al volver a la app (puede haber empezado otro mes)
 
 /* ============================================================
    ARRANQUE
@@ -16163,6 +16175,6 @@ async function main() {
   });
 }
 
-window.__APP__ = {  infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+window.__APP__ = {  infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
 if (!window.__NO_AUTOSTART__) main();
 })();
