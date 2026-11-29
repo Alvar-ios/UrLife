@@ -53,7 +53,7 @@ const seguridad = {
   <section class="sec-s" aria-labelledby="t-serv">
     <header class="sec-cab rev"><p class="eti">Con quién trabajamos</p><h2 id="t-serv">Servicios que nos ayudan</h2></header>
     <div class="serv rev">${SERVICIOS.map(([t, d]) => `<div class="serv-it"><b>${t}</b><span>${d}</span></div>`).join('')}</div>
-    <p class="seg-mas rev"><a class="enlace" href="${u('/privacidad.html')}">Todo el detalle en la política de privacidad${ic('chevR')}</a></p>
+    <p class="seg-mas rev"><a class="enlace" href="${u('/privacidad/')}">Todo el detalle en la política de privacidad${ic('chevR')}</a></p>
   </section>
   ${faqHtml(SEG_FAQ, 'Lo que más nos preguntan sobre seguridad')}
   ${bandaDescarga()}
@@ -98,7 +98,7 @@ const ayuda = {
   </section>`).join('')}
   <section class="contacto rev" id="contacto" aria-labelledby="t-cont">
     <div><h2 id="t-cont">¿No lo encuentras?</h2><p>Escríbenos y te contestamos lo antes posible. Cuéntanos qué móvil usas si es un fallo.</p></div>
-    <div class="contacto-acc"><a class="btn btn-pri" href="mailto:${esc(S.correo)}">${ic('send')}Escríbenos</a><a class="btn btn-sec" href="${u('/soporte.html')}">Página de soporte${ic('chevR')}</a></div>
+    <div class="contacto-acc"><a class="btn btn-pri" href="mailto:${esc(S.correo)}">${ic('send')}Escríbenos</a><a class="btn btn-sec" href="${u('/soporte/')}">Página de soporte${ic('chevR')}</a></div>
   </section>
 </div>`,
 };

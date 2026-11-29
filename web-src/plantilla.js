@@ -26,7 +26,7 @@ let RUTAS = null;
 const ponerRutas = (lista) => { RUTAS = new Set(lista); };
 const hay = (r) => !RUTAS || /^(https?:|mailto:)/.test(r) || S.paginasDeLaApp.includes(r.split('#')[0]) || RUTAS.has(r.split('#')[0]);
 // Enlace interno respetando la base (para poder montar la web en una subcarpeta de prueba).
-// Las páginas que viven junto a la app (privacidad.html…) van siempre a la raíz.
+// Las páginas que vivan junto a la app (hoy ninguna) van siempre a la raíz.
 const u = (r) => (/^(https?:|mailto:|#)/.test(r) || S.paginasDeLaApp.includes(r.split('#')[0]) ? r : BASE.replace(/\/$/, '') + r);
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -121,8 +121,8 @@ function pie() {
       ${col('Producto', FUNCIONES.map((f) => [fnHref(f), f.t]).concat([['/descargar/', 'Descargar'], ['/novedades/', 'Novedades']]))}
       ${col('Para quién', PARA_QUIEN.map((q) => [q.r, q.t]).concat([['/alternativa-splitwise/', 'Alternativa a Splitwise'], ['/alternativa-tricount/', 'Alternativa a Tricount']]))}
       ${col('Recursos', [['/blog/', 'Blog'], ['/ayuda/', 'Ayuda'], ['/seguridad/', 'Seguridad'], ['/herramientas/dividir-cuenta/', 'Dividir una cuenta'], ['/herramientas/gasolina/', 'Gasolina de un viaje'], ['/#preguntas', 'Preguntas']])}
-      ${col('Nosotros', [['/sobre-nosotros/', 'Sobre nosotros'], ['/soporte.html', 'Soporte'], ['mailto:' + S.correo, 'Escríbenos']])}
-      ${col('Legal', [['/privacidad.html', 'Privacidad'], ['/legal/terminos/', 'Términos'], ['/legal/cookies/', 'Cookies'], ['/legal/aviso-legal/', 'Aviso legal'], ['/accesibilidad/', 'Accesibilidad'], ['/borrar-cuenta.html', 'Borrar mi cuenta']])}
+      ${col('Nosotros', [['/sobre-nosotros/', 'Sobre nosotros'], ['/soporte/', 'Soporte'], ['mailto:' + S.correo, 'Escríbenos']])}
+      ${col('Legal', [['/privacidad/', 'Privacidad'], ['/legal/terminos/', 'Términos'], ['/legal/cookies/', 'Cookies'], ['/legal/aviso-legal/', 'Aviso legal'], ['/accesibilidad/', 'Accesibilidad'], ['/borrar-cuenta/', 'Borrar mi cuenta']])}
     </div>
   </div>
   <div class="env pie-baja">
@@ -201,7 +201,7 @@ function legal(o) {
   ${migas([['Inicio', '/']].concat(o.migas || [[o.titulo, o.ruta]]))}
   <header class="legal-cab">
     <h1>${o.titulo}</h1>
-    <p class="legal-fecha">Última actualización: ${o.fecha}</p>
+    ${o.sinFecha ? '' : `<p class="legal-fecha">Última actualización: ${o.fecha}</p>`}
     <div class="legal-resumen"><b>En pocas palabras</b><p>${o.resumen}</p></div>
   </header>
   <div class="legal-cuerpo">

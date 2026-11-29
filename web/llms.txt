@@ -42,13 +42,15 @@
 - [Alternativa a Splitwise gratis y sin límite de gastos al día](https://www.palomapp.es/web/alternativa-splitwise/): PalomApp, la alternativa española a Splitwise: apunta todos los gastos compartidos que quieras, sin esperas ni anuncios, y lleva también tus gastos personales.
 - [Alternativa a Tricount: gastos compartidos y también los tuyos](https://www.palomapp.es/web/alternativa-tricount/): PalomApp, la alternativa española a Tricount que no es de un banco: reparte gastos con tu gente y lleva también tus gastos personales, tus metas y tus cuentas.
 - [Dividir una cuenta entre amigos: calculadora gratis](https://www.palomapp.es/web/herramientas/dividir-cuenta/): Calcula al momento cuánto paga cada uno de una cuenta de restaurante, con propina y sin descuadres de céntimos. Gratis y sin registrarte.
+- [Gasolina de un viaje: calculadora de lo que cuesta](https://www.palomapp.es/web/herramientas/gasolina/): Calcula cuánto cuesta la gasolina o el diésel de un viaje en coche, con tu consumo y el precio del litro, y cuánto toca a cada uno. Gratis y sin registrarte.
 - [Descargar](https://www.palomapp.es/web/descargar/): Descarga PalomApp para Android o iPhone, o úsala en el navegador. Qué hace cada versión y código QR para el móvil.
 - [Términos de uso](https://www.palomapp.es/web/legal/terminos/): Las condiciones para usar PalomApp: qué es, qué te pedimos, qué no hacemos y cómo terminar.
 - [Cookies](https://www.palomapp.es/web/legal/cookies/): Qué guarda la web de PalomApp en tu navegador: sin cookies de publicidad ni de seguimiento.
 - [Aviso legal](https://www.palomapp.es/web/legal/aviso-legal/): Quién está detrás de PalomApp y de esta web: datos del titular y condiciones de uso de la web.
 - [Accesibilidad](https://www.palomapp.es/web/accesibilidad/): Qué hacemos para que la web de PalomApp se pueda usar por todo el mundo y cómo avisarnos de un fallo.
-- [Privacidad](https://www.palomapp.es/privacidad.html): qué datos guarda PalomApp, para qué y cómo borrarlos.
-- [Borrar mi cuenta](https://www.palomapp.es/borrar-cuenta.html): cómo borrar tu cuenta y tus datos.
+- [Privacidad](https://www.palomapp.es/web/privacidad/): Qué datos guarda PalomApp, para qué, quién los ve y cómo borrarlos. Sin publicidad, sin seguimiento y sin vender tus datos.
+- [Borrar mi cuenta](https://www.palomapp.es/web/borrar-cuenta/): Cómo borrar tu cuenta de PalomApp y tus datos desde la app o por correo, y qué se borra y qué se conserva.
+- [Soporte y contacto](https://www.palomapp.es/web/soporte/): Escríbenos si algo no te funciona en PalomApp o quieres proponer una mejora. Contestamos en uno o dos días laborables.
 
 ## Preguntas frecuentes
 - ¿Cuánto cuesta? Hoy PalomApp no cuesta nada. La lectura de tickets con foto tiene un número de lecturas al mes.

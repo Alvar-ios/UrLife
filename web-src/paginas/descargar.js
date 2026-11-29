@@ -49,7 +49,7 @@ const cuerpo = `<div class="env pag">
     <div class="desc-txt"><h2 id="t-qr">¿Estás en el ordenador?</h2><p>Escanea el código con la cámara del móvil y te llevamos a esta misma página.</p></div>
     <figure class="qr"><img src="${u('/assets/qr-descargar.svg')}" width="168" height="168" alt="Código QR que abre palomapp.es/descargar"><figcaption>palomapp.es/descargar</figcaption></figure>
   </section>
-  <p class="pag-nota rev">¿Dudas al instalarla? <a class="enlace" href="${u('/soporte.html')}">Ve a soporte${ic('chevR')}</a> o escríbenos a <a class="enlace" href="mailto:${esc(S.correo)}">${esc(S.correo)}</a>.</p>
+  <p class="pag-nota rev">¿Dudas al instalarla? <a class="enlace" href="${u('/soporte/')}">Ve a soporte${ic('chevR')}</a> o escríbenos a <a class="enlace" href="mailto:${esc(S.correo)}">${esc(S.correo)}</a>.</p>
 </div>`;
 
 module.exports = {

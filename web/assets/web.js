@@ -202,4 +202,77 @@ $('[data-menos]', cd).addEventListener('click', function () { if (pers > 2) { pe
 $$('[data-prop]', cd).forEach(function (b) { b.addEventListener('click', function () { prop = +b.getAttribute('data-prop'); $$('[data-prop]', cd).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); calc(); }); });
 calc();
 }
+var cg = $('[data-gasolina]');
+if (cg) {
+var combs = JSON.parse(cg.getAttribute('data-combustibles')); // [clave, nombre, precio orientativo, consumo típico]
+var gKm = $('[data-km]', cg), gCons = $('[data-cons]', cg), gPrecio = $('[data-precio]', cg), gNota = $('[data-precio-nota]', cg);
+var gComb = $('[data-comb]', cg), gProv = $('[data-prov]', cg), gPers = $('[data-pers]', cg), gCoste = $('[data-coste]', cg);
+var gDet = $('[data-detalle]', cg), gCada = $('[data-cada]', cg), gWa = $('[data-wa]', cg);
+var gVuelta = 0, gN = 1, gConsTocado = false, gPrecioTocado = false, hoy = {}; // hoy[provincia] = { producto: { precio, fecha, prov } }
+var nG = function (t) { t = String(t).replace(/\s|€/g, ''); if (/,/.test(t)) t = t.replace(/\./g, '').replace(',', '.'); var n = parseFloat(t); return isFinite(n) && n > 0 ? n : 0; };
+var coma = function (n, d) { return n.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+var combDe = function () { return combs.filter(function (c) { return c[0] === gComb.value; })[0] || combs[0]; };
+var fechaCorta = function (f) { var x = new Date(f + 'T12:00:00'); return isNaN(x) ? '' : x.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', ''); };
+var nombreProv = function () { var t = gProv.options[gProv.selectedIndex].text; return t === 'Toda España' ? 'España' : t; };
+var calcG = function () {
+var km = nG(gKm.value) * (gVuelta ? 2 : 1), cons = nG(gCons.value), pr = nG(gPrecio.value), n = gN;
+gPers.textContent = n;
+var litros = km * cons / 100, cent = Math.round(litros * pr * 100);
+var ok = km > 0 && cons > 0 && pr > 0;
+gCoste.textContent = ok ? coma(cent / 100, 2) + ' €' : '— €';
+gDet.textContent = ok ? coma(km, km % 1 ? 1 : 0) + ' km · ' + coma(litros, 1) + ' litros · ' + coma(pr, 3) + ' €/l' : 'Escribe los kilómetros, el consumo y el precio';
+var base = Math.floor(cent / n), resto = cent - base * n;
+gCada.hidden = !(ok && n > 1);
+if (ok && n > 1) gCada.textContent = 'Toca a ' + coma(base / 100, 2) + ' € cada uno' + (resto ? ' (' + resto + (resto === 1 ? ' persona paga' : ' personas pagan') + ' 1 céntimo más)' : '') + '.';
+gWa.hidden = !ok;
+var txt = 'La gasolina del viaje (' + coma(km, km % 1 ? 1 : 0) + ' km) sale por unos ' + coma(cent / 100, 2) + ' €' + (n > 1 ? ': ' + coma(base / 100, 2) + ' € cada uno entre ' + n : '') + '.';
+gWa.href = 'https://wa.me/?text=' + encodeURIComponent(txt);
+};
+var ponerPrecio = function () {
+var c = combDe(), d = (hoy[gProv.value] || {})[c[0]];
+if (gPrecioTocado) { gNota.textContent = 'Tu precio'; }
+else if (d) { gPrecio.value = coma(d.precio, 3); gNota.textContent = 'Media en ' + (d.prov === 'ES' ? 'España' : nombreProv()) + ', ' + fechaCorta(d.fecha); }
+else { gPrecio.value = coma(c[2], 2); gNota.textContent = 'Precio orientativo'; }
+calcG();
+};
+var cfgSupabase = function (fin) {
+var c = window.SUPABASE_CONFIG;
+if (c && c.url && c.anonKey) return fin(c);
+var s = d.createElement('script'); s.src = '/config.js';
+s.onload = function () { c = window.SUPABASE_CONFIG; fin(c && c.url && c.anonKey ? c : null); };
+s.onerror = function () { fin(null); };
+d.head.appendChild(s);
+};
+var cargarHoy = function () {
+var prov = gProv.value;
+if (hoy[prov]) return ponerPrecio();
+cfgSupabase(function (c) {
+if (!c || !window.fetch) return;
+var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, 5000);
+var url = c.url + '/rest/v1/precios_carburante?select=fecha,provincia,producto,precio&order=fecha.desc&limit=200&provincia=in.(' + (prov === 'ES' ? 'ES' : prov + ',ES') + ')';
+fetch(url, { headers: { apikey: c.anonKey, Authorization: 'Bearer ' + c.anonKey }, signal: ctl ? ctl.signal : undefined })
+.then(function (r) { return r.ok ? r.json() : []; })
+.then(function (filas) {
+var por = {};
+(Array.isArray(filas) ? filas : []).forEach(function (f) {
+if (!(f.precio > 0)) return;
+var ya = por[f.producto];
+if (!ya || (f.provincia === prov && ya.prov !== prov)) por[f.producto] = { precio: +f.precio, fecha: f.fecha, prov: f.provincia };
+});
+hoy[prov] = por; if (gProv.value === prov) ponerPrecio();
+})
+.catch(function () { /* sin precio del día: se queda el orientativo */ })
+.then(function () { clearTimeout(t); });
+});
+};
+try { var pg = localStorage.getItem('pw-prov'); if (pg && gProv.querySelector('option[value="' + pg + '"]')) gProv.value = pg; } catch (e) { /* sin almacenamiento */ }
+gKm.addEventListener('input', calcG); gCons.addEventListener('input', function () { gConsTocado = true; calcG(); });
+gPrecio.addEventListener('input', function () { gPrecioTocado = true; gNota.textContent = 'Tu precio'; calcG(); });
+gComb.addEventListener('change', function () { gPrecioTocado = false; if (!gConsTocado) gCons.value = coma(combDe()[3], 1); ponerPrecio(); });
+gProv.addEventListener('change', function () { gPrecioTocado = false; guardar('pw-prov', gProv.value); ponerPrecio(); cargarHoy(); });
+$('[data-mas]', cg).addEventListener('click', function () { if (gN < 9) { gN++; calcG(); } });
+$('[data-menos]', cg).addEventListener('click', function () { if (gN > 1) { gN--; calcG(); } });
+$$('[data-vuelta]', cg).forEach(function (b) { b.addEventListener('click', function () { gVuelta = +b.getAttribute('data-vuelta'); $$('[data-vuelta]', cg).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); calcG(); }); });
+ponerPrecio(); cargarHoy();
+}
 })();
