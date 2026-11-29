@@ -1,4 +1,5 @@
 // 10/11/2026 · Calidad: panel.html (rehecho con semáforos) con casi todo «<5», con null y con objetos vacíos.
+// 29/11/2026: el panel pasó a estilo BI (docs/57): el estado va en la tarjeta de salud del Vistazo y las tareas en la página Sistema.
 // No debe romperse, ni pintar «NaN»/«undefined», ni encender semáforos sin datos; y todo lo que llega se escapa.
 // Datos inventados.
 const fs = require('fs'), path = require('path');
@@ -42,19 +43,22 @@ const VACIO = { periodo: { calculado: '2026-11-10T08:00:00Z' },
 (async () => {
   let w = panelEnv({ data: POCOS }); await sleep(60);
   let t = w.document.querySelector('#app').textContent;
-  ok(/Panel de PalomApp/.test(t) && !w.__errores.length, 'casi todo «<5»: el panel se pinta sin errores (' + w.__errores.join(' | ') + ')');
+  ok(w.document.querySelector('.shell') && !w.__errores.length, 'casi todo «<5»: el panel se pinta sin errores (' + w.__errores.join(' | ') + ')');
   ok(!/NaN|undefined|Invalid Date/.test(t), 'casi todo «<5»: no sale «NaN», «undefined» ni «Invalid Date»');
   ok(/<5/.test(t), '«<5» se ve como texto');
-  const luces = [...w.document.querySelectorAll('.dep .ind .luz')];
-  const indProd = [...w.document.querySelectorAll('.dep')][0];
-  ok(indProd && [...indProd.querySelectorAll('.ind .luz')].every((l) => l.classList.contains('gris')), 'Producto con todo «<5»: todos sus semáforos en gris');
-  ok(luces.length >= 10, 'hay semáforos en los bloques (' + luces.length + ')');
+  const luces = [...w.document.querySelectorAll('.salud .deps .estado')];
+  const indProd = luces.find((l) => /Producto/.test(l.textContent));
+  ok(indProd && /Pocos datos/.test(indProd.textContent), 'Producto con todo «<5»: su estado es «Pocos datos» (gris)');
+  ok(luces.length === 4, 'hay estado en los 4 bloques (' + luces.length + ')');
+  for (const p of ['app', 'web', 'blog', 'redes', 'tiendas', 'sistema']) { w.__panel.ir(p); const tp = w.document.querySelector('#app').textContent;
+    ok(!/NaN|undefined|Invalid Date|No se pudo dibujar/.test(tp), 'casi todo «<5»: la página ' + p + ' sin «NaN», «undefined» ni errores'); }
+  w.__panel.ir('vistazo');
   ok(![...w.document.querySelectorAll('.barra i')].some((i) => /NaN/.test(i.getAttribute('style') || '')), 'ninguna barra con ancho «NaN»');
   ok(![...w.document.querySelectorAll('.embudo .b')].some((b) => /NaN/.test(b.getAttribute('style') || '')), 'el embudo no pinta «NaN» con altas «<5»');
 
   w = panelEnv({ data: VACIO }); await sleep(60);
   t = w.document.querySelector('#app').textContent;
-  ok(/Panel de PalomApp/.test(t) && !w.__errores.length, 'todo vacío / null: el panel se pinta sin errores (' + w.__errores.join(' | ') + ')');
+  ok(w.document.querySelector('.shell') && !w.__errores.length, 'todo vacío / null: el panel se pinta sin errores (' + w.__errores.join(' | ') + ')');
   ok(!/NaN|undefined/.test(t), 'todo vacío / null: sin «NaN» ni «undefined»');
 
   // cadenas raras del servidor en sitios nuevos (semana del historial, nombre de tarea con fallos)
@@ -64,7 +68,9 @@ const VACIO = { periodo: { calculado: '2026-11-10T08:00:00Z' },
   R2.a_mano = { play: { nota: XSS, cierres_pct: XSS } };
   w = panelEnv({ data: R2 }, [{ semana: XSS, datos: { marketing: { crecimiento_semanal: [{ activas: 3 }] } } }, { semana: '2026-11-09', datos: { marketing: { crecimiento_semanal: [{ activas: 4 }] } } }]); await sleep(60);
   ok(!w.document.querySelector('#app img') && !w.__xss, 'semanas, tareas, notas e historial raros se escapan (ningún <img> pintado)');
-  ok(/2 fallos/.test(w.document.querySelector('#app').textContent), 'una tarea automática con fallos se avisa');
+  ok(/Tareas automáticas/.test(w.document.querySelector('.salud').textContent), 'una tarea automática con fallos se avisa en el Vistazo');
+  w.__panel.ir('sistema');
+  ok(/2 fallos/.test(w.document.querySelector('#app').textContent) && !w.document.querySelector('#app img') && !w.__xss, 'y en Sistema sale «2 fallos», escapado');
 
   console.log(fails ? '\n' + fails + ' FALLOS' : '\nTODO OK');
   process.exit(fails ? 1 : 0);
