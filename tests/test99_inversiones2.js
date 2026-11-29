@@ -23,8 +23,8 @@ const dia = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.
   ok(doc.querySelectorAll('#invCard path[fill-opacity]').length === 2 && /Total/.test(doc.querySelector('#invCard .tr-etq.total').textContent), '«Valor» con un activo: su franja + la gris del resto, y la etiqueta «Total»');
   ok(doc.querySelector('.tr-lineas .chip[aria-pressed="true"]').textContent.trim() === 'Bitcoin', 'la píldora elegida queda marcada');
   H.setInvModo(['rentab']); await sleep(10);
-  ok(doc.querySelectorAll('#invCard .tr-etq').length === 2 && [...doc.querySelectorAll('#invCard .tr-etq')].some((x) => /^Bitcoin [+−]/.test(x.textContent)), '«Rentabilidad»: líneas con su etiqueta al final (Bitcoin +…)');
-  ok(doc.querySelector('#invLineV').getAttribute('stroke-width') === '3.4', 'la línea del total es gruesa');
+  ok(doc.querySelectorAll('#invCard .tr-etq').length === 0 && [...doc.querySelectorAll('#invCard .tr-lineas .chip.active')].some((x) => /Bitcoin/.test(x.textContent) && /[+−]\d/.test(x.textContent)), '«Rentabilidad»: sin etiquetas encima; el % de cada activo va en su botón (29/11)');
+  ok(doc.querySelector('#invLineV').getAttribute('stroke-width') === '2.2', 'la línea del total mantiene su grosor con activos (29/11)');
   for (const id of ['a2', 'a3']) H.invLinea([id]);
   H.invLinea(['total']); await sleep(10);
   ok(A.S.invLineas.length === 0 && !doc.querySelector('#invCard .tr-etq'), '«Total» quita los activos');
