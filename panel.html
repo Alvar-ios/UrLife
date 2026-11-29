@@ -1,86 +1,367 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark light">
 <title>Panel · PalomApp</title>
 <link rel="icon" href="marca/icono.svg" type="image/svg+xml">
 <link rel="icon" href="marca/icono-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="marca/icono-180.png">
-<!-- Panel del dueño (docs/37 §C). Solo números: lo calcula kpis_resumen() en Supabase y solo lo ve quien está en kpis_admins.
-     Sin claves secretas: usa la clave pública de config.js y la sesión del dueño. -->
+<!-- Panel del dueño (docs/37 §C y docs/57). Estilo BI: Vistazo + una página por plataforma.
+     Solo cifras agregadas: lo calcula kpis_resumen() en Supabase y solo lo ve quien está en kpis_admins; de 1 a 4 personas sale «<5».
+     Lo de fuera (web, blog, redes, tiendas) se apunta a mano o con CSV en kpis_manual. Sin claves secretas: clave pública de config.js.
+     ?demo = datos inventados (marcados como tales) para revisar el diseño sin entrar. -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <style>
-  :root { --bg:#0B0B10; --card:#15151D; --card2:#1C1C27; --line:#2A2A38; --text:#EEEEF5; --muted:#A3A3B8; --faint:#7A7A92;
-    --vio:#8B6CFF; --vio2:#B9A8FF; --amar:#FFD166; --verde:#4ADE80; --rojo:#FF6B6B; --gris:#6E6E85; --turq:#2DD4BF; --azul:#60A5FA; --rosa:#F472B6; }
+  /* Colores de las series: paleta de referencia validada (dataviz), un juego para oscuro y otro para claro. */
+  :root, html[data-theme="dark"] { color-scheme: dark;
+    --page:#0B0B0F; --card:#16161C; --card2:#1E1E26; --hover:#23232C; --line:#2A2A33; --grid:#26262E; --axis:#44444F;
+    --ink:#EFEFF4; --ink2:#A2A2B0; --ink3:#767684; --acc:#8B6CFF; --acc2:#B9A8FF; --accbg:rgba(139,108,255,.14);
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
+    --good:#0aac23; --goodtx:#53c556; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d; --crittx:#ff7b7c;
+    --shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.25); }
+  html[data-theme="light"] { color-scheme: light;
+    --page:#F4F4F7; --card:#FFFFFF; --card2:#F3F3F6; --hover:#ECECF1; --line:#E4E4EA; --grid:#ECECF0; --axis:#C2C2CA;
+    --ink:#17171C; --ink2:#5E5E6B; --ink3:#8A8A96; --acc:#6A4CE2; --acc2:#5A3ED0; --accbg:rgba(106,76,226,.10);
+    --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
+    --good:#0aac23; --goodtx:#006c10; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d; --crittx:#c22f30;
+    --shadow:0 1px 2px rgba(20,20,40,.05), 0 6px 20px rgba(20,20,40,.05); }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width:1180px; margin:0 auto; padding:20px 16px 60px; }
-  h1 { font-size:22px; margin:0; } h2 { font-size:16px; margin:0; display:flex; align-items:center; gap:8px; }
-  .top { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:14px; }
-  .muted { color:var(--muted); } .faint { color:var(--faint); font-size:12px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; }
-  /* semáforo */
-  .luz { width:12px; height:12px; border-radius:50%; display:inline-block; flex:none; background:var(--gris); }
-  .luz.verde { background:var(--verde); box-shadow:0 0 10px rgba(74,222,128,.6); } .luz.ambar { background:var(--amar); box-shadow:0 0 10px rgba(255,209,102,.6); }
-  .luz.rojo { background:var(--rojo); box-shadow:0 0 10px rgba(255,107,107,.6); } .luz.gris { background:var(--gris); }
-  .estado { display:flex; gap:14px; align-items:center; margin-bottom:14px; border-left:6px solid var(--gris); }
-  .estado.verde { border-left-color:var(--verde); } .estado.ambar { border-left-color:var(--amar); } .estado.rojo { border-left-color:var(--rojo); }
-  .estado .grande { width:44px; height:44px; } .estado b { font-size:17px; display:block; }
-  .avisos { margin:6px 0 0; padding:0; list-style:none; display:grid; gap:4px; } .avisos li { display:flex; gap:8px; align-items:center; font-size:13px; color:var(--muted); }
-  .resumen-deps { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; } .chip { display:inline-flex; gap:6px; align-items:center; background:var(--card2); border-radius:99px; padding:4px 10px; font-size:12.5px; }
-  /* cifras de arriba */
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-bottom:14px; }
-  .kpi { position:relative; } .kpi .l { color:var(--muted); font-size:12.5px; display:flex; gap:6px; align-items:center; justify-content:space-between; }
-  .kpi .v { font-size:30px; font-weight:750; font-variant-numeric:tabular-nums; margin:4px 0 2px; }
-  .flecha { font-size:12px; font-weight:600; } .flecha.sube { color:var(--verde); } .flecha.baja { color:var(--rojo); } .flecha.igual { color:var(--faint); }
-  .barra { height:7px; background:var(--card2); border-radius:99px; overflow:hidden; margin:6px 0 4px; } .barra i { display:block; height:100%; border-radius:99px; background:var(--gris); }
-  .barra i.verde { background:var(--verde); } .barra i.ambar { background:var(--amar); } .barra i.rojo { background:var(--rojo); }
-  /* departamentos */
-  .deps { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start; } @media (max-width:760px) { .deps { grid-template-columns:1fr; } }
-  .dep { border-top:4px solid var(--c); } .dep-cab { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
-  .dep-frase { color:var(--muted); font-size:13px; margin:0 0 10px; }
-  .ind { display:grid; grid-template-columns:14px 1fr auto; gap:4px 10px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line); }
-  .ind:last-of-type { border-bottom:none; } .ind .n { font-size:13.5px; } .ind .x { font-weight:700; font-variant-numeric:tabular-nums; text-align:right; }
-  .ind .barra, .ind .obj { grid-column:2 / 4; margin:0; } .ind .obj { font-size:11.5px; color:var(--faint); }
-  .embudo { display:grid; gap:6px; margin:6px 0 4px; } .paso { display:grid; grid-template-columns:118px 1fr 52px; gap:8px; align-items:center; font-size:12.5px; }
-  .paso .b { height:18px; border-radius:6px; background:linear-gradient(90deg, var(--c), transparent 160%); min-width:4px; } .paso .x { text-align:right; font-variant-numeric:tabular-nums; }
-  details { margin-top:8px; } summary { cursor:pointer; color:var(--vio2); font-size:13px; font-weight:600; padding:4px 0; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  td { padding:5px 4px; border-bottom:1px solid var(--line); } td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
-  tr:last-child td { border-bottom:none; }
-  .sec { color:var(--vio2); font-size:11.5px; text-transform:uppercase; letter-spacing:1px; margin:12px 0 4px; }
-  input, select, button { font:inherit; color:var(--text); background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:9px 11px; }
-  button { background:var(--vio); border-color:var(--vio); color:#fff; cursor:pointer; font-weight:600; } button.ghost { background:transparent; color:var(--text); border-color:var(--line); }
-  .fila { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  .login { max-width:360px; margin:12vh auto; display:grid; gap:10px; }
-  .leyenda { display:flex; flex-wrap:wrap; gap:12px; font-size:12px; color:var(--faint); margin:0 0 14px; } .leyenda span { display:inline-flex; gap:5px; align-items:center; }
-  canvas { width:100%; height:180px; }
-  .err { color:var(--rojo); }
-  @media (max-width:420px) { .kpi .v { font-size:26px; } .paso { grid-template-columns:96px 1fr 44px; } .deps { grid-template-columns:1fr; } }
+  html, body { margin:0; background:var(--page); color:var(--ink); }
+  body { font:14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing:antialiased; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  .tab-num, .num { font-variant-numeric:tabular-nums; }
+  .muted { color:var(--ink2); } .faint { color:var(--ink3); font-size:12px; }
+  .err { color:var(--crittx); }
+  svg.i { width:18px; height:18px; flex:none; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* ---------- armazón: barra lateral (ordenador) + cabecera ---------- */
+  .shell { display:grid; grid-template-columns:232px 1fr; min-height:100vh; background:linear-gradient(to right, var(--card) 231px, var(--line) 231px 232px, transparent 232px); }
+  .side { position:sticky; top:0; height:100vh; padding:18px 12px; border-right:1px solid var(--line); background:var(--card); display:flex; flex-direction:column; gap:4px; }
+  .marca { display:flex; align-items:center; gap:10px; padding:4px 10px 18px; font-weight:700; font-size:15px; }
+  .logo { display:inline-block; width:28px; height:28px; border-radius:8px; background:url(marca/icono.svg) center/cover no-repeat; flex:none; }
+  .marca small { display:block; font-weight:500; color:var(--ink3); font-size:11.5px; letter-spacing:.3px; }
+  .nav { display:flex; flex-direction:column; gap:2px; }
+  .nav button { display:flex; align-items:center; gap:11px; width:100%; border:0; background:none; padding:9px 12px; border-radius:10px; color:var(--ink2); cursor:pointer; text-align:left; font-weight:550; }
+  .nav button:hover { background:var(--hover); color:var(--ink); }
+  .nav button[aria-current="page"] { background:var(--accbg); color:var(--acc2); }
+  .nav .sep { height:1px; background:var(--line); margin:10px 6px; }
+  .side .abajo { margin-top:auto; display:flex; flex-direction:column; gap:2px; }
+  .main { min-width:0; }
+  .cab { position:sticky; top:0; z-index:20; background:color-mix(in srgb, var(--page) 86%, transparent); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border-bottom:1px solid var(--line); }
+  .cab-in { max-width:1320px; margin:0 auto; padding:14px 24px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .cab h1 { font-size:20px; margin:0; letter-spacing:-.2px; }
+  .cab .sub { color:var(--ink3); font-size:12px; margin-top:1px; }
+  .cab .der { margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .seg { display:inline-flex; background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:3px; gap:2px; }
+  .seg button { border:0; background:none; padding:6px 11px; border-radius:7px; cursor:pointer; color:var(--ink2); font-weight:600; font-size:13px; }
+  .seg button[aria-pressed="true"] { background:var(--card); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.25); }
+  .btn { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line); background:var(--card); color:var(--ink); padding:7px 12px; border-radius:10px; cursor:pointer; font-weight:600; font-size:13px; white-space:nowrap; }
+  .btn:hover { background:var(--hover); }
+  .btn.pri { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .btn.pri:hover { filter:brightness(1.08); }
+  .btn.ico { padding:7px; }
+  .chk { display:inline-flex; align-items:center; gap:7px; color:var(--ink2); font-size:13px; cursor:pointer; user-select:none; }
+  .chk input { accent-color:var(--acc); width:15px; height:15px; }
+  .tabs-m { display:none; }
+  .demo { background:repeating-linear-gradient(135deg, #3b2a00 0 12px, #332400 12px 24px); color:#FFD166; font-weight:650; font-size:12.5px; text-align:center; padding:7px 12px; letter-spacing:.2px; }
+  html[data-theme="light"] .demo { background:repeating-linear-gradient(135deg, #fff2cc 0 12px, #ffeab3 12px 24px); color:#6b4a00; }
+  .demo a { color:inherit; }
+
+  /* ---------- contenido ---------- */
+  .wrap { max-width:1320px; margin:0 auto; padding:20px 24px 64px; }
+  .grid { display:grid; gap:14px; }
+  .g4 { grid-template-columns:repeat(4, minmax(0,1fr)); }
+  .g3 { grid-template-columns:repeat(3, minmax(0,1fr)); }
+  .g2 { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .g21 { grid-template-columns:minmax(0,2fr) minmax(0,1fr); }
+  .g12 { grid-template-columns:minmax(0,1fr) minmax(0,2fr); }
+  .sp2 { grid-column:span 2; }
+  .mt { margin-top:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 18px; box-shadow:var(--shadow); min-width:0; }
+  .card h2 { font-size:14.5px; margin:0; font-weight:650; letter-spacing:-.1px; }
+  .card .ch-cab { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:12px; }
+  .card .ch-cab .faint { margin-top:2px; }
+  .seccion { font-size:12px; font-weight:700; color:var(--ink3); text-transform:uppercase; letter-spacing:1.1px; margin:26px 2px 10px; display:flex; align-items:center; gap:8px; }
+  .seccion::after { content:""; flex:1; height:1px; background:var(--line); }
+  .fuente { display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--ink3); border:1px solid var(--line); border-radius:99px; padding:1px 8px; white-space:nowrap; }
+  .fuente.mano { border-style:dashed; }
+
+  /* tarjeta de cifra (KPI) */
+  .kpi { display:flex; flex-direction:column; gap:2px; padding:14px 16px 12px; position:relative; overflow:hidden; }
+  .kpi .l { display:flex; align-items:center; justify-content:space-between; gap:6px; color:var(--ink2); font-size:12.5px; font-weight:550; }
+  .kpi .v { font-size:28px; font-weight:720; letter-spacing:-.6px; line-height:1.15; margin-top:6px; white-space:nowrap; }
+  .kpi .v small { font-size:15px; font-weight:600; color:var(--ink2); margin-left:2px; letter-spacing:0; }
+  .kpi .pie { display:flex; align-items:center; gap:8px; min-height:22px; margin-top:4px; flex-wrap:wrap; }
+  .kpi .spark { height:38px; margin:8px -4px 0; }
+  .kpi .vacio-k { font-size:12px; color:var(--ink3); margin-top:8px; }
+  .delta { display:inline-flex; align-items:center; gap:3px; font-size:12px; font-weight:650; padding:2px 7px; border-radius:99px; background:var(--card2); color:var(--ink2); white-space:nowrap; }
+  .delta.bueno { color:var(--goodtx); background:color-mix(in srgb, var(--good) 14%, transparent); }
+  .delta.malo { color:var(--crittx); background:color-mix(in srgb, var(--crit) 14%, transparent); }
+  .vs { font-size:11.5px; color:var(--ink3); }
+  .menos5 { cursor:help; border-bottom:1px dotted var(--ink3); }
+
+  /* salud */
+  .salud { display:grid; grid-template-columns:auto 1fr auto; gap:18px; align-items:center; padding:18px 20px; }
+  .orbe { width:54px; height:54px; border-radius:50%; display:grid; place-items:center; background:var(--card2); position:relative; }
+  .orbe::before { content:""; position:absolute; inset:-5px; border-radius:50%; border:2px solid var(--c, var(--ink3)); opacity:.35; }
+  .orbe svg { width:26px; height:26px; color:var(--c, var(--ink3)); }
+  .salud b { font-size:17px; letter-spacing:-.2px; display:block; }
+  .avisos { list-style:none; margin:8px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px 14px; }
+  .avisos li { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--ink2); }
+  .estado { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:650; white-space:nowrap; }
+  .estado .p { width:8px; height:8px; border-radius:50%; background:var(--c); flex:none; }
+  .deps { display:flex; flex-direction:column; gap:6px; min-width:170px; }
+  .deps .estado { justify-content:space-between; gap:14px; color:var(--ink2); font-weight:550; }
+  .deps .estado span:last-child { color:var(--ink); font-weight:650; display:inline-flex; gap:5px; align-items:center; }
+
+  /* gráficos */
+  .ch { position:relative; }
+  .ch-area { display:grid; grid-template-columns:auto 1fr; gap:0 8px; }
+  .ch-y { position:relative; width:34px; font-size:11px; color:var(--ink3); }
+  .ch-y span { position:absolute; right:0; transform:translateY(-50%); white-space:nowrap; }
+  .ch-plot { position:relative; touch-action:pan-y; cursor:crosshair; }
+  .ch-plot svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .ch-xl { grid-column:2; position:relative; height:18px; font-size:11px; color:var(--ink3); margin-top:6px; }
+  .ch-xl span { position:absolute; transform:translateX(-50%); white-space:nowrap; }
+  .ch-xl span:first-child { transform:none; } .ch-xl span:last-child:not(:first-child) { transform:translateX(-100%); }
+  .ch-cruz { position:absolute; top:0; bottom:0; width:1px; background:var(--axis); display:none; pointer-events:none; }
+  .ch-punto { position:absolute; width:10px; height:10px; border-radius:50%; transform:translate(-50%,-50%); box-shadow:0 0 0 2px var(--card); display:none; pointer-events:none; }
+  .ch-plot.on .ch-cruz, .ch-plot.on .ch-punto { display:block; }
+  .ley { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:var(--ink2); margin-top:10px; }
+  .ley span { display:inline-flex; align-items:center; gap:6px; }
+  .ley i { width:14px; height:3px; border-radius:2px; background:var(--c); display:inline-block; }
+  .ley i.cuad { width:10px; height:10px; border-radius:3px; }
+  #tip { position:fixed; z-index:100; pointer-events:none; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:12.5px; box-shadow:0 10px 30px rgba(0,0,0,.35); display:none; min-width:120px; max-width:260px; }
+  #tip .t { color:var(--ink3); font-size:11.5px; margin-bottom:4px; }
+  #tip .r { display:flex; align-items:center; gap:8px; justify-content:space-between; }
+  #tip .r i { width:8px; height:8px; border-radius:50%; background:var(--c); display:inline-block; margin-right:6px; }
+  #tip .r b { font-variant-numeric:tabular-nums; }
+
+  /* barras horizontales */
+  .barras { display:flex; flex-direction:column; gap:9px; }
+  .barra { display:grid; grid-template-columns:minmax(90px, 38%) 1fr auto; gap:10px; align-items:center; font-size:13px; }
+  .barra .n { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink2); }
+  .barra .t { height:10px; background:var(--card2); border-radius:3px; overflow:hidden; }
+  .barra .t i { display:block; height:100%; border-radius:0 4px 4px 0; background:var(--c, var(--s1)); min-width:3px; transition:width .5s cubic-bezier(.2,.8,.2,1); }
+  .barra .x { font-variant-numeric:tabular-nums; font-weight:650; text-align:right; min-width:44px; }
+
+  /* embudo */
+  .embudo { display:flex; flex-direction:column; gap:4px; }
+  .paso { display:grid; grid-template-columns:minmax(110px, 34%) 1fr 64px; gap:10px; align-items:center; font-size:13px; }
+  .paso .n { color:var(--ink2); display:flex; flex-direction:column; line-height:1.25; }
+  .paso .n small { font-size:10.5px; color:var(--ink3); }
+  .paso .b { height:26px; border-radius:4px; background:var(--card2); position:relative; overflow:hidden; }
+  .paso .b i { position:absolute; inset:0 auto 0 0; background:var(--s1); border-radius:4px; opacity:var(--o, 1); }
+  .paso .x { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .conv { grid-column:2 / 4; font-size:11px; color:var(--ink3); padding:0 0 2px 2px; display:flex; align-items:center; gap:4px; }
+
+  /* cohortes */
+  .cohort { width:100%; border-collapse:separate; border-spacing:3px; font-size:12.5px; }
+  .cohort th { font-weight:600; color:var(--ink3); font-size:11.5px; text-align:center; padding:2px 4px; }
+  .cohort th:first-child, .cohort td:first-child { text-align:left; color:var(--ink2); white-space:nowrap; }
+  .cohort td { text-align:center; padding:7px 4px; border-radius:6px; font-variant-numeric:tabular-nums; }
+  .cohort td.c { font-weight:650; }
+  .cohort td.nada { color:var(--ink3); background:var(--card2); font-weight:400; }
+
+  /* barra partida */
+  .partida { display:flex; gap:2px; height:14px; border-radius:4px; overflow:hidden; margin:4px 0 12px; }
+  .partida i { background:var(--c); display:block; min-width:3px; }
+  .reparto { display:grid; grid-template-columns:1fr auto auto; gap:6px 12px; font-size:13px; }
+  .reparto span { display:inline-flex; align-items:center; gap:7px; color:var(--ink2); }
+  .reparto span i { width:9px; height:9px; border-radius:3px; background:var(--c); }
+  .reparto b { font-variant-numeric:tabular-nums; text-align:right; }
+
+  /* tabla de canales */
+  .tabla { width:100%; border-collapse:collapse; font-size:13px; }
+  .tabla th { text-align:left; font-weight:600; color:var(--ink3); font-size:11.5px; text-transform:uppercase; letter-spacing:.6px; padding:0 8px 8px; border-bottom:1px solid var(--line); }
+  .tabla td { padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  .tabla tr:last-child td { border-bottom:none; }
+  .tabla td.r, .tabla th.r { text-align:right; }
+  .tabla td.v { font-weight:700; font-variant-numeric:tabular-nums; }
+  .tabla .canal { display:flex; align-items:center; gap:10px; font-weight:600; }
+  .tabla .canal .ic { width:28px; height:28px; border-radius:8px; display:grid; place-items:center; background:color-mix(in srgb, var(--c) 16%, transparent); color:var(--c); }
+  .tabla .canal small { display:block; font-weight:500; color:var(--ink3); font-size:11.5px; }
+  .tabla .sp { width:110px; height:28px; }
+  .tabla tr.clic { cursor:pointer; } .tabla tr.clic:hover td { background:var(--hover); }
+
+  /* medidor */
+  .medidor { position:relative; height:12px; background:var(--card2); border-radius:6px; margin:14px 0 6px; }
+  .medidor i { position:absolute; inset:0 auto 0 0; border-radius:6px; background:var(--c); }
+  .medidor b { position:absolute; top:-5px; bottom:-5px; width:2px; background:var(--ink2); border-radius:1px; }
+  .medidor-l { display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink3); }
+  .grande { font-size:30px; font-weight:720; letter-spacing:-.6px; }
+
+  /* redes y tiendas */
+  .red { border-top:3px solid var(--c); }
+  .red .cab-r { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .red .cab-r .ic { width:32px; height:32px; border-radius:9px; display:grid; place-items:center; background:color-mix(in srgb, var(--c) 16%, transparent); color:var(--c); }
+  .mini { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; margin-top:12px; }
+  .mini div { display:flex; flex-direction:column; }
+  .mini span { font-size:11.5px; color:var(--ink3); }
+  .mini b { font-size:16px; font-variant-numeric:tabular-nums; }
+  .estrellas { color:var(--warn); letter-spacing:1px; font-size:14px; }
+
+  /* vacío */
+  .vacio { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:8px; padding:26px 16px; color:var(--ink2); min-height:150px; }
+  .vacio .ic { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:var(--card2); color:var(--ink3); }
+  .vacio b { color:var(--ink); font-size:14px; }
+  .vacio p { margin:0; font-size:12.5px; max-width:340px; }
+  .vacio .fila { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:4px; }
+  .vacio-pag { border:1px dashed var(--line); border-radius:16px; }
+
+  /* hoja de apuntar */
+  .velo { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:60; display:flex; align-items:flex-end; justify-content:center; }
+  @media (min-width:700px) { .velo { align-items:center; } }
+  .hoja { background:var(--card); border:1px solid var(--line); border-radius:18px 18px 0 0; width:100%; max-width:560px; max-height:92vh; overflow:auto; padding:20px; box-shadow:0 20px 60px rgba(0,0,0,.45); }
+  @media (min-width:700px) { .hoja { border-radius:18px; } }
+  .hoja h3 { margin:0 0 4px; font-size:17px; }
+  .campo { display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:var(--ink2); }
+  .campo input, .campo select, .campo textarea { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:9px 11px; color:var(--ink); min-width:0; }
+  .campo textarea { min-height:110px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; }
+  .campos { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0; }
+  .campos .ancho { grid-column:1 / -1; }
+  .hoja .acciones { display:flex; gap:8px; justify-content:flex-end; align-items:center; flex-wrap:wrap; margin-top:6px; }
+  .hoja hr { border:0; border-top:1px solid var(--line); margin:18px 0; }
+  .ok { color:var(--goodtx); }
+
+  /* entrar */
+  .login { max-width:380px; margin:12vh auto; display:grid; gap:12px; padding:26px; }
+  .login input { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:11px 12px; }
+  .login h1 { margin:0; font-size:22px; }
+
+  @media (max-width:1180px) { .g4 { grid-template-columns:repeat(2, minmax(0,1fr)); } .g21, .g12 { grid-template-columns:1fr; } .sp2 { grid-column:auto; } }
+  @media (max-width:980px) {
+    .shell { grid-template-columns:1fr; background:none; } .side { display:none; }
+    .tabs-m { display:flex; gap:6px; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain; scrollbar-width:none; padding:0 16px 10px; }
+    .tabs-m::-webkit-scrollbar { display:none; }
+    .tabs-m button { flex:none; display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); background:var(--card); color:var(--ink2); padding:7px 12px; border-radius:99px; font-weight:600; font-size:13px; cursor:pointer; }
+    .tabs-m button[aria-current="page"] { background:var(--acc); border-color:var(--acc); color:#fff; }
+    .tabs-m svg.i { width:15px; height:15px; }
+    .cab-in { padding:12px 16px 10px; }
+    .wrap { padding:14px 16px 56px; }
+    .g3, .g2 { grid-template-columns:1fr; }
+  }
+  @media (max-width:560px) {
+    .cab .der { margin-left:0; width:100%; }
+    .cab .der .seg { flex:1; } .cab .der .seg button { flex:1; padding:6px 4px; }
+    .ocultar-m { display:none !important; }
+    .kpi .v { font-size:24px; } .kpi .l .fuente { display:none; } .kpi { padding:12px 13px 10px; }
+    .salud { grid-template-columns:auto 1fr; } .salud .deps { grid-column:1 / -1; }
+    .tabla .sp { width:64px; } .tabla .ocultar-s { display:none; }
+    .campos { grid-template-columns:1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { .barra .t i { transition:none; } }
 </style>
 </head>
 <body>
-<main id="app"><p class="muted">Cargando…</p></main>
+<main id="app"><p class="muted" style="padding:24px">Cargando…</p></main>
 <script>
 (function () {
   'use strict';
-  const C = window.SUPABASE_CONFIG, sb = window.supabase.createClient(C.url, C.anonKey);
-  const $ = (s) => document.querySelector(s);
-  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const nf = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
-  const v = (x, suf) => (x == null ? '—' : typeof x === 'string' ? esc(x) : nf.format(x) + (suf || ''));
-  const hoy = () => new Date().toISOString().slice(0, 10);
-  const haceDias = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
-  let R = null, HIST = [], desde = haceDias(29), hasta = hoy();
+  /* ======================================================================
+     1. Utilidades
+     ====================================================================== */
+  const $ = (s, r) => (r || document).querySelector(s);
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // es-ES no separa los miles en números de 4 cifras («4134»): en un panel se lee mejor «4.134», así que se agrupa siempre.
+  const NF = (d) => { const f = new Intl.NumberFormat('es-ES', { maximumFractionDigits: d, useGrouping: false }); return { format: (x) => { const t = f.format(x), m = /^(-?)(\d+)(.*)$/.exec(t); return m ? m[1] + m[2].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + m[3] : t; } }; };
+  const nf0 = NF(0), nf1 = NF(1), nf2 = NF(2);
+  const num = (x) => (typeof x === 'number' && isFinite(x) ? x : null);          // «<5» y null = sin datos suficientes
+  const DEMO = (() => { try { return new URLSearchParams(location.search).has('demo'); } catch (e) { return false; } })();
+  const iso = (d) => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); };
+  const dia = (s) => new Date(s + 'T12:00:00');
+  const mas = (s, n) => { const d = dia(s); d.setDate(d.getDate() + n); return iso(d); };
+  const lunes = (s) => { const d = dia(s), w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return iso(d); };
+  const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const corta = (s) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s))) return esc(s); const d = dia(s); return d.getDate() + ' ' + MESES[d.getMonth()]; };
+  // cifra lista para pintar: «<5» con su explicación, null = «—»
+  function fmt(x, suf, dec) {
+    if (typeof x === 'string') return x === '<5' ? '<span class="menos5" title="Entre 1 y 4 personas: no se enseña la cifra exacta">&lt;5</span>' : esc(x);
+    if (num(x) == null) return '—';
+    const f = dec === 2 ? nf2 : dec === 1 || (Math.abs(x) < 100 && x % 1) ? nf1 : nf0;
+    return f.format(x) + (suf ? '<small>' + esc(suf) + '</small>' : '');
+  }
+  const fmtTxt = (x, suf) => (typeof x === 'string' ? x : num(x) == null ? '—' : (Math.abs(x) < 100 && x % 1 ? nf1 : nf0).format(x) + (suf || ''));
+
+  const IC = {
+    vistazo: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+    app: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
+    web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    blog: '<path d="M4 4h12l4 4v12H4z"/><path d="M8 10h8M8 14h8M8 18h5"/>',
+    redes: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9l7.6-3.8M8.2 13.1l7.6 3.8"/>',
+    tiendas: '<path d="M4 7h16l-1.5 12a2 2 0 0 1-2 1.8h-9a2 2 0 0 1-2-1.8z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+    sistema: '<rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/><path d="M8 7h.01M8 17h.01"/>',
+    mas: '<path d="M12 5v14M5 12h14"/>', luna: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    salir: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/>', recargar: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+    ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', alerta: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
+    enchufe: '<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/>', lapiz: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', subir: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+    instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>',
+    tiktok: '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5M14 3c.5 2.5 2.3 4 5 4.3"/>',
+    youtube: '<rect x="2.5" y="6" width="19" height="12" rx="4"/><path d="M10.5 9.5v5l4.5-2.5z"/>',
+    linkedin: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/>',
+    x_red: '<path d="M4 4l16 16M20 4L4 20"/>',
+    play: '<path d="M5 3.5v17l14-8.5z"/>', apple: '<path d="M16 3c-1.5.2-3 1.3-3.3 3 1.6.1 3-1.1 3.3-3zM12.5 7.5c-1-.1-2.3-.9-3.5-.9C6.8 6.6 5 8.4 5 11.6c0 3.7 2.6 8.4 4.5 8.4.9 0 1.6-.6 2.8-.6s1.8.6 2.8.6c1.4 0 2.6-2 3.4-3.8-2.3-1-2.7-4.6-.2-5.9-.8-1.2-2-1.8-3.2-1.8-1.1 0-2 .9-2.6 1z"/>',
+    usuarios: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
+  };
+  const ico = (k, cls) => '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (IC[k] || '') + '</svg>';
+
+  /* ======================================================================
+     2. Qué se mide y de dónde sale
+     ====================================================================== */
+  // Cifras de fuera, en kpis_manual (fecha, fuente, clave, valor). «suma» se suma en el periodo; «ultimo» = la última cifra; «media» = la media.
+  // Claves con prefijo (origen_*, pag_*, art_*) para desglosar: «pag_inicio», «art_regla_50_30_20», «origen_google».
+  const FUENTES = {
+    web: { nombre: 'Web', ic: 'web', claves: { visitas: ['Visitas', 'suma'], visitantes: ['Visitantes únicos', 'suma'], paginas_vistas: ['Páginas vistas', 'suma'],
+      clics_descargar: ['Clics en «Descargar»', 'suma'], rebote_pct: ['Rebote (%)', 'media', ' %'] }, prefijos: { pag_: 'Página', origen_: 'Origen' } },
+    blog: { nombre: 'Blog', ic: 'blog', claves: { visitas: ['Visitas', 'suma'], tiempo_seg: ['Tiempo de lectura (s)', 'media', ' s'], suscriptores: ['Suscriptores', 'ultimo'],
+      clics_app: ['Clics hacia la app', 'suma'] }, prefijos: { art_: 'Artículo', origen_: 'Origen' } },
+    instagram: { nombre: 'Instagram', ic: 'instagram', red: 1, claves: { seguidores: ['Seguidores', 'ultimo'], alcance: ['Alcance', 'suma'], interacciones: ['Interacciones', 'suma'], publicaciones: ['Publicaciones', 'suma'], clics_perfil: ['Clics en el enlace', 'suma'] } },
+    tiktok: { nombre: 'TikTok', ic: 'tiktok', red: 1, claves: { seguidores: ['Seguidores', 'ultimo'], visualizaciones: ['Visualizaciones', 'suma'], interacciones: ['Interacciones', 'suma'], publicaciones: ['Publicaciones', 'suma'], clics_perfil: ['Clics en el enlace', 'suma'] } },
+    youtube: { nombre: 'YouTube', ic: 'youtube', red: 1, claves: { seguidores: ['Suscriptores', 'ultimo'], visualizaciones: ['Visualizaciones', 'suma'], interacciones: ['Interacciones', 'suma'], publicaciones: ['Vídeos', 'suma'] } },
+    linkedin: { nombre: 'LinkedIn', ic: 'linkedin', red: 1, claves: { seguidores: ['Seguidores', 'ultimo'], alcance: ['Impresiones', 'suma'], interacciones: ['Interacciones', 'suma'], publicaciones: ['Publicaciones', 'suma'] } },
+    play: { nombre: 'Google Play', ic: 'play', tienda: 1, claves: { visitas: ['Visitas a la ficha', 'suma'], instalaciones: ['Instalaciones', 'suma'], desinstalaciones: ['Desinstalaciones', 'suma'],
+      nota: ['Nota media', 'ultimo'], resenas: ['Reseñas', 'ultimo'], cierres_pct: ['Cierres inesperados (%)', 'ultimo', ' %'] } },
+    app_store: { nombre: 'App Store', ic: 'apple', tienda: 1, claves: { visitas: ['Visitas a la ficha', 'suma'], instalaciones: ['Instalaciones', 'suma'], desinstalaciones: ['Desinstalaciones', 'suma'],
+      nota: ['Nota media', 'ultimo'], resenas: ['Reseñas', 'ultimo'], cierres_pct: ['Cierres inesperados (%)', 'ultimo', ' %'] } },
+    coste: { nombre: 'Facturas', ic: 'sistema', claves: { usd: ['Importe (USD)', 'suma'] } },
+  };
+  // Color fijo por entidad (nunca por posición).
+  const COLOR = { activas: 'var(--s1)', altas: 'var(--s2)', cuentas: 'var(--s3)', instagram: 'var(--s5)', tiktok: 'var(--s3)', youtube: 'var(--s8)', linkedin: 'var(--s1)',
+    play: 'var(--s6)', app_store: 'var(--s1)', web: 'var(--s1)', blog: 'var(--s7)', app: 'var(--s7)' };
+  const ORDEN_REP = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)'];
+  /* Objetivos a 3 meses de publicar (docs/37 C.2; se revisan en abril con datos reales). */
+  const OBJ = { activas: 80, altasMes: 65, grupos: 20, ret7: 30, ret30: 15, apuntan24: 50, grupo7: 30, diaMes: 15, invUsadas: 40, costeActiva: 0.10, mbPro: 350, cierres: 1, nota: 4.3, ticketsFallan: 5 };
+  const PERIODOS = [['7d', 7, '7 días'], ['30d', 30, '30 días'], ['90d', 90, '90 días'], ['12m', 365, '12 meses']];
+  const PAGINAS = [['vistazo', 'Vistazo'], ['app', 'App'], ['web', 'Web'], ['blog', 'Blog'], ['redes', 'Redes'], ['tiendas', 'Tiendas'], ['sistema', 'Sistema']];
+
+  /* ======================================================================
+     3. Estado y carga
+     ====================================================================== */
+  const leer = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+  const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } };
+  const ST = { per: leer('panelPer', '30d'), pag: 'vistazo', comparar: leer('panelComparar', '1') !== '0', tema: leer('panelTema', 'dark'),
+    R: null, P: null, X: null, HIST: [], MAN: [], cargado: null };
+  if (!PERIODOS.some((p) => p[0] === ST.per)) ST.per = '30d';
+  document.documentElement.dataset.theme = ST.tema === 'light' ? 'light' : 'dark';
+  let sb = null;
+  if (!DEMO) { const C = window.SUPABASE_CONFIG; sb = window.supabase.createClient(C.url, C.anonKey); }
+
+  function rango() {
+    const dias = PERIODOS.find((p) => p[0] === ST.per)[1], hasta = iso(new Date()), desde = mas(hasta, -(dias - 1));
+    const pHasta = mas(desde, -1), pDesde = mas(pHasta, -(dias - 1));
+    const xDias = Math.max(dias, 84), xDesde = mas(hasta, -(xDias - 1));             // contexto: al menos 12 semanas para las líneas pequeñas
+    return { dias, desde, hasta, pDesde, pHasta, xDesde };
+  }
 
   function login(msg) {
-    $('#app').innerHTML = '<div class="login card"><h1>Panel de PalomApp</h1><p class="muted">Solo para el dueño. Entra con tu cuenta de la app.</p>' +
-      (msg ? '<p class="err">' + esc(msg) + '</p>' : '') +
+    $('#app').innerHTML = '<div class="login card"><span class="logo" style="width:40px;height:40px;border-radius:10px"></span><h1>Panel de PalomApp</h1>' +
+      '<p class="muted" style="margin:0">Solo para el dueño. Entra con tu cuenta de la app.</p>' + (msg ? '<p class="err" style="margin:0">' + esc(msg) + '</p>' : '') +
       '<input id="em" type="email" placeholder="Correo" autocomplete="username"><input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password">' +
-      '<button id="go">Entrar</button></div>';
+      '<button class="btn pri" id="go" style="justify-content:center;padding:11px">Entrar</button><a class="faint" href="?demo">Ver el panel con datos de ejemplo</a></div>';
     $('#go').onclick = async () => {
       const { error } = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value });
       if (error) return login('No se pudo entrar: ' + error.message);
@@ -89,176 +370,617 @@
   }
 
   async function cargar() {
+    const r = rango();
+    if (DEMO) { const D = demo(r); Object.assign(ST, D, { cargado: new Date() }); return pintar(); }
     const { data: s } = await sb.auth.getSession();
-    if (!s.session) return login();
-    $('#app').innerHTML = '<p class="muted">Calculando cifras…</p>';
-    const [r, h] = await Promise.all([
-      sb.rpc('kpis_resumen', { p_desde: desde, p_hasta: hasta }),
+    if (!s || !s.session) return login();
+    if (!ST.R) $('#app').innerHTML = '<p class="muted" style="padding:24px">Calculando cifras…</p>';
+    const peticiones = [sb.rpc('kpis_resumen', { p_desde: r.desde, p_hasta: r.hasta }),
+      ST.comparar ? sb.rpc('kpis_resumen', { p_desde: r.pDesde, p_hasta: r.pHasta }) : Promise.resolve({ data: null }),
+      r.dias < 84 ? sb.rpc('kpis_resumen', { p_desde: r.xDesde, p_hasta: r.hasta }) : Promise.resolve({ data: null }),
       sb.from('kpis_historial').select('semana,datos').order('semana', { ascending: true }).limit(60),
-    ]);
-    if (r.error) return login(/no_autorizado/.test(r.error.message) ? 'Esta cuenta no tiene acceso al panel.' : 'Error: ' + r.error.message);
-    R = r.data; HIST = h.data || [];
+      sb.from('kpis_manual').select('fecha,fuente,clave,valor').order('fecha', { ascending: true }).limit(10000)];
+    const [a, b, c, h, m] = await Promise.all(peticiones);
+    if (a.error) return login(/no_autorizado/.test(a.error.message) ? 'Esta cuenta no tiene acceso al panel.' : 'Error: ' + a.error.message);
+    ST.R = a.data; ST.P = (b && !b.error && b.data) || null; ST.X = (c && !c.error && c.data) || a.data;
+    ST.HIST = (h && h.data) || []; ST.MAN = ((m && m.data) || []).map((x) => ({ fecha: String(x.fecha).slice(0, 10), fuente: x.fuente, clave: x.clave, valor: Number(x.valor) }));
+    ST.cargado = new Date();
     pintar();
   }
 
-  const filas = (pares) => '<table>' + pares.map(([l, x]) => '<tr><td>' + esc(l) + '</td><td>' + x + '</td></tr>').join('') + '</table>';
-  const num = (x) => (typeof x === 'number' && isFinite(x) ? x : null); // «<5» y null = sin datos suficientes
+  /* ======================================================================
+     4. Lectura de datos
+     ====================================================================== */
+  const g = (o, ruta) => ruta.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
+  const semanas = (R) => (g(R, 'marketing.crecimiento_semanal') || []);
+  const serie = (R, campo) => semanas(R).map((s) => num(s[campo]));
+  // cifra manual en un rango: suma, última o media según la clave
+  function filas(fuente, clave, desde, hasta) { return ST.MAN.filter((x) => x.fuente === fuente && x.clave === clave && x.fecha >= desde && x.fecha <= hasta); }
+  function tipoDe(fuente, clave) { const F = FUENTES[fuente]; const c = F && F.claves[clave]; return c ? c[1] : 'suma'; }
+  function man(fuente, clave, desde, hasta) {
+    const f = filas(fuente, clave, desde, hasta); if (!f.length) return null;
+    const t = tipoDe(fuente, clave);
+    return t === 'ultimo' ? f[f.length - 1].valor : t === 'media' ? f.reduce((a, x) => a + x.valor, 0) / f.length : f.reduce((a, x) => a + x.valor, 0);
+  }
+  const manAct = (f, c) => { const r = rango(); return man(f, c, r.desde, r.hasta); };
+  const manPrev = (f, c) => { const r = rango(); if (!ST.comparar) return null; const t = tipoDe(f, c);
+    // lo «último» de antes = lo último que había al acabar el periodo anterior
+    return t === 'ultimo' ? man(f, c, '0000-01-01', r.pHasta) : man(f, c, r.pDesde, r.pHasta); };
+  const hayFuente = (f) => ST.MAN.some((x) => x.fuente === f);
+  // serie semanal de una clave manual en el contexto (12 semanas o el periodo)
+  function manSerie(fuente, clave) {
+    const r = rango(), t = tipoDe(fuente, clave), sem = [];
+    for (let s = lunes(r.xDesde); s <= r.hasta; s = mas(s, 7)) sem.push(s);
+    let ult = null;
+    const vals = sem.map((s) => { const f = filas(fuente, clave, s, mas(s, 6));
+      if (t === 'ultimo') { if (f.length) ult = f[f.length - 1].valor; else if (ult == null) { const a = filas(fuente, clave, '0000-01-01', mas(s, -1)); if (a.length) ult = a[a.length - 1].valor; } return ult; }
+      if (!f.length) return null; const sum = f.reduce((a, x) => a + x.valor, 0); return t === 'media' ? sum / f.length : sum; });
+    return { labels: sem, vals };
+  }
+  // desglose por prefijo (páginas, artículos, orígenes) en el periodo
+  function desglose(fuente, prefijo) {
+    const r = rango(), m = {};
+    ST.MAN.forEach((x) => { if (x.fuente === fuente && x.clave.indexOf(prefijo) === 0 && x.fecha >= r.desde && x.fecha <= r.hasta) m[x.clave] = (m[x.clave] || 0) + x.valor; });
+    return Object.keys(m).map((k) => ({ k, n: bonito(k.slice(prefijo.length)), v: m[k] })).sort((a, b) => b.v - a.v);
+  }
+  const NOMBRES = { tiktok: 'TikTok', chatgpt: 'ChatGPT', instagram: 'Instagram', youtube: 'YouTube', linkedin: 'LinkedIn', google: 'Google', bing: 'Bing', whatsapp: 'WhatsApp', x: 'X', perplexity: 'Perplexity' };
+  const bonito = (s) => { s = String(s).replace(/_/g, ' '); return NOMBRES[s] || s.charAt(0).toUpperCase() + s.slice(1); };
 
-  /* Objetivos a 3 meses de publicar (docs/37 C.2; los «(P)» se revisan en abril con datos reales). */
-  const OBJ = { activas: 80, altasMes: 65, grupos: 20, ret7: 30, ret30: 15, apuntan24: 50, grupo7: 30, diaMes: 15, invUsadas: 40, invDirecta: 0.5,
-    costeActiva: 0.10, mbPro: 350, cierres: 1, nota: 4.3, ticketsFallan: 5 };
-  // semáforo: con objetivo «más es mejor», verde si llega, ámbar desde el 60 %, rojo por debajo. «menos es mejor»: al revés.
+  /* ======================================================================
+     5. Piezas de dibujo
+     ====================================================================== */
+  const CH = {}; let chN = 0;
+  // diferencia frente al periodo anterior; «mejor» = 'mas' | 'menos'; en porcentajes se dan puntos
+  function delta(cur, prev, mejor, puntos) {
+    cur = num(cur); prev = num(prev);
+    if (!ST.comparar) return '';
+    if (cur == null || prev == null) return '<span class="vs">sin comparación</span>';
+    const d = cur - prev; let txt;
+    if (puntos) txt = (d > 0 ? '+' : d < 0 ? '−' : '') + nf1.format(Math.abs(d)) + ' pp';
+    else if (prev === 0) txt = cur === 0 ? '0 %' : 'nuevo';
+    else txt = (d > 0 ? '+' : d < 0 ? '−' : '') + nf1.format(Math.abs(d / Math.abs(prev) * 100)) + ' %';
+    const sube = d > 0, igual = Math.abs(d) < 1e-9, bueno = igual ? null : (mejor === 'menos' ? !sube : sube);
+    const cls = mejor === 'neutro' || bueno == null ? '' : bueno ? 'bueno' : 'malo';
+    return '<span class="delta ' + cls + '" title="Frente a los ' + rango().dias + ' días anteriores">' + (igual ? '=' : sube ? '▲' : '▼') + ' ' + txt + '</span>';
+  }
+  // línea pequeña con su área
+  function spark(vals, color) {
+    const v = (vals || []).map(num), pts = v.map((y, i) => [i, y]).filter((p) => p[1] != null);
+    if (pts.length < 2) return '';
+    const n = v.length - 1 || 1, mn = Math.min(...pts.map((p) => p[1])), mx = Math.max(...pts.map((p) => p[1])), rg = mx - mn || 1;
+    const P = pts.map((p) => [p[0] / n * 100, 92 - (p[1] - mn) / rg * 80]);
+    const d = P.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join(' ');
+    const id = 'sg' + (++chN);
+    return '<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:100%;display:block" aria-hidden="true">' +
+      '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + color + '" stop-opacity=".28"/><stop offset="1" stop-color="' + color + '" stop-opacity="0"/></linearGradient></defs>' +
+      '<path d="' + d + ' L' + P[P.length - 1][0].toFixed(2) + ' 100 L' + P[0][0].toFixed(2) + ' 100 Z" fill="url(#' + id + ')" stroke="none"/>' +
+      '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  }
+  // tarjeta de cifra
+  function kpi(o) {
+    const vacio = o.valor == null || (typeof o.valor !== 'string' && num(o.valor) == null);
+    return '<div class="card kpi"' + (o.ir ? ' data-ir="' + o.ir + '" style="cursor:pointer"' : '') + '><div class="l"><span>' + esc(o.titulo) + '</span>' + (o.fuente ? '<span class="fuente' + (o.mano ? ' mano' : '') + '">' + esc(o.fuente) + '</span>' : '') + '</div>' +
+      '<div class="v">' + (vacio ? '<span style="color:var(--ink3)">—</span>' : fmt(o.valor, o.suf, o.dec)) + '</div>' +
+      '<div class="pie">' + (vacio ? '' : delta(o.valor, o.prev, o.mejor || 'mas', o.puntos)) + (o.nota ? '<span class="vs">' + esc(o.nota) + '</span>' : '') + '</div>' +
+      (vacio && o.vacio ? '<div class="vacio-k">' + esc(o.vacio) + '</div>' : '<div class="spark">' + spark(o.serie, o.color || 'var(--acc)') + '</div>') + '</div>';
+  }
+  const enchufar = (fuente, texto) => '<button class="btn" data-apuntar="' + fuente + '">' + ico('lapiz') + 'Apuntar a mano</button><button class="btn" data-csv="' + fuente + '">' + ico('subir') + 'Importar CSV</button>' + (texto ? '' : '');
+  function vacio(titulo, texto, fuente, icono) {
+    return '<div class="vacio"><span class="ic">' + ico(icono || 'enchufe') + '</span><b>' + esc(titulo) + '</b><p>' + esc(texto) + '</p>' + (fuente ? '<div class="fila">' + enchufar(fuente) + '</div>' : '') + '</div>';
+  }
+  const tarjeta = (titulo, sub, cuerpo, extra, cls) => '<section class="card' + (cls ? ' ' + cls : '') + '"><div class="ch-cab"><div><h2>' + esc(titulo) + '</h2>' + (sub ? '<div class="faint">' + esc(sub) + '</div>' : '') + '</div>' + (extra || '') + '</div>' + cuerpo + '</section>';
+  // escala «bonita» para el eje
+  function escala(mn, mx) {
+    if (mx === mn) { mx = mn + 1; }
+    const paso0 = (mx - mn) / 4, mag = Math.pow(10, Math.floor(Math.log10(paso0))), r = paso0 / mag, paso = (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10) * mag;
+    const a = Math.floor(mn / paso) * paso, b = Math.ceil(mx / paso) * paso, marcas = [];
+    for (let x = a; x <= b + paso / 2; x += paso) marcas.push(+x.toFixed(10));
+    return { a, b, marcas };
+  }
+  // gráfico de líneas: una escala; leyenda si hay 2 o más series; cruz y ficha al pasar el dedo o el ratón
+  function lineas(o) {
+    const series = o.series.filter((s) => s.vals.some((v) => num(v) != null));
+    if (!series.length || o.labels.length < 2) return o.vacio || vacio('Aún no hay serie', 'Hacen falta al menos dos semanas de datos para dibujar la evolución.');
+    const id = 'ch' + (++chN), todos = [].concat(...series.map((s) => s.vals.map(num).filter((v) => v != null)));
+    const e = escala(Math.min(0, ...todos), Math.max(...todos)), n = o.labels.length - 1;
+    const Y = (v) => 100 - (v - e.a) / (e.b - e.a) * 100, X = (i) => i / n * 100;
+    CH[id] = { labels: o.labels, series, Y, X, suf: o.suf || '' };
+    let svg = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">';
+    e.marcas.forEach((m) => { svg += '<line x1="0" x2="100" y1="' + Y(m) + '" y2="' + Y(m) + '" stroke="' + (m === 0 ? 'var(--axis)' : 'var(--grid)') + '" stroke-width="1" vector-effect="non-scaling-stroke"/>'; });
+    series.forEach((s, k) => {
+      let d = '', on = false;
+      s.vals.forEach((v, i) => { v = num(v); if (v == null) { on = false; return; } d += (on ? 'L' : 'M') + X(i).toFixed(2) + ' ' + Y(v).toFixed(2) + ' '; on = true; });
+      if (o.area && k === 0) { const pts = s.vals.map((v, i) => [i, num(v)]).filter((p) => p[1] != null);
+        if (pts.length > 1) svg += '<path d="M' + X(pts[0][0]) + ' ' + Y(pts[0][1]) + ' ' + pts.slice(1).map((p) => 'L' + X(p[0]) + ' ' + Y(p[1])).join(' ') + ' L' + X(pts[pts.length - 1][0]) + ' ' + Y(e.a) + ' L' + X(pts[0][0]) + ' ' + Y(e.a) + ' Z" fill="' + s.c + '" opacity=".10"/>'; }
+      svg += '<path d="' + d + '" fill="none" stroke="' + s.c + '" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>';
+    });
+    svg += '</svg>';
+    const ys = e.marcas.map((m) => '<span style="top:' + Y(m) + '%">' + esc(fmtTxt(m)) + '</span>').join('');
+    const cada = Math.max(1, Math.ceil(o.labels.length / (o.etiquetas || (window.innerWidth < 600 ? 4 : 6))));
+    const xs = o.labels.map((l, i) => (i % cada === 0 || i === n) && !(i !== n && n - i < cada) ? '<span style="left:' + X(i) + '%">' + corta(l) + '</span>' : '').join('');
+    const ley = series.length > 1 ? '<div class="ley">' + series.map((s) => '<span><i style="--c:' + s.c + '"></i>' + esc(s.n) + '</span>').join('') + '</div>' : '';
+    return '<div class="ch"><div class="ch-area"><div class="ch-y" style="height:' + (o.alto || 200) + 'px">' + ys + '</div>' +
+      '<div class="ch-plot" data-ch="' + id + '" style="height:' + (o.alto || 200) + 'px">' + svg + '<div class="ch-cruz"></div>' + series.map((s) => '<div class="ch-punto" style="background:' + s.c + '"></div>').join('') + '</div>' +
+      '<div class="ch-xl">' + xs + '</div></div>' + ley + '</div>';
+  }
+  function barras(items, o) {
+    o = o || {}; items = items.filter((x) => x.v != null);
+    if (!items.length) return o.vacio || vacio('Sin datos', 'Todavía no hay cifras para esto.');
+    const mx = Math.max(...items.map((x) => num(x.v) || 0), 1);
+    return '<div class="barras">' + items.slice(0, o.max || 10).map((x) => { const v = num(x.v);
+      return '<div class="barra" data-tip="' + esc(x.n + ': ' + fmtTxt(x.v, o.suf)) + '"><span class="n">' + esc(x.n) + '</span><span class="t"><i style="width:' + (v == null ? 3 : Math.max(1.5, v / mx * 100)) + '%;--c:' + (x.c || o.c || 'var(--s1)') + '"></i></span><span class="x">' + fmt(x.v, o.suf) + '</span></div>'; }).join('') + '</div>';
+  }
+  function embudo(pasos) {
+    const base = num(pasos[0].v);
+    return '<div class="embudo">' + pasos.map((p, i) => {
+      const v = num(p.v), w = base && v != null ? Math.max(1.5, v / base * 100) : 0, ant = i ? num(pasos[i - 1].v) : null;
+      const conv = i && v != null && ant ? '<div class="conv">↳ ' + nf1.format(v / ant * 100) + ' % pasa al siguiente paso</div>' : '';
+      return (i ? '<div class="paso">' + '<span></span>' + conv + '</div>' : '') +
+        '<div class="paso" data-tip="' + esc(p.n + ': ' + fmtTxt(p.v)) + '"><span class="n">' + esc(p.n) + (p.f ? '<small>' + esc(p.f) + '</small>' : '') + '</span><span class="b"><i style="width:' + w + '%;--o:' + (1 - i * 0.1) + '"></i></span><span class="x">' + fmt(p.v) + '</span></div>';
+    }).join('') + '</div>';
+  }
+  function partida(items) {
+    items = items.filter((x) => num(x.v) > 0); if (!items.length) return '';
+    const tot = items.reduce((a, x) => a + x.v, 0);
+    let top = items.slice(0, 5); if (items.length > 6) top.push({ n: 'Otros', v: items.slice(5).reduce((a, x) => a + x.v, 0), c: 'var(--axis)' }); else top = items;
+    top.forEach((x, i) => { x.c = x.c || ORDEN_REP[i]; });
+    return '<div class="partida">' + top.map((x) => '<i style="flex:' + x.v + ';--c:' + x.c + '" data-tip="' + esc(x.n + ': ' + fmtTxt(x.v) + ' (' + nf1.format(x.v / tot * 100) + ' %)') + '"></i>').join('') + '</div>' +
+      '<div class="reparto">' + top.map((x) => '<span><i style="--c:' + x.c + '"></i>' + esc(x.n) + '</span><b>' + fmt(x.v) + '</b><b style="color:var(--ink3);font-weight:500">' + nf1.format(x.v / tot * 100) + ' %</b>').join('') + '</div>';
+  }
+  // estado: bien / vigilar / atención / pocos datos (siempre con icono y palabra, nunca solo color)
+  const EST = { verde: ['Bien', 'var(--good)', 'ok'], ambar: ['Vigilar', 'var(--warn)', 'alerta'], rojo: ['Atención', 'var(--crit)', 'alerta'], gris: ['Pocos datos', 'var(--ink3)', 'info'] };
   function luz(x, obj, menos) {
     x = num(x); if (x == null || obj == null) return 'gris';
     if (menos) return x <= obj ? 'verde' : x <= obj * 1.5 ? 'ambar' : 'rojo';
     return x >= obj ? 'verde' : x >= obj * 0.6 ? 'ambar' : 'rojo';
   }
-  const PALABRA = { verde: 'Bien', ambar: 'Vigilar', rojo: 'Atención', gris: 'Pocos datos' };
   const peor = (ls) => (ls.indexOf('rojo') >= 0 ? 'rojo' : ls.indexOf('ambar') >= 0 ? 'ambar' : ls.indexOf('verde') >= 0 ? 'verde' : 'gris');
-  const barra = (x, obj, l, menos) => { x = num(x); const pct = x == null ? 0 : Math.max(3, Math.min(100, menos ? (x <= obj ? 100 : obj / x * 100) : x / obj * 100)); return '<div class="barra"><i class="' + l + '" style="width:' + pct + '%"></i></div>'; };
-  // un indicador: luz + nombre + cifra + barra hacia el objetivo
-  function ind(nombre, x, suf, obj, objTxt, menos) {
-    const l = luz(x, obj, menos);
-    return { l, nombre, html: '<div class="ind"><span class="luz ' + l + '" title="' + PALABRA[l] + '"></span><span class="n">' + esc(nombre) + '</span><span class="x">' + v(x, suf) + '</span>' +
-      (obj != null ? barra(x, obj, l, menos) + '<span class="obj">' + esc(objTxt) + '</span>' : '') + '</div>' };
-  }
-  function bloque(color, titulo, inds, extra, detalle) {
-    const l = peor(inds.map((i) => i.l)), malos = inds.filter((i) => i.l === 'rojo' || i.l === 'ambar').map((i) => i.nombre.charAt(0).toLowerCase() + i.nombre.slice(1));
-    const frase = l === 'gris' ? 'Aún no hay gente suficiente para medirlo (se muestra a partir de 5 personas).' : malos.length ? 'Mira: ' + malos.join(', ') + '.' : 'Todo lo que se puede medir va bien.';
-    return { l, titulo, malos, html: '<section class="card dep" style="--c:' + color + '"><div class="dep-cab"><h2><span class="luz ' + l + '"></span>' + titulo + '</h2><span class="chip">' + PALABRA[l] + '</span></div>' +
-      '<p class="dep-frase">' + esc(frase) + '</p>' + inds.map((i) => i.html).join('') + (extra || '') + '<details><summary>Ver todos los datos</summary>' + detalle + '</details></section>' };
-  }
-  // flecha frente a la semana anterior (con las fotos de cada lunes)
-  function flecha(ruta) {
-    const vals = HIST.map((h) => ruta(h.datos)).filter((x) => typeof x === 'number');
-    if (vals.length < 2) return '';
-    const a = vals[vals.length - 2], b = vals[vals.length - 1], d = b - a;
-    return d > 0 ? '<span class="flecha sube">▲ ' + nf.format(d) + '</span>' : d < 0 ? '<span class="flecha baja">▼ ' + nf.format(-d) + '</span>' : '<span class="flecha igual">= igual</span>';
-  }
-  function kpi(l, x, suf, obj, objTxt, fl, menos) {
-    const c = luz(x, obj, menos);
-    return '<div class="card kpi"><div class="l"><span>' + esc(l) + '</span><span class="luz ' + c + '" title="' + PALABRA[c] + '"></span></div><div class="v">' + v(x, suf) + '</div>' +
-      barra(x, obj, c, menos) + '<div class="fila" style="justify-content:space-between"><span class="faint">' + esc(objTxt) + '</span>' + (fl || '') + '</div></div>';
-  }
-  function embudo(pasos) {
-    const base = num(pasos[0][1]);
-    return '<div class="sec">Embudo de las altas</div><div class="embudo">' + pasos.map(([l, x]) => { const n = num(x), w = base && n != null ? Math.max(2, n / base * 100) : 0;
-      return '<div class="paso"><span>' + esc(l) + '</span><span class="b" style="width:' + w + '%"></span><span class="x">' + v(x) + '</span></div>'; }).join('') + '</div>';
-  }
+  const estado = (l, txt) => '<span class="estado" style="--c:' + EST[l][1] + '"><span class="p"></span>' + esc(txt || EST[l][0]) + '</span>';
 
-  function pintar() {
-    const P = R.producto, M = R.marketing, D = R.datos_seguridad, Q = R.calidad, A = R.a_mano || {};
-    const play = A.play || {}, ios = A.app_store || {};
-    const ret = (P.retencion_por_semana_de_alta || []).slice(-6);
-    const ultRet = ret.filter((x) => x.ret_30d_pct != null).slice(-1)[0], ultRet7 = ret.filter((x) => x.ret_7d_pct != null).slice(-1)[0];
-    const herr = Object.assign({}, P.herramientas_configuradas_hoy, P.herramientas_usadas_en_periodo);
-    const NOMB = { cuentas_bancarias: 'Cuentas del banco', varias_cuentas: 'Varias cuentas', metas: 'Metas', deudas: 'Deudas', importar_extracto: 'Importar extracto',
-      pagos_fijos: 'Pagos fijos', cobros_fijos: 'Cobros fijos', trayecto: 'Trayecto', informes: 'Informes', inicio_a_su_gusto: 'Inicio a su gusto', con_configuracion: 'Con la app configurada',
-      tickets: 'Tickets con foto', inversiones: 'Inversiones', traspasos: 'Traspasos', apartar_ahorro: 'Apartar', tareas: 'Tareas', agenda_compartida_y_planes: 'Planes y agenda de grupo',
-      juntos_apuntan: 'Apuntan en Juntos', en_algun_grupo_hoy: 'Están en algún grupo', comparten_su_agenda_hoy: 'Comparten su agenda', aportan_a_metas_compartidas_alguna_vez: 'Aportan a metas compartidas' };
+  /* ======================================================================
+     6. Páginas
+     ====================================================================== */
+  function datosComunes() {
+    const R = ST.R, P = ST.P, X = ST.X;
+    const ret = (g(R, 'producto.retencion_por_semana_de_alta') || []);
+    const ultRet7 = ret.filter((x) => num(x.ret_7d_pct) != null).slice(-1)[0], ultRet30 = ret.filter((x) => num(x.ret_30d_pct) != null).slice(-1)[0];
+    const retP = (g(P, 'producto.retencion_por_semana_de_alta') || []);
+    const ultRet7P = retP.filter((x) => num(x.ret_7d_pct) != null).slice(-1)[0];
+    return { R, P, X, ret, ultRet7, ultRet30, ultRet7P, sem: semanas(X).map((s) => s.semana) };
+  }
+  const suma = (arr) => { const v = arr.map(num).filter((x) => x != null); return v.length ? v.reduce((a, x) => a + x, 0) : null; };
+  const redes = () => Object.keys(FUENTES).filter((k) => FUENTES[k].red);
+  const tiendas = () => Object.keys(FUENTES).filter((k) => FUENTES[k].tienda);
+  const sumaRedes = (clave, prev) => suma(redes().map((k) => (prev ? manPrev(k, clave) : manAct(k, clave))));
+  const sumaTiendas = (clave, prev) => suma(tiendas().map((k) => (prev ? manPrev(k, clave) : manAct(k, clave))));
+  const sumaSerie = (fuentes, clave) => { const ss = fuentes.map((f) => manSerie(f, clave)); if (!ss.length) return []; return ss[0].vals.map((_, i) => suma(ss.map((s) => s.vals[i]))); };
+
+  function salud(c) {
+    const { R } = c, Pp = R.producto, D = R.datos_seguridad, Q = R.calidad;
     const fallosCron = Object.values(Q.tareas_programadas || {}).reduce((a, x) => a + (num(x.fallos) || 0), 0);
-    const mb = num(D.base_de_datos_mb), activas = num(P.activas.mes);
-    const mbLuz = mb == null ? 'gris' : mb >= OBJ.mbPro * 0.9 ? 'rojo' : mb >= OBJ.mbPro * 0.7 ? 'ambar' : 'verde';
-
-    const bP = bloque('var(--turq)', 'Producto', [
-        ind('Personas activas al mes', P.activas.mes, '', OBJ.activas, 'Objetivo abril: ' + OBJ.activas),
-        ind('Apuntan algo en sus primeras 24 h', P.apuntan_en_24h.pct, ' %', OBJ.apuntan24, 'Objetivo: ' + OBJ.apuntan24 + ' %'),
-        ind('Entran en un grupo en 7 días', P.grupo_en_7_dias.pct, ' %', OBJ.grupo7, 'Objetivo: ' + OBJ.grupo7 + ' %'),
-        ind('Vuelven a los 7 días', ultRet7 && ultRet7.ret_7d_pct, ' %', OBJ.ret7, 'Objetivo: ' + OBJ.ret7 + ' %'),
-        ind('Usan la app cada día (del total del mes)', P.activas.dia_entre_mes_pct, ' %', OBJ.diaMes, 'Objetivo: ' + OBJ.diaMes + ' %')],
-      embudo([['Altas', P.altas], ['Apuntan en 24 h', P.apuntan_en_24h.base != null && num(P.apuntan_en_24h.pct) != null && num(P.apuntan_en_24h.base) != null ? Math.round(P.apuntan_en_24h.pct * P.apuntan_en_24h.base / 100) : '<5'],
-        ['Grupo en 7 días', num(P.grupo_en_7_dias.pct) != null && num(P.grupo_en_7_dias.base) != null ? Math.round(P.grupo_en_7_dias.pct * P.grupo_en_7_dias.base / 100) : '<5']]),
-      filas([['Altas', v(P.altas)], ['Activas hoy · semana · mes', v(P.activas.ultimo_dia) + ' · ' + v(P.activas.semana) + ' · ' + v(P.activas.mes)],
-        ['Grupos creados · abiertos · activos', v(P.grupos.creados) + ' · ' + v(P.grupos.abiertos) + ' · ' + v(P.grupos.activos_periodo)], ['Personas por grupo (media)', v(P.personas_por_grupo.media)]]) +
-      '<div class="sec">Retención por semana de alta (7 / 30 días)</div>' + filas(ret.map((x) => [x.semana + ' (' + v(x.altas) + ' altas)', '<span class="luz ' + luz(x.ret_7d_pct, OBJ.ret7) + '"></span> ' + v(x.ret_7d_pct, ' %') + ' / <span class="luz ' + luz(x.ret_30d_pct, OBJ.ret30) + '"></span> ' + v(x.ret_30d_pct, ' %')])) +
-      '<div class="sec">Herramientas (personas)</div>' + filas(Object.keys(herr).map((k) => [NOMB[k] || k, v(herr[k])])));
-    const bM = bloque('var(--rosa)', 'Marketing', [
-        ind('Altas este periodo', P.altas, '', OBJ.altasMes, 'Objetivo: unas ' + OBJ.altasMes + ' al mes'),
-        ind('Invitaciones que se usan', M.invitaciones.usadas_pct, ' %', OBJ.invUsadas, 'Objetivo: ' + OBJ.invUsadas + ' % o más'),
-        ind('Altas por invitación ÷ directas', M.invitacion_entre_directa, '', OBJ.invDirecta, 'Objetivo: 0,5 o más'),
-        ind('Nota en Google Play', play.nota, '', OBJ.nota, 'Objetivo: ' + nf.format(OBJ.nota) + ' (se apunta a mano)')], '',
-      filas([['Invitaciones creadas · usadas', v(M.invitaciones.creadas) + ' · ' + v(M.invitaciones.usadas_de_esas)],
-        ['Enlaces para personas sin cuenta', v(M.enlaces_sin_cuenta.creados) + ' · usados ' + v(M.enlaces_sin_cuenta.usados)],
-        ['Altas por invitación · directas', v(M.altas_por_invitacion) + ' · ' + v(M.altas_directas)],
-        ['Google Play: visitas · instalaciones', v(play.visitas) + ' · ' + v(play.instalaciones)], ['App Store: visitas · instalaciones', v(ios.visitas) + ' · ' + v(ios.instalaciones)],
-        ['TikTok · Instagram (seguidores)', v((A.tiktok || {}).seguidores) + ' · ' + v((A.instagram || {}).seguidores)]]) +
-      '<div class="sec">Crecimiento por semana</div>' + filas((M.crecimiento_semanal || []).slice(-6).map((x) => [x.semana, v(x.altas) + ' altas · ' + v(x.cuentas_al_acabar) + ' cuentas · ' + v(x.activas) + ' activas'])));
-    const iMb = { l: mbLuz, nombre: 'Espacio de la base de datos', html: '<div class="ind"><span class="luz ' + mbLuz + '"></span><span class="n">Espacio de la base de datos</span><span class="x">' + v(mb, ' MB') + '</span>' +
-      '<div class="barra"><i class="' + mbLuz + '" style="width:' + Math.max(3, Math.min(100, (mb || 0) / OBJ.mbPro * 100)) + '%"></i></div><span class="obj">Pasar a Supabase Pro al llegar a ' + OBJ.mbPro + ' MB (o 400 activas)</span></div>' };
-    const bD = bloque('var(--azul)', 'Datos y Seguridad', [iMb,
-        ind('Coste por persona activa', D.coste_mes.por_activa_usd, ' $', OBJ.costeActiva, 'Objetivo: 0,10 $ o menos', true),
-        ind('Personas activas (para Supabase Pro)', activas, '', 400 * 0.7, 'Aviso al acercarse a 400', true)], '',
-      filas([['Coste del mes (total)', v(D.coste_mes.total_usd, ' $')], ['Tickets · Supabase · a mano', v(D.coste_mes.tickets_usd, ' $') + ' · ' + v(D.coste_mes.supabase_usd, ' $') + ' · ' + v(D.coste_mes.apuntado_a_mano_usd, ' $')],
-        ['Cuentas vivas · entraron en 30 días', v(D.usuarios_auth.cuentas_vivas) + ' · ' + v(D.usuarios_auth.entraron_30_dias)], ['Cuentas borradas (periodo · total)', v(D.cuentas_borradas.en_periodo) + ' · ' + v(D.cuentas_borradas.total)]]) +
-      '<div class="sec">Tickets por modelo</div>' + filas(Object.keys(D.tickets_por_modelo || {}).map((k) => [k, v(D.tickets_por_modelo[k].lecturas) + ' lecturas · ' + v(D.tickets_por_modelo[k].personas) + ' personas'])) +
-      '<div class="sec">Tablas más grandes</div>' + filas(Object.entries(D.filas_por_tabla || {}).sort((a, b) => b[1].mb - a[1].mb).slice(0, 6).map(([k, x]) => [k, nf.format(x.filas) + ' filas · ' + v(x.mb, ' MB')])));
-    const iCron = { l: fallosCron ? 'rojo' : 'verde', nombre: 'Tareas automáticas', html: '<div class="ind"><span class="luz ' + (fallosCron ? 'rojo' : 'verde') + '"></span><span class="n">Tareas automáticas (precios, limpiezas…)</span><span class="x">' + (fallosCron ? fallosCron + ' fallos' : 'Sin fallos') + '</span></div>' };
-    const bQ = bloque('var(--verde)', 'Calidad', [
-        ind('Tickets que no se leen', Q.tickets_fallidos_pct, ' %', OBJ.ticketsFallan, 'Objetivo: ' + OBJ.ticketsFallan + ' % o menos', true), iCron,
-        ind('Cierres inesperados Android', play.cierres_pct, ' %', OBJ.cierres, 'Por debajo de 1 % (se apunta a mano)', true),
-        ind('Cierres inesperados iPhone', ios.cierres_pct, ' %', OBJ.cierres, 'Por debajo de 1 % (se apunta a mano)', true)], '',
-      filas([['Tickets que fallan', v(Q.tickets_fallidos)], ['Nota Google Play · App Store', v(play.nota) + ' · ' + v(ios.nota)]]) +
-      '<div class="sec">Tareas programadas (ejecuciones · fallos)</div>' + filas(Object.entries(Q.tareas_programadas || {}).map(([k, x]) => [k, v(x.ejecuciones) + ' · ' + (x.fallos ? '<span class="err">' + v(x.fallos) + '</span>' : '0')])));
-
-    const deps = [bP, bM, bD, bQ];
-    const lucesArriba = [luz(P.activas.mes, OBJ.activas), luz(P.altas, OBJ.altasMes), luz(P.grupos.activos_7_dias, OBJ.grupos), luz(ultRet ? ultRet.ret_30d_pct : null, OBJ.ret30)];
-    const todas = deps.map((d) => d.l).concat(lucesArriba), general = peor(todas), hayGris = deps.some((d) => d.l === 'gris') || lucesArriba.indexOf('gris') >= 0;
-    const avisos = [];
-    deps.forEach((d) => { if (d.l === 'rojo' || d.l === 'ambar') avisos.push([d.l, d.titulo + ': ' + d.malos.join(', ')]); });
-    if (activas != null && activas > 220) avisos.push(['ambar', 'Más de 220 activas: prepara el paso a Supabase Pro.']);
-    if (activas != null && activas < 40 && new Date() >= new Date('2027-04-01')) avisos.push(['rojo', 'Menos de 40 activas en abril: revisa la ficha y los primeros pasos antes que el marketing.']);
-    lucesArriba.forEach((l, i) => { if ((l === 'rojo' || l === 'ambar') && !avisos.some((x) => x[1].indexOf(['Activas al mes', 'Altas', 'Grupos activos', 'Vuelven a los 30 días'][i]) >= 0)) avisos.push([l, ['Activas al mes', 'Altas del periodo', 'Grupos activos', 'Vuelven a los 30 días'][i] + ' por debajo del objetivo']); });
-    const titular = general === 'verde' && hayGris ? 'Lo que se puede medir va bien, pero aún hay pocos datos' : general === 'verde' ? 'Todo en orden' : general === 'ambar' ? 'Hay cosas que vigilar' : general === 'rojo' ? 'Hay cosas que necesitan atención' : 'Todavía hay muy poca gente para medir';
-    const sub = general === 'gris' ? 'Con menos de 5 personas las cifras salen como «<5» y el semáforo se queda en gris. Se encenderá solo cuando llegue gente.' : avisos.length ? '' : hayGris ? 'Los indicadores en gris tienen menos de 5 personas y aún no cuentan.' : 'Ningún indicador está por debajo de lo esperado.';
-
-    $('#app').innerHTML =
-      '<div class="top"><div><h1>Panel de PalomApp</h1><div class="faint">Calculado ' + esc(new Date(R.periodo.calculado).toLocaleString('es-ES')) + ' · del ' + esc(desde) + ' al ' + esc(hasta) + '</div></div>' +
-      '<div class="fila"><input id="d" type="date" value="' + desde + '"><input id="h" type="date" value="' + hasta + '"><button id="ok">Ver</button><button class="ghost" id="salir">Salir</button></div></div>' +
-      '<section class="card estado ' + general + '"><span class="luz grande ' + general + '"></span><div style="flex:1"><b>' + titular + '</b>' +
-        (sub ? '<span class="muted">' + esc(sub) + '</span>' : '') +
-        (avisos.length ? '<ul class="avisos">' + avisos.map(([l, t]) => '<li><span class="luz ' + l + '"></span>' + esc(t) + '</li>').join('') + '</ul>' : '') +
-        '<div class="resumen-deps">' + deps.map((d) => '<span class="chip"><span class="luz ' + d.l + '"></span>' + d.titulo + ': ' + PALABRA[d.l] + '</span>').join('') + '</div></div></section>' +
-      '<div class="leyenda"><span><span class="luz verde"></span>Llega al objetivo</span><span><span class="luz ambar"></span>Cerca (60 % o más)</span><span><span class="luz rojo"></span>Lejos</span><span><span class="luz gris"></span>Pocos datos («&lt;5»)</span><span>Objetivos: a 3 meses de publicar</span></div>' +
-      '<div class="kpis">' +
-        kpi('Activas al mes', P.activas.mes, '', OBJ.activas, 'Objetivo: ' + OBJ.activas, flecha((d) => (((d.marketing || {}).crecimiento_semanal || []).slice(-1)[0] || {}).activas)) +
-        kpi('Altas del periodo', P.altas, '', OBJ.altasMes, 'Objetivo: ' + OBJ.altasMes + '/mes', flecha((d) => (((d.marketing || {}).crecimiento_semanal || []).slice(-1)[0] || {}).altas)) +
-        kpi('Grupos activos (7 días)', P.grupos.activos_7_dias, '', OBJ.grupos, 'Objetivo: ' + OBJ.grupos, flecha((d) => (((d.producto || {}).grupos) || {}).activos_7_dias)) +
-        kpi('Vuelven a los 30 días', ultRet ? ultRet.ret_30d_pct : null, ' %', OBJ.ret30, 'Objetivo: ' + OBJ.ret30 + ' %') +
-        kpi('Coste del mes', D.coste_mes.total_usd, ' $', null, num(D.coste_mes.por_activa_usd) != null ? v(D.coste_mes.por_activa_usd, ' $') + ' por activa' : 'Sin coste por activa aún') +
-      '</div>' +
-      '<div class="deps">' + deps.map((d) => d.html).join('') + '</div>' +
-      '<section class="card" style="margin-top:12px"><h2>Evolución semanal</h2><canvas id="g" width="1100" height="180"></canvas><div class="faint">Activas por semana (morado) y altas (amarillo). Se guarda una foto cada lunes.</div></section>' +
-      '<section class="card" style="margin-top:12px"><h2>Apuntar cifras de fuera (5 minutos a la semana)</h2><p class="faint" style="margin:4px 0 10px">Lo que no ve la app: tiendas, redes y facturas. Enciende los semáforos de nota, cierres y coste.</p>' +
-        '<div class="fila"><input id="mf" type="date" value="' + hoy() + '"><select id="ms">' +
-        [['play', 'Google Play'], ['app_store', 'App Store'], ['tiktok', 'TikTok'], ['instagram', 'Instagram'], ['youtube', 'YouTube'], ['coste', 'Factura (USD)']]
-          .map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</select>' +
-        '<select id="mc">' + [['visitas', 'Visitas a la ficha'], ['instalaciones', 'Instalaciones'], ['nota', 'Nota'], ['resenas', 'Reseñas'], ['cierres_pct', '% cierres inesperados'],
-          ['seguidores', 'Seguidores'], ['visualizaciones', 'Visualizaciones'], ['usd', 'Importe (USD)']].map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</select>' +
-        '<input id="mv" type="number" step="any" placeholder="Valor" style="width:120px"><button id="mg">Guardar</button><span id="mm" class="faint"></span></div></section>';
-    $('#ok').onclick = () => { desde = $('#d').value || desde; hasta = $('#h').value || hasta; cargar(); };
-    $('#salir').onclick = async () => { await sb.auth.signOut(); login(); };
-    $('#mg').onclick = async () => {
-      const fila = { fecha: $('#mf').value, fuente: $('#ms').value, clave: $('#mc').value, valor: Number($('#mv').value) };
-      if (!isFinite(fila.valor) || $('#mv').value === '') return ($('#mm').textContent = 'Pon un número');
-      const { error } = await sb.from('kpis_manual').upsert(fila, { onConflict: 'fecha,fuente,clave' });
-      $('#mm').textContent = error ? 'No se guardó: ' + error.message : 'Guardado ✓';
-      if (!error) setTimeout(cargar, 600);
+    const mb = num(D.base_de_datos_mb), play = R.a_mano && R.a_mano.play || {}, ios = R.a_mano && R.a_mano.app_store || {};
+    const notaPlay = num(manAct('play', 'nota')) != null ? manAct('play', 'nota') : play.nota;
+    const ind = {
+      Producto: [['Personas activas al mes', luz(Pp.activas.mes, OBJ.activas)], ['Apuntan en sus primeras 24 h', luz(Pp.apuntan_en_24h.pct, OBJ.apuntan24)],
+        ['Entran en un grupo en 7 días', luz(Pp.grupo_en_7_dias.pct, OBJ.grupo7)], ['Vuelven a los 7 días', luz(c.ultRet7 && c.ultRet7.ret_7d_pct, OBJ.ret7)]],
+      Crecimiento: [['Altas del periodo', luz(Pp.altas, OBJ.altasMes * rango().dias / 30)], ['Invitaciones que se usan', luz(g(R, 'marketing.invitaciones.usadas_pct'), OBJ.invUsadas)], ['Nota en Google Play', luz(notaPlay, OBJ.nota)]],
+      Sistema: [['Espacio de la base de datos', mb == null ? 'gris' : mb >= OBJ.mbPro * 0.9 ? 'rojo' : mb >= OBJ.mbPro * 0.7 ? 'ambar' : 'verde'], ['Coste por persona activa', luz(g(D, 'coste_mes.por_activa_usd'), OBJ.costeActiva, true)]],
+      Calidad: [['Tickets que no se leen', luz(Q.tickets_fallidos_pct, OBJ.ticketsFallan, true)], ['Tareas automáticas', fallosCron ? 'rojo' : 'verde'],
+        ['Cierres inesperados', luz(suma([num(manAct('play', 'cierres_pct')) != null ? manAct('play', 'cierres_pct') : play.cierres_pct, num(manAct('app_store', 'cierres_pct')) != null ? manAct('app_store', 'cierres_pct') : ios.cierres_pct]), OBJ.cierres, true)]],
     };
-    grafica();
+    const deps = Object.keys(ind).map((k) => [k, peor(ind[k].map((x) => x[1]))]);
+    const gen = peor(deps.map((d) => d[1])), hayGris = deps.some((d) => d[1] === 'gris');
+    const malos = [].concat(...Object.keys(ind).map((k) => ind[k].filter((x) => x[1] === 'rojo' || x[1] === 'ambar')));
+    const titular = gen === 'verde' && hayGris ? 'Lo que se puede medir va bien, pero aún hay pocos datos' : gen === 'verde' ? 'Todo en orden' : gen === 'ambar' ? 'Hay cosas que vigilar' : gen === 'rojo' ? 'Hay cosas que necesitan atención' : 'Todavía hay muy poca gente para medir';
+    const sub = gen === 'gris' ? 'Con menos de 5 personas las cifras salen como «<5» y el estado se queda en gris.' : malos.length ? 'Mira:' : 'Ningún indicador está por debajo del objetivo.';
+    return '<section class="card salud" style="--c:' + EST[gen][1] + '"><span class="orbe">' + ico(EST[gen][2]) + '</span>' +
+      '<div><b>' + esc(titular) + '</b><span class="muted" style="font-size:13px">' + esc(sub) + '</span>' +
+      (malos.length ? '<ul class="avisos">' + malos.slice(0, 6).map((m) => '<li>' + estado(m[1], m[0]) + '</li>').join('') + '</ul>' : '') + '</div>' +
+      '<div class="deps">' + deps.map((d) => '<div class="estado" style="--c:' + EST[d[1]][1] + '"><span>' + esc(d[0]) + '</span><span><span class="p"></span>' + EST[d[1]][0] + '</span></div>').join('') + '</div></section>';
   }
 
-  function grafica() {
-    const cv = $('#g'); if (!cv) return; const g = cv.getContext('2d'), W = cv.width, H = cv.height;
-    const pts = HIST.map((x) => { const s = ((x.datos.marketing || {}).crecimiento_semanal || []).slice(-1)[0] || {}; return { s: x.semana, a: typeof s.activas === 'number' ? s.activas : null, n: typeof s.altas === 'number' ? s.altas : null }; });
-    g.clearRect(0, 0, W, H); g.font = Math.round(13 * W / Math.max(200, cv.clientWidth || W)) + 'px system-ui'; // que se lea también en el móvil g.fillStyle = '#6E6E85';
-    if (pts.length < 2) { g.fillText('Hacen falta al menos 2 lunes de fotos para dibujar la evolución.', 12, H / 2); return; }
-    const max = Math.max(5, ...pts.map((p) => Math.max(p.a || 0, p.n || 0)));
-    const X = (i) => 30 + i * (W - 50) / (pts.length - 1), Y = (y) => H - 24 - (y / max) * (H - 40);
-    [['a', '#8B6CFF'], ['n', '#FFD166']].forEach(([k, c]) => { g.strokeStyle = c; g.lineWidth = 2.5; g.beginPath(); let on = false;
-      pts.forEach((p, i) => { if (p[k] == null) { on = false; return; } if (!on) { g.moveTo(X(i), Y(p[k])); on = true; } else g.lineTo(X(i), Y(p[k])); }); g.stroke(); });
-    g.fillStyle = '#6E6E85'; pts.forEach((p, i) => { if (i % Math.ceil(pts.length / 8) === 0) g.fillText(p.s.slice(5), X(i) - 14, H - 6); });
+  function pagVistazo() {
+    const c = datosComunes(), R = c.R, P = c.P, Pp = R.producto;
+    const visitas = manAct('web', 'visitas'), seg = sumaRedes('seguidores'), inst = sumaTiendas('instalaciones');
+    const tarjetas = '<div class="grid g4">' +
+      kpi({ titulo: 'Activas al mes', valor: Pp.activas.mes, prev: g(P, 'producto.activas.mes'), serie: serie(c.X, 'activas'), color: COLOR.activas, fuente: 'App', ir: 'app' }) +
+      kpi({ titulo: 'Altas del periodo', valor: Pp.altas, prev: g(P, 'producto.altas'), serie: serie(c.X, 'altas'), color: COLOR.altas, fuente: 'App', ir: 'app' }) +
+      kpi({ titulo: 'Vuelven a los 7 días', valor: c.ultRet7 ? c.ultRet7.ret_7d_pct : null, suf: ' %', puntos: true, prev: c.ultRet7P && c.ultRet7P.ret_7d_pct,
+        serie: c.ret.map((x) => num(x.ret_7d_pct)), color: 'var(--s3)', fuente: 'App', ir: 'app', vacio: 'Hace falta una semana de altas con 5 personas o más.' }) +
+      kpi({ titulo: 'Grupos activos (7 días)', valor: g(R, 'producto.grupos.activos_7_dias'), prev: g(P, 'producto.grupos.activos_7_dias'),
+        serie: ST.HIST.map((h) => num(g(h.datos, 'producto.grupos.activos_7_dias'))), color: 'var(--s7)', fuente: 'Juntos', ir: 'app' }) +
+      kpi({ titulo: 'Visitas a la web', valor: visitas, prev: manPrev('web', 'visitas'), serie: manSerie('web', 'visitas').vals, color: COLOR.web, fuente: 'Web', mano: 1, ir: 'web', vacio: 'Apunta las visitas o conecta Vercel Analytics.' }) +
+      kpi({ titulo: 'Seguidores en redes', valor: seg, prev: sumaRedes('seguidores', true), serie: sumaSerie(redes(), 'seguidores'), color: 'var(--s5)', fuente: 'Redes', mano: 1, ir: 'redes', vacio: 'Apunta los seguidores de cada red.' }) +
+      kpi({ titulo: 'Instalaciones', valor: inst, prev: sumaTiendas('instalaciones', true), serie: sumaSerie(tiendas(), 'instalaciones'), color: 'var(--s6)', fuente: 'Tiendas', mano: 1, ir: 'tiendas', vacio: 'Apunta las de Google Play y App Store.' }) +
+      kpi({ titulo: 'Coste del mes', valor: g(R, 'datos_seguridad.coste_mes.total_usd'), suf: ' $', dec: 2, prev: g(P, 'datos_seguridad.coste_mes.total_usd'), mejor: 'menos',
+        serie: ST.HIST.map((h) => num(g(h.datos, 'datos_seguridad.coste_mes.total_usd'))), color: 'var(--s4)', fuente: 'Sistema', ir: 'sistema',
+        nota: num(g(R, 'datos_seguridad.coste_mes.por_activa_usd')) != null ? nf2.format(g(R, 'datos_seguridad.coste_mes.por_activa_usd')) + ' $ por activa' : '' }) +
+      '</div>';
+    const evol = tarjeta('Evolución semanal', 'Personas activas y altas por semana (lunes a domingo)',
+      lineas({ labels: c.sem, series: [{ n: 'Activas', c: COLOR.activas, vals: serie(c.X, 'activas') }, { n: 'Altas', c: COLOR.altas, vals: serie(c.X, 'altas') }], alto: 220 }));
+    const n24 = num(Pp.apuntan_en_24h.pct) != null && num(Pp.apuntan_en_24h.base) != null ? Math.round(Pp.apuntan_en_24h.pct * Pp.apuntan_en_24h.base / 100) : Pp.apuntan_en_24h.pct;
+    const n7 = num(Pp.grupo_en_7_dias.pct) != null && num(Pp.grupo_en_7_dias.base) != null ? Math.round(Pp.grupo_en_7_dias.pct * Pp.grupo_en_7_dias.base / 100) : Pp.grupo_en_7_dias.pct;
+    const pasos = [];
+    if (visitas != null) pasos.push({ n: 'Visitas a la web', f: 'a mano', v: visitas });
+    if (manAct('web', 'clics_descargar') != null) pasos.push({ n: 'Clic en «Descargar»', f: 'a mano', v: manAct('web', 'clics_descargar') });
+    if (inst != null) pasos.push({ n: 'Instalan la app', f: 'tiendas, a mano', v: inst });
+    pasos.push({ n: 'Crean su cuenta', f: 'app', v: Pp.altas }, { n: 'Apuntan en 24 h', f: 'app', v: n24 }, { n: 'Entran en un grupo', f: 'app · en 7 días', v: n7 });
+    const emb = tarjeta('Embudo: de la visita a la costumbre', pasos.length > 3 ? 'Mezcla cifras de la app y apuntadas a mano' : 'Solo con datos de la app: apunta web y tiendas para verlo entero', embudo(pasos));
+    // tabla de canales
+    const filasC = [
+      ['app', 'App', 'Activas al mes', Pp.activas.mes, g(P, 'producto.activas.mes'), serie(c.X, 'activas'), COLOR.app, 'app'],
+      ['web', 'Web', 'Visitas', visitas, manPrev('web', 'visitas'), manSerie('web', 'visitas').vals, COLOR.web, 'web'],
+      ['blog', 'Blog', 'Visitas', manAct('blog', 'visitas'), manPrev('blog', 'visitas'), manSerie('blog', 'visitas').vals, COLOR.blog, 'blog'],
+    ].concat(redes().map((k) => [FUENTES[k].ic, FUENTES[k].nombre, 'Seguidores', manAct(k, 'seguidores'), manPrev(k, 'seguidores'), manSerie(k, 'seguidores').vals, COLOR[k], 'redes']))
+     .concat(tiendas().map((k) => [FUENTES[k].ic, FUENTES[k].nombre, 'Instalaciones', manAct(k, 'instalaciones'), manPrev(k, 'instalaciones'), manSerie(k, 'instalaciones').vals, COLOR[k], 'tiendas']));
+    const tabla = '<table class="tabla"><thead><tr><th>Canal</th><th class="r">Cifra</th><th class="r">Cambio</th><th class="r ocultar-s">Tendencia</th></tr></thead><tbody>' +
+      filasC.map((f) => { const vac = f[3] == null;
+        return '<tr class="clic" data-ir="' + f[7] + '"><td><div class="canal" style="--c:' + f[6] + '"><span class="ic">' + ico(f[0]) + '</span><span>' + esc(f[1]) + '<small>' + esc(f[2]) + '</small></span></div></td>' +
+          '<td class="r v">' + (vac ? '<span class="faint">Sin datos</span>' : fmt(f[3])) + '</td><td class="r">' + (vac ? '' : delta(f[3], f[4], 'mas')) + '</td><td class="r ocultar-s"><div class="sp" style="margin-left:auto">' + spark(f[5], f[6]) + '</div></td></tr>'; }).join('') +
+      '</tbody></table>';
+    return salud(c) + '<div class="seccion">Cifras clave</div>' + tarjetas +
+      '<div class="grid g21 mt">' + evol + emb + '</div>' +
+      '<div class="grid g12 mt">' + tarjeta('Retención', 'De cada semana de altas, cuántos vuelven', cohortes(c.ret, 6)) + tarjeta('Canales', 'Toca uno para ver su página', tabla) + '</div>';
   }
 
+  function cohortes(ret, max) {
+    ret = (ret || []).slice(-(max || 12));
+    if (!ret.length) return vacio('Aún no hay semanas de altas', 'Aparecerán cuando se registre gente.', null, 'usuarios');
+    const celda = (pct, base) => { const v = num(pct);
+      if (v == null) return '<td class="nada" title="' + (pct === '<5' ? 'Entre 1 y 4 personas' : 'Aún no ha pasado el tiempo') + '">' + (pct === '<5' ? '&lt;5' : '·') + '</td>';
+      const a = Math.round(12 + Math.min(1, v / 60) * 70);
+      return '<td class="c" style="background:color-mix(in oklab, var(--s1) ' + a + '%, var(--card2));color:' + (a > 50 ? '#fff' : 'var(--ink)') + '" title="' + esc(nf1.format(v) + ' % de ' + fmtTxt(base)) + '">' + nf0.format(v) + ' %</td>'; };
+    return '<table class="cohort"><thead><tr><th>Semana de alta</th><th>Altas</th><th>A los 7 días</th><th>A los 30 días</th></tr></thead><tbody>' +
+      ret.slice().reverse().map((x) => '<tr><td>' + corta(x.semana) + '</td><td style="color:var(--ink2)">' + fmt(x.altas) + '</td>' + celda(x.ret_7d_pct, x.base_7d) + celda(x.ret_30d_pct, x.base_30d) + '</tr>').join('') + '</tbody></table>' +
+      '<div class="faint" style="margin-top:8px">Más intenso = vuelve más gente. «·» = aún no ha pasado el tiempo.</div>';
+  }
+
+  const NOMB = { cuentas_bancarias: 'Cuentas del banco', varias_cuentas: 'Varias cuentas', metas: 'Metas', deudas: 'Deudas', importar_extracto: 'Importar extracto', pagos_fijos: 'Pagos fijos',
+    cobros_fijos: 'Cobros fijos', trayecto: 'Gasolina de un trayecto', informes: 'Informes', inicio_a_su_gusto: 'Inicio a su gusto', con_configuracion: 'Con la app configurada', tickets: 'Leen tickets',
+    inversiones: 'Apuntan inversiones', traspasos: 'Hacen traspasos', apartar_ahorro: 'Apartan para metas', tareas: 'Crean tareas', agenda_compartida_y_planes: 'Planes y agenda de grupo',
+    juntos_apuntan: 'Apuntan en Juntos', en_algun_grupo_hoy: 'Están en algún grupo', comparten_su_agenda_hoy: 'Comparten su agenda', aportan_a_metas_compartidas_alguna_vez: 'Aportan a metas compartidas' };
+  const herrItems = (o) => Object.keys(o || {}).map((k) => ({ n: NOMB[k] || bonito(k), v: o[k] })).sort((a, b) => (num(b.v) || 0) - (num(a.v) || 0));
+
+  function pagApp() {
+    const c = datosComunes(), R = c.R, P = c.P, Pp = R.producto, M = R.marketing, D = R.datos_seguridad, Q = R.calidad;
+    const cifras = '<div class="grid g4">' +
+      kpi({ titulo: 'Cuentas', valor: g(D, 'usuarios_auth.cuentas_vivas'), prev: g(P, 'datos_seguridad.usuarios_auth.cuentas_vivas'), serie: serie(c.X, 'cuentas_al_acabar'), color: COLOR.cuentas, nota: 'abiertas hoy' }) +
+      kpi({ titulo: 'Altas', valor: Pp.altas, prev: g(P, 'producto.altas'), serie: serie(c.X, 'altas'), color: COLOR.altas }) +
+      kpi({ titulo: 'Activas al mes', valor: Pp.activas.mes, prev: g(P, 'producto.activas.mes'), serie: serie(c.X, 'activas'), color: COLOR.activas,
+        nota: 'semana ' + fmtTxt(Pp.activas.semana) + ' · último día ' + fmtTxt(Pp.activas.ultimo_dia) }) +
+      kpi({ titulo: 'Uso diario', valor: Pp.activas.dia_entre_mes_pct, suf: ' %', puntos: true, prev: g(P, 'producto.activas.dia_entre_mes_pct'), color: 'var(--s7)', nota: 'activas del día ÷ del mes',
+        serie: ST.HIST.map((h) => num(g(h.datos, 'producto.activas.dia_entre_mes_pct'))) }) +
+      '</div>';
+    const crece = tarjeta('Crecimiento', 'Cuentas al acabar cada semana, activas y altas', lineas({ labels: c.sem, area: true,
+      series: [{ n: 'Cuentas', c: COLOR.cuentas, vals: serie(c.X, 'cuentas_al_acabar') }, { n: 'Activas', c: COLOR.activas, vals: serie(c.X, 'activas') }, { n: 'Altas', c: COLOR.altas, vals: serie(c.X, 'altas') }], alto: 240 }));
+    const primeros = '<div class="grid g2" style="gap:10px">' +
+      kpi({ titulo: 'Apuntan en 24 h', valor: Pp.apuntan_en_24h.pct, suf: ' %', puntos: true, prev: g(P, 'producto.apuntan_en_24h.pct'), nota: 'objetivo ' + OBJ.apuntan24 + ' %', color: 'var(--s3)' }) +
+      kpi({ titulo: 'Grupo en 7 días', valor: Pp.grupo_en_7_dias.pct, suf: ' %', puntos: true, prev: g(P, 'producto.grupo_en_7_dias.pct'), nota: 'objetivo ' + OBJ.grupo7 + ' %', color: 'var(--s7)' }) + '</div>';
+    const uso = tarjeta('Qué usan', 'Personas que lo hicieron en el periodo', barras(herrItems(Pp.herramientas_usadas_en_periodo), { c: 'var(--s1)', max: 12 }));
+    const conf = tarjeta('Qué tienen configurado', 'Personas con cada cosa puesta hoy', barras(herrItems(Pp.herramientas_configuradas_hoy).filter((x) => x.n !== 'Con la app configurada'), { c: 'var(--s3)', max: 12 }));
+    const G = Pp.grupos || {}, PG = Pp.personas_por_grupo || {};
+    const juntos = '<div class="grid g3">' +
+      tarjeta('Grupos', 'Creados, abiertos y con actividad', '<div class="mini" style="margin-top:0">' +
+        [['Creados', G.creados, g(P, 'producto.grupos.creados')], ['Abiertos', G.abiertos], ['Activos en el periodo', G.activos_periodo, g(P, 'producto.grupos.activos_periodo')], ['Activos (7 días)', G.activos_7_dias, g(P, 'producto.grupos.activos_7_dias')],
+          ['De dos (directos)', G.directos_creados], ['Personas por grupo', PG.media]].map((x) => '<div><span>' + x[0] + '</span><b>' + fmt(x[1]) + '</b>' + (x[2] !== undefined ? '<span>' + delta(x[1], x[2], 'mas') + '</span>' : '') + '</div>').join('') + '</div>') +
+      tarjeta('Tamaño de los grupos', 'Personas con cuenta en cada grupo abierto', barras([{ n: '1 persona', v: PG.grupos_de_1 }, { n: '2 personas', v: PG.grupos_de_2 }, { n: '3 a 5', v: PG.grupos_de_3_a_5 }, { n: '6 o más', v: PG.grupos_de_6_o_mas }], { c: 'var(--s7)' })) +
+      tarjeta('Invitaciones', 'De la invitación al alta', embudo([{ n: 'Invitaciones creadas', v: g(M, 'invitaciones.creadas') }, { n: 'Se usan', v: g(M, 'invitaciones.usadas_de_esas') }]) +
+        '<div class="sep" style="height:12px"></div>' + partida([{ n: 'Altas por invitación', v: num(M.altas_por_invitacion) }, { n: 'Altas directas', v: num(M.altas_directas) }]) +
+        '<div class="faint">Enlaces para personas sin cuenta: ' + fmtTxt(g(M, 'enlaces_sin_cuenta.creados')) + ' creados · ' + fmtTxt(g(M, 'enlaces_sin_cuenta.usados')) + ' usados</div>') +
+      '</div>';
+    const tick = D.tickets_por_modelo || {}, tickItems = Object.keys(tick).map((k) => ({ n: k, v: tick[k].lecturas }));
+    const plataformas = tarjeta('Android, iPhone y web', 'Qué aparato usa cada persona',
+      vacio('Todavía no se mide', 'La base de datos ya guarda el aparato de quien activa los avisos y el origen de cada movimiento, pero el resumen no lo cuenta aún. Propuesta en docs/57 (pendiente de tu visto bueno).', null, 'app'));
+    return '<div class="seccion">Personas</div>' + cifras +
+      '<div class="grid g21 mt">' + crece + '<div class="grid" style="gap:14px">' + primeros + plataformas + '</div></div>' +
+      '<div class="seccion">Retención por cohortes</div>' + tarjeta('Vuelven tras su alta', 'Cada fila es una semana de altas; vuelven = usan la app entre los días 7-14 y 30-37', cohortes(c.ret, 12)) +
+      '<div class="seccion">Funciones</div><div class="grid g2">' + uso + conf + '</div>' +
+      '<div class="seccion">Juntos</div>' + juntos +
+      '<div class="seccion">Tickets</div><div class="grid g2">' +
+        tarjeta('Lecturas por modelo', 'Tickets leídos con foto en el periodo', barras(tickItems, { c: 'var(--s4)' })) +
+        '<div class="grid g2" style="gap:14px">' + kpi({ titulo: 'Tickets que no se leen', valor: Q.tickets_fallidos_pct, suf: ' %', puntos: true, mejor: 'menos', prev: g(P, 'calidad.tickets_fallidos_pct'), nota: 'objetivo ≤ ' + OBJ.ticketsFallan + ' %', color: 'var(--s8)' }) +
+          kpi({ titulo: 'Personas que leen tickets', valor: g(Pp, 'herramientas_usadas_en_periodo.tickets'), prev: g(P, 'producto.herramientas_usadas_en_periodo.tickets'), color: 'var(--s4)' }) + '</div></div>';
+  }
+
+  // páginas de fuera: web, blog
+  function pagFuera(fuente) {
+    const F = FUENTES[fuente];
+    if (!hayFuente(fuente)) return paginaVacia(fuente, fuente === 'web' ? 'La web aún no tiene cifras' : 'El blog aún no tiene cifras',
+      'Activa Vercel Web Analytics (sin cookies) y apunta aquí las cifras de cada semana, o importa el CSV que exporta Vercel. La conexión automática está propuesta en docs/57.');
+    const s = manSerie(fuente, 'visitas'), cl = fuente === 'web' ? 'clics_descargar' : 'clics_app';
+    const vis = manAct(fuente, 'visitas'), clics = manAct(fuente, cl);
+    const conv = vis && clics != null ? clics / vis * 100 : null, convP = manPrev(fuente, 'visitas') && manPrev(fuente, cl) != null ? manPrev(fuente, cl) / manPrev(fuente, 'visitas') * 100 : null;
+    let cifras = '<div class="grid g4">' +
+      kpi({ titulo: 'Visitas', valor: vis, prev: manPrev(fuente, 'visitas'), serie: s.vals, color: COLOR[fuente], fuente: 'a mano', mano: 1 });
+    if (fuente === 'web') cifras += kpi({ titulo: 'Visitantes únicos', valor: manAct('web', 'visitantes'), prev: manPrev('web', 'visitantes'), serie: manSerie('web', 'visitantes').vals, color: 'var(--s3)' }) +
+      kpi({ titulo: 'Clics en «Descargar»', valor: clics, prev: manPrev('web', cl), serie: manSerie('web', cl).vals, color: 'var(--s2)' }) +
+      kpi({ titulo: 'Conversión a descarga', valor: conv, suf: ' %', puntos: true, prev: convP, nota: 'clics ÷ visitas', color: 'var(--s6)' });
+    else cifras += kpi({ titulo: 'Tiempo de lectura', valor: manAct('blog', 'tiempo_seg') != null ? manAct('blog', 'tiempo_seg') / 60 : null, suf: ' min', dec: 1, prev: manPrev('blog', 'tiempo_seg') != null ? manPrev('blog', 'tiempo_seg') / 60 : null, serie: manSerie('blog', 'tiempo_seg').vals, color: 'var(--s3)', nota: 'media por visita' }) +
+      kpi({ titulo: 'Clics hacia la app', valor: clics, prev: manPrev('blog', cl), serie: manSerie('blog', cl).vals, color: 'var(--s2)' }) +
+      kpi({ titulo: 'Suscriptores', valor: manAct('blog', 'suscriptores'), prev: manPrev('blog', 'suscriptores'), serie: manSerie('blog', 'suscriptores').vals, color: 'var(--s6)', vacio: 'Si algún día hay boletín.' });
+    cifras += '</div>';
+    const evol = tarjeta('Visitas por semana', 'Últimas semanas', lineas({ labels: s.labels, area: true, series: [{ n: 'Visitas', c: COLOR[fuente], vals: s.vals }].concat(fuente === 'web' ? [{ n: 'Visitantes únicos', c: 'var(--s3)', vals: manSerie('web', 'visitantes').vals }] : []), alto: 230 }));
+    const origen = desglose(fuente, 'origen_');
+    const ori = tarjeta('De dónde llegan', 'Visitas por origen en el periodo', origen.length ? partida(origen) : vacio('Sin orígenes', 'Apunta claves «origen_google», «origen_instagram»… o importa el CSV.', fuente, 'redes'));
+    const pref = fuente === 'web' ? 'pag_' : 'art_', lista = desglose(fuente, pref);
+    const top = tarjeta(fuente === 'web' ? 'Páginas más vistas' : 'Artículos más leídos', 'Visitas en el periodo', lista.length ? barras(lista, { c: COLOR[fuente], max: 10 }) :
+      vacio('Sin desglose', 'Apunta claves «' + pref + 'nombre» o importa el CSV.', fuente, fuente));
+    const extra = fuente === 'web' ? '<div class="grid g2 mt">' + kpi({ titulo: 'Páginas vistas', valor: manAct('web', 'paginas_vistas'), prev: manPrev('web', 'paginas_vistas'), serie: manSerie('web', 'paginas_vistas').vals, color: 'var(--s7)' }) +
+      kpi({ titulo: 'Rebote', valor: manAct('web', 'rebote_pct'), suf: ' %', puntos: true, mejor: 'menos', prev: manPrev('web', 'rebote_pct'), serie: manSerie('web', 'rebote_pct').vals, color: 'var(--s8)', nota: 'se van sin ver otra página' }) + '</div>' : '';
+    return cifras + '<div class="grid g21 mt">' + evol + ori + '</div>' + '<div class="grid g2 mt">' + top + tarjeta('Apuntar cifras', 'Cada semana, 2 minutos', '<p class="muted" style="margin:0 0 12px;font-size:13px">Desde Vercel → Analytics copia visitas, visitantes, páginas y orígenes de la semana. Lo que vuelvas a meter con la misma fecha se corrige, no se duplica.</p><div class="fila" style="display:flex;gap:8px;flex-wrap:wrap">' + enchufar(fuente) + '</div>') + '</div>' + extra;
+  }
+
+  function paginaVacia(fuente, titulo, texto) {
+    return '<div class="card vacio-pag">' + vacio(titulo, texto, fuente, FUENTES[fuente] ? FUENTES[fuente].ic : 'enchufe') + '</div>';
+  }
+
+  function pagRedes() {
+    const rs = redes(), con = rs.filter(hayFuente);
+    if (!con.length) return paginaVacia('instagram', 'Las redes aún no tienen cifras', 'Apunta cada semana seguidores, alcance e interacciones de Instagram, TikTok, YouTube o LinkedIn. La conexión automática con sus APIs está propuesta en docs/57.');
+    const tot = '<div class="grid g4">' +
+      kpi({ titulo: 'Seguidores en total', valor: sumaRedes('seguidores'), prev: sumaRedes('seguidores', true), serie: sumaSerie(rs, 'seguidores'), color: 'var(--s5)' }) +
+      kpi({ titulo: 'Alcance y vistas', valor: suma([sumaRedes('alcance'), sumaRedes('visualizaciones')]), prev: suma([sumaRedes('alcance', true), sumaRedes('visualizaciones', true)]), serie: sumaSerie(rs, 'alcance').map((v, i) => suma([v, sumaSerie(rs, 'visualizaciones')[i]])), color: 'var(--s1)' }) +
+      kpi({ titulo: 'Interacciones', valor: sumaRedes('interacciones'), prev: sumaRedes('interacciones', true), serie: sumaSerie(rs, 'interacciones'), color: 'var(--s3)' }) +
+      kpi({ titulo: 'Publicaciones', valor: sumaRedes('publicaciones'), prev: sumaRedes('publicaciones', true), serie: sumaSerie(rs, 'publicaciones'), color: 'var(--s4)' }) + '</div>';
+    const tarj = '<div class="grid g' + Math.min(3, Math.max(2, con.length)) + ' mt">' + con.map((k) => {
+      const F = FUENTES[k], alc = manAct(k, 'alcance') != null ? manAct(k, 'alcance') : manAct(k, 'visualizaciones'), it = manAct(k, 'interacciones');
+      const tasa = alc && it != null ? it / alc * 100 : null;
+      return '<section class="card red" style="--c:' + COLOR[k] + '"><div class="cab-r"><span class="ic">' + ico(F.ic) + '</span><div><h2>' + esc(F.nombre) + '</h2><div class="faint">' + esc(F.claves.seguidores[0]) + '</div></div></div>' +
+        '<div class="grande">' + fmt(manAct(k, 'seguidores')) + '</div><div>' + delta(manAct(k, 'seguidores'), manPrev(k, 'seguidores'), 'mas') + '</div>' +
+        '<div style="height:42px;margin-top:8px">' + spark(manSerie(k, 'seguidores').vals, COLOR[k]) + '</div>' +
+        '<div class="mini"><div><span>' + esc(F.claves.alcance ? F.claves.alcance[0] : 'Visualizaciones') + '</span><b>' + fmt(alc) + '</b></div><div><span>Interacciones</span><b>' + fmt(it) + '</b></div>' +
+        '<div><span>Tasa de interacción</span><b>' + fmt(tasa, ' %', 1) + '</b></div><div><span>Publicaciones</span><b>' + fmt(manAct(k, 'publicaciones')) + '</b></div></div></section>';
+    }).join('') + '</div>';
+    const ss = con.map((k) => ({ n: FUENTES[k].nombre, c: COLOR[k], vals: manSerie(k, 'seguidores').vals }));
+    const evol = tarjeta('Seguidores por semana', 'Cada red con su color', lineas({ labels: manSerie(con[0], 'seguidores').labels, series: ss, alto: 230 }));
+    const faltan = rs.filter((k) => !hayFuente(k));
+    return tot + tarj + '<div class="grid g21 mt">' + evol + tarjeta('Apuntar cifras', 'Cada lunes, desde las estadísticas de cada red', '<p class="muted" style="margin:0 0 12px;font-size:13px">' +
+      (faltan.length ? 'Sin cifras todavía: ' + esc(faltan.map((k) => FUENTES[k].nombre).join(', ')) + '. ' : '') + 'Seguidores es la cifra del día; alcance, interacciones y publicaciones, lo de la semana.</p><div style="display:flex;gap:8px;flex-wrap:wrap">' + enchufar(faltan[0] || 'instagram') + '</div>') + '</div>';
+  }
+
+  function pagTiendas() {
+    const ts = tiendas(), con = ts.filter(hayFuente);
+    if (!con.length) return paginaVacia('play', 'Las tiendas aún no tienen cifras', 'Apunta cada semana instalaciones, visitas a la ficha, nota y cierres de Google Play Console y App Store Connect. La conexión automática está propuesta en docs/57.');
+    const inst = sumaTiendas('instalaciones'), vis = sumaTiendas('visitas');
+    const tot = '<div class="grid g4">' +
+      kpi({ titulo: 'Instalaciones', valor: inst, prev: sumaTiendas('instalaciones', true), serie: sumaSerie(ts, 'instalaciones'), color: 'var(--s6)' }) +
+      kpi({ titulo: 'Visitas a las fichas', valor: vis, prev: sumaTiendas('visitas', true), serie: sumaSerie(ts, 'visitas'), color: 'var(--s1)' }) +
+      kpi({ titulo: 'Conversión de la ficha', valor: vis && inst != null ? inst / vis * 100 : null, suf: ' %', puntos: true, prev: sumaTiendas('visitas', true) && sumaTiendas('instalaciones', true) != null ? sumaTiendas('instalaciones', true) / sumaTiendas('visitas', true) * 100 : null, nota: 'instalan ÷ visitan', color: 'var(--s3)' }) +
+      kpi({ titulo: 'Desinstalaciones', valor: sumaTiendas('desinstalaciones'), prev: sumaTiendas('desinstalaciones', true), mejor: 'menos', serie: sumaSerie(ts, 'desinstalaciones'), color: 'var(--s8)' }) + '</div>';
+    const cols = '<div class="grid g2 mt">' + ts.map((k) => { const F = FUENTES[k];
+      if (!hayFuente(k)) return '<section class="card red" style="--c:' + COLOR[k] + '"><div class="cab-r"><span class="ic">' + ico(F.ic) + '</span><h2>' + esc(F.nombre) + '</h2></div>' + vacio('Sin cifras', 'Aún no has apuntado nada de ' + F.nombre + '.', k, F.ic) + '</section>';
+      const nota = manAct(k, 'nota'), est = num(nota) != null ? '★★★★★'.slice(0, Math.round(nota)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(nota)) : '';
+      const cierres = manAct(k, 'cierres_pct');
+      return '<section class="card red" style="--c:' + COLOR[k] + '"><div class="cab-r"><span class="ic">' + ico(F.ic) + '</span><div><h2>' + esc(F.nombre) + '</h2><div class="faint">Instalaciones en el periodo</div></div></div>' +
+        '<div class="grande">' + fmt(manAct(k, 'instalaciones')) + '</div><div>' + delta(manAct(k, 'instalaciones'), manPrev(k, 'instalaciones'), 'mas') + '</div>' +
+        '<div style="height:42px;margin-top:8px">' + spark(manSerie(k, 'instalaciones').vals, COLOR[k]) + '</div>' +
+        '<div class="mini"><div><span>Nota media</span><b>' + fmt(nota, '', 1) + ' <span class="estrellas" aria-hidden="true">' + est + '</span></b></div><div><span>Reseñas</span><b>' + fmt(manAct(k, 'resenas')) + '</b></div>' +
+        '<div><span>Visitas a la ficha</span><b>' + fmt(manAct(k, 'visitas')) + '</b></div><div><span>Cierres inesperados</span><b>' + fmt(cierres, ' %', 2) + ' ' + (num(cierres) != null ? estado(luz(cierres, OBJ.cierres, true)) : '') + '</b></div></div></section>'; }).join('') + '</div>';
+    const evol = tarjeta('Instalaciones por semana', 'Google Play y App Store', lineas({ labels: manSerie(ts[0], 'instalaciones').labels, series: ts.map((k) => ({ n: FUENTES[k].nombre, c: COLOR[k], vals: manSerie(k, 'instalaciones').vals })), alto: 230 }));
+    return tot + cols + '<div class="mt">' + evol + '</div>';
+  }
+
+  function pagSistema() {
+    const c = datosComunes(), R = c.R, P = c.P, D = R.datos_seguridad, Q = R.calidad;
+    const mb = num(D.base_de_datos_mb), pct = mb == null ? 0 : Math.min(100, mb / 500 * 100), l = mb == null ? 'gris' : mb >= OBJ.mbPro * 0.9 ? 'rojo' : mb >= OBJ.mbPro * 0.7 ? 'ambar' : 'verde';
+    const C = D.coste_mes || {};
+    const fallos = Object.values(Q.tareas_programadas || {}).reduce((a, x) => a + (num(x.fallos) || 0), 0);
+    const cifras = '<div class="grid g4">' +
+      kpi({ titulo: 'Coste del mes', valor: C.total_usd, suf: ' $', dec: 2, mejor: 'menos', prev: g(P, 'datos_seguridad.coste_mes.total_usd'), serie: ST.HIST.map((h) => num(g(h.datos, 'datos_seguridad.coste_mes.total_usd'))), color: 'var(--s4)', nota: 'mes ' + (C.mes || '') }) +
+      kpi({ titulo: 'Coste por activa', valor: C.por_activa_usd, suf: ' $', dec: 2, mejor: 'menos', prev: g(P, 'datos_seguridad.coste_mes.por_activa_usd'), color: 'var(--s2)', nota: 'objetivo ≤ 0,10 $', vacio: 'Con 5 activas o más.' }) +
+      kpi({ titulo: 'Entraron en 30 días', valor: g(D, 'usuarios_auth.entraron_30_dias'), prev: g(P, 'datos_seguridad.usuarios_auth.entraron_30_dias'), color: 'var(--s1)', nota: 'de 50.000 del plan gratis' }) +
+      kpi({ titulo: 'Cuentas borradas', valor: g(D, 'cuentas_borradas.en_periodo'), prev: g(P, 'datos_seguridad.cuentas_borradas.en_periodo'), mejor: 'menos', color: 'var(--s8)', nota: 'total ' + fmtTxt(g(D, 'cuentas_borradas.total')) }) + '</div>';
+    const bd = tarjeta('Base de datos', 'Plan gratis: 500 MB. Pasar a Pro al llegar a ' + OBJ.mbPro + ' MB', '<div class="grande">' + fmt(mb, ' MB') + '</div>' + estado(l) +
+      '<div class="medidor" style="--c:' + EST[l][1] + '"><i style="width:' + pct + '%"></i><b style="left:' + (OBJ.mbPro / 500 * 100) + '%" title="' + OBJ.mbPro + ' MB"></b></div><div class="medidor-l"><span>0</span><span>' + OBJ.mbPro + ' MB</span><span>500 MB</span></div>' +
+      (D.plan_gratis_aviso ? '<p class="faint" style="margin:12px 0 0">' + esc(D.plan_gratis_aviso) + '</p>' : ''));
+    const coste = tarjeta('En qué se va el dinero', 'Este mes, en dólares', partida([{ n: 'Lectura de tickets', v: num(C.tickets_usd), c: 'var(--s4)' }, { n: 'Supabase', v: num(C.supabase_usd), c: 'var(--s1)' }, { n: 'Apuntado a mano', v: num(C.apuntado_a_mano_usd), c: 'var(--s7)' }]) ||
+      vacio('Sin gastos este mes', 'Cuando haya facturas o lecturas de tickets, saldrán aquí.', 'coste', 'sistema'));
+    const tablas = Object.entries(D.filas_por_tabla || {}).map(([k, x]) => ({ n: k, v: num(x && x.mb) })).filter((x) => x.v != null).sort((a, b) => b.v - a.v);
+    const tareas = Object.entries(Q.tareas_programadas || {});
+    const tt = '<table class="tabla"><thead><tr><th>Tarea</th><th class="r">Veces</th><th class="r">Estado</th></tr></thead><tbody>' +
+      (tareas.length ? tareas.map(([k, x]) => '<tr><td>' + esc(k) + '</td><td class="r v">' + fmt(x.ejecuciones) + '</td><td class="r">' + (num(x.fallos) ? estado('rojo', nf0.format(x.fallos) + ' fallos') : estado('verde', 'Sin fallos')) + '</td></tr>').join('') :
+        '<tr><td colspan="3" class="faint">Sin datos de tareas programadas.</td></tr>') + '</tbody></table>';
+    return cifras + '<div class="grid g2 mt">' + bd + coste + '</div>' +
+      '<div class="grid g2 mt">' + tarjeta('Tablas más grandes', 'MB que ocupa cada una', barras(tablas, { c: 'var(--s1)', suf: ' MB', max: 8 })) +
+        tarjeta('Tareas automáticas', fallos ? 'Alguna ha fallado en el periodo' : 'Todo en marcha', tt) + '</div>';
+  }
+
+  /* ======================================================================
+     7. Armazón, eventos y hojas
+     ====================================================================== */
+  function pintar() {
+    const r = rango(), pag = PAGINAS.find((p) => p[0] === ST.pag) || PAGINAS[0];
+    chN = 0; Object.keys(CH).forEach((k) => delete CH[k]);
+    let cuerpo;
+    try {
+      cuerpo = ST.pag === 'app' ? pagApp() : ST.pag === 'web' ? pagFuera('web') : ST.pag === 'blog' ? pagFuera('blog') : ST.pag === 'redes' ? pagRedes() :
+        ST.pag === 'tiendas' ? pagTiendas() : ST.pag === 'sistema' ? pagSistema() : pagVistazo();
+    } catch (e) { cuerpo = '<div class="card"><p class="err">No se pudo dibujar esta página: ' + esc(e && e.message) + '</p></div>'; }
+    const nav = (cls) => PAGINAS.map((p) => '<button data-pag="' + p[0] + '"' + (p[0] === ST.pag ? ' aria-current="page"' : '') + '>' + ico(p[0]) + '<span>' + p[1] + '</span></button>').join('');
+    const temaBtn = '<button class="btn ico" id="tema" title="Cambiar a modo ' + (ST.tema === 'light' ? 'oscuro' : 'claro') + '" aria-label="Cambiar tema">' + ico(ST.tema === 'light' ? 'luna' : 'sol') + '</button>';
+    const calc = ST.cargado ? ST.cargado.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
+    $('#app').innerHTML = (DEMO ? '<div class="demo">MODO DEMO · Datos inventados para revisar el diseño. No son cifras reales. <a href="panel.html">Salir</a></div>' : '') +
+      '<div class="shell"><aside class="side"><div class="marca"><span class="logo"></span><div>PalomApp<small>Panel de datos</small></div></div>' +
+      '<nav class="nav">' + nav() + '</nav><div class="abajo"><div class="nav"><div class="sep"></div><button id="apuntarS">' + ico('lapiz') + '<span>Apuntar cifras</span></button>' +
+      (DEMO ? '' : '<button id="salir">' + ico('salir') + '<span>Salir</span></button>') + '</div></div></aside>' +
+      '<div class="main"><header class="cab"><div class="cab-in"><div><h1>' + esc(pag[1]) + '</h1><div class="sub">Del ' + corta(r.desde) + ' al ' + corta(r.hasta) + (ST.comparar ? ' · frente a los ' + r.dias + ' días anteriores' : '') + (calc ? ' · calculado a las ' + calc : '') + '</div></div>' +
+      '<div class="der"><div class="seg" role="group" aria-label="Periodo">' + PERIODOS.map((p) => '<button data-per="' + p[0] + '" aria-pressed="' + (p[0] === ST.per) + '" title="' + p[2] + '">' + p[0] + '</button>').join('') + '</div>' +
+      '<label class="chk ocultar-m"><input type="checkbox" id="comp"' + (ST.comparar ? ' checked' : '') + '>Comparar</label>' +
+      '<button class="btn ico" id="recargar" title="Volver a calcular" aria-label="Volver a calcular">' + ico('recargar') + '</button>' + temaBtn +
+      '<button class="btn pri ocultar-m" id="apuntar">' + ico('mas') + 'Apuntar</button></div></div>' +
+      '<nav class="tabs-m" aria-label="Páginas">' + nav('m') + '</nav></header>' +
+      '<div class="wrap">' + cuerpo + '<p class="faint" style="margin-top:28px">Solo cifras agregadas: de 1 a 4 personas sale «&lt;5». Las cifras marcadas con borde de rayas se apuntan a mano. Objetivos: a 3 meses de publicar (docs/37).</p></div></div></div>' +
+      '<div id="tip"></div>';
+    const act = $('.tabs-m [aria-current]'); if (act && act.scrollIntoView && window.innerWidth < 980) { try { act.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) { /* jsdom */ } }
+  }
+
+  // clics (delegados, sobreviven a cada repintado)
+  document.addEventListener('click', async (e) => {
+    const t = e.target.closest('button, [data-ir], tr[data-ir]'); if (!t) return;
+    if (t.dataset.pag) { ST.pag = t.dataset.pag; pintar(); window.scrollTo(0, 0); return; }
+    if (t.dataset.ir) { ST.pag = t.dataset.ir; pintar(); window.scrollTo(0, 0); return; }
+    if (t.dataset.per) { ST.per = t.dataset.per; guardar('panelPer', ST.per); ST.cargado = null; pintar(); cargar(); return; }
+    if (t.dataset.apuntar) return hojaApuntar(t.dataset.apuntar);
+    if (t.dataset.csv) return hojaApuntar(t.dataset.csv, true);
+    if (t.id === 'tema') { ST.tema = ST.tema === 'light' ? 'dark' : 'light'; guardar('panelTema', ST.tema); document.documentElement.dataset.theme = ST.tema; pintar(); return; }
+    if (t.id === 'recargar') return cargar();
+    if (t.id === 'apuntar' || t.id === 'apuntarS') return hojaApuntar(ST.pag === 'redes' ? 'instagram' : ST.pag === 'tiendas' ? 'play' : ST.pag === 'blog' ? 'blog' : 'web');
+    if (t.id === 'salir') { await sb.auth.signOut(); ST.R = null; return login(); }
+    if (t.id === 'cerrarHoja' || t.classList.contains('velo')) return cerrarHoja();
+  });
+  document.addEventListener('change', (e) => { if (e.target.id === 'comp') { ST.comparar = e.target.checked; guardar('panelComparar', ST.comparar ? '1' : '0'); cargar(); } });
+
+  // ficha flotante: gráficos de línea (cruz) y cualquier [data-tip]
+  function ficha(html, x, y) { const tp = $('#tip'); if (!tp) return; tp.innerHTML = html; tp.style.display = 'block';
+    const w = tp.offsetWidth, h = tp.offsetHeight, W = window.innerWidth; tp.style.left = Math.max(8, Math.min(W - w - 8, x + 14)) + 'px'; tp.style.top = Math.max(8, y - h - 12) + 'px'; }
+  const quitarFicha = () => { const tp = $('#tip'); if (tp) tp.style.display = 'none'; document.querySelectorAll('.ch-plot.on').forEach((p) => p.classList.remove('on')); };
+  document.addEventListener('pointermove', (e) => {
+    const plot = e.target.closest && e.target.closest('.ch-plot');
+    if (plot) {
+      const o = CH[plot.dataset.ch]; if (!o) return;
+      const b = plot.getBoundingClientRect(), n = o.labels.length - 1, i = Math.max(0, Math.min(n, Math.round((e.clientX - b.left) / b.width * n)));
+      plot.classList.add('on'); plot.querySelector('.ch-cruz').style.left = o.X(i) + '%';
+      const puntos = plot.querySelectorAll('.ch-punto');
+      o.series.forEach((s, k) => { const v = num(s.vals[i]), p = puntos[k]; if (!p) return; if (v == null) { p.style.visibility = 'hidden'; return; } p.style.visibility = 'visible'; p.style.left = o.X(i) + '%'; p.style.top = o.Y(v) + '%'; });
+      ficha('<div class="t">Semana del ' + corta(o.labels[i]) + '</div>' + o.series.map((s) => '<div class="r"><span><i style="--c:' + s.c + '"></i>' + esc(s.n) + '</span><b>' + esc(fmtTxt(s.vals[i], o.suf)) + '</b></div>').join(''), e.clientX, e.clientY);
+      return;
+    }
+    const t = e.target.closest && e.target.closest('[data-tip]');
+    if (t) { ficha(esc(t.dataset.tip), e.clientX, e.clientY); return; }
+    quitarFicha();
+  });
+  document.addEventListener('pointerleave', quitarFicha);
+  document.addEventListener('scroll', quitarFicha, { passive: true });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarHoja(); });
+
+  function cerrarHoja() { const v = $('.velo'); if (v) v.remove(); }
+  const limpiarClave = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60);
+  function opcionesClave(f) {
+    const F = FUENTES[f]; if (!F) return '';
+    return Object.keys(F.claves).map((k) => '<option value="' + k + '">' + esc(F.claves[k][0]) + '</option>').join('') +
+      Object.keys(F.prefijos || {}).map((p) => '<option value="' + p + '">' + esc(F.prefijos[p]) + '…</option>').join('');
+  }
+  function hojaApuntar(fuente, csv) {
+    cerrarHoja();
+    if (!FUENTES[fuente]) fuente = 'web';
+    const hoy = iso(new Date());
+    const div = document.createElement('div'); div.className = 'velo';
+    div.innerHTML = '<div class="hoja" role="dialog" aria-modal="true" aria-label="Apuntar cifras"><div style="display:flex;justify-content:space-between;align-items:start;gap:10px"><div><h3>Apuntar cifras</h3>' +
+      '<div class="faint">Lo de fuera de la app: web, blog, redes, tiendas y facturas. Misma fecha, fuente y dato = se corrige.</div></div><button class="btn ico" id="cerrarHoja" aria-label="Cerrar">' + ico('x') + '</button></div>' +
+      (DEMO ? '<p class="err" style="font-size:13px">Modo demo: no se guarda nada.</p>' : '') +
+      '<div class="campos"><label class="campo">Fuente<select id="hF">' + Object.keys(FUENTES).map((k) => '<option value="' + k + '"' + (k === fuente ? ' selected' : '') + '>' + esc(FUENTES[k].nombre) + '</option>').join('') + '</select></label>' +
+      '<label class="campo">Dato<select id="hC">' + opcionesClave(fuente) + '</select></label>' +
+      '<label class="campo ancho" id="hNomL" hidden>Nombre (página, artículo u origen)<input id="hNom" placeholder="p. ej. regla 50 30 20"></label>' +
+      '<label class="campo">Fecha (el lunes de la semana)<input id="hD" type="date" value="' + lunes(hoy) + '"></label>' +
+      '<label class="campo">Valor<input id="hV" type="number" step="any" inputmode="decimal" placeholder="0"></label></div>' +
+      '<div class="acciones"><span id="hM" class="faint"></span><button class="btn pri" id="hG">' + ico('ok') + 'Guardar</button></div>' +
+      '<hr><h3 style="font-size:15px">Importar CSV</h3><div class="faint">Una línea por cifra: <code>fecha,fuente,dato,valor</code> — p. ej. <code>2026-11-23,web,visitas,812</code> o <code>2026-11-23,web,pag_inicio,420</code>.</div>' +
+      '<div class="campos"><label class="campo ancho">Pega aquí o elige un archivo<textarea id="hCsv" placeholder="fecha,fuente,dato,valor"></textarea></label><label class="campo ancho"><input type="file" id="hFile" accept=".csv,text/csv,text/plain"></label></div>' +
+      '<div class="acciones"><span id="hMc" class="faint"></span><button class="btn" id="hI">' + ico('subir') + 'Importar</button></div></div>';
+    document.body.appendChild(div);
+    div.addEventListener('click', (e) => { if (e.target === div) cerrarHoja(); });
+    const sel = $('#hC'), nomL = $('#hNomL');
+    const cambiaClave = () => { nomL.hidden = !/_$/.test(sel.value); };
+    $('#hF').onchange = () => { sel.innerHTML = opcionesClave($('#hF').value); cambiaClave(); };
+    sel.onchange = cambiaClave;
+    $('#hFile').onchange = async () => { const f = $('#hFile').files[0]; if (f) $('#hCsv').value = await f.text(); };
+    $('#hG').onclick = async () => {
+      const fu = $('#hF').value, cl = /_$/.test(sel.value) ? sel.value + limpiarClave($('#hNom').value) : sel.value, v = Number(String($('#hV').value).replace(',', '.'));
+      if (/_$/.test(cl)) return ($('#hM').textContent = 'Pon el nombre');
+      if ($('#hV').value === '' || !isFinite(v)) return ($('#hM').textContent = 'Pon un número');
+      if (DEMO) return ($('#hM').textContent = 'Modo demo: no se guarda');
+      const { error } = await sb.from('kpis_manual').upsert({ fecha: $('#hD').value, fuente: fu, clave: cl, valor: v }, { onConflict: 'fecha,fuente,clave' });
+      $('#hM').innerHTML = error ? '<span class="err">No se guardó: ' + esc(error.message) + '</span>' : '<span class="ok">Guardado</span>';
+      if (!error) { $('#hV').value = ''; cargar(); }
+    };
+    $('#hI').onclick = async () => {
+      const { filas: fs, malas } = leerCsv($('#hCsv').value);
+      if (!fs.length) return ($('#hMc').innerHTML = '<span class="err">No hay líneas válidas' + (malas ? ' (' + malas + ' con errores)' : '') + '</span>');
+      if (DEMO) return ($('#hMc').textContent = 'Modo demo: ' + fs.length + ' líneas válidas, no se guardan');
+      const { error } = await sb.from('kpis_manual').upsert(fs, { onConflict: 'fecha,fuente,clave' });
+      $('#hMc').innerHTML = error ? '<span class="err">No se importó: ' + esc(error.message) + '</span>' : '<span class="ok">' + fs.length + ' cifras importadas' + (malas ? ' · ' + malas + ' líneas descartadas' : '') + '</span>';
+      if (!error) cargar();
+    };
+    if (csv) setTimeout(() => $('#hCsv').focus(), 30); else setTimeout(() => $('#hV').focus(), 30);
+  }
+  // CSV: fecha,fuente,dato,valor (con o sin cabecera; separador coma o punto y coma; decimales con coma si va con punto y coma)
+  function leerCsv(txt) {
+    const out = {}, lineas = String(txt || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean); let malas = 0;
+    lineas.forEach((l, i) => {
+      const sep = l.indexOf(';') >= 0 ? ';' : ',', p = l.split(sep).map((x) => x.trim().replace(/^"|"$/g, ''));
+      if (i === 0 && /fecha/i.test(p[0])) return;
+      const fecha = p[0], fuente = limpiarClave(p[1]).slice(0, 30), clave = limpiarClave(p[2]), valor = Number(String(p[3] || '').replace(sep === ';' ? ',' : /^$/, '.'));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !fuente || !clave || !isFinite(valor) || p[3] === '' || p[3] == null) { malas++; return; }
+      out[fecha + '|' + fuente + '|' + clave] = { fecha, fuente, clave, valor };
+    });
+    return { filas: Object.values(out), malas };
+  }
+
+  /* ======================================================================
+     8. Datos de demostración (inventados, solo con ?demo)
+     ====================================================================== */
+  function demo(r) {
+    let semilla = 7; const azar = () => { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; };
+    const entre = (a, b) => Math.round(a + azar() * (b - a));
+    const hoy = r.hasta, crece = (i, base, paso, ruido) => Math.max(0, Math.round(base + i * paso + (azar() - 0.5) * ruido));
+    // semanas desde hace ~60 semanas
+    const todas = []; for (let s = lunes(mas(hoy, -420)); s <= hoy; s = mas(s, 7)) todas.push(s);
+    const W = todas.map((s, i) => ({ semana: s, altas: crece(i, 4, 0.45, 6), activas: 0, cuentas: 0 }));
+    let tot = 30; W.forEach((w) => { tot += w.altas; w.cuentas = tot; w.activas = Math.round(tot * (0.42 + azar() * 0.08)); });
+    const R = (desde, hasta, mult) => {
+      const ws = W.filter((w) => w.semana >= lunes(desde) && w.semana <= hasta);
+      const altas = ws.reduce((a, w) => a + w.altas, 0), ult = ws[ws.length - 1] || W[W.length - 1];
+      const ret = W.filter((w) => w.semana <= hasta).slice(-12).map((w, i, a) => ({ semana: w.semana, altas: w.altas, base_7d: w.altas, base_30d: w.altas,
+        ret_7d_pct: i >= a.length - 1 ? null : w.altas < 5 ? '<5' : entre(28, 46), ret_30d_pct: i >= a.length - 5 ? null : w.altas < 5 ? '<5' : entre(12, 24) }));
+      const act = Math.round(ult.activas * mult), m = mult;
+      return { periodo: { desde, hasta, calculado: new Date().toISOString() },
+        producto: { altas, apuntan_en_24h: { base: altas, pct: entre(48, 64) }, grupo_en_7_dias: { base: altas, pct: entre(24, 38) },
+          activas: { ultimo_dia: Math.round(act * 0.22), media_al_dia: Math.round(act * 0.2), semana: Math.round(act * 0.6), mes: act, periodo: act, dia_entre_mes_pct: entre(17, 24) },
+          retencion_por_semana_de_alta: ret,
+          grupos: { creados: Math.round(altas * 0.35), directos_creados: Math.round(altas * 0.2), abiertos: Math.round(ult.cuentas * 0.18), activos_periodo: Math.round(act * 0.16), activos_7_dias: Math.round(act * 0.12) },
+          personas_por_grupo: { grupos: 60, media: 3.2, mediana: 3, sin_cuenta_media: 0.8, grupos_de_1: '<5', grupos_de_2: Math.round(22 * m), grupos_de_3_a_5: Math.round(27 * m), grupos_de_6_o_mas: Math.round(8 * m) },
+          herramientas_configuradas_hoy: { cuentas_bancarias: Math.round(act * 0.7), varias_cuentas: Math.round(act * 0.35), metas: Math.round(act * 0.4), deudas: Math.round(act * 0.12), pagos_fijos: Math.round(act * 0.45),
+            cobros_fijos: Math.round(act * 0.3), informes: Math.round(act * 0.25), inicio_a_su_gusto: Math.round(act * 0.15), trayecto: '<5', importar_extracto: Math.round(act * 0.08), con_configuracion: ult.cuentas },
+          herramientas_usadas_en_periodo: { tickets: Math.round(act * 0.3), inversiones: Math.round(act * 0.1), traspasos: Math.round(act * 0.22), apartar_ahorro: Math.round(act * 0.18), tareas: Math.round(act * 0.33),
+            agenda_compartida_y_planes: Math.round(act * 0.08), juntos_apuntan: Math.round(act * 0.41), en_algun_grupo_hoy: Math.round(ult.cuentas * 0.5), comparten_su_agenda_hoy: Math.round(act * 0.06), aportan_a_metas_compartidas_alguna_vez: Math.round(act * 0.07) } },
+        marketing: { invitaciones: { creadas: Math.round(altas * 0.8), usadas_de_esas: Math.round(altas * 0.34), usadas_pct: 42.5, usadas_en_periodo: Math.round(altas * 0.34) },
+          enlaces_sin_cuenta: { creados: Math.round(altas * 0.5), usados: Math.round(altas * 0.2) }, altas_por_invitacion: Math.round(altas * 0.38), altas_directas: altas - Math.round(altas * 0.38), invitacion_entre_directa: 0.61,
+          crecimiento_semanal: ws.map((w) => ({ semana: w.semana, altas: w.altas, cuentas_al_acabar: w.cuentas, activas: w.activas })) },
+        datos_seguridad: { base_de_datos_mb: Math.round(96 * m * 10) / 10, base_de_datos_pct_de_500mb: 19, plan_gratis_aviso: null,
+          filas_por_tabla: { movimientos: { filas: 48210, mb: 41.2 * m }, compartidos: { filas: 9120, mb: 9.8 }, tareas: { filas: 6012, mb: 4.1 }, config: { filas: 412, mb: 6.6 }, compartidos_historial: { filas: 3150, mb: 3.2 }, precios_carburante: { filas: 12800, mb: 8.4 } },
+          usuarios_auth: { cuentas_vivas: ult.cuentas, entraron_30_dias: act, pct_de_50000: 0.6 }, cuentas_borradas: { en_periodo: Math.round(3 * m), total: 14 },
+          tickets_por_modelo: { 'gemini-flash': { lecturas: Math.round(act * 1.8), personas: Math.round(act * 0.28) }, 'gemini-pro (precisa)': { lecturas: Math.round(act * 0.15), personas: Math.round(act * 0.06) } },
+          coste_mes: { mes: hoy.slice(0, 7), tickets_usd: Math.round(act * 1.2) / 100 * m, supabase_usd: 0, apuntado_a_mano_usd: 1.5, total_usd: Math.round((act * 1.2 / 100 * m + 1.5) * 100) / 100, por_activa_usd: Math.round((act * 1.2 / 100 + 1.5) / act * 1000) / 1000 } },
+        calidad: { tickets_fallidos: Math.round(act * 0.05), tickets_fallidos_pct: 3.1 * m, tareas_programadas: { 'carburantes-pedir': { ejecuciones: 30, fallos: 0 }, 'carburantes-guardar': { ejecuciones: 30, fallos: 0 }, 'kpis-semana': { ejecuciones: 4, fallos: 0 }, 'historial-limpieza': { ejecuciones: 4, fallos: 0 }, 'copia-diaria': { ejecuciones: 30, fallos: 1 } } },
+        a_mano: {} };
+    };
+    // cifras de fuera, una por semana
+    const MAN = [];
+    const meter = (f, c, v) => MAN.push({ fecha: '', fuente: f, clave: c, valor: v });
+    todas.forEach((s, i) => {
+      const k = i / todas.length, push = (f, c, v) => MAN.push({ fecha: s, fuente: f, clave: c, valor: Math.max(0, Math.round(v)) });
+      const vis = 180 + k * 900 + (azar() - 0.5) * 140; push('web', 'visitas', vis); push('web', 'visitantes', vis * 0.74); push('web', 'paginas_vistas', vis * 2.3); push('web', 'clics_descargar', vis * (0.28 + azar() * 0.05));
+      MAN.push({ fecha: s, fuente: 'web', clave: 'rebote_pct', valor: Math.round((52 - k * 8 + (azar() - 0.5) * 6) * 10) / 10 });
+      [['google', 0.46], ['directo', 0.22], ['instagram', 0.14], ['tiktok', 0.1], ['chatgpt', 0.05], ['otros', 0.03]].forEach(([o, p]) => push('web', 'origen_' + o, vis * p));
+      [['inicio', 0.4], ['descargar', 0.18], ['funciones_juntos', 0.12], ['alternativa_splitwise', 0.1], ['blog', 0.09], ['seguridad', 0.05], ['ayuda', 0.04]].forEach(([o, p]) => push('web', 'pag_' + o, vis * p));
+      const bl = 60 + k * 520 + (azar() - 0.5) * 80; push('blog', 'visitas', bl); MAN.push({ fecha: s, fuente: 'blog', clave: 'tiempo_seg', valor: Math.round(150 + azar() * 60) }); push('blog', 'clics_app', bl * 0.05);
+      [['regla_50_30_20', 0.32], ['gastos_en_pareja', 0.24], ['piso_compartido', 0.18], ['viaje_con_amigos', 0.15], ['gastos_que_se_apuntan_solos', 0.11]].forEach(([o, p]) => push('blog', 'art_' + o, bl * p));
+      [['google', 0.71], ['chatgpt', 0.09], ['directo', 0.12], ['instagram', 0.08]].forEach(([o, p]) => push('blog', 'origen_' + o, bl * p));
+      push('instagram', 'seguidores', 120 + i * 14 + azar() * 10); push('instagram', 'alcance', 900 + k * 4200 + azar() * 600); push('instagram', 'interacciones', 60 + k * 300 + azar() * 40); push('instagram', 'publicaciones', 2 + azar() * 2);
+      push('tiktok', 'seguidores', 40 + i * 22 + azar() * 16); push('tiktok', 'visualizaciones', 2000 + k * 14000 + azar() * 3000); push('tiktok', 'interacciones', 120 + k * 900 + azar() * 90); push('tiktok', 'publicaciones', 2 + azar() * 3);
+      const pv = 90 + k * 380 + (azar() - 0.5) * 60; push('play', 'visitas', pv); push('play', 'instalaciones', pv * (0.31 + azar() * 0.05)); push('play', 'desinstalaciones', pv * 0.04);
+      MAN.push({ fecha: s, fuente: 'play', clave: 'nota', valor: 4.5 + Math.round(azar() * 3) / 10 }); push('play', 'resenas', 8 + i * 1.2); MAN.push({ fecha: s, fuente: 'play', clave: 'cierres_pct', valor: Math.round((0.3 + azar() * 0.4) * 100) / 100 });
+      const av = 70 + k * 300 + (azar() - 0.5) * 50; push('app_store', 'visitas', av); push('app_store', 'instalaciones', av * (0.36 + azar() * 0.05)); push('app_store', 'desinstalaciones', av * 0.03);
+      MAN.push({ fecha: s, fuente: 'app_store', clave: 'nota', valor: 4.6 + Math.round(azar() * 3) / 10 }); push('app_store', 'resenas', 5 + i * 0.9); MAN.push({ fecha: s, fuente: 'app_store', clave: 'cierres_pct', valor: Math.round((0.15 + azar() * 0.3) * 100) / 100 });
+    });
+    void meter;
+    const HIST = W.slice(-16).map((w, i) => ({ semana: w.semana, datos: { producto: { grupos: { activos_7_dias: Math.round(w.activas * 0.12) }, activas: { dia_entre_mes_pct: 17 + (i % 5) } },
+      datos_seguridad: { coste_mes: { total_usd: Math.round((2 + i * 0.25 + azar()) * 100) / 100 } } } }));
+    return { R: R(r.desde, r.hasta, 1), P: ST.comparar ? R(r.pDesde, r.pHasta, 0.86) : null, X: R(r.xDesde, r.hasta, 1), HIST, MAN };
+  }
+
+  // para las pruebas
+  window.__panel = { ST, pintar, leerCsv, man, manSerie, rango, fmtTxt, ir: (p) => { ST.pag = p; pintar(); } };
   cargar();
 })();
 </script>
