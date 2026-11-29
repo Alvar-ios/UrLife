@@ -8091,10 +8091,12 @@ function invLineasHojaHtml() {
 // al añadir o quitar un activo (o cambiar de periodo) el eje se reajusta para que entren todas las líneas: las curvas y el «0 %» se deslizan hasta su sitio (~0,3 s), sin salto
 function invAnimaEscala(hacer) {
   const antes = {}; document.querySelectorAll('#invChart path[id]').forEach((e) => { antes[e.id] = e.getAttribute('d'); });
-  const cero = document.querySelector('#invChart .tr-cero'), topAntes = cero ? cero.style.top : null;
+  const cero = document.querySelector('#invChart .tr-cero'), topAntes = cero ? cero.style.top : null, linAntes = document.getElementById('invLineV'), colorAntes = linAntes ? linAntes.style.stroke : '';
   hacer();
   if (reduceMotion()) return;
   document.querySelectorAll('#invChart path[id]').forEach((e) => { if (antes[e.id]) morphPath(e, antes[e.id], e.getAttribute('d'), 320); });
+  const l2 = document.getElementById('invLineV'); // el color (sube/baja) también se desliza, sin cambio brusco
+  if (l2 && colorAntes && l2.style.stroke !== colorAntes) { const c = l2.style.stroke; l2.style.stroke = colorAntes; void l2.getBoundingClientRect(); l2.style.transition = 'stroke .32s ease'; l2.style.stroke = c; }
   const c2 = document.querySelector('#invChart .tr-cero');
   if (c2 && topAntes && topAntes !== c2.style.top) { const nuevo = c2.style.top; c2.style.animation = 'none'; c2.style.transition = 'none'; c2.style.top = topAntes; void c2.getBoundingClientRect(); c2.style.transition = 'top .32s ease'; c2.style.top = nuevo; }
 }
@@ -10007,18 +10009,53 @@ function suavizarSerie(arr) {
 }
 // mueve una línea SVG de una forma a otra (mismos comandos, distintos números). Busca el elemento por id en cada paso:
 // si la pantalla se repinta a mitad (p. ej. al guardar la configuración), el movimiento sigue sobre el nuevo
+// descompone un trazo «M… C… [L… Z]» en sus puntos de curva y la cola (rectas del relleno)
+function trazoPartes(d) {
+  const re = /-?\d+(?:\.\d+)?/g, cut = d.search(/[LZ]/), head = cut < 0 ? d : d.slice(0, cut), tail = cut < 0 ? '' : d.slice(cut);
+  const nums = (head.match(re) || []).map(Number), pts = [];
+  if (nums.length < 2) return null;
+  pts.push([nums[0], nums[1]]);
+  for (let k = 2; k + 5 < nums.length; k += 6) pts.push([nums[k + 4], nums[k + 5]]);
+  if (nums.length > 2 && (nums.length - 2) % 6 !== 0) return null; // trazo que no es una curva de Bézier de esta app
+  return { pts, tail, tn: (tail.match(re) || []).map(Number) };
+}
+// pone una lista de puntos en N posiciones repartidas por igual (por posición relativa), para poder comparar curvas con distinto número de puntos
+function remuestrear(pts, N) {
+  const n = pts.length, out = [];
+  if (n === 1) { for (let i = 0; i < N; i++) out.push([pts[0][0], pts[0][1]]); return out; }
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1) * (n - 1), a = Math.min(n - 2, Math.floor(t)), f = t - a;
+    out.push([pts[a][0] + (pts[a + 1][0] - pts[a][0]) * f, pts[a][1] + (pts[a + 1][1] - pts[a][1]) * f]);
+  }
+  return out;
+}
+const MORPH_N = 120, _morphTok = {};
 function morphPath(el, from, to, ms) {
   const id = el.id; let cur = el;
+  const tok = id ? (_morphTok[id] = (_morphTok[id] || 0) + 1) : 0; // al empezar otra animación del mismo trazo, la anterior se para
   const re = /-?\d+(?:\.\d+)?/g, a = (from.match(re) || []).map(Number), b = (to.match(re) || []).map(Number), tpl = to.split(re);
-  if (!a.length || a.length !== b.length || tpl.length !== b.length + 1) return;
   const t0 = performance.now(), ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+  let dibuja;
+  if (a.length && a.length === b.length && tpl.length === b.length + 1) {
+    dibuja = (k) => { let d = tpl[0]; for (let j = 0; j < b.length; j++) d += (a[j] + (b[j] - a[j]) * k).toFixed(1) + tpl[j + 1]; return d; };
+  } else {
+    // distinto número de puntos (otro periodo): las dos curvas se ponen en los mismos puntos y se deslizan de una a otra
+    const A = trazoPartes(from), B = trazoPartes(to);
+    if (!A || !B || A.pts.length < 1 || B.pts.length < 1) return;
+    const PA = remuestrear(A.pts, MORPH_N), PB = remuestrear(B.pts, MORPH_N), tt = B.tail.split(re), mismaCola = A.tn.length === B.tn.length;
+    dibuja = (k) => {
+      let d = curvaSuave(PA.map((p, i) => [p[0] + (PB[i][0] - p[0]) * k, p[1] + (PB[i][1] - p[1]) * k]));
+      if (B.tail) { if (mismaCola && tt.length === B.tn.length + 1) { d += ' ' + tt[0].trim(); for (let j = 0; j < B.tn.length; j++) d += (A.tn[j] + (B.tn[j] - A.tn[j]) * k).toFixed(1) + tt[j + 1]; d = d.replace(/\s+$/, ''); } else d += ' ' + B.tail; }
+      return d;
+    };
+  }
   el.setAttribute('d', from);
   const paso = (now) => {
+    if (id && _morphTok[id] !== tok) return;
     const e = id ? document.getElementById(id) : cur; if (!e) return;
     if (e !== cur) { if (e.getAttribute('d') !== to) return; cur = e; } // repintado con otros datos: se para
     const k = ease(Math.min(1, (now - t0) / ms));
-    let d = tpl[0]; for (let j = 0; j < b.length; j++) d += (a[j] + (b[j] - a[j]) * k).toFixed(1) + tpl[j + 1];
-    cur.setAttribute('d', k >= 1 ? to : d);
+    cur.setAttribute('d', k >= 1 ? to : dibuja(k)); // al terminar se pinta la curva real, exacta
     if (k < 1) requestAnimationFrame(paso);
   };
   requestAnimationFrame(paso);
