@@ -142,3 +142,49 @@ export function tokenMalo(status, cuerpo) {
   const s = typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo || {});
   return status === 404 || /UNREGISTERED/.test(s) || (status === 400 && /registration token/i.test(s));
 }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   iPhone (29/11/2026, docs/60): el aviso va DIRECTO a Apple (APNs), sin Firebase en la app de iPhone.
+   El «token» de un iPhone es el de Apple: 64 letras y números en hexadecimal (el de Firebase/Android es otro tipo de texto,
+   con «:» y guiones). Así se sabe a dónde mandar cada aviso sin tocar la base de datos (avisos_token guarda 'android' para
+   todos). Android sigue igual: mensajeFCM no cambia.
+   --------------------------------------------------------------------------------------------------------------------- */
+export const esTokenApns = (t) => /^[0-9a-f]{64,200}$/i.test(String(t || ''));
+
+// Mensaje de APNs. De noche (con el silencio puesto): sin sonido y «pasivo» (no enciende la pantalla). Los datos van al nivel
+// de arriba del JSON (así los lee la app al tocar el aviso: tipo, grupo, rol, persona). `ahora` en milisegundos (solo para probar).
+export function mensajeAPNs(txt, datos, noche, bundle, ahora) {
+  const aps = {
+    alert: { title: txt.titulo, body: txt.texto },
+    'thread-id': 'juntos:' + String((datos && datos.grupo) || ''),
+    'interruption-level': noche ? 'passive' : 'active',
+  };
+  if (!noche) aps.sound = 'default';
+  const payload = Object.assign({}, datos || {}, { aps });
+  const caduca = Math.floor((ahora == null ? Date.now() : ahora) / 1000) + 86400; // si el móvil está apagado, vale un día
+  return {
+    headers: { 'apns-topic': bundle, 'apns-push-type': 'alert', 'apns-priority': noche ? '5' : '10', 'apns-expiration': String(caduca) },
+    payload,
+  };
+}
+
+// Apple dice «410 Unregistered» cuando la app se desinstaló o el token caducó: ese se borra. «BadDeviceToken» NO se borra:
+// también sale si el entorno está mal puesto (pruebas/producción) y borraría tokens buenos.
+export const apnsMalo = (status, razon) => status === 410 || (status === 400 && razon === 'Unregistered');
+
+// Firma el «pase» (JWT ES256) con el que Apple reconoce a PalomApp. La clave .p8 viene en texto PEM (PKCS#8).
+// Apple pide renovarlo cada 20–60 minutos, ni antes ni después: lo cachea quien lo llame.
+const b64u = (b) => {
+  const bytes = typeof b === 'string' ? new TextEncoder().encode(b) : new Uint8Array(b);
+  let s = ''; bytes.forEach((x) => { s += String.fromCharCode(x); });
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+export async function firmarJwtApns(clavePem, keyId, teamId, ahoraSeg) {
+  const pem = String(clavePem || '').replace(/\\n/g, '\n').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const der = Uint8Array.from(atob(pem), (ch) => ch.charCodeAt(0));
+  const clave = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const cab = b64u(JSON.stringify({ alg: 'ES256', kid: keyId, typ: 'JWT' }));
+  const cuerpo = b64u(JSON.stringify({ iss: teamId, iat: ahoraSeg == null ? Math.floor(Date.now() / 1000) : ahoraSeg }));
+  const firma = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, clave, new TextEncoder().encode(cab + '.' + cuerpo));
+  return cab + '.' + cuerpo + '.' + b64u(firma); // WebCrypto da la firma en el formato r||s que pide JWS
+}

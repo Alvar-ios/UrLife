@@ -19,9 +19,18 @@ platform :ios do
       cert_id = lane_context[SharedValues::CERT_CERTIFICATE_ID]
       get_provisioning_profile(api_key: api, app_identifier: bundle, force: true, cert_id: cert_id, output_path: ENV["RUNNER_TEMP"])
       perfil = lane_context[SharedValues::SIGH_NAME]
+      ruta_perfil = lane_context[SharedValues::SIGH_PROFILE_PATH]
       get_provisioning_profile(api_key: api, app_identifier: bundle_widget, force: true, cert_id: cert_id, output_path: ENV["RUNNER_TEMP"])
       perfil_widget = lane_context[SharedValues::SIGH_NAME]
       UI.user_error!("Los dos perfiles salieron con el mismo nombre (#{perfil}): revisa los identificadores en developer.apple.com") if perfil == perfil_widget
+      # 29/11 (docs/60): avisos push. App.entitlements pide «aps-environment». Si «Push Notifications» aún no está activado en el
+      # identificador de la app (developer.apple.com), el perfil no lo lleva y la firma fallaría: en ese caso se quita de esta
+      # compilación (la app sale SIN avisos de Juntos, pero sale) y se avisa. Cuando se active y se vuelva a compilar, ya lo lleva.
+      lleva_push = !ruta_perfil.to_s.empty? && `security cms -D -i "#{ruta_perfil}" 2>/dev/null`.include?("aps-environment")
+      unless lleva_push
+        UI.important("El perfil de la app NO lleva Push Notifications: esta compilación sale SIN avisos de Juntos. Actívalo en developer.apple.com → Identifiers → #{bundle} (docs/60) y vuelve a compilar.")
+        system("/usr/libexec/PlistBuddy", "-c", "Delete :aps-environment", "App/App.entitlements")
+      end
       update_code_signing_settings(path: "App.xcodeproj", use_automatic_signing: false, team_id: ENV["APPLE_TEAM_ID"], targets: ["App"],
         build_configurations: ["Release"], code_sign_identity: "Apple Distribution", profile_name: perfil, bundle_identifier: bundle)
       update_code_signing_settings(path: "App.xcodeproj", use_automatic_signing: false, team_id: ENV["APPLE_TEAM_ID"], targets: ["PalomaWidget"],

@@ -151,13 +151,15 @@ if (Capacitor.isNativePlatform()) {
   // google-services.json (si no, Firebase no existe y pedir el token cerraría la app): lo dice avisosBanco.firebase().
   // El servidor (función «avisar») manda por el canal «juntos» (suena bajito, el sonido normal del móvil) o, en las
   // horas de silencio, por «juntos_noche» (sin sonido). Al tocar el aviso se abre la persona o el grupo.
-  if (N.android) {
+  // 29/11 · iPhone (docs/60): lo mismo, pero el «token» es el de Apple (APNs, sin Firebase en la app) y no hay canales. Lo recoge el plugin
+  // de avisos de Capacitor gracias a los dos métodos de AppDelegate.swift; el servidor avisa directo a Apple.
+  if (N.android || N.ios) {
     let _pushCanales = null, _token = '', _pend = null, _esperas = [];
-    const pushCanales = () => _pushCanales || (_pushCanales = Promise.all([
+    const pushCanales = () => N.ios ? Promise.resolve() : _pushCanales || (_pushCanales = Promise.all([
       LocalNotifications.createChannel({ id: 'juntos', name: 'Juntos', description: 'Gastos compartidos contigo, pagos y quién entra en tus grupos', importance: 3, visibility: 0 }),
       LocalNotifications.createChannel({ id: 'juntos_noche', name: 'Juntos (de noche, sin sonido)', description: 'Lo mismo, en tus horas de silencio', importance: 2, visibility: 0 }),
     ]).catch(() => {}));
-    const conFirebase = () => (N.avisosBanco && N.avisosBanco.firebase ? N.avisosBanco.firebase() : Promise.resolve(false));
+    const conFirebase = () => (N.ios ? Promise.resolve(true) : N.avisosBanco && N.avisosBanco.firebase ? N.avisosBanco.firebase() : Promise.resolve(false));
     let _oyendo = false;
     const oir = () => {
       if (_oyendo) return; _oyendo = true;

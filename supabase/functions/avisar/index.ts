@@ -4,8 +4,11 @@
 // Eventos: { evento: 'compartido', id }  ·  { evento: 'miembro', grupo_id, user_id, por }
 // Todo se vuelve a leer de la base de datos con service_role: del evento solo se fía el id (y «por» al entrar en un grupo).
 // Secreto necesario: FCM_SERVICE_ACCOUNT (JSON de la cuenta de servicio de Firebase). No registra datos personales.
+// iPhone (29/11, docs/60): los móviles con token de Apple (64 hex) reciben el aviso DIRECTO de APNs. Secretos (opcionales; sin ellos
+// no se avisa a iPhones y Android sigue igual): APNS_KEY_P8 (contenido del .p8), APNS_KEY_ID, APNS_TEAM_ID; APNS_BUNDLE (por defecto
+// es.palomapp.finanzas) y APNS_SANDBOX=1 solo para compilaciones de prueba directas desde Xcode (TestFlight y App Store usan producción).
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { MAX_DIA, claveAviso, datosAviso, destinatariosCompartido, destinatariosMiembro, enSilencio, mensajeFCM, prefsAvisos, textoAviso, tokenMalo } from './logica.js';
+import { MAX_DIA, apnsMalo, claveAviso, datosAviso, destinatariosCompartido, destinatariosMiembro, enSilencio, esTokenApns, firmarJwtApns, mensajeAPNs, mensajeFCM, prefsAvisos, textoAviso, tokenMalo } from './logica.js';
 
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
@@ -51,6 +54,23 @@ async function enviar(msg: unknown): Promise<{ ok: boolean; malo: boolean; statu
   return { ok: false, malo: tokenMalo(r.status, t), status: r.status };
 }
 
+
+/* ---- iPhone: APNs directo (JWT ES256 con la clave .p8), pase cacheado ~40 min (Apple pide entre 20 y 60) ---- */
+let apnsPase: { token: string; hasta: number } | null = null;
+function apnsConfig() {
+  const k = Deno.env.get('APNS_KEY_P8'), id = Deno.env.get('APNS_KEY_ID'), team = Deno.env.get('APNS_TEAM_ID');
+  if (!k || !id || !team) return null;
+  return { k, id, team, bundle: Deno.env.get('APNS_BUNDLE') || 'es.palomapp.finanzas', host: Deno.env.get('APNS_SANDBOX') === '1' ? 'api.sandbox.push.apple.com' : 'api.push.apple.com' };
+}
+async function enviarApns(c: NonNullable<ReturnType<typeof apnsConfig>>, token: string, m: { headers: Record<string, string>; payload: unknown }): Promise<{ ok: boolean; malo: boolean; status: number; razon: string }> {
+  if (!apnsPase || apnsPase.hasta < Date.now()) apnsPase = { token: await firmarJwtApns(c.k, c.id, c.team), hasta: Date.now() + 40 * 60 * 1000 };
+  const r = await fetch(`https://${c.host}/3/device/${token}`, { method: 'POST', headers: { ...m.headers, authorization: 'bearer ' + apnsPase.token, 'content-type': 'application/json' }, body: JSON.stringify(m.payload) });
+  if (r.ok) return { ok: true, malo: false, status: r.status, razon: '' };
+  let razon = ''; try { razon = String((await r.json())?.reason || ''); } catch { /* sin cuerpo */ }
+  if (r.status === 403) apnsPase = null; // pase caducado o mal: la próxima vez se firma otro
+  return { ok: false, malo: apnsMalo(r.status, razon), status: r.status, razon };
+}
+
 /* ---- secreto del disparador (se recuerda el último que valió) ---- */
 let secretoBueno = '';
 async function secretoOk(v: string) {
@@ -91,7 +111,7 @@ Deno.serve(async (req) => {
   const uids = [...new Set(dest.map((d) => d.uid))];
   const [{ data: cfgs }, { data: moviles }] = await Promise.all([
     sb.from('config').select('user_id,avisos:value->avisos,herramientas:value->herramientas').eq('key', 'app').in('user_id', uids),
-    sb.from('avisos_dispositivos').select('id,user_id,token,idioma,zona').in('user_id', uids).eq('activo', true).not('token', 'is', null),
+    sb.from('avisos_dispositivos').select('id,user_id,token,idioma,zona,plataforma').in('user_id', uids).eq('activo', true).not('token', 'is', null),
   ]);
   const prefs: Record<string, { juntos: boolean; silencio: boolean }> = {};
   (cfgs || []).forEach((r: any) => { prefs[r.user_id] = prefsAvisos(r.avisos, r.herramientas); });
@@ -99,7 +119,7 @@ Deno.serve(async (req) => {
   const ctx = { grupo: { nombre: g.nombre, tipo: g.tipo }, nombres, gasto: gasto ? { descripcion: gasto.descripcion, categoria: gasto.categoria } : null };
   const dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
 
-  let enviados = 0, quitados = 0;
+  let enviados = 0, quitados = 0, sinApns = 0;
   for (const d of dest) {
     const p = prefs[d.uid] || prefsAvisos(null);
     const suyos = (moviles || []).filter((m: any) => m.user_id === d.uid);
@@ -113,6 +133,14 @@ Deno.serve(async (req) => {
       const txt = textoAviso(d, m.idioma === 'en' ? 'en' : 'es', ctx); if (!txt) continue;
       const noche = p.silencio && enSilencio(m.zona);
       try {
+        if (m.plataforma === 'ios' || esTokenApns(m.token)) { // iPhone: directo a Apple
+          const ap = apnsConfig(); if (!ap) { sinApns++; continue; }
+          const ra = await enviarApns(ap, m.token, mensajeAPNs(txt, datos, noche, ap.bundle));
+          if (ra.ok) enviados++;
+          else if (ra.malo) { await sb.from('avisos_dispositivos').update({ token: null }).eq('id', m.id).eq('token', m.token); quitados++; }
+          else console.error('apns', ra.status, ra.razon);
+          continue;
+        }
         const r = await enviar(mensajeFCM(m.token, txt, datos, noche));
         if (r.ok) enviados++;
         else if (r.malo) { await sb.from('avisos_dispositivos').update({ token: null }).eq('id', m.id).eq('token', m.token); quitados++; }
@@ -120,5 +148,6 @@ Deno.serve(async (req) => {
       } catch (e) { console.error('fcm', (e as Error).message); }
     }
   }
+  if (sinApns) console.error('apns: faltan los secretos APNS_KEY_P8, APNS_KEY_ID y APNS_TEAM_ID (iPhones sin avisar: ' + sinApns + ')');
   return json({ ok: true, enviados, quitados });
 });
