@@ -86,3 +86,11 @@ const R = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8');
   ok(!/BEGIN (EC )?PRIVATE KEY/.test(idx + R('supabase', 'functions', 'avisar', 'logica.js') + R('docs', '60-avisos-juntos-iphone.md')), 'ninguna clave dentro del código ni de los documentos');
   console.log(fails ? fails + ' FALLOS' : 'TODO OK'); process.exit(fails ? 1 : 0);
 })();
+
+// 29/11 · el token de avisos guarda la plataforma real (no siempre «android»)
+{
+  const fs = require('fs'), path = require('path');
+  const dl = fs.readFileSync(path.join(__dirname, '..', 'data-layer.js'), 'utf8'), ap = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  if (!/avisos_token'[^\n]*p_plataforma: p\.plataforma/.test(dl)) throw new Error('data-layer: avisos_token no manda la plataforma');
+  if (!/Data\.moviles\.token\(\{[^}]*plataforma: plataformaActual\(\)/.test(ap)) throw new Error('app: pushGuardarToken no manda la plataforma');
+}
