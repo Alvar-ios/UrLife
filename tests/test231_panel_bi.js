@@ -12,7 +12,7 @@ function entorno(url, rpc, manual) {
   const guardados = [];
   w.SUPABASE_CONFIG = { url: 'https://ejemplo.supabase.co', anonKey: 'publica' };
   w.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: 'u' } } } }), signInWithPassword: async () => ({}), signOut: async () => ({}) },
-    rpc: async () => rpc, from: (t) => ({ select: () => ({ order: () => ({ limit: async () => ({ data: t === 'kpis_manual' ? manual || [] : [] }) }) }), upsert: async (f) => { guardados.push(f); return {}; } }) }) };
+    rpc: async (n, a) => (typeof rpc === 'function' ? rpc(n, a) : rpc), from: (t) => ({ select: () => ({ order: () => ({ limit: async () => ({ data: t === 'kpis_manual' ? manual || [] : [] }) }) }), upsert: async (f) => { guardados.push(f); return {}; } }) }) };
   w.eval(script); w.__guardados = guardados; return w;
 }
 const texto = (w) => w.document.body.textContent;
@@ -32,7 +32,7 @@ const texto = (w) => w.document.body.textContent;
   ok(w.document.querySelectorAll('.nav button[data-pag]').length === 7 && w.document.querySelectorAll('.tabs-m button[data-pag]').length === 7, 'A · 7 páginas en la barra lateral y en las pestañas del móvil');
   w.__panel.ir('app');
   ok(/Retención por cohortes/i.test(texto(w)) && /Qué usan/.test(texto(w)) && /Juntos/.test(texto(w)), 'A · App: retención, funciones y Juntos');
-  ok(/Todavía no se mide/.test(texto(w)), 'A · App: Android/iPhone/web sale como pendiente, sin cifras inventadas');
+  ok(/Android, iPhone y web/.test(texto(w)) && !/Todavía no se mide/.test(texto(w)) && w.document.querySelectorAll('.barras').length >= 3, 'A · App (demo): Android/iPhone/web con barras y «Un aparato / Varios»');
   // periodo
   w.document.querySelector('[data-per="90d"]').click(); await sleep(20);
   ok(w.__panel.ST.per === '90d' && /frente a los 90 días anteriores/.test(texto(w)), 'A · cambiar el periodo a 90 días');
@@ -68,6 +68,15 @@ const texto = (w) => w.document.body.textContent;
     ok(/aún no tiene|aún no tienen/.test(texto(w)) && w.document.querySelector('[data-apuntar]') && !w.document.querySelector('.kpi'), 'C · ' + p + ': estado vacío con «Apuntar a mano», sin cifras'); }
   w.__panel.ir('app');
   ok(/<5/.test(texto(w)), 'C · «<5» se respeta');
+  ok(/Todavía no se mide/.test(texto(w)) && w.__panel.ST.PLAT === null, 'C · sin la función kpis_plataformas (hoy): «Todavía no se mide», sin cifras inventadas');
+  // la función propuesta llega con cifras y «<5»: se dibujan; una respuesta rara (sin forma) se ignora
+  const plat = { periodo: {}, android: 7, ios: '<5', web: 12, solo_un_aparato: 14, varios_aparatos: '<5', con_dato: 18, cuentas_vivas: 47 };
+  w = entorno('https://palomapp.es/panel.html', (n) => (n === 'kpis_plataformas' ? { data: plat } : { data: R }), []); await sleep(60); w.__panel.ir('app');
+  ok(!/Todavía no se mide/.test(texto(w)) && /Android/.test(texto(w)) && /iPhone/.test(texto(w)) && /18 de 47 cuentas/.test(texto(w)) && /<5/.test(texto(w)), 'D · con kpis_plataformas: barras, «<5» respetado y «18 de 47 cuentas»');
+  w = entorno('https://palomapp.es/panel.html', (n) => (n === 'kpis_plataformas' ? { data: { android: 'x' } } : n === 'kpis_resumen' ? { data: R } : { data: R }), []); await sleep(60); w.__panel.ir('app');
+  ok(/Todavía no se mide/.test(texto(w)), 'D · una respuesta sin la forma esperada se ignora');
+  w = entorno('https://palomapp.es/panel.html', (n) => (n === 'kpis_plataformas' ? { error: { message: 'function public.kpis_plataformas does not exist' } } : { data: R }), []); await sleep(60); w.__panel.ir('app');
+  ok(/Todavía no se mide/.test(texto(w)) && /Activas al mes/.test(texto(w)), 'D · si la función no existe, el resto del panel funciona igual');
   // con una cifra de fuera apuntada, la página se enciende
   const hoy = new Date(); const f = (d) => { const z = new Date(hoy); z.setDate(z.getDate() - d); return z.toISOString().slice(0, 10); };
   w = entorno('https://palomapp.es/panel.html', { data: R }, [{ fecha: f(40), fuente: 'instagram', clave: 'seguidores', valor: 100 }, { fecha: f(3), fuente: 'instagram', clave: 'seguidores', valor: 130 },

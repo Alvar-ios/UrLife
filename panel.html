@@ -379,14 +379,18 @@
       ST.comparar ? sb.rpc('kpis_resumen', { p_desde: r.pDesde, p_hasta: r.pHasta }) : Promise.resolve({ data: null }),
       r.dias < 84 ? sb.rpc('kpis_resumen', { p_desde: r.xDesde, p_hasta: r.hasta }) : Promise.resolve({ data: null }),
       sb.from('kpis_historial').select('semana,datos').order('semana', { ascending: true }).limit(60),
-      sb.from('kpis_manual').select('fecha,fuente,clave,valor').order('fecha', { ascending: true }).limit(10000)];
-    const [a, b, c, h, m] = await Promise.all(peticiones);
+      sb.from('kpis_manual').select('fecha,fuente,clave,valor').order('fecha', { ascending: true }).limit(10000),
+      sb.rpc('kpis_plataformas', { p_desde: r.desde, p_hasta: r.hasta })]; // todavía no existe en Supabase (propuesta): si falla, la tarjeta dice que no se mide
+    const [a, b, c, h, m, pl] = await Promise.all(peticiones);
     if (a.error) return login(/no_autorizado/.test(a.error.message) ? 'Esta cuenta no tiene acceso al panel.' : 'Error: ' + a.error.message);
     ST.R = a.data; ST.P = (b && !b.error && b.data) || null; ST.X = (c && !c.error && c.data) || a.data;
     ST.HIST = (h && h.data) || []; ST.MAN = ((m && m.data) || []).map((x) => ({ fecha: String(x.fecha).slice(0, 10), fuente: x.fuente, clave: x.clave, valor: Number(x.valor) }));
+    ST.PLAT = plataformasValidas(pl && !pl.error ? pl.data : null);
     ST.cargado = new Date();
     pintar();
   }
+  // Solo se acepta si trae lo esperado (números o «<5»); cualquier otra cosa = no se mide todavía.
+  function plataformasValidas(d) { return d && typeof d === 'object' && ['android', 'ios', 'web'].every((k) => d[k] === '<5' || typeof d[k] === 'number') ? d : null; }
 
   /* ======================================================================
      4. Lectura de datos
@@ -669,8 +673,11 @@
         '<div class="faint">Enlaces para personas sin cuenta: ' + fmtTxt(g(M, 'enlaces_sin_cuenta.creados')) + ' creados · ' + fmtTxt(g(M, 'enlaces_sin_cuenta.usados')) + ' usados</div>') +
       '</div>';
     const tick = D.tickets_por_modelo || {}, tickItems = Object.keys(tick).map((k) => ({ n: k, v: tick[k].lecturas }));
-    const plataformas = tarjeta('Android, iPhone y web', 'Qué aparato usa cada persona',
-      vacio('Todavía no se mide', 'La base de datos ya guarda el aparato de quien activa los avisos y el origen de cada movimiento, pero el resumen no lo cuenta aún. Propuesta en docs/57 (pendiente de tu visto bueno).', null, 'app'));
+    const PL = ST.PLAT;
+    const plataformas = tarjeta('Android, iPhone y web', 'Personas que usaron cada aparato en el periodo', PL
+      ? barras([{ n: 'Android', v: PL.android, c: 'var(--s3)' }, { n: 'iPhone', v: PL.ios, c: 'var(--s1)' }, { n: 'Web', v: PL.web, c: 'var(--s7)' }], { c: 'var(--s1)' }) +
+        '<div class="faint" style="margin-top:10px">Un aparato · ' + fmtTxt(PL.solo_un_aparato) + ' &nbsp;·&nbsp; Varios · ' + fmtTxt(PL.varios_aparatos) + ' &nbsp;·&nbsp; Con dato · ' + fmtTxt(PL.con_dato) + ' de ' + fmtTxt(PL.cuentas_vivas) + ' cuentas</div>'
+      : vacio('Todavía no se mide', 'Hoy no se guarda en ningún sitio qué aparato usa cada persona (el que hay solo vale para los avisos de Android). Propuesta en docs/57, pendiente de tu visto bueno.', null, 'app'));
     return '<div class="seccion">Personas</div>' + cifras +
       '<div class="grid g21 mt">' + crece + '<div class="grid" style="gap:14px">' + primeros + plataformas + '</div></div>' +
       '<div class="seccion">Retención por cohortes</div>' + tarjeta('Vuelven tras su alta', 'Cada fila es una semana de altas; vuelven = usan la app entre los días 7-14 y 30-37', cohortes(c.ret, 12)) +
@@ -976,7 +983,8 @@
     void meter;
     const HIST = W.slice(-16).map((w, i) => ({ semana: w.semana, datos: { producto: { grupos: { activos_7_dias: Math.round(w.activas * 0.12) }, activas: { dia_entre_mes_pct: 17 + (i % 5) } },
       datos_seguridad: { coste_mes: { total_usd: Math.round((2 + i * 0.25 + azar()) * 100) / 100 } } } }));
-    return { R: R(r.desde, r.hasta, 1), P: ST.comparar ? R(r.pDesde, r.pHasta, 0.86) : null, X: R(r.xDesde, r.hasta, 1), HIST, MAN };
+    const PLAT = { android: 21, ios: 12, web: 9, solo_un_aparato: 33, varios_aparatos: 9, con_dato: 42, cuentas_vivas: 47 };
+    return { R: R(r.desde, r.hasta, 1), P: ST.comparar ? R(r.pDesde, r.pHasta, 0.86) : null, X: R(r.xDesde, r.hasta, 1), HIST, MAN, PLAT };
   }
 
   // para las pruebas
