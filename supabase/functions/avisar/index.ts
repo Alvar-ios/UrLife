@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
       const txt = textoAviso(d, m.idioma === 'en' ? 'en' : 'es', ctx); if (!txt) continue;
       const noche = p.silencio && enSilencio(m.zona);
       try {
-        if (m.plataforma === 'ios' || esTokenApns(m.token)) { // iPhone: directo a Apple
+        if (esTokenApns(m.token)) { // iPhone: directo a Apple
           const ap = apnsConfig(); if (!ap) { sinApns++; continue; }
           const ra = await enviarApns(ap, m.token, mensajeAPNs(txt, datos, noche, ap.bundle));
           if (ra.ok) enviados++;
