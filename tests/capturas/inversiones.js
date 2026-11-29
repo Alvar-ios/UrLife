@@ -44,14 +44,20 @@ let malos = 0; const mal = (m) => { malos++; console.log('  MAL ' + m); };
     await foto('3-dinero-inversiones-scroll');
     await p.evaluate(() => window.scrollTo(0, 1500)); await p.waitForTimeout(400); await foto('4-dinero-inversiones-abajo');
     const alto = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); if (alto > 1) mal('desborda en horizontal ' + alto + ' px');
-    // 29/11: con y sin activos en el gráfico de rentabilidad, la línea del Total debe ser idéntica
+    // 29/11: al elegir activos el eje se reajusta (suave) y todas las líneas caben en el marco; secuencia de capturas 8a, 8b…
     await ir('A.S.tab="dinero";A.S.dm3Tab="inversiones";A.S.dineroVer="";A.S.invModo="rentab";A.S.invLineas=[];A.render();window.scrollTo(0,0)');
-    const dT = () => p.evaluate(() => { const e = document.querySelector('#invLineV'); return e ? e.getAttribute('d') + '|' + e.getAttribute('style') : null; });
-    const sin = await dT(); await p.evaluate(() => { document.querySelector('#invCard').scrollIntoView({ block: 'start' }); }); await p.waitForTimeout(300); await foto('7-rentab-sin-activos');
+    const dentro = () => p.evaluate(() => [...document.querySelectorAll('#invLineV, .tr-linea-a')].every((e) => (e.getAttribute('d').match(/-?\d+(?:\.\d+)?/g) || []).map(Number).filter((_, i) => i % 2 === 1).every((y) => y >= -3 && y <= 153)));
+    await p.evaluate(() => { document.querySelector('#invCard').scrollIntoView({ block: 'start' }); }); await p.waitForTimeout(300); await foto('7-rentab-sin-activos');
     const ids = await p.evaluate(() => [...document.querySelectorAll('.tr-lineas .chip[data-click^="invLinea|"]')].map((b) => b.getAttribute('data-click').split('|')[1]).filter((x) => x !== 'total'));
-    for (const id of ids.slice(0, 4)) { await ir('A.H.invLinea(["' + id + '"])'); }
-    await p.evaluate(() => { document.querySelector('#invCard').scrollIntoView({ block: 'start' }); }); await p.waitForTimeout(400); await foto('8-rentab-con-activos');
-    const con = await dT(); console.log(V + ' total con ' + ids.slice(0, 4).length + ' activos: ' + (con === sin ? 'IGUAL' : 'DISTINTO')); if (con !== sin) mal('la línea del Total cambia al elegir activos');
+    let n = 0;
+    for (const id of ids.slice(0, 4)) { await ir('A.H.invLinea(["' + id + '"])'); await p.waitForTimeout(450); n++;
+      await p.evaluate(() => { document.querySelector('#invCard').scrollIntoView({ block: 'start' }); }); await foto('8' + 'abcd'[n - 1] + '-rentab-con-' + n + '-activos');
+      if (!(await dentro())) mal('con ' + n + ' activos alguna línea se sale del marco'); }
+    await foto('8-rentab-con-activos');
+    console.log(V + ' líneas dentro del marco con 1 a ' + n + ' activos: comprobado');
+    const cab = await p.evaluate(() => document.querySelector('#invChg').textContent.trim() + ' | ' + document.querySelector('#invBig').textContent.trim()); console.log(V + ' cabecera: ' + cab);
+    await ir('A.H.invCambioAlt([])'); await p.waitForTimeout(200); await foto('9-cambio-en-euros');
+    await ir('A.H.invCambioAlt([])');
     if (await p.evaluate(() => !!document.querySelector('.tr-etq'))) mal('hay etiquetas encima del gráfico');
     if (await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) > 1) mal('desborda en horizontal con activos');
     await ir('A.S.invLineas=[]');

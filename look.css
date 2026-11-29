@@ -3363,3 +3363,5 @@ html[data-look="nuevo"] .tr-nota { margin: 4px 0 0; font-size: 12.5px; line-heig
 html[data-look="nuevo"] .tr-nota[hidden] { display: none; }
 html[data-look="nuevo"] .tr-lineas .chip b { font-weight: 700; font-size: 12px; }
 html[data-look="nuevo"] .tr-legend { align-items: center; }
+/* 29/11: el cambio del periodo (▲/▼ con % o €) se toca para alternar, como en Trade Republic */
+html[data-look="nuevo"] .tr-cam { background: none; border: 0; padding: 10px 8px; margin: -10px -8px; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }

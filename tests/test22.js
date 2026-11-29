@@ -87,17 +87,21 @@ const hoy=new Date().toISOString().slice(0,10);
  ok(/2200,00 €|2\.200,00 €/.test(doc.querySelector('#invBig').textContent),'Valor: 2.200 € ('+doc.querySelector('#invBig').textContent+')');
  ok(!!doc.querySelector('[data-click="setInvModo|rentab"]'),'hay selector Valor / Rentabilidad');
  click(e,'setInvModo','rentab');await sleep(20);
- ok(doc.querySelector('#invBig').textContent==='+10,0 %','Rentabilidad: +10,0 % aunque metieras 1.100 € más ('+doc.querySelector('#invBig').textContent+')');
- ok(/ganado 100,00 €/.test(doc.querySelector('#invChg').textContent),'y lo que has ganado en euros: '+doc.querySelector('#invChg').textContent);
+ ok(/2\.?200,00 €/.test(doc.querySelector('#invBig').textContent),'Rentabilidad: arriba el valor total (2.200 €)');
+ ok(/▲ 4,76 %/.test(doc.querySelector('#invChg').textContent),'y a su lado UN cambio con ▲ y %: '+doc.querySelector('#invChg').textContent);
+ click(e,'invCambioAlt');await sleep(20);
+ ok(/▲ 100,00 €/.test(doc.querySelector('#invChg').textContent),'al tocarlo pasa a euros (+100 €, el mismo signo): '+doc.querySelector('#invChg').textContent);
+ click(e,'invCambioAlt');await sleep(20);
+ ok(/▲ 4,76 %/.test(doc.querySelector('#invChg').textContent),'y vuelve al %');
  ok(e.w.__APP__.S.invModo==='rentab','queda elegida');
  ok(!!doc.querySelector('.tr-cero')&&/ C/.test(doc.querySelector('#invChart g path:last-child').getAttribute('d')),'línea del 0 % y curva suave');
  // deslizar al principio: 0 %
  const el=doc.querySelector('#invChart');el.getBoundingClientRect=()=>({left:0,width:100,top:0,height:170});
  const P=(type,x)=>{const ev=new e.w.Event(type,{bubbles:true});ev.clientX=x;ev.pointerId=1;ev.pointerType='touch';ev.buttons=1;el.dispatchEvent(ev)};
- P('pointerdown',0);ok(doc.querySelector('#invBig').textContent==='+0,0 %','al principio, 0 %');
- P('pointerup',0);ok(doc.querySelector('#invBig').textContent==='+10,0 %','al soltar vuelve a +10 %');
+ P('pointerdown',0);ok(/▲ 0,00 %/.test(doc.querySelector('#invChg').textContent),'al principio, 0 %');
+ P('pointerup',0);ok(/▲ 4,76 %/.test(doc.querySelector('#invChg').textContent),'al soltar vuelve a +4,76 %');
  click(e,'setInvPeriodo','1m');await sleep(20);
- ok(/^\+0,0 %|^\+10,0 %/.test(doc.querySelector('#invBig').textContent),'1M: '+doc.querySelector('#invBig').textContent);
+ ok(/^[▲▼] \d/.test(doc.querySelector('#invChg').textContent.trim()),'1M: '+doc.querySelector('#invChg').textContent);
  click(e,'setInvModo','valor');await sleep(20);ok(/€/.test(doc.querySelector('#invBig').textContent),'vuelve a Valor');
  }
  console.log(fails?'FAILS '+fails:'ALL PASS');process.exit(fails?1:0);

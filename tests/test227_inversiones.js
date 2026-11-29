@@ -27,7 +27,12 @@ const serieDesde = (f0, base, paso) => { const s = []; for (let d = new Date(f0 
   // 2. Dinero → Inversiones, nueva: rentabilidad primero
   S.tab = 'dinero'; S.dm3Tab = 'inversiones'; S.dineroVer = ''; A.render(); await sleep(20);
   const gra = doc.querySelector('#invCard .tr-head');
-  ok(gra && /\+16,7 %/.test(gra.textContent) && /has ganado/.test(gra.textContent), 'Dinero: el gráfico lleva la rentabilidad total (% y €) en su cabecera');
+  ok(gra && /1\.750,00 €/.test(doc.querySelector('#invBig').textContent) && /▲ 16,67 %/.test(doc.querySelector('#invChg').textContent) && !doc.querySelector('#invNota'), 'Dinero: arriba el valor y a su lado UN cambio (▲ 16,67 %), sin notas de signos');
+  H.invCambioAlt([]); await sleep(20);
+  ok(/▲ 250,00 €/.test(doc.querySelector('#invChg').textContent), 'al tocar el cambio pasa a euros (+250 €, mismo signo y misma base)');
+  ok(A.cfg().invCambio === 'eur', 'y se acuerda la elección');
+  H.invCambioAlt([]); await sleep(20);
+  { const C0 = S._invChart, ult0 = C0.pts[C0.pts.length - 1]; ok(Math.abs(ult0.r - 16.6667) < 0.01 && Math.abs(ult0.v - 1750) < 0.01, 'el último punto de la curva es exactamente la cifra de la cabecera'); }
   ok(!doc.querySelector('.inv-hero'), 'ya no hay un bloque de rentabilidad aparte');
   ok(/Valor/.test(doc.querySelector('#invCard .tr-modo').textContent) && doc.querySelector('#invCard .tr-modo .active').textContent.indexOf('Rentabilidad') === 0, 'selector Rentabilidad | Valor, empieza en Rentabilidad');
   const orden = [...doc.querySelectorAll('#dmCuerpo > *')].map((n) => n.id + ' ' + n.className);
@@ -67,18 +72,23 @@ const serieDesde = (f0, base, paso) => { const s = []; for (let d = new Date(f0 
   e2.w.__APP__.H.infVer([cm]); await sleep(30);
   ok(!e2.doc.querySelector('.inf-card.inv') && e2.doc.querySelector('.inf-card'), 'sin inversiones no sale la tarjeta');
 
-  // 5. 29/11: al elegir activos el Total no se mueve; sin etiquetas encima; % y euros coherentes
+  // 5. 29/11: al elegir activos el eje se reajusta para que entren todas las líneas; sin etiquetas encima; % y euros coherentes
   S.tab = 'dinero'; S.dm3Tab = 'inversiones'; S.invModo = 'rentab'; S.invLineas = []; A.render(); await sleep(30);
-  const dTot = () => doc.querySelector('#invLineV').getAttribute('d'), colTot = () => doc.querySelector('#invLineV').getAttribute('style');
-  const d0 = dTot(), c0 = colTot(), ref0 = doc.querySelector('#invRef').getAttribute('d');
-  H.invLinea(['a1']); await sleep(40); H.invLinea(['a2']); await sleep(40);
+  const dTot = () => doc.querySelector('#invLineV').getAttribute('d');
+  const ys = (d) => (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number).filter((_, i) => i % 2 === 1);
+  const dentro = () => [...doc.querySelectorAll('#invLineV, .tr-linea-a')].every((pa) => ys(pa.getAttribute('d')).every((y) => y >= -3 && y <= 153));
+  const d0 = dTot();
+  H.invLinea(['a1']); await sleep(400); H.invLinea(['a2']); await sleep(400);
   ok(doc.querySelectorAll('.tr-linea-a').length === 2, 'con dos activos elegidos salen sus dos líneas');
-  ok(dTot() === d0 && colTot() === c0, 'la línea del Total es exactamente la misma con o sin activos (forma, escala y color)');
-  ok(doc.querySelector('#invRef').getAttribute('d') === ref0, 'el 0 % no se mueve');
+  ok(dentro(), 'todas las líneas (total y activos) caben en el marco');
+  ok(dTot() !== d0, 'el eje se reajusta: el total cambia de escala para dejar sitio');
   ok(!doc.querySelector('.tr-etq') && doc.querySelector('.tr-cero') && doc.querySelector('.tr-legend'), 'sin etiquetas sobre el gráfico; siguen el «0 %» y la leyenda');
   ok(/[+−]\d/.test(doc.querySelector('.tr-lineas .chip.active b').textContent), 'el % de cada activo elegido va en su botón');
+  H.invCambioAlt([]); await sleep(20);
+  ok(/€/.test(doc.querySelector('.tr-lineas .chip.active b').textContent), 'y con el cambio en euros, los activos también');
+  H.invCambioAlt([]); await sleep(20);
   ok(doc.querySelector('#invChart svg').getAttribute('viewBox') === '0 0 320 150', 'misma altura del gráfico');
-  H.invLinea(['a1']); H.invLinea(['a2']); await sleep(40);
+  H.invLinea(['a1']); H.invLinea(['a2']); await sleep(400);
   ok(dTot() === d0, 'al quitar los activos vuelve igual');
   // incoherencia: más dinero cuando estaba caro → el % sube pero en euros pierdes; debe decirlo y llevar el mismo signo que la explicación
   const f1 = mesAtras(3, 1), f2 = mesAtras(1, 1), dd = (a, b) => (new Date(b) - new Date(a)) / 864e5, p2 = 100 + dd(f1, f2) * 0.3, pr = (d) => (d < f2 ? 100 + dd(f1, d) * 0.3 : p2 - dd(f2, d) * 0.2), met2 = 100 + 9 * p2;
@@ -89,12 +99,14 @@ const serieDesde = (f0, base, paso) => { const s = []; for (let d = new Date(f0 
   S2.valoracion = { ts: Date.now(), valores: { a1: { cierre_eur: ult } } };
   S2.historico = { ts: Date.now(), clave: 'a1|' + f1, series: { a1: sr } };
   S2.tab = 'dinero'; S2.dm3Tab = 'inversiones'; S2.invModo = 'rentab'; S2.invPeriodo = 'max'; A2.render(); await sleep(30);
-  const R2 = { gan: 10 * ult - met2, pct: (10 * ult - met2) / met2 * 100 }, cab = d2.querySelector('#invCard .tr-head');
-  const pctTxt = d2.querySelector('#invBig').textContent, eurTxt = d2.querySelector('#invChg').textContent;
-  const pctPos = /^\+/.test(pctTxt), eurPos = !/perdido/.test(eurTxt);
-  ok(R2.gan < 0 && /^\+/.test(d2.querySelector('#invBig').textContent), 'escenario: el % sube y en euros has perdido (' + R2.gan.toFixed(2) + ')');
-  ok(/En euros has perdido/.test(eurTxt) && new RegExp('−' + Math.abs(R2.pct).toFixed(1).replace('.', ',') + ' %').test(eurTxt), 'los euros salen con su % de siempre (el mismo que Inicio y las tres cifras): ' + eurTxt);
-  ok(pctPos === eurPos || (d2.querySelector('#invNota') && !d2.querySelector('#invNota').hidden && /en euros/.test(d2.querySelector('#invNota').textContent)), 'si el % y los euros van en sentidos distintos, lo explica a la vista (' + pctTxt + ' / ' + eurTxt + ')');
-  ok(d2.querySelector('#invCard .tr-legend .info-i'), 'la «i» explica la diferencia');
+  const R2 = { gan: 10 * ult - met2, pct: (10 * ult - met2) / met2 * 100 };
+  const chgTxt = d2.querySelector('#invChg').textContent, C2 = S2._invChart, f2p = C2.pts[C2.pts.length - 1];
+  ok(R2.gan < 0 && /^\s*▼/.test(chgTxt), 'escenario: metiste más cuando estaba caro y has perdido → ▼ (' + R2.gan.toFixed(2) + ')');
+  ok(chgTxt.indexOf(Math.abs(R2.pct).toFixed(2).replace('.', ',')) >= 0, 'el % del cambio es el de los euros ÷ lo metido: ' + chgTxt);
+  ok(f2p.r < 0 && Math.abs(f2p.r - R2.pct) < 0.01, 'y la curva acaba en ese mismo % negativo (' + f2p.r.toFixed(2) + ')');
+  ok(!d2.querySelector('#invNota') && /^[▲▼]/.test(d2.querySelector('#invChg').textContent.trim()), 'no hay nota de signos opuestos: no puede haberlos');
+  A2.H.invCambioAlt([]); await sleep(20);
+  ok(/^\s*▼ /.test(d2.querySelector('#invChg').textContent) && d2.querySelector('#invChg').textContent.indexOf(Math.abs(R2.gan).toFixed(2).replace('.', ',')) >= 0, 'en euros: ▼ ' + Math.abs(R2.gan).toFixed(2));
+  ok(d2.querySelector('#invCard .tr-legend .info-i'), 'la «i» explica cómo se calcula');
   console.log(fails ? 'FAILED ' + fails : 'ALL OK'); process.exit(fails ? 1 : 0);
 })().catch((err) => { console.log(String(err && err.stack || err)); process.exit(1); });
