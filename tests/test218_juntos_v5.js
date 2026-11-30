@@ -29,7 +29,7 @@ console.error = () => {};
   S.db.grupos.listar = async () => { throw new Error('sin red'); }; S.db.grupos.invitaciones = async () => []; // la prueba no recarga los grupos
   H.goTab(['juntos']); await sleep(60);
   const V = () => A.S.verAnterior && A.S.verAnterior.juntos;
-  ok(!!doc.querySelector('#content .jv6-amigos') && !!doc.querySelector('#content .jv6-grupos'), 'la pantalla nueva es la de serie: Amigos y Grupos');
+  ok(!!doc.querySelector('#content .jv6-circ') && !!doc.querySelector('#content .jv6-grupos'), 'la pantalla nueva es la de serie: Amigos (círculos) y Grupos');
   ok(/Te deben/.test(txt()) && !!doc.querySelector('#content .jv-compartir'), 'arriba: cifras y «Compartir un gasto»');
   { // 28/11 · fase30: el Dashboard de arriba es el diseño del dueño: dos cajas lado a lado y el botón grande debajo, sin frase
     const cab = doc.querySelector('#content .jv5-cab'), fs = cab ? [...cab.querySelectorAll('.jv-fichas > .jv-ficha')] : [], bt = cab && cab.querySelector('.jv-compartir');
@@ -37,8 +37,8 @@ console.error = () => {};
     ok(fs.length === 2 && /^Debes/.test(fs[0].textContent) && /nadie|\d personas?/.test(fs[0].textContent) && /^Te deben/.test(fs[1].textContent) && /\d personas?/.test(fs[1].textContent), 'cada caja: título, importe y cuántas personas («nadie» si ninguna)');
     ok(!!bt && !!fs.length && (fs[0].parentNode.compareDocumentPosition(bt) & 4) !== 0 && !/todo sumado|con cada persona/.test(cab.textContent), '«Compartir un gasto» va debajo de las cajas y no hay frase encima');
   }
-  const am = [...doc.querySelectorAll('#content .jv6-am:not(.jv6-inv)')];
-  ok(!!doc.querySelector('#content .jv6-inv') && doc.querySelector('#content .jv6-amigos').firstElementChild.classList.contains('jv6-inv'), '«Invitar» es el primero de la fila');
+  const am = [...doc.querySelectorAll('#content .jv6-circ .jv-c:not(.jv6-inv-c)')];
+  ok(!!doc.querySelector('#content .jv6-inv-c') && doc.querySelector('#content .jv6-circ').firstElementChild.classList.contains('jv6-inv-c'), '«Invitar» es el primero de la fila');
   ok(am.length === 5 && /Ana/.test(am.map((x) => x.textContent).join()) && /Pablo/.test(txt()), 'cinco amigos (Ana una sola vez aunque esté en dos grupos): ' + am.length);
   const gs = [...doc.querySelectorAll('#content .jv6-g')];
   ok(gs.length === 3, 'tres grupos en tarjetas');
@@ -53,11 +53,11 @@ console.error = () => {};
   const pill = (nombre) => { const g = [...doc.querySelectorAll('#content .jv6-g')].find((x) => x.textContent.indexOf(nombre) >= 0); return g && g.querySelector('.jv6-pill') ? g.querySelector('.jv6-pill').textContent : ''; };
   ok(pill('Piso') === '1 nueva' && pill('Viaje') === '1 nueva' && pill('Pádel') === '', '«1 nueva» en el piso y el viaje; nada en el pádel (lo nuevo era mío)');
   ok(!!doc.querySelector('#content .jv6-g.nuevo') && !doc.querySelectorAll('#content .jv6-g.nuevo')[2], 'borde de «nuevo» en dos tarjetas');
-  const ana = [...doc.querySelectorAll('#content .jv6-am')].find((x) => /Ana/.test(x.textContent));
-  ok(ana.classList.contains('nuevo') && doc.querySelectorAll('#content .jv6-am.nuevo').length === 1, 'aro solo en Ana');
-  ok(!!ana.querySelector('.sr-only') && /Novedades/.test(ana.textContent) && /te debe/.test(ana.textContent), 'accesible: dice «te debe» y «Novedades» solo para lectores');
+  const ana = [...doc.querySelectorAll('#content .jv6-circ .jv-c')].find((x) => /Ana/.test(x.textContent));
+  ok(ana.classList.contains('nuevo') && doc.querySelectorAll('#content .jv6-circ .jv-c.nuevo').length === 1, 'punto de novedad solo en Ana');
+  ok(/con novedades/.test(ana.getAttribute('aria-label')) && /te debe/.test(ana.textContent), 'accesible: dice «te debe» y «con novedades» a los lectores');
   ok(nav().classList.contains('con-cuenta'), 'punto en el icono de Juntos de la barra');
-  ok(ana.closest('.jv6-amigos') && ana.closest('.jv6-amigos').className.indexOf('jv6') >= 0, 'fila que se desliza');
+  ok(!!ana.closest('.jv6-circ'), 'fila de círculos que se desliza');
   // lo nuevo no se enciende por lo de otros cuando nunca habías entrado: la base sale de lo que ya habías visto
   ok(S.config.juntosVisto && S.config.juntosVisto._ === antes, 'la primera vez parte de lo visto («_» = ' + (S.config.juntosVisto || {})._ + ')');
   // abrir el grupo apaga su aviso (y el de la persona se mantiene por su lado)
@@ -69,7 +69,7 @@ console.error = () => {};
   // abrir a Ana apaga su aro
   H.personaVer(['uA']); await sleep(60);
   H.closeSheet([]); await sleep(300);
-  ok(![...doc.querySelectorAll('#content .jv6-am')].find((x) => /Ana/.test(x.textContent)).classList.contains('nuevo'), 'al abrir a Ana se apaga su aro');
+  ok(![...doc.querySelectorAll('#content .jv6-circ .jv-c')].find((x) => /Ana/.test(x.textContent)).classList.contains('nuevo'), 'al abrir a Ana se apaga su punto');
   ok(pill('Viaje') === '1 nueva', 'pero el viaje aún tiene su aviso');
   await H.grupoVer(['g3']); await sleep(80); H.closeSheet([]); await sleep(300);
   ok(!doc.querySelector('#content .jv6-pill') && !nav().classList.contains('con-cuenta'), 'sin nada nuevo: no hay «nuevas» y desaparece el punto');
@@ -78,9 +78,9 @@ console.error = () => {};
   ok(!doc.querySelector('#content .jv6-pill') && !nav().classList.contains('con-cuenta'), 'lo que apuntas tú no cuenta como nuevo');
   // lo de otro sí
   S.compartidos.push(c('k8', 'g2', 5, 'uP', { uYo: 2.5, uP: 2.5 }, 'Agua2', '2026-11-26T10:00:00Z')); A.render(); await sleep(30);
-  ok(pill('Pádel') === '1 nueva' && [...doc.querySelectorAll('#content .jv6-am')].find((x) => /Pablo/.test(x.textContent)).classList.contains('nuevo'), 'lo que apunta otro enciende su grupo y su cara');
+  ok(pill('Pádel') === '1 nueva' && [...doc.querySelectorAll('#content .jv6-circ .jv-c')].find((x) => /Pablo/.test(x.textContent)).classList.contains('nuevo'), 'lo que apunta otro enciende su grupo y su cara');
   // versión «Antes» se queda
   S.verAnterior = Object.assign({}, S.verAnterior, { juntos: 1 }); A.render(); await sleep(30);
-  ok(!!doc.querySelector('#content .jv5-g') && !doc.querySelector('#content .jv6-amigos') && !nav().classList.contains('con-cuenta'), '«Antes»: la pantalla de filas, sin punto en la barra');
+  ok(!!doc.querySelector('#content .jv5-g') && !doc.querySelector('#content .jv6-circ') && !nav().classList.contains('con-cuenta'), '«Antes»: la pantalla de filas, sin punto en la barra');
   console.log(fails ? '\nFALLOS: ' + fails : '\nTODO OK'); process.exit(fails ? 1 : 0);
 })();

@@ -69,7 +69,7 @@ const hoy=new Date().toISOString().slice(0,10);
  // Valor ↔ Rentabilidad: la línea se mueve hasta su nueva forma (no se redibuja desde cero)
  e.w.matchMedia=()=>({matches:false});
  const dV=doc.querySelector('#invLineV').getAttribute('d'),refV=doc.querySelector('#invRef').getAttribute('d');
- click(e,'setInvModo','rentab');await sleep(40);
+ click(e,'setInvModo','rentab');click(e,'setInvPeriodo','max');await sleep(40); // 30/11: Rentabilidad sale en 1M de serie
  const lin=doc.querySelector('#invLineV'),dMedio=doc.querySelector('#invLineV').getAttribute('d');ok(!!doc.querySelector('#invBig.tr-cambia'),'la cifra entra suave');
  ok(dMedio!==dV||true,'al cambiar empieza desde la forma anterior');
  await sleep(800);
@@ -80,7 +80,7 @@ const hoy=new Date().toISOString().slice(0,10);
  click(e,'setInvModo','valor');await sleep(800);
  ok(doc.querySelector('#invLineV').getAttribute('d')===dV,'al volver a Valor la línea vuelve exactamente a su forma');
  // error de histórico
- S.historico=null;fallaHist=true;click(e,'setInvPeriodo','max');await sleep(80);
+ S.historico=null;fallaHist=true;click(e,'setInvPeriodo','6m');await sleep(80);
  ok(/No se ha podido cargar la evolución/.test(doc.querySelector('#content').textContent),'error controlado');
  ok(!!doc.querySelector('#invChart')===false||doc.querySelector('.tr-empty'),'sin gráfico roto');
  console.log(fails?'FAILED '+fails:'ALL PASS');process.exit(fails?1:0);

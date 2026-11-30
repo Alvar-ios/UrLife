@@ -30,18 +30,21 @@ console.error = () => {};
   ok(/\.card\.jv5-cab\s*\{[^}]*background:\s*transparent[^}]*border:\s*0[^}]*box-shadow:\s*none[^}]*padding:\s*0/.test(css), 'look.css: la tarjeta de arriba pierde fondo, borde, sombra y relleno');
   ok(!!q('.jv5-cab .jv-fichas') && qa('.jv5-cab .jv-ficha').length === 2 && !!q('.jv5-cab .jv-compartir'), 'siguen las dos cajas y el botón «Compartir un gasto»');
 
-  // 2) Amigos: Historias (de serie) | Círculos
-  ok(!!q('.jv6-vsel') && qa('.jv6-vsel button').length === 2 && /Historias/.test(q('.jv6-vsel').textContent) && /Círculos/.test(q('.jv6-vsel').textContent), 'selector «Historias | Círculos» junto al título de Amigos');
-  ok(!!q('.jv6-amigos') && !q('.jv6-circ') && q('.jv6-vsel .active').textContent === 'Historias', 'de serie: historias, como hasta ahora');
-  ok(q('.jv6-vsel button').getAttribute('aria-pressed') === 'true', 'accesible: el elegido está «pulsado»');
-  H.juntosAmigosVista(['circulos']); await sleep(80);
-  ok(S.config && (S.config.app || S.config).juntosAmigosVista === 'circulos' || A.cfg().juntosAmigosVista === 'circulos', 'la elección se guarda en la configuración');
+  // 2) Amigos: siempre en círculos (30/11: sin «historias» ni selector)
+  ok(!q('.jv6-vsel') && !q('.jv6-amigos') && !!q('.jv6-circ'), 'Amigos: solo círculos, sin selector ni historias');
+  ok(!/juntosAmigosVista|JV_AMIGOS_DEF/.test(src), 'ya no queda el interruptor de historias en el código');
   const cs = qa('.jv6-circ .jv-c:not(.jv6-inv-c)');
   ok(!q('.jv6-amigos') && cs.length === 3, 'con «Círculos»: un círculo por amigo (Ana, Bea y Pablo): ' + cs.length);
   ok(!!q('.jv6-circ .jv6-inv-c') && q('.jv6-circ').firstElementChild.classList.contains('jv6-inv-c'), '«Invitar» sigue siendo el primero');
   const ana = cs.find((x) => /Ana/.test(x.textContent)), pab = cs.find((x) => /Pablo/.test(x.textContent));
   ok(!!ana && !!ana.querySelector('.ins-aro-v') && /te debe|le debes/.test(ana.textContent) && /€/.test(ana.textContent), 'el círculo lleva el aro con lo que debe y la cifra dentro');
   ok(!!pab && /€/.test(pab.textContent), 'Pablo (mi pago del pádel) también con cifra');
+  { const norm = (c) => { const t = doc.createElement('i'); t.style.background = c; return t.style.background; };
+    const aro = (x) => norm(x.style.getPropertyValue('--aro')), cara = (x) => x.querySelector('.jv-c-cara .avatar').style.background;
+    ok(!!ana && !!aro(ana) && aro(ana) === cara(ana) && !!pab && aro(pab) === cara(pab), 'el aro lleva el color de la persona (el mismo de su cara), no siempre el verde de «te debe»');
+    ok(cs.length > 1 && new Set(cs.map(aro)).size > 1, 'personas distintas, aros de colores distintos');
+    ok(/\.jv-c \.ins-aro-v\s*\{[^}]*stroke:\s*var\(--aro/.test(css) && /color-mix\(in srgb, var\(--aro, var\(--ic\)\) 78%, #fff\)/.test(css), 'look.css: aro con --aro y algo más claro en oscuro (contraste)');
+    ok(/\.jv-c\.nuevo \.ins-aro::after[^}]*background:\s*var\(--accent\)/.test(css), 'el punto de novedad sigue aparte, con su color de aviso'); }
   ok(!!ana && !!ana.querySelector('.jv-c-cara .cara, .jv-c-cara .avatar'), 'la cara redonda abajo a la derecha, como el 13/11');
   ok(ana.classList.contains('nuevo') && qa('.jv6-circ .jv-c.nuevo').length === 1 && /novedades/.test(ana.getAttribute('aria-label')), 'lo nuevo de Ana se marca (punto) y se dice a los lectores');
   ok(/\.jv6-circ\b/.test(css.slice(css.indexOf(':is(.pill-row'), css.indexOf(':is(.pill-row') + 900)), 'el carrusel de círculos tiene overflow-y:hidden y no arrastra la hoja (lista de look.css)');
@@ -49,11 +52,6 @@ console.error = () => {};
   qa('.jv6-circ .jv-c')[1].click(); await sleep(80);
   ok(!!doc.querySelector('#sheetHost') && doc.querySelector('#sheetHost').textContent.length > 20, 'tocar un círculo abre la hoja de esa persona');
   H.closeSheet([]); await sleep(350);
-  H.juntosAmigosVista(['historias']); await sleep(80);
-  ok(!!q('.jv6-amigos') && !q('.jv6-circ') && A.cfg().juntosAmigosVista === 'historias', 'se puede volver a «Historias»');
-  H.juntosAmigosVista(['rara']); await sleep(40);
-  ok(A.cfg().juntosAmigosVista === 'historias', 'un valor raro no cambia nada');
-  ok(/const JV_AMIGOS_DEF = 'historias'/.test(src), 'una sola constante decide la vista de salida (JV_AMIGOS_DEF)');
 
   // 3) fotos cuadradas y nítidas
   ok(/\.jv6-img\s*\{[^}]*aspect-ratio:\s*1 \/ 1/.test(css) && /\.jv6-foto\s*\{[^}]*aspect-ratio:\s*1 \/ 1[^}]*object-fit:\s*cover/.test(css), 'la foto de la tarjeta del grupo es 1:1 y recorta centrada (cover)');

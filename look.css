@@ -3294,8 +3294,6 @@ html[data-look="nuevo"] .gd-lista { text-align: left; margin: 8px 0 10px; paddin
 html[data-look="nuevo"] .gd-lista li { margin-bottom: 6px; }
 
 /* 29/11 · Amigos: selector «Historias | Círculos» y los círculos de la versión del 13/11 */
-html[data-look="nuevo"] .jv6-vsel { margin-left: auto; display: inline-flex; padding: 2px; flex: none; }
-html[data-look="nuevo"] .jv6-vsel button { min-height: 44px; padding: 0 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
 html[data-look="nuevo"] .jv6-sec .section-title { gap: 8px; }
 html[data-look="nuevo"] .jv6-circ { margin: 0 -16px 4px; padding-top: 6px; }
 html[data-look="nuevo"] .jv6-inv-c .ins-aro { border: 1.5px dashed var(--text-faint); border-radius: 50%; color: var(--accent); }
@@ -3365,3 +3363,24 @@ html[data-look="nuevo"] .tr-lineas .chip b { font-weight: 700; font-size: 12px; 
 html[data-look="nuevo"] .tr-legend { align-items: center; }
 /* 29/11: el cambio del periodo (▲/▼ con % o €) se toca para alternar, como en Trade Republic */
 html[data-look="nuevo"] .tr-cam { background: none; border: 0; padding: 10px 8px; margin: -10px -8px; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* 30/11 · Recortador de fotos (recortarFoto): pantalla propia encima de todo, oscura */
+html[data-look="nuevo"] .recorte { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(8, 10, 22, .82); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); overscroll-behavior: contain; }
+html[data-look="nuevo"] .rec-caja { width: min(100%, 360px); display: flex; flex-direction: column; align-items: center; gap: 16px; color: #fff; }
+html[data-look="nuevo"] .rec-caja h2 { margin: 0; font-size: 18px; color: #fff; text-align: center; }
+html[data-look="nuevo"] .rec-vista { position: relative; width: min(82vw, 320px); aspect-ratio: 1 / 1; overflow: hidden; border-radius: 14px; background: #000; touch-action: none; cursor: grab; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
+html[data-look="nuevo"] .rec-vista.circ { border-radius: 50%; }
+html[data-look="nuevo"] .rec-vista:active { cursor: grabbing; }
+html[data-look="nuevo"] .rec-vista img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; user-select: none; -webkit-user-drag: none; pointer-events: none; will-change: transform; }
+html[data-look="nuevo"] .rec-zoom { display: flex; align-items: center; gap: 10px; width: min(82vw, 320px); color: rgba(255, 255, 255, .85); }
+html[data-look="nuevo"] .rec-zoom svg { width: 20px; height: 20px; flex: none; }
+html[data-look="nuevo"] .rec-zoom input[type="range"] { flex: 1; min-width: 0; height: 44px; accent-color: var(--accent); background: transparent; }
+html[data-look="nuevo"] .rec-botones { display: flex; gap: 10px; width: min(82vw, 320px); }
+html[data-look="nuevo"] .rec-botones .btn { flex: 1; min-height: 48px; }
+html[data-look="nuevo"] .rec-botones .btn.ghost { color: #fff; border-color: rgba(255, 255, 255, .45); background: transparent; }
+html[data-look="nuevo"] .jv-gcab-foto { flex: none; }
+
+/* 30/11 · el aro de los círculos de amigos lleva el color de la persona (--aro, el de su cara); la cifra sigue con el color de lo que debe. El punto de novedad es aparte. */
+html[data-look="nuevo"] .jv-c .ins-aro-v { stroke: var(--aro, var(--ic)); }
+@media (prefers-color-scheme: dark) { html[data-look="nuevo"]:not([data-theme="light"]) .jv-c .ins-aro-v { stroke: color-mix(in srgb, var(--aro, var(--ic)) 78%, #fff); } }
+html[data-look="nuevo"][data-theme="dark"] .jv-c .ins-aro-v { stroke: color-mix(in srgb, var(--aro, var(--ic)) 78%, #fff); }
