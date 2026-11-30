@@ -21,7 +21,7 @@ const ver = async (e, p) => { const A = e.w.__APP__; A.S.tab = 'movimientos'; A.
   t = await ver(e, 'm:2026-09');
   ok(/No apuntaste ingresos en septiembre/.test(t) && e.doc.querySelector('.bal-v.neg') && !/undefined|NaN|Infinity/.test(t), 'solo gastos: «No apuntaste ingresos», cifra en negativo');
   t = await ver(e, 'm:2026-08');
-  ok(/Te sobraron después de gastar/.test(t) && /\+900/.test(e.doc.querySelector('.bal-v').textContent) && /Sobró/.test(t) && !/NaN|Infinity/.test(t), 'solo ingresos: +900 y «Sobró»');
+  ok(!/Te sobraron/.test(t) && /\+900/.test(e.doc.querySelector('.bal-v').textContent) && /Sobró/.test(t) && !/NaN|Infinity/.test(t), 'solo ingresos: +900 y «Sobró»');
   ok(/Sin gastos apuntados en agosto/.test(t), 'solo ingresos: «Sin gastos apuntados en agosto»');
 
   /* 3. Categorías sin nombre y devoluciones */
@@ -38,7 +38,7 @@ const ver = async (e, p) => { const A = e.w.__APP__; A.S.tab = 'movimientos'; A.
   /* 4. Enero frente a diciembre del año anterior */
   e = base([mv('a', 'Ingreso', 'Nómina', 1000, '2025-12-01'), mv('b', 'Gasto', 'Casa', 300, '2025-12-02'), mv('c', 'Ingreso', 'Nómina', 1000, '2026-01-01'), mv('d', 'Gasto', 'Casa', 500, '2026-01-02')]); await sleep(150);
   t = await ver(e, 'm:2026-01');
-  ok(/Balance de enero/.test(t) && /Frente a diciembre/.test(t) && /Lo que más subió: Casa/.test(t), 'enero 2026 se compara con diciembre 2025');
+  ok(/Balance de enero/.test(t) && /Frente a diciembre/.test(t) && /Sube: Casa/.test(t), 'enero 2026 se compara con diciembre 2025');
   ok(/↑ 67 %/.test(e.doc.querySelector('.bal-cel.gas').textContent), 'chip de gastos de enero frente a diciembre: ↑ 67 %');
   t = await ver(e, 'm:2025-12');
   ok(/Balance de diciembre 2025/.test(t), 'un mes de otro año lleva el año en el título');

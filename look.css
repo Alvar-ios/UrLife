@@ -3365,3 +3365,44 @@ html[data-look="nuevo"] .tr-lineas .chip b { font-weight: 700; font-size: 12px; 
 html[data-look="nuevo"] .tr-legend { align-items: center; }
 /* 29/11: el cambio del periodo (▲/▼ con % o €) se toca para alternar, como en Trade Republic */
 html[data-look="nuevo"] .tr-cam { background: none; border: 0; padding: 10px 8px; margin: -10px -8px; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* ===== 30/11 · Mes cerrado más compacto y visual; Informe de texto («Más info») ===== */
+html[data-look="nuevo"] .bal-card { padding: 12px 16px 14px; }
+html[data-look="nuevo"] .bal-v { margin: 6px 0 0; font-size: 38px; line-height: 1.1; }
+html[data-look="nuevo"] .bal-card .info-fila { margin: 0 0 8px; }
+html[data-look="nuevo"] .bal-frase { margin: 4px 0 10px; }
+html[data-look="nuevo"] .bal-barra { margin-bottom: 10px; }
+html[data-look="nuevo"] .bal-inf { display: flex; align-items: center; gap: 10px; min-height: 56px; margin-top: var(--sp-3); padding: 0 14px 0 10px; text-align: left; box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--accent) 70%, transparent); }
+html[data-look="nuevo"] .bal-inf-ic { display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 11px; background: color-mix(in srgb, var(--accent-ink) 22%, transparent); }
+html[data-look="nuevo"] .bal-inf-ic svg { width: 18px; height: 18px; }
+html[data-look="nuevo"] .bal-inf-t { flex: 1; min-width: 0; font-weight: 650; }
+html[data-look="nuevo"] .bal-inf > svg { flex: 0 0 auto; width: 18px; height: 18px; opacity: .85; }
+html[data-look="nuevo"] .bal-ley { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-ui); font-size: 11px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+html[data-look="nuevo"] .bal-ley i { display: inline-block; width: 14px; height: 6px; border-radius: 3px; background: var(--accent); }
+html[data-look="nuevo"] .bal-ley i.antes { margin-left: 6px; background: var(--text-faint); opacity: .55; }
+html[data-look="nuevo"] .bal-frs { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+html[data-look="nuevo"] .bal-fr { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+html[data-look="nuevo"] .bal-fr-l { font-size: 12.5px; color: var(--text-muted); }
+html[data-look="nuevo"] .bal-fr-b { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+html[data-look="nuevo"] .bal-fr-b i { display: block; height: 8px; border-radius: 4px; }
+html[data-look="nuevo"] .bal-fr-b i.ahora.ing { background: var(--income); }
+html[data-look="nuevo"] .bal-fr-b i.ahora.gas { background: var(--expense); }
+html[data-look="nuevo"] .bal-fr-b i.ahora.bal { background: var(--accent); }
+html[data-look="nuevo"] .bal-fr-b i.ahora.neg { background: var(--expense); }
+html[data-look="nuevo"] .bal-fr-b i.antes { height: 5px; background: var(--text-faint); opacity: .45; }
+html[data-look="nuevo"] .bal-fr-v { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+html[data-look="nuevo"] .bal-fr-v b { font-family: var(--font-display); font-size: 15px; font-weight: var(--num-peso); white-space: nowrap; }
+html[data-look="nuevo"] .bal-fr-v .kpi-chip { position: static; white-space: nowrap; }
+html[data-look="nuevo"] .bal-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+html[data-look="nuevo"] .bal-pill { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 5px 10px 5px 8px; border-radius: var(--r-pill); font-size: 12.5px; font-weight: 600; line-height: 1.25; }
+html[data-look="nuevo"] .bal-pill svg { flex: 0 0 auto; width: 13px; height: 13px; }
+html[data-look="nuevo"] .bal-pill.sube { background: var(--expense-soft); color: var(--expense); }
+html[data-look="nuevo"] .bal-pill.baja { background: var(--income-soft); color: var(--income); }
+/* la frase del informe es un botón: «Más info» abre el informe en texto */
+html[data-look="nuevo"] .inf-mas { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+html[data-look="nuevo"] .inf-mas .inf-asesor { display: block; }
+html[data-look="nuevo"] .inf-mas-go { display: inline-flex; align-items: center; gap: 4px; margin-top: 12px; padding: 8px 12px 8px 14px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font-family: var(--font-ui); font-size: var(--fs-s); font-weight: 650; }
+html[data-look="nuevo"] .inf-mas-go svg { width: 14px; height: 14px; }
+html[data-look="nuevo"] .inf-txt { padding: 12px 16px; }
+html[data-look="nuevo"] .inf-txt p { margin: 0 0 10px; font-size: var(--fs-m); line-height: 1.5; }
+html[data-look="nuevo"] .inf-txt p:last-child { margin-bottom: 0; }

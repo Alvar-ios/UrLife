@@ -5941,12 +5941,11 @@ function balBarraHtml(k) {
 // la tarjeta de balance (mes o año): cifra con signo, una frase, la barra y las cifras en pasado con su cambio
 function balanceTarjetaHtml(o) {
   const k = o.k, ka = o.ka, gas = k.facturas + k.gastos, disp = k.disponible, nada = !o.n;
-  let frase;
+  // 30/11: sin «te sobraron después de gastar, apartar…»: la cifra y su color ya lo dicen (la explicación va a la «i»)
+  let frase = '';
   if (nada) frase = 'En ' + o.nombre + ' no apuntaste nada.';
   else if (k.ingresos < 0.005 && gas > 0.004) frase = 'No apuntaste ingresos en ' + o.nombre + '.';
-  else if (disp >= 0.005) frase = 'Te sobraron después de gastar, apartar y pagar deudas.';
-  else if (disp <= -0.005) frase = (gas + k.deuda > k.ingresos ? 'Gastaste más de lo que entró: ' : 'Apartaste más de lo que te sobraba: ') + money(-disp) + ' salieron de lo que ya tenías.';
-  else frase = 'Entró justo lo que salió.';
+  else if (disp <= -0.005) frase = 'Salieron ' + money(-disp) + ' de lo que ya tenías.';
   const chip = (a, b, verdeSiSube) => { if (!ka || !(b > 0.004) || !(a > 0.004)) return ''; const p = Math.round((a - b) / b * 100);
     if (Math.abs(p) < 1) return '<span class="kpi-chip igual">= ' + o.antCorto + '</span>';
     const tono = verdeSiSube == null ? 'gris' : (p > 0) === verdeSiSube ? 'bien' : 'mal';
@@ -5956,30 +5955,40 @@ function balanceTarjetaHtml(o) {
     cel('aho', 'Apartaste e invertiste', k.ahorro + k.inversion, ka && ka.ahorro + ka.inversion, null, act('irMovs', '_ahorro', o.per)) +
     (k.deuda > 0.004 || (ka && ka.deuda > 0.004) ? cel('deu', 'Pagaste de deudas', k.deuda, ka && ka.deuda, null, act('irMovs', 'Deuda', o.per)) : '') + '</div>';
   return '<section class="card bal-card" aria-label="' + escapeHtml(o.titulo) + '"><div class="bal-cab"><span class="bal-ic">' + ic('checkCircle') + '</span><span>' + escapeHtml(o.titulo) + '</span><span class="bal-tag">' + o.tag + '</span></div>' +
-    (nada ? '' : '<div class="bal-v tnum' + (disp >= 0.005 ? ' pos' : disp <= -0.005 ? ' neg' : '') + '">' + escapeHtml(conSigno(disp)) + '</div>') + '<p class="bal-frase">' + escapeHtml(frase) + '</p>' +
+    (nada ? '' : '<div class="bal-v tnum' + (disp >= 0.005 ? ' pos' : disp <= -0.005 ? ' neg' : '') + '">' + escapeHtml(conSigno(disp)) + '</div>') + (nada ? '' : infoSola('Cómo se calcula', 'Es lo que entró menos lo que gastaste, apartaste, invertiste y pagaste de deudas.')) + (frase ? '<p class="bal-frase">' + escapeHtml(frase) + '</p>' : '') +
     (nada ? '' : balBarraHtml(k)) + celdas + '</section>';
 }
-// «Frente a agosto»: como mucho 3 líneas; una categoría solo cuenta si cambia 10 € y 10 % o más
+// «Frente a agosto» (30/11, más visual): tres filas con dos barras (ahora y antes) y su cambio, y como mucho dos etiquetas
+// con la categoría que más subió y la que más bajó (solo si cambia 10 € y 10 % o más)
 function balFrenteHtml(k, ka, antNombre, nAnt) {
   if (!ka || !nAnt) return '';
-  const lineas = [], d = k.disponible - ka.disponible;
-  lineas.push(['comparar', Math.abs(d) < 0.5 ? 'El mismo balance que en ' + antNombre + '.' : k.disponible >= 0 && ka.disponible >= 0 ? 'Te sobraron ' + m0(Math.abs(d)) + (d > 0 ? ' más' : ' menos') + ' que en ' + antNombre + ', que cerró en ' + conSigno(ka.disponible) + '.' : 'Tu balance ' + (d > 0 ? 'mejoró ' : 'empeoró ') + m0(Math.abs(d)) + ' frente a ' + antNombre + ', que cerró en ' + conSigno(ka.disponible) + '.']);
+  const gas = k.facturas + k.gastos, gasA = ka.facturas + ka.gastos;
+  const filas = [['Entró', k.ingresos, ka.ingresos, true, 'ing', false], ['Gastaste', gas, gasA, false, 'gas', false], ['Balance', k.disponible, ka.disponible, true, 'bal', true]].filter((f) => Math.abs(f[1]) > 0.004 || Math.abs(f[2]) > 0.004);
+  const fila = ([l, a, b, verde, cls, signo]) => {
+    const mx = Math.max(Math.abs(a), Math.abs(b), 1), w = (x) => (Math.abs(x) < 0.004 ? 0 : Math.max(3, Math.abs(x) / mx * 100)).toFixed(1), d = a - b;
+    let chip;
+    if (Math.abs(d) < 0.5) chip = '<span class="kpi-chip igual">= igual</span>';
+    else { const sube = d > 0, tono = sube === verde ? 'bien' : 'mal', txt = signo || !(b > 0.004) ? (sube ? '+' : '−') + m0(Math.abs(d)) : Math.min(999, Math.round(Math.abs(d) / b * 100)) + ' %';
+      chip = '<span class="kpi-chip bal-' + tono + '">' + (sube ? '↑ ' : '↓ ') + txt + '</span>'; }
+    return '<div class="bal-fr"><span class="bal-fr-l">' + l + '</span><span class="bal-fr-b" role="img" aria-label="' + escapeHtml(l + ': ' + (signo ? conSigno(a) : m0(a)) + ' frente a ' + (signo ? conSigno(b) : m0(b)) + ' en ' + antNombre) + '"><i class="ahora ' + cls + (a < 0 ? ' neg' : '') + '" style="width:' + w(a) + '%"></i><i class="antes' + (b < 0 ? ' neg' : '') + '" style="width:' + w(b) + '%"></i></span>' +
+      '<span class="bal-fr-v"><b class="tnum">' + escapeHtml(signo ? conSigno(a) : m0(a)) + '</b>' + chip + '</span></div>';
+  };
   const cat = (movs) => { const o = {}; movs.forEach((x) => { if (x.tipo === 'Gasto' || x.tipo === 'Factura') { const c = x.categoria || 'Sin categoría'; o[c] = (o[c] || 0) + num(x.importe); } }); return o; };
-  const a = cat(k.movs), b = cat(ka.movs), dif = [...new Set(Object.keys(a).concat(Object.keys(b)))].map((c) => ({ c, a: a[c] || 0, b: b[c] || 0, d: (a[c] || 0) - (b[c] || 0) }))
+  const ca = cat(k.movs), cb = cat(ka.movs), dif = [...new Set(Object.keys(ca).concat(Object.keys(cb)))].map((c) => ({ c, a: ca[c] || 0, b: cb[c] || 0, d: (ca[c] || 0) - (cb[c] || 0) }))
     .filter((x) => Math.abs(x.d) >= 10 && (x.b > 0 ? Math.abs(x.d) / x.b >= 0.1 : true));
   const baja = dif.filter((x) => x.d < 0).sort((p, q) => p.d - q.d)[0], sube = dif.filter((x) => x.d > 0).sort((p, q) => q.d - p.d)[0];
-  const dg = (k.facturas + k.gastos) - (ka.facturas + ka.gastos);
-  if (baja || sube) {
-    lineas.push([dg > 0.5 ? 'arrowUp' : 'arrowDown', (Math.abs(dg) < 0.5 ? 'Gastaste lo mismo.' : 'Gastaste ' + money(Math.abs(dg)) + (dg > 0 ? ' más' : ' menos') + '.') + (baja ? ' Lo que más bajó: ' + baja.c + ' (−' + moneyShort(-baja.d) + ').' : '')]);
-    if (sube) lineas.push(['arrowUp', 'Lo que más subió: ' + sube.c + ', ' + moneyShort(sube.a) + (sube.b > 0.004 ? ' (en ' + antNombre + ', ' + moneyShort(sube.b) + ').' : ' (en ' + antNombre + ' no gastaste nada).')]);
-  }
-  return '<section class="card bal-frente"><div class="bal-cab"><span class="bal-ic">' + ic('comparar') + '</span><span>Frente a ' + escapeHtml(antNombre) + '</span></div>' +
-    lineas.slice(0, 3).map(([i, t]) => '<div class="bal-lin"><span class="bal-lin-ic">' + ic(i) + '</span><span>' + escapeHtml(t) + '</span></div>').join('') + '</section>';
+  const pill = (cls, ico, etq, rot, x, sg) => '<span class="bal-pill ' + cls + '" aria-label="' + rot + ': ' + escapeHtml(x.c + ' ' + sg + m0(Math.abs(x.d))) + '">' + ic(ico) + '<span>' + etq + ': ' + escapeHtml(x.c) + ' <b class="tnum">' + sg + escapeHtml(m0(Math.abs(x.d))) + '</b></span></span>';
+  const pills = (sube || baja) ? '<div class="bal-pills">' + (sube ? pill('sube', 'arrowUp', 'Sube', 'Lo que más subió', sube, '+') : '') + (baja ? pill('baja', 'arrowDown', 'Baja', 'Lo que más bajó', baja, '−') : '') + '</div>' : '';
+  return '<section class="card bal-frente"><div class="bal-cab"><span class="bal-ic">' + ic('comparar') + '</span><span>Frente a ' + escapeHtml(antNombre) + '</span><span class="bal-ley"><i class="ahora"></i>Ahora<i class="antes"></i>Antes</span></div>' +
+    '<div class="bal-frs">' + filas.map(fila).join('') + '</div>' + pills + '</section>';
 }
 function balanceMesHtml(y, m) {
   const k = kpisMes(y, m), A = mesAnt(y, m), ka = kpisMes(A.y, A.m), nom = MESES[m - 1].toLowerCase(), antNom = MESES[A.m - 1].toLowerCase();
-  return balanceTarjetaHtml({ k, ka: ka.movs.length ? ka : null, n: k.movs.length, nombre: nom, titulo: 'Balance de ' + nom + (y !== mesActual().y ? ' ' + y : ''), tag: 'Mes cerrado', antCorto: MESES_ABR[A.m - 1].toLowerCase(), per: mesClave(y, m) }) +
-    (k.movs.length ? balFrenteHtml(k, ka, antNom, ka.movs.length) + '<button type="button" class="btn ghost block bal-inf" ' + act('infVer', 'm:' + mesClave(y, m).slice(2)) + '>' + ic('sparkle') + ' Ver el informe de ' + nom + '</button>' : '');
+  const tarjeta = balanceTarjetaHtml({ k, ka: ka.movs.length ? ka : null, n: k.movs.length, nombre: nom, titulo: 'Balance de ' + nom + (y !== mesActual().y ? ' ' + y : ''), tag: 'Mes cerrado', antCorto: MESES_ABR[A.m - 1].toLowerCase(), per: mesClave(y, m) });
+  if (!k.movs.length) return tarjeta;
+  // 30/11: el informe va justo debajo de la tarjeta, como botón principal
+  return tarjeta + '<button type="button" class="btn accent block bal-inf" ' + act('infVer', 'm:' + mesClave(y, m).slice(2)) + '><span class="bal-inf-ic">' + ic('sparkle') + '</span><span class="bal-inf-t">Ver el informe de ' + nom + '</span>' + ic('chevR') + '</button>' +
+    balFrenteHtml(k, ka, antNom, ka.movs.length);
 }
 // año cerrado: la misma tarjeta y «Lo destacado de 2025»
 function kpisAnio(y) {
@@ -6046,7 +6055,7 @@ function infDatos(clave) {
   if (P.tipo === 'anio' && P.enCurso) { const h = String(P.y - 1) + todayISO().slice(4), d0 = (P.y - 1) + '-01-01'; // lo que llevas de año: frente a lo mismo del año pasado, a estas alturas
     A = Object.assign({}, A, { k: kpisDe(movsEfectivos().filter((x) => x.fecha && x.fecha.slice(0, 10) >= d0 && x.fecha.slice(0, 10) <= h)), nombre: 'lo mismo de ' + (P.y - 1) }); }
   const ka = A.k, hayAnt = ka.movs.length > 0, gas = k.facturas + k.gastos, gasA = ka.facturas + ka.gastos, nombreAnt = A.nombre;
-  const out = { P, vacio: !k.movs.length, titular: '', cifras: [], cambios: [], metas: [], previsto: null };
+  const out = { P, vacio: !k.movs.length, titular: '', cifras: [], cambios: [], metas: [], previsto: null, ka, hayAnt };
   if (out.vacio) { out.titular = 'En ' + P.nombre + ' no apuntaste nada.'; return out; }
   const bal = k.disponible, balA = ka.disponible, mas = (d) => m0(Math.abs(d)) + (d > 0 ? ' más' : ' menos');
   if (P.tipo === 'semana' && gas < 0.5) out.titular = P.cerrado ? 'Esa semana no gastaste nada.' : 'Esta semana aún no has gastado nada.';
@@ -6224,7 +6233,7 @@ function infAsesor(P, cmp, pres) {
   if (invOk && inv.gan > 0) { const tx = 'Tus inversiones ganaron ' + m0(inv.gan) + ' (' + pct1(inv.pct) + ') en ' + P.nombre + '.'; if (bien) R[0].mal += ' ' + tx; else R.push({ mal: tx, cons: '' }); }
   const notas = R.slice(1, 3).map((x) => x.mal);
   const sig = []; if (P.tipo === 'mes' && c) { const S1 = infPeriodo(P.sig), pv = previstoMes(S1.y, S1.m); if (pv) sig.push('A fin de ' + MESES[S1.m - 1].toLowerCase() + ', con tu nómina y tus pagos fijos, te quedarían unos ' + m0(Math.round(pv.total)) + '. Es una previsión, no un dato.'); }
-  return { frase: R[0].mal, cons: R[0].cons, bien, notas, sig };
+  return { frase: R[0].mal, cons: R[0].cons, bien, notas, sig, sugs: R.map((x) => x.cons).filter(Boolean).slice(0, 2) };
 }
 function infPct(a, b) { return b > 0.004 ? Math.round((a - b) / b * 100) : null; }
 function infChip(a, b, verdeSiSube) {
@@ -6257,7 +6266,7 @@ function infHtmlV2(clave) {
   const sub = t == null ? '' : t < -0.005 ? 'Gastaste un ' + Math.round(-t * 100) + ' % más de lo que entró.' : 'Te quedó el ' + Math.round(t * 100) + ' % de lo que entró.';
   const cabecera = nivel ? '<div class="inf-v2-cab">' + infCaraHtml(nivel) + '<div class="inf-v2-et"><b>' + INF_NIVELES[nivel] + '</b><span>' + escapeHtml(sub) + '</span></div>' + infoCara + '</div>'
     : va ? '<div class="inf-v2-cab"><div class="inf-v2-et"><b>' + va + '</b>' + (t != null ? '<span>' + escapeHtml(sub.replace('Te quedó', 'Te queda').replace('Gastaste', 'Llevas gastado')) + '</span>' : '') + '</div></div>' : sin ? '<div class="inf-v2-cab"><div class="inf-v2-et"><span>' + escapeHtml(sin) + '</span></div></div>' : '';
-  const hero = '<div class="card inf-v2 ' + (nivel ? 'n' + nivel : '') + '">' + cabecera + '<p class="inf-asesor">' + escapeHtml(A.frase + ' ' + A.cons) + '</p>' + (!P.cerrado ? '<span class="inf-aviso">' + escapeHtml((P.tipo === 'semana' ? 'La semana' : P.tipo === 'anio' ? 'El año' : P.tipo === 'trimestre' ? 'El trimestre' : 'El mes') + ' aún no ha terminado: cuenta lo apuntado hasta hoy.') + '</span>' : '') + '</div>';
+  const hero = '<div class="card inf-v2 ' + (nivel ? 'n' + nivel : '') + '">' + cabecera + '<button type="button" class="inf-mas tappable" ' + act('infHoja', clave, 'texto') + '><span class="inf-asesor">' + escapeHtml(A.frase + ' ' + A.cons) + '</span><span class="inf-mas-go">Más info ' + ic('chevR') + '</span></button>' + (!P.cerrado ? '<span class="inf-aviso">' + escapeHtml((P.tipo === 'semana' ? 'La semana' : P.tipo === 'anio' ? 'El año' : P.tipo === 'trimestre' ? 'El trimestre' : 'El mes') + ' aún no ha terminado: cuenta lo apuntado hasta hoy.') + '</span>' : '') + '</div>';
   const card = (v, cls, l, val, ref, verde, signo) => '<button type="button" class="inf-card tappable ' + cls + '" ' + act('infHoja', clave, v) + '><span class="inf-card-l">' + l + '</span><b class="tnum">' + escapeHtml(signo ? conSigno(val) : m0(val)) + '</b>' + (cmp.ok ? infChip(val, ref, verde) : '') + '<span class="inf-card-go">' + ic('chevR') + '</span></button>';
   const cards = '<div class="inf-cards">' + card('ing', 'ing', 'Entró', k.ingresos, cmp.ing, true) + card('gas', 'gas', 'Gastaste', gas, cmp.gas, false) + card('aho', 'aho', 'Apartaste e invertiste', aho, cmp.aho, true) + card('bal', 'bal', 'Balance', bal, cmp.bal, true, true) + infInvCardHtml(clave, infInv(P)) + '</div>';
   let frente = '';
@@ -6292,7 +6301,90 @@ function infAnillo(partes, total, centro) {
 }
 function infBarraApilada(partes, total) { return '<div class="inf-apil" role="img" aria-label="Reparto">' + partes.map((p) => '<i style="width:' + (p.v / total * 100).toFixed(1) + '%;background:' + p.color + '"></i>').join('') + '</div>'; }
 function infHojaTitulo(P, t, valor, cls) { return '<h2>' + t + '</h2><p class="inf-hoja-sub">' + escapeHtml(P.titulo) + '</p><div class="inf-hoja-v tnum ' + (cls || '') + '">' + escapeHtml(valor) + '</div>'; }
+/* ---- Informe de texto (30/11): el mismo informe, escrito en frases. Reglas fijas y los datos de la app, sin IA.
+   Lo que no se puede comparar (no hay periodo anterior, ni presupuesto, ni precios) se dice o no sale: nada se inventa. ---- */
+function infTextoSecs(clave) {
+  const D = infDatos(clave), P = D.P, k = P.k, NB = ' ';
+  if (D.vacio) return [{ t: 'Cómo ha ido', i: 'checkCircle', p: ['En ' + P.nombre + ' no apuntaste nada, así que no tengo nada que contar.'] }];
+  const cmp = infMedia(P), pres = infPresupuesto(P), nivel = infNivel(P, pres), A = infAsesor(P, cmp, pres), t = infTasa(k);
+  const gas = infGasto(k), aho = k.ahorro + k.inversion, ing = k.ingresos, bal = k.disponible, hoy = !P.cerrado, R = [];
+  const pc = (a, b) => { const q = infPct(a, b); return q == null ? '' : q === 0 ? ' (igual)' : ' (' + (q >= 0 ? '+' : '−') + Math.min(999, Math.abs(q)) + NB + '%)'; };
+  const cuantos = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
+  const nivT = ['', 'muy apretado', 'apretado', 'justo', 'bueno', 'muy bueno'];
+  // 1. cómo ha ido
+  const p1 = [];
+  if (nivel) p1.push('Valoración general: ' + nivT[nivel] + '.' + (t == null ? '' : t < -0.005 ? ' Gastaste un ' + Math.round(-t * 100) + NB + '% más de lo que entró.' : ' Te quedó el ' + Math.round(t * 100) + NB + '% de lo que entró.'));
+  else if (ing < 0.005) p1.push('No apuntaste ingresos, así que no puedo valorar ' + (P.tipo === 'semana' ? 'la semana' : 'el periodo') + ' en conjunto.');
+  else if (P.tipo !== 'semana' && !hoy && k.movs.length < 10) p1.push('Hay pocos apuntes (' + k.movs.length + '), así que no doy una valoración general.');
+  else { const va = infVa(P); if (va && t != null) p1.push(va + ': ' + (t < -0.005 ? 'llevas gastado un ' + Math.round(-t * 100) + NB + '% más de lo que ha entrado.' : 'te queda el ' + Math.round(t * 100) + NB + '% de lo que ha entrado.')); }
+  let nums = (hoy ? 'Hasta hoy: entró ' : 'Entró ') + m0(ing) + ', gastaste ' + m0(gas) + (aho > 0.004 ? ', apartaste e invertiste ' + m0(aho) : '') + (k.deuda > 0.004 ? ', pagaste ' + m0(k.deuda) + ' de deudas' : '') + '. El balance queda en ' + conSigno(bal) + '.';
+  p1.push(nums); if (hoy) p1.push('El ' + (P.tipo === 'anio' ? 'año' : P.tipo === 'trimestre' ? 'trimestre' : P.tipo === 'mes' ? 'mes' : 'periodo') + ' aún no ha terminado: cuenta lo apuntado hasta hoy.');
+  R.push({ t: 'Cómo ha ido', i: 'checkCircle', p: p1 });
+  // 2. presupuesto (solo en un mes)
+  if (pres) { const p2 = ['En las categorías con presupuesto gastaste ' + m0(pres.gasto) + ' de ' + m0(pres.total) + ' previstos (' + (pres.total > 0 ? Math.round(pres.gasto / pres.total * 100) : 0) + NB + '%).'];
+    if (pres.pasadas.length) p2.push('Te pasaste en ' + pres.pasadas.slice(0, 3).map((f) => f.c + ' (+' + m0(f.v - f.pres) + ': ' + m0(f.v) + ' de ' + m0(f.pres) + ')').join(', ') + '.');
+    const dentro = pres.filas.filter((f) => f.v <= f.pres + 0.004 && f.pres > 0).sort((a, b) => b.v / b.pres - a.v / a.pres);
+    if (dentro.length) p2.push('Dentro de tu tope: ' + dentro.slice(0, 3).map((f) => f.c + ' (' + Math.round(f.v / f.pres * 100) + NB + '%)').join(', ') + (dentro.length > 3 ? ' y ' + (dentro.length - 3) + ' más.' : '.'));
+    R.push({ t: 'Frente a tu presupuesto', i: 'target', p: p2 }); }
+  // 3. frente a periodos anteriores
+  const p3 = [], cf = (tipo) => D.cifras.find((x) => x.tipo === tipo);
+  if (D.hayAnt) { const i1 = cf('ing'), g1 = cf('gas'), a1 = cf('aho'), b1 = cf('bal');
+    p3.push('Frente a ' + D.antNombre + ': entró ' + m0(i1.v) + pc(i1.v, i1.va) + ', gastaste ' + m0(g1.v) + pc(g1.v, g1.va) + (a1.v > 0.004 || a1.va > 0.004 ? ', apartaste e invertiste ' + m0(a1.v) + pc(a1.v, a1.va) : '') + ' y el balance fue ' + conSigno(b1.v) + ' (antes, ' + conSigno(b1.va) + ').'); }
+  if (P.tipo === 'mes') { const Q = infPeriodo('m:' + (P.y - 1) + '-' + String(P.m).padStart(2, '0'));
+    if (Q.k.movs.length) p3.push('En ' + MESES[P.m - 1].toLowerCase() + ' de ' + (P.y - 1) + ' gastaste ' + m0(infGasto(Q.k)) + ' y el balance fue ' + conSigno(Q.k.disponible) + '; ahora, ' + m0(gas) + pc(gas, infGasto(Q.k)) + ' y ' + conSigno(bal) + '.'); }
+  if (cmp.ok) { const de = P.tipo === 'anio' ? ' entonces' : ' de media'; p3.push('Sobre ' + cmp.rot + ': gastaste ' + m0(gas) + ' frente a ' + m0(cmp.gas) + de + pc(gas, cmp.gas) + ' y entró ' + m0(ing) + ' frente a ' + m0(cmp.ing) + de + pc(ing, cmp.ing) + '.'); }
+  if (!D.hayAnt && !cmp.ok) p3.push('Todavía no tengo ' + INF_NOM_PER[P.tipo] + ' anteriores con apuntes, así que no puedo comparar.');
+  R.push({ t: 'Frente a otros periodos', i: 'comparar', p: p3 });
+  // 4. gastos por categorías
+  const mapa = infCatMapa(k.movs), ents = Object.entries(mapa).filter((e) => e[1] > 0.004).sort((a, b) => b[1] - a[1]), tot = ents.reduce((a, e) => a + e[1], 0), p4 = [];
+  if (ents.length) {
+    p4.push('Lo que más pesó: ' + ents.slice(0, 3).map(([n, v]) => n + ' ' + m0(v) + ' (' + Math.round(v / tot * 100) + NB + '%)').join(', ') + '.' + (ents.length > 3 ? ' El resto, ' + cuantos(ents.length - 3, 'categoría', 'categorías') + ', suma ' + m0(ents.slice(3).reduce((a, e) => a + e[1], 0)) + '.' : ''));
+    if (D.hayAnt) { const dif = infCambioCats(k, D.ka), sube = dif.filter((x) => x.d > 0).sort((a, b) => b.d - a.d).slice(0, 2), baja = dif.filter((x) => x.d < 0).sort((a, b) => a.d - b.d).slice(0, 2);
+      if (sube.length) p4.push('Lo que más subió frente a ' + D.antNombre + ': ' + sube.map((x) => x.c + ' +' + m0(x.d) + (x.b > 0.004 ? ' (de ' + m0(x.b) + ' a ' + m0(x.a) + ')' : ' (antes no gastaste nada)')).join('; ') + '.');
+      if (baja.length) p4.push('Lo que más bajó: ' + baja.map((x) => x.c + ' −' + m0(-x.d) + ' (de ' + m0(x.b) + ' a ' + m0(x.a) + ')').join('; ') + '.');
+      if (!sube.length && !baja.length) p4.push('Ninguna categoría cambió de forma notable frente a ' + D.antNombre + '.'); }
+    if (cmp.ok) { const s = ents.map(([n, v]) => ({ n, v, b: cmp.cats[n] || 0 })).filter((x) => x.b > 0.004 && x.v - x.b >= 30 && x.v / x.b - 1 >= 0.3).sort((a, b) => (b.v - b.b) - (a.v - a.b))[0];
+      if (s) p4.push(s.n + ' está ' + m0(s.v - s.b) + ' por encima de ' + cmp.rot + ' (' + m0(s.b) + ').'); }
+    if (k.facturas > 0.004 && ing > 0.005) p4.push('Los pagos fijos se llevaron ' + m0(k.facturas) + ', el ' + Math.round(k.facturas / ing * 100) + NB + '% de lo que entró.');
+    R.push({ t: 'Gastos por categorías', i: 'chart', p: p4 }); }
+  // 5. ingresos
+  const im = Object.entries(infCatMapa(k.movs, ['Ingreso'])).filter((e) => e[1] > 0.004).sort((a, b) => b[1] - a[1]);
+  if (ing > 0.005 && im.length) R.push({ t: 'Ingresos', i: 'arrowUp', p: ['Entraron ' + m0(ing) + (im.length > 1 ? ': ' + im.slice(0, 3).map(([n, v]) => n + ' ' + m0(v)).join(', ') + (im.length > 3 ? ' y ' + (im.length - 3) + ' más.' : '.') : ' de ' + im[0][0] + '.')] });
+  // 6. lo apartado, las metas, las deudas y las inversiones
+  const p6 = [], inv = infInv(P);
+  if (aho > 0.004) p6.push('Apartaste e invertiste ' + m0(aho) + (ing > 0.005 ? ', el ' + Math.round(aho / ing * 100) + NB + '% de lo que entró.' : '.'));
+  else if (P.tipo !== 'semana' && !hoy && ing > 0.005) p6.push('No apartaste nada en ' + P.nombre + '.');
+  D.metas.forEach(([, tx]) => p6.push(tx));
+  if (inv && inv.estado === 'ok' && Math.abs(inv.gan) >= 1) p6.push('Tus inversiones ' + (inv.gan >= 0 ? 'ganaron ' : 'perdieron ') + m0(Math.abs(inv.gan)) + (inv.pct != null ? ' (' + pct1(inv.pct) + ')' : '') + ' en ' + P.nombre + '.');
+  else if (inv && inv.estado === 'sin-precio') p6.push('No tengo el precio de ' + (inv.activo || 'un activo') + ' de esos días, así que no calculo lo que ganaron tus inversiones.');
+  if (p6.length) R.push({ t: 'Ahorro, deudas e inversiones', i: 'piggy2', p: p6 });
+  // 7. los movimientos que más pesan
+  const gm = k.movs.filter((x) => x.tipo === 'Gasto' || x.tipo === 'Factura').slice().sort((a, b) => num(b.importe) - num(a.importe)).slice(0, 3), p7 = [];
+  if (gm.length && gas > 0.004) {
+    p7.push('Los gastos más grandes: ' + gm.map((x) => (String(x.descripcion || '').trim() || infCatNom(x.categoria)) + ', ' + m0(x.importe) + (x.fecha ? ' el ' + fechaCortaU(x.fecha.slice(0, 10)) : '')).join('; ') + '.');
+    const rep = {}; k.movs.forEach((x) => { const d = String(x.descripcion || '').trim(); if ((x.tipo === 'Gasto' || x.tipo === 'Factura') && d) { const n = normName(d), r = rep[n] || (rep[n] = { d, n: 0, v: 0 }); r.n++; r.v += num(x.importe); } });
+    const top = Object.values(rep).filter((r) => r.n >= 3).sort((a, b) => b.v - a.v)[0]; if (top) p7.push('Lo que más se repitió: ' + top.d + ', ' + top.n + ' veces y ' + m0(top.v) + ' en total.');
+    R.push({ t: 'Lo que más pesa', i: 'list', p: p7 }); }
+  // 8. conclusión
+  const resumen = [A.frase].concat(A.notas.slice(0, 2)); R.push({ t: 'En resumen', i: 'sparkle', p: resumen });
+  const prop = (A.sugs || []).slice(); if (D.previsto) prop.push(D.previsto); A.sig.forEach((x) => prop.push(x));
+  if (prop.length) R.push({ t: 'Qué te propongo', i: 'flag', p: prop });
+  return R.filter((x) => x.p.length);
+}
+function infTextoHtml(clave) {
+  const P = infPeriodo(clave), sec = infTextoSecs(clave);
+  return infVolverHtml(clave) + '<h2>El informe, en texto</h2><p class="inf-hoja-sub">' + escapeHtml(P.titulo) + '</p>' +
+    sec.map((s) => '<div class="inf-sec"><div class="inf-sec-t">' + ic(s.i) + escapeHtml(s.t) + '</div><div class="card inf-txt">' + s.p.map((x) => '<p>' + nbEur(escapeHtml(x)) + '</p>').join('') + '</div></div>').join('') +
+    infoSola('Cómo se hace', 'Hecho en tu móvil con lo que has apuntado en la app: son reglas fijas, sin inteligencia artificial. Describe tus números; no es asesoramiento financiero.') +
+    '<button type="button" class="btn ghost block" ' + act('infTextoCompartir', clave) + '>' + ic('send') + ' Compartir este informe</button>' +
+    '<button type="button" class="btn ghost block" ' + act('infMovs', infPer(P)) + '>' + ic('list') + ' Ver los movimientos</button>';
+}
+function infTextoPlano(clave) {
+  const P = infPeriodo(clave);
+  return 'Informe de ' + P.titulo + ' (PalomApp)\n\n' + infTextoSecs(clave).map((s) => s.t.toUpperCase() + '\n' + s.p.join('\n')).join('\n\n');
+}
 function infHojaHtml(clave, vista) {
+  if (vista === 'texto') return infTextoHtml(clave);
   const P = infPeriodo(clave), k = P.k, cmp = infMedia(P), per = infPer(P), gas = infGasto(k), aho = k.ahorro + k.inversion;
   const ver = (tipo, txt) => '<button class="btn ghost block" ' + act('infIr', tipo, per) + '>' + ic('list') + ' ' + txt + '</button>';
   const cabeza = infVolverHtml(clave);
@@ -14467,6 +14559,9 @@ const H = {
   infVer: ([c]) => { if (!c) return; FORM = { kind: 'informe', clave: c }; if ($('#sheetBackdrop') && !$('#sheetBackdrop').dataset.cerrando) updateSheet(infHtml(c)); else openSheet(infHtml(c)); if (infPeriodo(c).cerrado) { infMarcarVisto(c); if (S.tab === 'inicio') render(); } },
   infTipo: ([t]) => H.infVer([infUltimo(t)]),
   infHoja: ([c, v]) => { if (!c || !v) return; FORM = { kind: 'informe', clave: c, vista: v }; updateSheet(infHojaHtml(c, v)); const sh = $('#sheetBackdrop .sheet'); if (sh) sh.scrollTop = 0; sentir('tic'); },
+  infTextoCompartir: async ([c]) => { if (!c) return; const tx = infTextoPlano(c);
+    try { if (navigator.share) await navigator.share({ text: tx }); else { await navigator.clipboard.writeText(tx); toast('Informe copiado'); } }
+    catch (e) { if (!e || e.name !== 'AbortError') { try { await navigator.clipboard.writeText(tx); toast('Informe copiado'); } catch (er) { toast('No he podido compartirlo'); } } } },
   infIr: ([tipo, per]) => { closeSheet(); irMovs({ tipo: tipo || 'Todos', periodo: per }); },
   infVersion: ([n]) => { S.verAnterior = Object.assign({}, S.verAnterior, { informe: Number(n) || 0 }); sentir('tic'); if (FORM && FORM.kind === 'informe' && FORM.clave) { FORM = { kind: 'informe', clave: FORM.clave }; updateSheet(infHtml(FORM.clave)); } },
   infAjustes: () => { if (!FORM) return; FORM.kind = FORM.kind === 'informe' ? 'informe' : FORM.kind; updateSheet(infAjustesHtml()); },
@@ -16175,6 +16270,6 @@ async function main() {
   });
 }
 
-window.__APP__ = {  infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+window.__APP__ = {  infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
 if (!window.__NO_AUTOSTART__) main();
 })();
