@@ -37,6 +37,7 @@ Deno.serve(async (req) => {
 
   // 12/11: los móviles apuntados para avisos (el borrado suave no dispara las cascadas)
   await sb.from('avisos_dispositivos').delete().eq('user_id', id);
+  await sb.from('perfiles_publicos').delete().eq('user_id', id); // 30/11: foto y color de perfil visibles en grupos (si la tabla aún no existe, da error y se sigue)
 
   // Cuenta: borrado suave (true). NUNCA false: borraría la fila y, en cascada, sus filas de los grupos.
   const { error: e2 } = await sb.auth.admin.deleteUser(id, true);
@@ -46,6 +47,7 @@ Deno.serve(async (req) => {
   const { error: e3 } = await sb.rpc('borrar_cuenta_datos', { p_user: id });
   if (e3) console.error('barrido final', e3.message);
   await sb.from('avisos_dispositivos').delete().eq('user_id', id);
+  await sb.from('perfiles_publicos').delete().eq('user_id', id); // 30/11: foto y color de perfil visibles en grupos (si la tabla aún no existe, da error y se sigue)
 
   return json({ ok: true, borrado: r.borrado, grupos_baja: r.grupos_baja });
 });

@@ -8,7 +8,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   H.goTab(['tu']); await sleep(20);
   H.tuNombreAbrir([]); await sleep(10);
   ok(/Tu perfil/.test(sh().textContent) && sh().querySelector('#perfilAv').textContent === 'LP', '«Editar» abre «Tu perfil» con las iniciales (LP)');
-  ok(sh().querySelectorAll('.perfil-c').length === 6 && !sh().querySelector('.perfil-d, .perfil-modo') && /solo tú/.test(sh().textContent), '6 colores, sin «dibujos», y la nota de privacidad');
+  ok(sh().querySelectorAll('.perfil-c').length === 6 && !sh().querySelector('.perfil-d, .perfil-modo') && /con las que compartes un grupo/.test(sh().textContent), '6 colores, sin «dibujos», y la nota de privacidad');
   const inp = sh().querySelector('#tuNombreIn'); inp.value = 'Ana'; inp.dispatchEvent(new e.w.Event('input', { bubbles: true })); await sleep(5);
   ok(sh().querySelector('#perfilAv').textContent === 'A', 'al escribir el nombre cambian las iniciales');
   H.perfilColor(['#13795A']); await sleep(5);

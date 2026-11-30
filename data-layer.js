@@ -691,6 +691,12 @@
     quitarTodos: function () { return q(sb.from('avisos_dispositivos').delete().eq('user_id', currentUid)); },
   };
 
+  /* ---- foto y color de perfil visibles para quienes comparten grupo (30/11): solo funciones; la tabla no se lee directamente ---- */
+  var perfiles = {
+    guardar: function (avatar, color) { return rpc('perfil_publico_guardar', { p_avatar: avatar || null, p_color: color || null }); },
+    miembros: function () { return rpc('perfil_publico_miembros', {}); },
+  };
+  ['guardar'].forEach(function (k) { perfiles[k] = conRed(perfiles[k]); });
   ['renombrar', 'foto', 'miNombre', 'edicion', 'reparto'].forEach(function (k) { grupos[k] = conRed(grupos[k]); });
   ['registrar', 'token', 'quitar', 'quitarTodos'].forEach(function (k) { moviles[k] = conRed(moviles[k]); });
   /* ---- gastos compartidos (8.2) y metas/deudas compartidas (8.3): los ve todo el grupo; nunca se borran de verdad (borrado = fecha) ---- */
@@ -827,5 +833,5 @@
       });
     }
   };
-  window.Data = { sinc: sinc, recargar: function (t) { avisarCambio(t); }, collection: collection, divisas: divisas, carburantes: carburantes, doc: doc, grupos: grupos, compartidos: compartidos, objetivos: objetivos, carpetas: carpetas, agenda: agenda, agendaPermisos: agendaPermisos, aportes: aportes, moviles: moviles, rpc: rpc, uid: function () { return currentUid; } };
+  window.Data = { sinc: sinc, recargar: function (t) { avisarCambio(t); }, collection: collection, divisas: divisas, carburantes: carburantes, doc: doc, grupos: grupos, compartidos: compartidos, objetivos: objetivos, carpetas: carpetas, agenda: agenda, agendaPermisos: agendaPermisos, aportes: aportes, moviles: moviles, perfiles: perfiles, rpc: rpc, uid: function () { return currentUid; } };
 })();

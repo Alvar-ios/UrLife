@@ -1101,7 +1101,7 @@ function perfilHtml() {
     '<div class="perfil-fotoacc"><label class="link tappable">' + (F.foto ? 'Cambiar foto' : 'Poner una foto') + '<input type="file" accept="image/*" hidden ' + onChange('perfilFoto') + '></label>' + (F.foto ? '<button type="button" class="link" ' + act('perfilFotoQuitar') + '>Quitar foto</button>' : '') + '</div>' +
     '<div class="field"><label>Color</label><div class="perfil-cols" role="radiogroup" aria-label="Color">' + COLORES_PERSONA_NUEVO.map((c, i) => '<button type="button" role="radio" aria-checked="' + (miColor(p) === c) + '" aria-label="Color ' + (i + 1) + '" class="perfil-c' + (miColor(p) === c ? ' on' : '') + '" style="background:' + degradePersona(c) + '" ' + act('perfilColor', c) + '>' + (miColor(p) === c ? ic('check') : '') + '</button>').join('') + '</div></div>' +
     '<div class="field"><label for="tuNombreIn">Tu nombre</label><input id="tuNombreIn" type="text" maxlength="40" autocomplete="given-name" value="' + escapeHtml(nombre) + '" ' + onInput('perfilNombreIn') + '></div>' +
-    '' + infoSola('Quién lo ve', 'Tu nombre lo ven las personas con las que compartes. La foto y el color, de momento, solo tú.') + '' +
+    '' + infoSola('Quién lo ve', 'Tu nombre, tu foto y tu color los ven las personas con las que compartes un grupo. Nadie más.') + '' +
     '<div class="actions"><button class="btn ghost block" ' + act('closeSheet') + '>Cancelar</button><button class="btn accent block" ' + act('tuNombreGuardar') + '>Guardar</button></div>';
 }
 function renderShell() {
@@ -2811,6 +2811,7 @@ async function cargarGrupos() {
         miembros: activos.concat(sinCuenta).sort((a, b) => (a.created_at || '').localeCompare(b.created_at || '')), todos: ms.concat(nombres), soyAdmin: !!(mio && mio.rol === 'admin'), miNombre: mio ? mio.nombre : '' };
     }).sort((a, b) => a.nombre.localeCompare(b.nombre));
     S._misAlias = misAlias; S._ef = null; // «tu parte» puede cambiar si ocupaste el sitio de alguien
+    cargarPerfilesPub().catch(() => {}); perfilPubSync().catch(() => {}); // 30/11: fotos y colores de perfil de quienes comparten grupo conmigo; y publico los míos si cambiaron
   } catch (e) { console.error(e); S.grupos = S.grupos || []; }
 }
 function iniciales(n) { return String(n || '?').trim().split(/\s+/).map((x) => x.charAt(0)).join('').slice(0, 2).toUpperCase(); }
@@ -6896,8 +6897,53 @@ function juntosActividadHtml(o) {
 }
 
 // cada persona con su color, el mismo en toda la app
-function colorPersona(uid) { const P = COLORES_PERSONA_NUEVO, k = String(uid || ''); let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return P[h % P.length]; }
-function caraHtml(uid, nombre, cls) { return '<span class="avatar cara' + (cls ? ' ' + cls : '') + '" style="background:' + degradePersona(colorPersona(uid)) + '" title=""' + escapeHtml(nombre || '') + '">' + escapeHtml(iniciales(nombre || '?')) + '</span>'; }
+function colorPersona(uid) {
+  const P = COLORES_PERSONA_NUEVO, k = String(uid || '');
+  if (k) { // el color que cada persona eligió en su perfil (el mío de mi configuración; el de los demás, de lo que publican a quienes comparten grupo con ellos)
+    let o = null; try { o = k === miUid() ? perfilCfg().color : ((S.perfilesPub || {})[k] || {}).color; } catch (e) { /* */ }
+    if (o && P.indexOf(o) >= 0) return o;
+  }
+  let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return P[h % P.length];
+}
+// La foto de perfil de una persona (solo la mía y las de quienes comparten grupo conmigo); null = iniciales
+function fotoPersona(uid) {
+  const k = String(uid || ''); if (!k) return null;
+  try {
+    if (k === miUid()) { const p = perfilCfg(); return p.avatar === 'foto' ? p.foto : null; }
+    const a = ((S.perfilesPub || {})[k] || {}).avatar; return a && perfilFotoValida(a) ? a : null;
+  } catch (e) { return null; }
+}
+function caraHtml(uid, nombre, cls) { const f = fotoPersona(uid); return '<span class="avatar cara' + (f ? ' con-foto' : '') + (cls ? ' ' + cls : '') + '" style="background:' + degradePersona(colorPersona(uid)) + '" title=""' + escapeHtml(nombre || '') + '">' + (f ? '<img class="perfil-foto" src="' + f + '" alt="">' : escapeHtml(iniciales(nombre || '?'))) + '</span>'; }
+/* 30/11 · Foto y color de perfil visibles en Juntos (supabase/migrations/2026-11-30_avatar_publico.sql). Una sola llamada para todos mis grupos, solo en memoria
+   (nada de fotos ajenas en el almacenamiento del móvil) y como mucho cada 10 min. Si la migración aún no está aplicada, se sigue con las iniciales de siempre. */
+function perfilFalta(e) { return /perfil_publico|perfiles_publicos|PGRST202|42883|404|does not exist|schema cache/i.test(String((e && (e.message || e.code)) || e)); }
+async function cargarPerfilesPub(forzar) {
+  if (!gruposDisponible() || !window.Data || !Data.perfiles || S._pubFallo || S._pubCargando) return;
+  if (!forzar && S._pubEn && Date.now() - S._pubEn < 600000) return;
+  S._pubCargando = true;
+  try {
+    const r = await Data.perfiles.miembros(), m = {};
+    (Array.isArray(r) ? r : []).slice(0, 300).forEach((x) => {
+      if (!x || !x.user_id) return;
+      const av = typeof x.avatar === 'string' && /^data:image\/jpeg;base64,/.test(x.avatar) && perfilFotoValida(x.avatar) ? x.avatar : null, co = COLORES_PERSONA_NUEVO.indexOf(x.color) >= 0 ? x.color : null;
+      if (av || co) m[x.user_id] = { avatar: av, color: co };
+    });
+    const sig = (o) => Object.keys(o || {}).sort().map((k) => k + '|' + (o[k].color || '') + '|' + (o[k].avatar ? o[k].avatar.length : 0)).join(',');
+    const cambio = sig(m) !== sig(S.perfilesPub); S.perfilesPub = m; S._pubEn = Date.now();
+    if (cambio) pedirRender();
+  } catch (e) { if (perfilFalta(e)) S._pubFallo = true; } finally { S._pubCargando = false; }
+}
+// Lo mío se publica solo si cambió (la marca de lo último enviado va en mi configuración); sin foto ni color propios y sin haber publicado nunca, no se manda nada.
+function perfilPubDatos() { const p = perfilCfg(); return { avatar: p.avatar === 'foto' && p.foto && /^data:image\/jpeg;base64,/.test(p.foto) && p.foto.length <= PERFIL_FOTO_MAX ? p.foto : null, color: p.color || null }; }
+function perfilPubMarca(d) { const t = (d.avatar || '') + '|' + (d.color || ''); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + ':' + t.length; }
+async function perfilPubSync() {
+  if (!S.user || !S.loaded || !S.loaded.cfg || !window.Data || !Data.perfiles || S._pubFallo || S._pubSync) return;
+  const d = perfilPubDatos(), h = perfilPubMarca(d), ya = cfg().perfilPub;
+  if (ya === h || (!ya && !d.avatar && !d.color)) return;
+  S._pubSync = true;
+  try { await Data.perfiles.guardar(d.avatar, d.color); await saveConfig({ perfilPub: h }); S._pubEn = 0; }
+  catch (e) { if (perfilFalta(e)) S._pubFallo = true; } finally { S._pubSync = false; }
+}
 function haceTxt(iso) {
   if (!iso) return ''; const t = Date.parse(iso); if (!isFinite(t)) return '';
   const min = Math.round((Date.now() - t) / 60000);
@@ -14546,7 +14592,7 @@ const H = {
     if (!v) return toast('Escribe tu nombre');
     const F = FORM && FORM.kind === 'perfil' ? FORM : null;
     // se parte de lo que ya había (por si quedan datos viejos, como un dibujo elegido antes) y solo se cambia lo de ahora
-    closeSheet(); await saveConfig(F ? { nombre: v, perfil: Object.assign({}, cfg().perfil || {}, { avatar: F.foto ? 'foto' : 'iniciales', foto: F.foto || null, color: F.color || null }) } : { nombre: v }); render(); sentir('ok'); toast(F ? 'Perfil guardado' : 'Nombre guardado');
+    closeSheet(); await saveConfig(F ? { nombre: v, perfil: Object.assign({}, cfg().perfil || {}, { avatar: F.foto ? 'foto' : 'iniciales', foto: F.foto || null, color: F.color || null }) } : { nombre: v }); render(); if (F) perfilPubSync().catch(() => {}); sentir('ok'); toast(F ? 'Perfil guardado' : 'Nombre guardado');
   },
   ticketsInfo: () => { FORM = { kind: 'ticketsInfo' }; openSheet(ticketsInfoHtml()); },
   escrAbrir: () => { if (!contactoHay()) return; FORM = { kind: 'escr', tipo: '', txt: '' }; openSheet(escrHtml()); },
@@ -16442,6 +16488,7 @@ function leaveApp() {
   S.appStarted = false; _cfgRecientes = []; _movsPend.clear(); // nada pendiente de la cuenta anterior se pone encima de la siguiente
   widgetsSalir(); // docs/40 C5: el widget deja de enseñar cifras
   S._avIni = false; try { if (avNat()) avNat().configurar({ uid: '' }); if (notifNat()) notifNat().programar([]); } catch (e) { /* */ } // docs/39b: sin sesión no se lee; lo leído no pasa a otra cuenta
+  S.perfilesPub = null; S._pubEn = 0; S._pubFallo = false;
   S.grupos = null; S.aportes = null; S._uniendo = false; S._gruposCargando = false; S.compartidos = null; S.objetivos = null; S.carpetas = null; S.agenda = null; S._volverGrupo = null;
   S.user = null; S.db = null;
   S.onboarding = null; S._onboardPending = false;
@@ -16494,6 +16541,6 @@ async function main() {
 }
 
 window.__APP__ = {  infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
-Object.assign(window.__APP__, { degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
+Object.assign(window.__APP__, { colorPersona, caraHtml, cargarPerfilesPub, perfilPubSync, perfilPubDatos, fotoPersona, degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
 if (!window.__NO_AUTOSTART__) main();
 })();

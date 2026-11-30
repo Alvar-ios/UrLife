@@ -3452,3 +3452,7 @@ html[data-look="nuevo"] .jv-gcab-foto { flex: none; }
 html[data-look="nuevo"] .jv-c .ins-aro-v { stroke: var(--aro, var(--ic)); }
 @media (prefers-color-scheme: dark) { html[data-look="nuevo"]:not([data-theme="light"]) .jv-c .ins-aro-v { stroke: color-mix(in srgb, var(--aro, var(--ic)) 78%, #fff); } }
 html[data-look="nuevo"][data-theme="dark"] .jv-c .ins-aro-v { stroke: color-mix(in srgb, var(--aro, var(--ic)) 78%, #fff); }
+
+/* ===== 30/11 · Foto de perfil de las demás personas en Juntos: el círculo recorta la foto ===== */
+html[data-look="nuevo"] .avatar.cara.con-foto { overflow: hidden; padding: 0; }
+html[data-look="nuevo"] .avatar.cara.con-foto .perfil-foto { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
