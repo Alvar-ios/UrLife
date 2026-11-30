@@ -1,43 +1,400 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://www.palomapp.es/web/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/funciones/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/funciones/movimientos/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/funciones/juntos/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/funciones/dinero/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/funciones/agenda/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/funciones/se-apunta-solo/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/funciones/informes/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/seguridad/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/ayuda/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/sobre-nosotros/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/novedades/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/blog/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/blog/pareja-y-casa/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/blog/amigos-y-viajes/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/blog/ahorro-y-presupuesto/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/blog/que-se-apunte-solo/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/blog/repartir-gastos-en-pareja/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/blog/dividir-gastos-viaje-amigos/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/blog/regla-50-30-20/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/blog/apuntar-gastos-automaticamente/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/blog/gastos-piso-compartido/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/gastos-en-pareja/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/piso-compartido/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/viajes/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/dividir-gastos/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/apuntar-gastos-automaticamente/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/alternativa-splitwise/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/alternativa-tricount/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/herramientas/dividir-cuenta/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/herramientas/gasolina/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/descargar/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/legal/terminos/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/legal/cookies/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/legal/aviso-legal/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/accesibilidad/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/privacidad/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/borrar-cuenta/</loc><lastmod>2026-11-29</lastmod></url>
-  <url><loc>https://www.palomapp.es/web/soporte/</loc><lastmod>2026-11-29</lastmod></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://www.palomapp.es/web/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/funciones/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/funciones/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/features/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/funciones/movimientos/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/funciones/movimientos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/features/transactions/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/funciones/juntos/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/funciones/juntos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/features/together/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/funciones/dinero/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/funciones/dinero/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/features/money/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/funciones/agenda/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/funciones/agenda/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/features/agenda/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/funciones/se-apunta-solo/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/funciones/se-apunta-solo/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/features/auto-tracking/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/funciones/informes/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/funciones/informes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/features/reports/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/seguridad/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/seguridad/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/security/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/ayuda/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/ayuda/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/help/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/sobre-nosotros/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/sobre-nosotros/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/about/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/novedades/</loc>
+    <lastmod>2026-11-29</lastmod>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/blog/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/blog/pareja-y-casa/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/pareja-y-casa/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/couples-and-home/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/blog/amigos-y-viajes/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/amigos-y-viajes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/friends-and-trips/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/blog/ahorro-y-presupuesto/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/ahorro-y-presupuesto/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/savings-and-budgeting/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/blog/que-se-apunte-solo/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/que-se-apunte-solo/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/automatic-tracking/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/blog/repartir-gastos-en-pareja/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/repartir-gastos-en-pareja/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/how-to-split-expenses-as-a-couple/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/blog/dividir-gastos-viaje-amigos/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/dividir-gastos-viaje-amigos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/split-trip-expenses-with-friends/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/blog/regla-50-30-20/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/regla-50-30-20/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/50-30-20-rule-explained/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/blog/apuntar-gastos-automaticamente/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/apuntar-gastos-automaticamente/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/track-expenses-automatically-bank-notifications/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/blog/gastos-piso-compartido/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/gastos-piso-compartido/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/shared-flat-expenses-without-arguments/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/gastos-en-pareja/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/gastos-en-pareja/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/couples-expenses/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/piso-compartido/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/piso-compartido/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/shared-flat-expenses/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/viajes/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/viajes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/group-trip-expenses/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/dividir-gastos/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/dividir-gastos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/split-expenses/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/apuntar-gastos-automaticamente/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/apuntar-gastos-automaticamente/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/automatic-expense-tracking/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/alternativa-splitwise/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/alternativa-splitwise/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/splitwise-alternative/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/alternativa-tricount/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/alternativa-tricount/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/tricount-alternative/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/herramientas/dividir-cuenta/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/herramientas/dividir-cuenta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/tools/split-the-bill/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/herramientas/gasolina/</loc>
+    <lastmod>2026-11-29</lastmod>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/descargar/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/descargar/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/download/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/legal/terminos/</loc>
+    <lastmod>2026-11-29</lastmod>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/legal/cookies/</loc>
+    <lastmod>2026-11-29</lastmod>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/legal/aviso-legal/</loc>
+    <lastmod>2026-11-29</lastmod>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/accesibilidad/</loc>
+    <lastmod>2026-11-29</lastmod>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/privacidad/</loc>
+    <lastmod>2026-11-29</lastmod>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/borrar-cuenta/</loc>
+    <lastmod>2026-11-29</lastmod>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/soporte/</loc>
+    <lastmod>2026-11-29</lastmod>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/features/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/funciones/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/features/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/features/transactions/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/funciones/movimientos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/features/transactions/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/features/together/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/funciones/juntos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/features/together/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/features/money/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/funciones/dinero/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/features/money/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/features/agenda/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/funciones/agenda/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/features/agenda/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/features/auto-tracking/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/funciones/se-apunta-solo/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/features/auto-tracking/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/features/reports/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/funciones/informes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/features/reports/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/security/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/seguridad/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/security/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/help/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/ayuda/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/help/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/about/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/sobre-nosotros/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/about/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/blog/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/blog/couples-and-home/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/pareja-y-casa/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/couples-and-home/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/blog/friends-and-trips/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/amigos-y-viajes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/friends-and-trips/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/blog/savings-and-budgeting/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/ahorro-y-presupuesto/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/savings-and-budgeting/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/blog/automatic-tracking/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/que-se-apunte-solo/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/automatic-tracking/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/blog/how-to-split-expenses-as-a-couple/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/repartir-gastos-en-pareja/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/how-to-split-expenses-as-a-couple/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/blog/split-trip-expenses-with-friends/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/dividir-gastos-viaje-amigos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/split-trip-expenses-with-friends/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/blog/50-30-20-rule-explained/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/regla-50-30-20/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/50-30-20-rule-explained/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/blog/track-expenses-automatically-bank-notifications/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/apuntar-gastos-automaticamente/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/track-expenses-automatically-bank-notifications/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/blog/shared-flat-expenses-without-arguments/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/blog/gastos-piso-compartido/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/blog/shared-flat-expenses-without-arguments/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/couples-expenses/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/gastos-en-pareja/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/couples-expenses/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/shared-flat-expenses/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/piso-compartido/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/shared-flat-expenses/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/group-trip-expenses/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/viajes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/group-trip-expenses/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/split-expenses/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/dividir-gastos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/split-expenses/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/automatic-expense-tracking/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/apuntar-gastos-automaticamente/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/automatic-expense-tracking/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/splitwise-alternative/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/alternativa-splitwise/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/splitwise-alternative/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/tricount-alternative/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/alternativa-tricount/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/tricount-alternative/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/tools/split-the-bill/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/herramientas/dividir-cuenta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/tools/split-the-bill/"/>
+  </url>
+  <url>
+    <loc>https://www.palomapp.es/web/en/download/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/web/descargar/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/web/en/download/"/>
+  </url>
 
 </urlset>

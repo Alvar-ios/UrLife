@@ -20,14 +20,41 @@ function ic(n, cls) {
 }
 
 let BASE = '/';
-const ponerBase = (b) => { BASE = b; };
+// Idioma de este montaje: 'es' (la web de siempre) o 'en' (bajo /en/). En inglés, BASE termina en «en/» y RAIZ es la base de la web en español.
+let LANG = 'es', RAIZ = '/';
+const ponerBase = (b) => { BASE = b; RAIZ = b.replace(/en\/$/, ''); };
+const ponerIdioma = (l) => { LANG = l; };
+const idioma = () => LANG;
+// Páginas que solo existen en español: en inglés se enlazan tal cual (con «(Spanish)» en el texto).
+const soloEs = (r) => S.paginasDeLaApp.includes(r) || r.startsWith('/legal/') || r === '/accesibilidad/' || r === '/novedades/' || r === '/privacidad/' || r === '/borrar-cuenta/' || r === '/soporte/' || r === '/herramientas/gasolina/';
+// Ruta en inglés de cada página (las que no están aquí se llaman igual, como /blog/…).
+const RUTAS_EN = require('./idiomas/rutas.js');
+const EXTRA_EN = {}; // rutas en inglés que añade el blog al cargarse (artículos y categorías en español → su hermano en inglés)
+const registrarRutasEn = (m) => Object.assign(EXTRA_EN, m);
+const rutaEn = (r) => EXTRA_EN[r] || RUTAS_EN[r] || r;
+// Equivalencias entre idiomas de este montaje (las pone construir.js): es2en[claveEs] = claveEn; en2es[claveEn] = claveEs.
+let ES2EN = {}, EN2ES = {};
+const ponerEquivalencias = (a, b) => { ES2EN = a; EN2ES = b; };
+// Dónde está la misma página en el otro idioma (para el selector y hreflang). Siempre rutas completas desde la raíz del sitio.
+function otroIdioma(ruta) {
+  if (LANG === 'es') { const k = ES2EN[ruta]; return k ? RAIZ + 'en' + rutaEn(k) : null; }
+  const k = EN2ES[ruta] || ruta; return RAIZ.replace(/\/$/, '') + k;
+}
+const estaEs = (ruta) => (LANG === 'es' ? BASE.replace(/\/$/, '') + ruta : RAIZ.replace(/\/$/, '') + (EN2ES[ruta] || ruta));
+const estaEn = (ruta) => { const k = LANG === 'en' ? ruta : ES2EN[ruta]; return k ? RAIZ + 'en' + rutaEn(k) : null; };
 // Rutas que existen en este montaje: los menús solo enlazan a páginas que ya están hechas.
 let RUTAS = null;
 const ponerRutas = (lista) => { RUTAS = new Set(lista); };
 const hay = (r) => !RUTAS || /^(https?:|mailto:)/.test(r) || S.paginasDeLaApp.includes(r.split('#')[0]) || RUTAS.has(r.split('#')[0]);
 // Enlace interno respetando la base (para poder montar la web en una subcarpeta de prueba).
-// Las páginas que vivan junto a la app (hoy ninguna) van siempre a la raíz.
-const u = (r) => (/^(https?:|mailto:|#)/.test(r) || S.paginasDeLaApp.includes(r.split('#')[0]) ? r : BASE.replace(/\/$/, '') + r);
+// Las páginas que viven junto a la app (privacidad.html…) van siempre a la raíz.
+const u = (r) => {
+  if (/^(https?:|mailto:|#)/.test(r) || S.paginasDeLaApp.includes(r.split('#')[0])) return r;
+  if (r.startsWith('/assets/')) return RAIZ.replace(/\/$/, '') + r;
+  if (LANG === 'es') return BASE.replace(/\/$/, '') + r;
+  const i = r.search(/[#?]/), ruta = i < 0 ? r : r.slice(0, i), resto = i < 0 ? '' : r.slice(i);
+  return soloEs(ruta) ? RAIZ.replace(/\/$/, '') + ruta + resto : BASE.replace(/\/$/, '') + rutaEn(ruta) + resto;
+};
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // La paloma de la marca (marca/paloma-*.svg) con el trazo del color del texto.
@@ -62,6 +89,12 @@ function tienda(k, extra) {
 }
 const navegador = (txt) => `<a class="btn btn-sec" href="${esc(S.appUrl)}">${txt || 'Abrir en el navegador'}${ic('chevR')}</a>`;
 
+// Selector de idioma: enlace a la misma página en el otro idioma (o a la portada del otro idioma si no existe allí).
+function selectorIdioma(ruta, largo) {
+  const en = LANG === 'en';
+  const dest = en ? estaEs(ruta) : (estaEn(ruta) || RAIZ + 'en/');
+  return `<a class="idioma" href="${dest}" hreflang="${en ? 'es' : 'en'}" lang="${en ? 'es' : 'en'}" title="${en ? 'Ver en español' : 'View in English'}" aria-label="${en ? 'Español' : 'English'}">${largo ? (en ? 'Español' : 'English') : (en ? 'ES' : 'EN')}</a>`;
+}
 function cabecera(ruta) {
   const it = (h, i, t, d) => `<a href="${u(h)}" class="mega-it">${ic(i)}<span><b>${t}</b><small>${d}</small></span></a>`;
   const mega = FUNCIONES.map((f) => it(fnHref(f), f.ic, f.t, f.d)).join('') + (hay('/funciones/') ? `<a href="${u('/funciones/')}" class="mega-todas">Ver todas las funciones${ic('chevR')}</a>` : '');
@@ -85,6 +118,7 @@ function cabecera(ruta) {
       ${navsInicio.map(([r, t]) => `<a class="nav-a" href="${u(r)}"${act(r)}>${t}</a>`).join('')}
     </nav>
     <div class="cab-der">
+      ${selectorIdioma(ruta)}
       <a class="nav-a entrar" href="${esc(S.appUrl)}">Entrar</a>
       <a class="btn btn-pri btn-s" href="${u('/descargar/')}"${act('/descargar/')}>Descargar</a>
       <button type="button" class="menu-btn" aria-label="Abrir el menú" aria-expanded="false" aria-controls="hoja" data-menu>${ic('list')}</button>
@@ -101,13 +135,14 @@ function cabecera(ruta) {
     ${navsInicio.map(([r, t]) => `<a href="${u(r)}" data-cerrar-ir>${t}</a>`).join('')}
     <a href="${u('/descargar/')}" data-cerrar-ir>Descargar</a>
     <a href="${esc(S.appUrl)}">Entrar en la app</a>
+    ${selectorIdioma(ruta, true)}
   </nav>
   <div class="hoja-tiendas">${tienda('android')}${tienda('ios')}</div>
   <button type="button" class="hoja-x" data-cerrar aria-label="Cerrar el menú">${ic('close')}</button>
 </div>`;
 }
 
-function pie() {
+function pie(ruta) {
   const col = (t, links) => { links = links.filter(([h]) => hay(h)); return links.length ? `<div class="pie-col"><h2>${t}</h2><ul>${links.map(([h, x]) => `<li><a href="${h.startsWith('mailto:') || /^https?:/.test(h) ? esc(h) : u(h)}">${x}</a></li>`).join('')}</ul></div>` : ''; };
   const redes = Object.entries(S.redes).filter(([, v]) => v).map(([k, v]) => `<a href="${esc(v)}" rel="noopener me">${k === 'tiktok' ? 'TikTok' : 'Instagram'}</a>`).join('');
   return `<footer class="pie">
@@ -128,6 +163,7 @@ function pie() {
   <div class="env pie-baja">
     <span>© 2026 PalomApp Studios · Madrid</span>
     ${redes ? `<span class="pie-redes">${redes}</span>` : ''}
+    <span class="pie-idioma">${selectorIdioma(ruta, true)}</span>
     <div class="tema" role="group" aria-label="Tema de la web">
       <button type="button" data-tema="auto" aria-pressed="true">Auto</button><button type="button" data-tema="claro" aria-pressed="false">Claro</button><button type="button" data-tema="oscuro" aria-pressed="false">Oscuro</button>
     </div>
@@ -136,9 +172,9 @@ function pie() {
 }
 
 const ORG = () => ({ '@type': 'Organization', '@id': S.url + '/#org', name: S.nombre, url: S.url + '/', logo: S.url + '/assets/icono-512.png', email: S.correo });
-const SITIO = () => ({ '@type': 'WebSite', '@id': S.url + '/#web', name: S.nombre, url: S.url + '/', inLanguage: 'es', publisher: { '@id': S.url + '/#org' } });
+const SITIO = () => ({ '@type': 'WebSite', '@id': S.url + '/#web', name: S.nombre, url: S.url + '/', inLanguage: LANG, publisher: { '@id': S.url + '/#org' } });
 const APP = () => ({ '@type': 'SoftwareApplication', name: S.nombre, applicationCategory: 'FinanceApplication', operatingSystem: 'Android, iOS, Web', url: S.url + '/', description: 'Apunta tus gastos, repártelos con tu pareja y tus amigos y mira cuánto te queda este mes.', publisher: { '@id': S.url + '/#org' } });
-const MIGAS = (items) => ({ '@type': 'BreadcrumbList', itemListElement: items.map(([n, r], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: S.url + r })) });
+const MIGAS = (items) => ({ '@type': 'BreadcrumbList', itemListElement: items.map(([n, r], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: S.url + (LANG === 'en' ? '/en' + rutaEn(r) : r) })) });
 
 // Migas visibles («Inicio › Legal › Términos»).
 const migas = (items) => `<nav class="migas" aria-label="Estás en"><ol>${items.map(([n, r], i) => (i < items.length - 1 ? `<li><a href="${u(r)}">${n}</a></li>` : `<li aria-current="page">${n}</li>`)).join('')}</ol></nav>`;
@@ -146,25 +182,30 @@ const migas = (items) => `<nav class="migas" aria-label="Estás en"><ol>${items.
 // Página entera. p = { ruta, titulo, descripcion, cuerpo, schema:[], clase, noindex }
 function pagina(p) {
   if (typeof p.cuerpo === 'function') p = Object.assign({}, p, { cuerpo: p.cuerpo() });
-  const canon = S.url + p.ruta;
+  const en = LANG === 'en';
+  const canon = en ? S.url + '/en' + rutaEn(p.ruta) : S.url + p.ruta;
+  const urlEs = en ? S.url + (EN2ES[p.ruta] || p.ruta) : canon;
+  const k = en ? p.ruta : ES2EN[p.ruta];
+  const urlEn = k ? S.url + '/en' + rutaEn(k) : null;
   const grafo = { '@context': 'https://schema.org', '@graph': [ORG(), SITIO()].concat(p.schema || []) };
   const titulo = p.ruta === '/' || (p.titulo + ' · PalomApp').length > 65 ? p.titulo : p.titulo + ' · PalomApp';
   return `<!doctype html>
-<html lang="es" data-tema="auto">
+<html lang="${LANG}" data-tema="auto">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(titulo)}</title>
 <meta name="description" content="${esc(p.descripcion)}">
 ${p.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${canon}">
-<link rel="alternate" hreflang="es" href="${canon}">
-<link rel="alternate" hreflang="x-default" href="${canon}">`}
+${urlEn ? `<link rel="alternate" hreflang="es" href="${urlEs}">
+<link rel="alternate" hreflang="en" href="${urlEn}">` : `<link rel="alternate" hreflang="${LANG}" href="${canon}">`}
+<link rel="alternate" hreflang="x-default" href="${urlEn ? urlEs : canon}">`}
 <meta name="theme-color" content="#F5F5F2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A0A0C" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="${p.tipoOg || 'website'}">
-<link rel="alternate" type="application/rss+xml" title="Blog de PalomApp" href="${S.url}/blog/rss.xml">
+<link rel="alternate" type="application/rss+xml" title="Blog de PalomApp" href="${S.url}${en ? '/en' : ''}/blog/rss.xml">
 <meta property="og:site_name" content="PalomApp">
-<meta property="og:locale" content="es_ES">
+<meta property="og:locale" content="${en ? 'en_US' : 'es_ES'}">
 <meta property="og:title" content="${esc(titulo)}">
 <meta property="og:description" content="${esc(p.descripcion)}">
 <meta property="og:url" content="${canon}">
@@ -185,7 +226,7 @@ ${cabecera(p.ruta)}
 <main id="contenido">
 ${p.cuerpo}
 </main>
-${pie()}
+${pie(p.ruta)}
 <script src="${u('/assets/web.js')}" defer></script>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -212,4 +253,4 @@ function legal(o) {
   return { ruta: o.ruta, titulo: o.titulo, descripcion: o.descripcion, cuerpo, schema: [MIGAS([['Inicio', '/']].concat(o.migas || [[o.titulo, o.ruta]]))] };
 }
 
-module.exports = { ic, u, esc, paloma, tienda, navegador, pagina, legal, migas, ponerBase, ponerRutas, hay, fnHref, FUNCIONES, PARA_QUIEN, APP, MIGAS, S, ICONOS };
+module.exports = { registrarRutasEn, ponerIdioma, idioma, ponerEquivalencias, rutaEn, soloEs, ic, u, esc, paloma, tienda, navegador, pagina, legal, migas, ponerBase, ponerRutas, hay, fnHref, FUNCIONES, PARA_QUIEN, APP, MIGAS, S, ICONOS };

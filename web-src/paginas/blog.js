@@ -2,15 +2,26 @@
 // (titulo, descripcion, categoria, fecha AAAA-MM-DD, respuesta). El montaje hace la página, el índice,
 // las categorías, el RSS (blog/rss.xml), el sitemap y llms.txt. Sin dependencias: Markdown sencillo.
 const fs = require('fs'), path = require('path');
-const { ic, u, esc, migas, MIGAS, S } = require('../plantilla.js');
+const { ic, u, esc, migas, MIGAS, S, idioma } = require('../plantilla.js');
 const { bandaDescarga } = require('./funciones.js');
 
-const CARPETA = path.join(__dirname, '..', 'blog');
+// En inglés los artículos son otros archivos (web-src/blog-en/), escritos en inglés y no traducidos al vuelo.
+const EN = idioma() === 'en';
+const T = (es, en) => (EN ? en : es);
+const CARPETA = path.join(__dirname, '..', EN ? 'blog-en' : 'blog');
+// Categorías: la clave es siempre el nombre en español; en inglés cada artículo la escribe en inglés y aquí se vuelve a la clave.
+const CAT_EN = { 'Pareja y casa': 'Couples & home', 'Amigos y viajes': 'Friends & trips', 'Ahorro y presupuesto': 'Savings & budgeting', 'Que se apunte solo': 'Automatic tracking', 'Guías de PalomApp': 'PalomApp guides' };
+const CAT_SLUG_EN = { 'Pareja y casa': 'couples-and-home', 'Amigos y viajes': 'friends-and-trips', 'Ahorro y presupuesto': 'savings-and-budgeting', 'Que se apunte solo': 'automatic-tracking', 'Guías de PalomApp': 'palomapp-guides' };
 const CATEGORIAS = ['Pareja y casa', 'Amigos y viajes', 'Ahorro y presupuesto', 'Que se apunte solo', 'Guías de PalomApp'];
 const ICONO_CAT = { 'Pareja y casa': 'heart', 'Amigos y viajes': 'plane', 'Ahorro y presupuesto': 'piggy', 'Que se apunte solo': 'bell', 'Guías de PalomApp': 'book' };
 const slug = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const fechaLarga = (f) => { const [y, m, d] = f.split('-').map(Number); return `${d} de ${MESES[m - 1]} de ${y}`; };
+const MESES_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const fechaLarga = (f) => { const [y, m, d] = f.split('-').map(Number); return EN ? `${d} ${MESES_EN[m - 1]} ${y}` : `${d} de ${MESES[m - 1]} de ${y}`; };
+const slugCat = (c) => (EN ? CAT_SLUG_EN[c] : slug(c));
+// Lo que está escrito en inglés a mano (artículos, categorías) no pasa por el diccionario: va entre marcas que idiomas/traducir.js respeta.
+const catTxt = (c) => (EN ? CAT_EN[c] : c);
+const propio = (h) => (EN ? '<!--en-->' + h + '<!--/en-->' : h);
 
 // --- Markdown sencillo: ##/###, párrafos, listas (- y 1.), tablas, **negrita**, *cursiva*, [enlace](url) ---
 function enLinea(t) {
@@ -57,43 +68,44 @@ function leerArticulos() {
     const m = txt.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
     if (!m) throw new Error('Al artículo ' + f + ' le faltan los datos de arriba (entre ---)');
     const d = {}; m[1].split('\n').forEach((l) => { const k = l.indexOf(':'); if (k > 0) d[l.slice(0, k).trim()] = l.slice(k + 1).trim(); });
-    for (const k of ['titulo', 'descripcion', 'categoria', 'fecha', 'respuesta']) if (!d[k]) throw new Error('Al artículo ' + f + ' le falta «' + k + '»');
+    for (const k of ['titulo', 'descripcion', 'categoria', 'fecha', 'respuesta'].concat(EN ? ['es'] : [])) if (!d[k]) throw new Error('Al artículo ' + f + ' le falta «' + k + '»');
+    if (EN) { const clave = Object.keys(CAT_EN).find((c) => CAT_EN[c] === d.categoria); if (!clave) throw new Error('Categoría desconocida en ' + f + ': ' + d.categoria); d.categoria = clave; }
     if (!CATEGORIAS.includes(d.categoria)) throw new Error('Categoría desconocida en ' + f + ': ' + d.categoria);
     const tema = f.replace(/\.md$/, '');
     const palabras = m[2].split(/\s+/).length;
-    return Object.assign(d, { tema, ruta: '/blog/' + tema + '/', cuerpoMd: m[2], minutos: Math.max(2, Math.round(palabras / 200)), cat: slug(d.categoria) });
+    return Object.assign(d, { tema, ruta: '/blog/' + tema + '/', cuerpoMd: m[2], minutos: Math.max(2, Math.round(palabras / 200)), cat: slugCat(d.categoria) });
   }).sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
 }
 const ARTS = leerArticulos();
 
 const tarjeta = (a, n) => `<a class="blog-t rev" href="${u(a.ruta)}" style="--d:${n % 3}">
-  <p class="blog-cat">${esc(a.categoria)}</p><h3>${esc(a.titulo)}</h3><p class="blog-desc">${esc(a.descripcion)}</p>
-  <p class="blog-pie"><time datetime="${a.fecha}">${fechaLarga(a.fecha)}</time> · ${a.minutos} min</p></a>`;
-const filtros = (act) => `<nav class="ay-temas blog-filtros" aria-label="Categorías"><a href="${u('/blog/')}"${!act ? ' aria-current="page"' : ''}>Todo</a>${CATEGORIAS.filter((c) => ARTS.some((a) => a.categoria === c)).map((c) => `<a href="${u('/blog/' + slug(c) + '/')}"${act === c ? ' aria-current="page"' : ''}>${c}</a>`).join('')}</nav>`;
+  <p class="blog-cat">${esc(catTxt(a.categoria))}</p><h3>${esc(a.titulo)}</h3><p class="blog-desc">${esc(a.descripcion)}</p>
+  <p class="blog-pie">${propio(`<time datetime="${a.fecha}">${fechaLarga(a.fecha)}</time> · ${a.minutos} min`)}</p></a>`;
+const filtros = (act) => `<nav class="ay-temas blog-filtros" aria-label="Categorías"><a href="${u('/blog/')}"${!act ? ' aria-current="page"' : ''}>Todo</a>${CATEGORIAS.filter((c) => ARTS.some((a) => a.categoria === c)).map((c) => `<a href="${u('/blog/' + slugCat(c) + '/')}"${act === c ? ' aria-current="page"' : ''}>${catTxt(c)}</a>`).join('')}</nav>`;
 
 const indice = {
   ruta: '/blog/', titulo: 'Blog de PalomApp: ideas para tu dinero', clase: 'p-fn',
   descripcion: 'Guías claras para repartir gastos en pareja, en piso y con amigos, hacer un presupuesto y apuntar tus gastos sin esfuerzo.',
-  schema: [MIGAS([['Inicio', '/'], ['Blog', '/blog/']]), { '@type': 'Blog', name: 'Blog de PalomApp', url: S.url + '/blog/', inLanguage: 'es-ES' }],
+  schema: [MIGAS([['Inicio', '/'], ['Blog', '/blog/']]), { '@type': 'Blog', name: 'Blog de PalomApp', url: S.url + '/blog/', inLanguage: T('es-ES', 'en') }],
   rss: true,
   cuerpo: () => `<div class="env pag">
   ${migas([['Inicio', '/'], ['Blog', '/blog/']])}
   <header class="pag-cab"><p class="eti entra">${ic('book')}Blog</p><h1 class="entra" style="--d:1">Ideas para tu dinero</h1><p class="pag-sub entra" style="--d:2">Guías cortas y claras para llevar tus cuentas y las que compartes. Sin jerga y sin venderte nada.</p></header>
   ${filtros()}
-  ${ARTS[0] ? `<a class="blog-dest rev" href="${u(ARTS[0].ruta)}"><p class="blog-cat">${esc(ARTS[0].categoria)} · Lo último</p><h2>${esc(ARTS[0].titulo)}</h2><p>${esc(ARTS[0].respuesta)}</p><span class="enlace">Leer${ic('chevR')}</span><span class="blog-dest-ic" aria-hidden="true">${ic(ICONO_CAT[ARTS[0].categoria] || 'book')}</span></a>` : ''}
+  ${ARTS[0] ? `<a class="blog-dest rev" href="${u(ARTS[0].ruta)}"><p class="blog-cat">${esc(catTxt(ARTS[0].categoria))} · ${T('Lo último', 'Latest')}</p><h2>${esc(ARTS[0].titulo)}</h2><p>${esc(ARTS[0].respuesta)}</p><span class="enlace">Leer${ic('chevR')}</span><span class="blog-dest-ic" aria-hidden="true">${ic(ICONO_CAT[ARTS[0].categoria] || 'book')}</span></a>` : ''}
   <div class="blog-tarjetas blog-lista">${ARTS.slice(1).map(tarjeta).join('')}</div>
   <p class="blog-rss"><a class="enlace" href="${u('/blog/rss.xml')}">Suscríbete por RSS${ic('chevR')}</a></p>
 </div>`,
 };
 
 const categorias = CATEGORIAS.filter((c) => ARTS.some((a) => a.categoria === c)).map((c) => {
-  const ruta = '/blog/' + slug(c) + '/', mig = [['Inicio', '/'], ['Blog', '/blog/'], [c, ruta]];
+  const ruta = '/blog/' + slugCat(c) + '/', mig = [['Inicio', '/'], ['Blog', '/blog/'], [catTxt(c), ruta]];
   return {
-    ruta, titulo: c + ' · Blog', clase: 'p-fn', descripcion: `Artículos de ${c.toLowerCase()} en el blog de PalomApp.`,
+    ruta, titulo: T(c + ' · Blog', CAT_EN[c] + ' · Blog'), clase: 'p-fn', descripcion: T(`Artículos de ${c.toLowerCase()} en el blog de PalomApp.`, `${CAT_EN[c]} articles on the PalomApp blog.`),
     schema: [MIGAS(mig)],
     cuerpo: () => `<div class="env pag">
   ${migas(mig)}
-  <header class="pag-cab"><p class="eti entra">${ic('book')}Blog</p><h1 class="entra" style="--d:1">${c}</h1></header>
+  <header class="pag-cab"><p class="eti entra">${ic('book')}Blog</p><h1 class="entra" style="--d:1">${catTxt(c)}</h1></header>
   ${filtros(c)}
   <div class="blog-tarjetas blog-lista">${ARTS.filter((a) => a.categoria === c).map(tarjeta).join('')}</div>
 </div>`,
@@ -101,26 +113,26 @@ const categorias = CATEGORIAS.filter((c) => ARTS.some((a) => a.categoria === c))
 });
 
 const articulos = ARTS.map((a) => {
-  const mig = [['Inicio', '/'], ['Blog', '/blog/'], [a.categoria, '/blog/' + a.cat + '/'], [a.titulo, a.ruta]];
+  const mig = [['Inicio', '/'], ['Blog', '/blog/'], [catTxt(a.categoria), '/blog/' + a.cat + '/'], [a.titulo, a.ruta]];
   const relacionados = ARTS.filter((x) => x !== a).sort((x, y) => (y.categoria === a.categoria) - (x.categoria === a.categoria)).slice(0, 3);
   return {
     ruta: a.ruta, titulo: a.titulo, descripcion: a.descripcion, clase: 'p-fn', tipoOg: 'article',
-    schema: [MIGAS(mig), { '@type': 'Article', headline: a.titulo, description: a.descripcion, datePublished: a.fecha, dateModified: a.fecha, inLanguage: 'es-ES', mainEntityOfPage: S.url + a.ruta, author: { '@type': 'Organization', name: 'PalomApp Studios' }, publisher: { '@type': 'Organization', name: 'PalomApp Studios', logo: { '@type': 'ImageObject', url: S.url + '/assets/icono-512.png' } }, image: S.url + '/assets/og.png' }],
+    schema: [MIGAS(mig), { '@type': 'Article', headline: a.titulo, description: a.descripcion, datePublished: a.fecha, dateModified: a.fecha, inLanguage: T('es-ES', 'en'), mainEntityOfPage: S.url + a.ruta, author: { '@type': 'Organization', name: 'PalomApp Studios' }, publisher: { '@type': 'Organization', name: 'PalomApp Studios', logo: { '@type': 'ImageObject', url: S.url + '/assets/icono-512.png' } }, image: S.url + '/assets/og.png' }],
     cuerpo: () => {
       const md = markdown(a.cuerpoMd);
       return `<div class="env pag art">
   ${migas(mig)}
   <header class="art-cab">
-    <p class="eti entra"><a href="${u('/blog/' + a.cat + '/')}">${esc(a.categoria)}</a></p>
+    <p class="eti entra"><a href="${u('/blog/' + a.cat + '/')}">${esc(catTxt(a.categoria))}</a></p>
     <h1 class="entra" style="--d:1">${esc(a.titulo)}</h1>
-    <p class="art-meta entra" style="--d:2">PalomApp Studios · <time datetime="${a.fecha}">${fechaLarga(a.fecha)}</time> · ${a.minutos} min de lectura</p>
+    <p class="art-meta entra" style="--d:2">${propio(`PalomApp Studios · <time datetime="${a.fecha}">${fechaLarga(a.fecha)}</time> · ${a.minutos} ${T('min de lectura', 'min read')}`)}</p>
   </header>
   <div class="art-in">
     <article class="prosa art-cuerpo">
       <aside class="art-resp" aria-label="Respuesta corta"><p class="art-resp-t">${ic('bulb')}En corto</p><p>${esc(a.respuesta)}</p></aside>
-      ${md.html}
+      ${propio(md.html)}
     </article>
-    ${md.indice.length > 2 ? `<nav class="art-indice" aria-label="En este artículo"><p>En este artículo</p><ol>${md.indice.map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join('')}</ol></nav>` : ''}
+    ${md.indice.length > 2 ? `<nav class="art-indice" aria-label="En este artículo"><p>En este artículo</p><ol>${propio(md.indice.map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join(''))}</ol></nav>` : ''}
   </div>
   ${bandaDescarga('Llévalo a la práctica', 'Prueba PalomApp en Android, en iPhone o en el navegador.')}
   ${relacionados.length ? `<section class="sec-s" aria-labelledby="t-rel"><h2 id="t-rel" class="rev art-rel-t">Sigue leyendo</h2><div class="blog-tarjetas blog-lista">${relacionados.map(tarjeta).join('')}</div></section>` : ''}
@@ -134,17 +146,17 @@ function rss() {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
-  <title>Blog de PalomApp</title>
-  <link>${S.url}/blog/</link>
-  <atom:link href="${S.url}/blog/rss.xml" rel="self" type="application/rss+xml"/>
-  <description>Ideas para tu dinero: gastos en pareja, en piso y con amigos, presupuesto y ahorro.</description>
-  <language>es-es</language>
+  <title>${T('Blog de PalomApp', 'PalomApp Blog')}</title>
+  <link>${S.url}${EN ? '/en' : ''}/blog/</link>
+  <atom:link href="${S.url}${EN ? '/en' : ''}/blog/rss.xml" rel="self" type="application/rss+xml"/>
+  <description>${T('Ideas para tu dinero: gastos en pareja, en piso y con amigos, presupuesto y ahorro.', 'Ideas for your money: couples, flatmates and friends splitting costs, budgeting and saving.')}</description>
+  <language>${T('es-es', 'en')}</language>
 ${ARTS.map((a) => `  <item>
     <title>${x(a.titulo)}</title>
-    <link>${S.url + a.ruta}</link>
-    <guid>${S.url + a.ruta}</guid>
+    <link>${S.url + (EN ? '/en' : '') + a.ruta}</link>
+    <guid>${S.url + (EN ? '/en' : '') + a.ruta}</guid>
     <pubDate>${new Date(a.fecha + 'T08:00:00Z').toUTCString()}</pubDate>
-    <category>${x(a.categoria)}</category>
+    <category>${x(EN ? CAT_EN[a.categoria] : a.categoria)}</category>
     <description>${x(a.respuesta)}</description>
   </item>`).join('\n')}
 </channel>
@@ -156,3 +168,11 @@ module.exports = [indice].concat(categorias, articulos);
 module.exports.ARTS = ARTS;
 module.exports.rss = rss;
 module.exports.markdown = markdown;
+module.exports.catTxt = catTxt;
+module.exports.minLectura = (n) => `${n} ${T('min de lectura', 'min read')}`;
+module.exports.propio = propio;
+// Textos ya escritos en inglés: el traductor los deja como están (títulos, descripciones, respuestas, fechas y categorías, en bruto y con &amp;).
+module.exports.PROPIOS = EN ? [].concat(ARTS.flatMap((a) => [a.titulo, a.descripcion, a.respuesta, fechaLarga(a.fecha)]), CATEGORIAS.flatMap((c) => [CAT_EN[c], CAT_EN[c] + ' · Blog', CAT_EN[c] + ' · Blog · PalomApp', CAT_EN[c] + ' · Latest', CAT_EN[c] + ' articles on the PalomApp blog.'])).flatMap((t) => [t, esc(t)]) : [];
+// Qué página en español corresponde a cada una en inglés (para el selector de idioma y hreflang).
+if (EN) require('../plantilla.js').registrarRutasEn(Object.assign(Object.fromEntries(ARTS.map((a) => ['/blog/' + a.es + '/', a.ruta])), Object.fromEntries(CATEGORIAS.map((c) => ['/blog/' + slug(c) + '/', '/blog/' + CAT_SLUG_EN[c] + '/']))));
+module.exports.EQUIV = EN ? Object.assign({ '/blog/': '/blog/' }, Object.fromEntries(ARTS.map((a) => [a.ruta, '/blog/' + a.es + '/'])), Object.fromEntries(CATEGORIAS.map((c) => ['/blog/' + CAT_SLUG_EN[c] + '/', '/blog/' + slug(c) + '/']))) : {};

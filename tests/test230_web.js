@@ -59,6 +59,42 @@ for (const base of ['/web/', '/']) {
   fs.rmSync(salida, { recursive: true, force: true });
 }
 
+// La versión en inglés (/web/en/): todo traducido, páginas hermanas con hreflang, selector de idioma y sin español colado.
+{
+  const salida = fs.mkdtempSync(path.join(os.tmpdir(), 'web-en-'));
+  const r = construir({ salida, base: '/web/', silencio: true });
+  ok(r.faltan.length === 0, 'inglés: ningún texto sin traducir' + (r.faltan.length ? ' · faltan: ' + r.faltan.slice(0, 5).join(' | ') : ''));
+  ok(r.paginasEn.length >= 25, 'inglés: se montan las páginas principales (' + r.paginasEn.length + ')');
+  const SOLO_ES = /^\/(legal\/|accesibilidad\/|novedades\/)/;
+  ok(!r.paginasEn.some((p) => SOLO_ES.test(p.ruta)), 'inglés: las legales y Novedades siguen solo en español (enlazadas con «(Spanish)»)');
+  for (const pg of r.paginasEn) {
+    const html = fs.readFileSync(path.join(salida, pg.archivo), 'utf8'), q = 'en ' + pg.archivo;
+    ok(/<html lang="en"/.test(html), q + ': idioma en');
+    ok(!/[áéíóúñ¿¡]/.test(html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<a class="idioma"[^>]*>[^<]*<\/a>/g, '').replace(/Lavapiés|Lucía/g, '')), q + ': sin español colado');
+    ok(!/<!--\/?en-->/.test(html), q + ': sin marcas internas');
+    ok((html.match(/<h1[\s>]/g) || []).length === 1, q + ': un solo h1');
+    ok(/class="idioma"[^>]*hreflang="es"/.test(html), q + ': selector de idioma hacia el español');
+    if (!pg.noindex) {
+      ok(/<link rel="canonical" href="https:\/\/www\.palomapp\.es\/web\/en\//.test(html), q + ': canónica en /en/');
+      ok(/hreflang="en" href="https:\/\/www\.palomapp\.es\/web\/en\//.test(html) && /hreflang="es" href="https:\/\/www\.palomapp\.es\/web\/(?!en\/)/.test(html) && /hreflang="x-default"/.test(html), q + ': hreflang es / en / x-default');
+    }
+    const roto = [...html.matchAll(/(?:href|src)="(\/web\/[^"#?]*)/g)].map((m) => m[1]).filter((h) => { const f = path.join(salida, h.slice(5)); return !(fs.existsSync(f) && fs.statSync(f).isFile()) && !fs.existsSync(path.join(f, 'index.html')); });
+    ok(!roto.length, q + ': enlaces internos válidos' + (roto.length ? ' · rotos: ' + roto.slice(0, 4).join(', ') : ''));
+  }
+  const sm = fs.readFileSync(path.join(salida, 'sitemap.xml'), 'utf8');
+  ok(sm.includes('/web/en/features/together/') && sm.includes('hreflang="en"'), 'inglés: el sitemap lleva las páginas en inglés con sus hermanas');
+  ok(fs.existsSync(path.join(salida, 'en', 'blog', 'rss.xml')) && fs.existsSync(path.join(salida, 'en', 'llms.txt')), 'inglés: RSS y llms.txt');
+  const es = fs.readFileSync(path.join(salida, 'funciones', 'juntos', 'index.html'), 'utf8');
+  ok(/hreflang="en" href="https:\/\/www\.palomapp\.es\/web\/en\/features\/together\/"/.test(es) && /class="idioma"[^>]*hreflang="en"/.test(es), 'español: Juntos apunta a su hermana en inglés');
+  const art = fs.readFileSync(path.join(salida, 'blog', 'repartir-gastos-en-pareja', 'index.html'), 'utf8');
+  ok(art.includes('/web/en/blog/how-to-split-expenses-as-a-couple/'), 'español: cada artículo apunta a su versión en inglés');
+  const calc = fs.readFileSync(path.join(salida, 'en', 'tools', 'split-the-bill', 'index.html'), 'utf8');
+  ok(/value="86\.40"/.test(calc) && !calc.includes('86,40'), 'inglés: la calculadora empieza con «86.40»');
+  const js = fs.readFileSync(path.join(salida, 'assets', 'web.js'), 'utf8');
+  ok(/document\.documentElement\.lang === 'en'/.test(js) && /All settled/.test(js), 'web.js: textos y números según el idioma de la página');
+  fs.rmSync(salida, { recursive: true, force: true });
+}
+
 // La web que se sube (web/) está al día con sus fuentes (web-src/): si cambias algo, monta con «node web-src/construir.js».
 {
   const fresca = fs.mkdtempSync(path.join(os.tmpdir(), 'web-fresca-'));

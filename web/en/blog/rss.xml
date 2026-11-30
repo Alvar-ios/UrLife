@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>PalomApp Blog</title>
+  <link>https://www.palomapp.es/web/en/blog/</link>
+  <atom:link href="https://www.palomapp.es/web/en/blog/rss.xml" rel="self" type="application/rss+xml"/>
+  <description>Ideas for your money: couples, flatmates and friends splitting costs, budgeting and saving.</description>
+  <language>en</language>
+  <item>
+    <title>How to split expenses as a couple: 3 ways and how to choose</title>
+    <link>https://www.palomapp.es/web/en/blog/how-to-split-expenses-as-a-couple/</link>
+    <guid>https://www.palomapp.es/web/en/blog/how-to-split-expenses-as-a-couple/</guid>
+    <pubDate>Sun, 29 Nov 2026 08:00:00 GMT</pubDate>
+    <category>Couples &amp; home</category>
+    <description>There are three common ways to split expenses as a couple: equally (50/50), in proportion to what each person earns, or with a joint pot that each of you pays a fixed amount into. If you earn about the same, 50/50 is the simplest; if your salaries are very different, a proportional split usually feels fairer. What matters is choosing one, logging what you share and settling up regularly.</description>
+  </item>
+  <item>
+    <title>Splitting trip expenses with friends without losing track</title>
+    <link>https://www.palomapp.es/web/en/blog/split-trip-expenses-with-friends/</link>
+    <guid>https://www.palomapp.es/web/en/blog/split-trip-expenses-with-friends/</guid>
+    <pubDate>Sat, 28 Nov 2026 08:00:00 GMT</pubDate>
+    <category>Friends &amp; trips</category>
+    <description>To split the costs of a trip with friends, agree beforehand on what is shared, log each expense at the time with who paid and who it's split between, and settle up when you're back with as few payments as possible. A shared-expenses app does the sums for you and stops anyone going unpaid.</description>
+  </item>
+  <item>
+    <title>The 50/30/20 rule explained with a typical Spanish salary</title>
+    <link>https://www.palomapp.es/web/en/blog/50-30-20-rule-explained/</link>
+    <guid>https://www.palomapp.es/web/en/blog/50-30-20-rule-explained/</guid>
+    <pubDate>Fri, 27 Nov 2026 08:00:00 GMT</pubDate>
+    <category>Savings &amp; budgeting</category>
+    <description>The 50/30/20 rule suggests dividing what you earn each month into three parts: 50% for needs (rent, bills, food, transport), 30% for wants (leisure, clothes, treats) and 20% for saving or paying off debt. On a €1,600 net salary, that's €800, €480 and €320. It's a starting point, not a law: if rent takes more than half, adjust the percentages.</description>
+  </item>
+  <item>
+    <title>Track your expenses automatically with your bank's notifications</title>
+    <link>https://www.palomapp.es/web/en/blog/track-expenses-automatically-bank-notifications/</link>
+    <guid>https://www.palomapp.es/web/en/blog/track-expenses-automatically-bank-notifications/</guid>
+    <pubDate>Thu, 26 Nov 2026 08:00:00 GMT</pubDate>
+    <category>Automatic tracking</category>
+    <description>You can track your expenses automatically without connecting any app to your bank. On Android, PalomApp reads, on your phone, the notifications from the bank apps you choose and turns each payment into a transaction. On iPhone it's done with the Shortcuts app: Apple Pay payments on iOS 26 and, from iOS 27, your bank's notifications too. The notification text never leaves your phone; only the transaction is saved.</description>
+  </item>
+  <item>
+    <title>Shared flat expenses: how to handle them without arguing</title>
+    <link>https://www.palomapp.es/web/en/blog/shared-flat-expenses-without-arguments/</link>
+    <guid>https://www.palomapp.es/web/en/blog/shared-flat-expenses-without-arguments/</guid>
+    <pubDate>Wed, 25 Nov 2026 08:00:00 GMT</pubDate>
+    <category>Couples &amp; home</category>
+    <description>In a shared flat it helps to separate three kinds of expense: fixed costs (rent, internet), variable bills (electricity, water, gas) and shared groceries. Fixed costs are usually split by room size or equally; bills equally among whoever lived there that month; and groceries only among the people who use them. Log everything in one place and settle up once a month.</description>
+  </item>
+</channel>
+</rss>
