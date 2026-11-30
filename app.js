@@ -5836,7 +5836,7 @@ function iwJuntosHtml(x, i) {
   const ps = iwJuntosPersonas(gid), debes = ps.filter((p) => p.neto < 0).reduce((s, p) => s - p.neto, 0), teDeben = ps.filter((p) => p.neto > 0).reduce((s, p) => s + p.neto, 0);
   if (!ps.length) return iwCaja('juntos', tit, '', a, '<div class="iw-vacio iw-paz">' + ic('checkCircle') + '<span>Estás en paz' + (g ? ' en este grupo' : ' con todos') + '.</span></div>');
   const max = Math.max(...ps.map((p) => Math.abs(p.neto)));
-  const circ = ps.slice(0, 4).map((p, j) => juntosCircHtml({ nombre: p.nombre, v: p.neto, cara: caraHtml(p.uid, p.nombre, 'mini'), a: act('personaVer', p.uid) }, max, j)).join('');
+  const circ = ps.slice(0, 4).map((p, j) => juntosCircHtml({ nombre: p.nombre, v: p.neto, color: jvAroColor(p.uid), cara: caraHtml(p.uid, p.nombre, 'mini'), a: act('personaVer', p.uid) }, max, j)).join('');
   const linea = [debes > 0.004 ? '<span class="malo">Debes <b class="tnum">' + escapeHtml(moneyShort(debes)) + '</b></span>' : '', teDeben > 0.004 ? '<span class="bueno">Te deben <b class="tnum">' + escapeHtml(moneyShort(teDeben)) + '</b></span>' : ''].filter(Boolean).join('<i>·</i>');
   return iwCaja('juntos', tit, ps.length > 4 ? ps.length + ' personas' : '', a, '<div class="iw-j-l">' + linea + '</div><div class="ins-circ iw-j-c">' + circ + '</div>');
 }
@@ -6654,8 +6654,6 @@ function juntosV2() { return versionDe('juntos') !== 'antes'; }
 function juntosV3() { const v = versionDe('juntos'); return v === 'nueva' || v === 'filas' || v === 'v5'; }
 function juntosV4() { const v = versionDe('juntos'); return v === 'filas' || v === 'v5'; }
 function juntosV5() { return versionDe('juntos') === 'v5'; }
-const JV_AMIGOS_DEF = 'historias'; // cambia a 'circulos' para que sea la vista de salida
-function juntosAmigosVista() { const v = cfg().juntosAmigosVista; return v === 'circulos' || v === 'historias' ? v : JV_AMIGOS_DEF; }
 /* ---- Juntos v3 (23/10/2026, docs/14 B1 y B3): lo que debes y te deben en círculos (Personas | Grupos) y la actividad arriba, con lo nuevo marcado ---- */
 function eurosR(v) { return (v < 0 ? '−' : '') + agrupar(Math.round(Math.abs(v)).toLocaleString(LOC())) + ' ' + sym(); }
 function cifraCirc(v) { return Math.abs(v) < 1 ? money(Math.abs(v)) : eurosR(Math.abs(v)); } // menos de 1 €: con céntimos (si no, «0 €»)
@@ -6663,10 +6661,12 @@ function juntosAro(v, max, i) {
   const R = 27, C = 2 * Math.PI * R, f = max > 0 && Math.abs(v) >= 0.005 ? Math.max(0.06, Math.min(1, Math.abs(v) / max)) : 0;
   return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="' + R + '" class="ins-aro-f"/>' + (f ? '<circle cx="32" cy="32" r="' + R + '" class="ins-aro-v" stroke-dasharray="' + (C * f).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 32 32)" style="animation-delay:' + (i * 0.06).toFixed(2) + 's"/>' : '') + '</svg>';
 }
+// 30/11: el aro de cada círculo lleva el color de la persona (el mismo de su cara). Un solo sitio para cambiarlo: cuando haya degradado o foto de perfil, se cambia aquí.
+function jvAroColor(uid) { return uid ? colorPersona(uid) : ''; }
 function juntosCircHtml(x, max, i) {
   const v = x.v, paz = Math.abs(v) < 0.005, tono = paz ? 'paz' : v < 0 ? 'malo' : 'bueno';
   const est = paz ? 'en paz' : x.grupo ? (v < 0 ? 'debes' : 'te deben') : (v < 0 ? 'le debes' : 'te debe');
-  return '<button type="button" class="ins-c jv-c tappable ' + tono + (x.n ? ' nuevo' : '') + '" aria-label="' + escapeHtml(x.nombre + ': ' + (paz ? 'en paz' : est + ' ' + money(Math.abs(v))) + (x.n ? ', con novedades' : '')) + '" ' + x.a + '>' +
+  return '<button type="button" class="ins-c jv-c tappable ' + tono + (x.n ? ' nuevo' : '') + '"' + (x.color ? ' style="--aro:' + x.color + '"' : '') + ' aria-label="' + escapeHtml(x.nombre + ': ' + (paz ? 'en paz' : est + ' ' + money(Math.abs(v))) + (x.n ? ', con novedades' : '')) + '" ' + x.a + '>' +
     '<span class="ins-aro">' + juntosAro(v, max, i) + (paz ? '<span class="jv-c-ok" aria-hidden="true">' + ic('check') + '</span>' : '<b class="tnum' + (cifraCirc(v).length > 7 ? ' largo muy-largo' : cifraCirc(v).length > 5 ? ' largo' : '') + '">' + escapeHtml(cifraCirc(v)) + '</b>') +
     '<span class="jv-c-cara">' + x.cara + '</span></span><span class="ins-l1">' + escapeHtml(x.nombre) + '</span><span class="ins-l2">' + est + '</span></button>';
 }
@@ -6703,8 +6703,8 @@ function juntosV3Html(ps, gs, frase, debes, teDeben, hayComp) {
   // personas: con dinero pendiente o en paz, cada una una sola vez (también las de «solo vosotros dos»)
   const vistos = new Set(ps.map((x) => x.uid)), paz = [];
   gs.forEach((g) => g.miembros.forEach((m) => { const u = aliasDe(g.id, m.user_id); if (u !== yo && !esMio(g.id, m.user_id) && !vistos.has(u)) { vistos.add(u); paz.push({ uid: u, nombre: m.nombre }); } }));
-  const pers = ps.map((x) => ({ k: x.uid, nombre: x.nombre, v: x.neto, cara: caraHtml(x.uid, x.nombre, 'mini'), a: act('personaVer', x.uid) }))
-    .concat(paz.map((x) => ({ k: x.uid, nombre: x.nombre, v: 0, cara: caraHtml(x.uid, x.nombre, 'mini'), a: act('personaVer', x.uid) })))
+  const pers = ps.map((x) => ({ k: x.uid, nombre: x.nombre, v: x.neto, color: jvAroColor(x.uid), cara: caraHtml(x.uid, x.nombre, 'mini'), a: act('personaVer', x.uid) }))
+    .concat(paz.map((x) => ({ k: x.uid, nombre: x.nombre, v: 0, color: jvAroColor(x.uid), cara: caraHtml(x.uid, x.nombre, 'mini'), a: act('personaVer', x.uid) })))
     .sort(jvPorUso(uso.p));
   // grupos de verdad (los de «solo vosotros dos» son personas)
   const grs = gs.filter((g) => g.tipo === 'grupo').map((g) => { const hay = (S.compartidos || []).some((c) => c.grupoId === g.id);
@@ -6804,19 +6804,11 @@ function juntosV5Html(ps, gs, debes, teDeben, hayComp) {
   const vistos = new Set(ps.map((x) => x.uid)), paz = [];
   gs.forEach((g) => g.miembros.forEach((m) => { const u = aliasDe(g.id, m.user_id); if (u !== yo && !esMio(g.id, m.user_id) && !vistos.has(u)) { vistos.add(u); paz.push({ uid: u, nombre: m.nombre }); } }));
   const pers = ps.map((x) => ({ k: x.uid, nombre: x.nombre, v: x.neto })).concat(paz.map((x) => ({ k: x.uid, nombre: x.nombre, v: 0 }))).sort(jvPorUso(uso.p));
-  const amigo = (x) => {
-    const v = x.v, pz = Math.abs(v) < 0.005, n = (nuevo.p[x.k] || {}).n || 0, est = pz ? 'en paz' : v < 0 ? 'le debes' : 'te debe';
-    return '<button type="button" class="jv6-am tappable' + (n ? ' nuevo' : '') + (pz ? ' paz' : v < 0 ? ' malo' : ' bueno') + '" ' + act('personaVer', x.k) + '>' +
-      '<span class="jv6-aro">' + caraHtml(x.k, x.nombre) + '</span><b class="jv6-an">' + escapeHtml(String(x.nombre || '').trim().split(/\s+/)[0]) + '</b><span class="jv6-af tnum">' + (pz ? 'en paz' : '<span class="sr-only">' + est + ' </span>' + escapeHtml(cifraCirc(v))) + (n ? '<span class="sr-only">Novedades</span>' : '') + '</span></button>';
-  };
-  // 29/11: Amigos en dos formatos, a elegir (cfg().juntosAmigosVista): «Historias» (la cara con su aro de novedades) o «Círculos» (los de la versión del 13/11: aro con lo que debe cada uno)
-  const vista = juntosAmigosVista(), maxA = Math.max(0, ...pers.map((x) => Math.abs(x.v)));
-  const selector = '<span class="segmented jv6-vsel" role="group" aria-label="Cómo ver a los amigos">' + [['historias', 'Historias'], ['circulos', 'Círculos']].map(([k, l]) => '<button type="button" class="' + (vista === k ? 'active' : '') + '" aria-pressed="' + (vista === k) + '" ' + act('juntosAmigosVista', k) + '>' + l + '</button>').join('') + '</span>';
-  const cuerpoA = vista === 'circulos'
-    ? '<div class="ins-circ jv3-circ muchos jv6-circ">' + '<button type="button" class="ins-c jv-c tappable jv6-inv-c" ' + act('juntosInvitar') + '><span class="ins-aro"><span class="jv6-mas" aria-hidden="true">' + ic('plus') + '</span></span><span class="ins-l1">Invitar</span></button>' +
-      pers.slice(0, 24).map((x, i) => juntosCircHtml({ nombre: x.nombre, v: x.v, cara: caraHtml(x.k, x.nombre, 'mini'), a: act('personaVer', x.k), n: (nuevo.p[x.k] || {}).n || 0 }, maxA, i)).join('') + '</div>'
-    : '<div class="jv6-amigos">' + '<button type="button" class="jv6-am tappable jv6-inv" ' + act('juntosInvitar') + '><span class="jv6-aro mas" aria-hidden="true">' + ic('plus') + '</span><b class="jv6-an">Invitar</b></button>' + pers.slice(0, 24).map(amigo).join('') + '</div>';
-  h += '<section class="jv4-sec jv6-sec"><div class="section-title">Amigos' + infoI('Cada cifra suma lo de todos tus grupos.') + selector + '</div>' + cuerpoA + '</section>';
+  // 30/11: Amigos siempre en círculos (el aro lleva lo que debe cada uno); lo nuevo de un amigo es un punto en su círculo
+  const maxA = Math.max(0, ...pers.map((x) => Math.abs(x.v)));
+  const cuerpoA = '<div class="ins-circ jv3-circ muchos jv6-circ">' + '<button type="button" class="ins-c jv-c tappable jv6-inv-c" ' + act('juntosInvitar') + '><span class="ins-aro"><span class="jv6-mas" aria-hidden="true">' + ic('plus') + '</span></span><span class="ins-l1">Invitar</span></button>' +
+    pers.slice(0, 24).map((x, i) => juntosCircHtml({ nombre: x.nombre, v: x.v, color: jvAroColor(x.k), cara: caraHtml(x.k, x.nombre, 'mini'), a: act('personaVer', x.k), n: (nuevo.p[x.k] || {}).n || 0 }, maxA, i)).join('') + '</div>';
+  h += '<section class="jv4-sec jv6-sec"><div class="section-title">Amigos' + infoI('Cada cifra suma lo de todos tus grupos.') + '</div>' + cuerpoA + '</section>';
   // Grupos: tarjetas de dos en dos, con foto
   const grs = gs.map((g) => { const hay = (S.compartidos || []).some((c) => c.grupoId === g.id); return { k: g.id, g, nombre: nombreDestino(g), hay, v: hay ? miSaldo(g.id) : 0 }; }).sort(jvPorUso(uso.g));
   const MAX = 6, n = todos.grupos ? grs.length : MAX;
@@ -6843,7 +6835,7 @@ function juntosPersonasVerHtml(ps, gs) {
   const vistos = new Set(ps.map((x) => x.uid)), paz = [];
   gs.forEach((g) => g.miembros.forEach((m) => { const u = aliasDe(g.id, m.user_id); if (u !== yo && !esMio(g.id, m.user_id) && !vistos.has(u)) { vistos.add(u); paz.push({ uid: u, nombre: m.nombre }); } }));
   const pers = ps.map((x) => ({ k: x.uid, nombre: x.nombre, v: x.neto, cara: caraHtml(x.uid, x.nombre, 'mini'), a: act('personaVer', x.uid) }))
-    .concat(paz.map((x) => ({ k: x.uid, nombre: x.nombre, v: 0, cara: caraHtml(x.uid, x.nombre, 'mini'), a: act('personaVer', x.uid) }))).sort(jvPorUso(uso.p));
+    .concat(paz.map((x) => ({ k: x.uid, nombre: x.nombre, v: 0, color: jvAroColor(x.uid), cara: caraHtml(x.uid, x.nombre, 'mini'), a: act('personaVer', x.uid) }))).sort(jvPorUso(uso.p));
   const nP = todos.personas ? pers.length : JV_MAX_PERSONAS, maxP = Math.max(0, ...pers.map((x) => Math.abs(x.v)));
   return '<button type="button" class="link jv5-volver" ' + act('juntosVer', '') + '>' + ic('chevL') + ' Juntos</button>' +
     '<section class="jv4-sec jv4-personas-sec"><div class="section-title">Por persona<button type="button" class="link" ' + act('juntosInvitar') + '>' + ic('plus') + ' Invitar</button></div>' +
@@ -7016,7 +7008,7 @@ function grupoHtmlV2(g) {
   if (F.temaForm && temasDisponible()) return temaFormHtml(g);
   const cs = (S.compartidos || []).filter((c) => c.grupoId === g.id), ds = deudasDe(g.id), mias = ds.filter((d) => esMio(g.id, d.de) || esMio(g.id, d.a));
   const sc = g.miembros.filter((m) => m.sinCuenta).length;
-  let h = '<div class="handle"></div><div class="jv-gcab">' + (o ? caraHtml(o.user_id, o.nombre, 'grande') : grupoIcHtml(g, 'grande')) +
+  let h = '<div class="handle"></div><div class="jv-gcab">' + grupoCabFotoHtml(g, o) +
     '<div class="jv-gcab-t"><h2>' + escapeHtml(nombreDestino(g)) + '</h2><span class="jv-caras">' + (o ? '<span class="jv-g-meta">solo vosotros dos</span>' : g.miembros.slice(0, 5).map((m) => caraHtml(aliasDe(g.id, m.user_id), m.nombre, 'mini')).join('') + '<span class="jv-g-meta">' + g.miembros.length + (g.miembros.length === 1 ? ' persona' : ' personas') + (sc ? ' · ' + sc + ' sin app' : '') + '</span>') + '</span></div>' +
     '<button type="button" class="icon-btn jv-ajustes" aria-label="Ajustes del grupo" ' + act('grupoAjustes', g.id) + '>' + ic('gear') + '</button></div>';
   h += introJuntosHtml(g.id);
@@ -7100,6 +7092,91 @@ function fotoReducir(file) {
     im.src = url;
   });
 }
+/* ---- 30/11 · Recortador de fotos (foto del grupo y, después, la de perfil). recortarFoto(archivo, opciones) → Promise<dataURL JPEG | null>
+   (null = cancelado o no se pudo). Pantalla propia encima de todo (no usa las hojas ni FORM): arrastra con un dedo o el ratón, pellizca o usa la barra para el zoom.
+   opciones: { titulo, forma: 'cuadrado' | 'circulo' (solo la máscara que se ve; la imagen sale siempre cuadrada), lados (de más a menos grande, como FOTO_LADOS), max (tope de caracteres, como FOTO_MAX) }.
+   Las dos funciones de abajo son las cuentas del encuadre, sin pantalla (así se prueban). ---- */
+const RECORTE_ZOOM_MAX = 5; // hasta 5 veces más cerca que «cubrir el marco»
+// est = { k: píxeles de pantalla por píxel de la foto, ox, oy: dónde queda la esquina de la foto dentro del marco }; el marco es un cuadrado de V píxeles
+function recorteAjustar(est, W, H, V) {
+  const kmin = V / Math.min(W, H) * 1.003, k = Math.min(Math.max(Number(est.k) || kmin, kmin), kmin * RECORTE_ZOOM_MAX);
+  const ox = Math.min(0, Math.max(V - W * k, Number(est.ox) || 0)), oy = Math.min(0, Math.max(V - H * k, Number(est.oy) || 0));
+  return { k, ox, oy, kmin };
+}
+// la parte de la foto original que se ve en el marco: esquina y lado, en píxeles de la foto
+function recorteFuente(est, V) { return { sx: -est.ox / est.k, sy: -est.oy / est.k, sw: V / est.k }; }
+function recortarFoto(file, op) {
+  op = op || {};
+  return new Promise((res) => {
+    if (!file || document.getElementById('recorteFoto')) return res(null);
+    const url = URL.createObjectURL(file), im = new Image(), lados = op.lados || FOTO_LADOS, max = op.max || FOTO_MAX, circ = op.forma === 'circulo';
+    im.onerror = () => { URL.revokeObjectURL(url); toast('No se ha podido leer esa imagen'); res(null); };
+    im.onload = () => {
+      const W = im.naturalWidth || im.width, Hh = im.naturalHeight || im.height;
+      if (!W || !Hh) { URL.revokeObjectURL(url); toast('No se ha podido leer esa imagen'); return res(null); }
+      const el = document.createElement('div'); el.id = 'recorteFoto'; el.className = 'recorte'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'recorteT');
+      el.innerHTML = '<div class="rec-caja"><h2 id="recorteT">' + escapeHtml(op.titulo || 'Recortar la foto') + '</h2>' +
+        '<div class="rec-vista' + (circ ? ' circ' : '') + '" id="recVista"><img id="recImg" src="' + url + '" alt="" draggable="false"></div>' +
+        '<div class="rec-zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>' +
+        '<input type="range" id="recZoom" min="0" max="100" step="1" value="0" aria-label="Acercar o alejar">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>' +
+        '<div class="rec-botones"><button type="button" class="btn ghost" id="recNo">Cancelar</button><button type="button" class="btn accent" id="recSi">Usar foto</button></div></div>';
+      document.body.appendChild(el);
+      const vista = el.querySelector('#recVista'), img = el.querySelector('#recImg'), zoom = el.querySelector('#recZoom');
+      const V = vista.getBoundingClientRect().width || 300;
+      let est = recorteAjustar({ k: 0, ox: 0, oy: 0 }, W, Hh, V);
+      est = recorteAjustar({ k: est.kmin, ox: (V - W * est.kmin) / 2, oy: (V - Hh * est.kmin) / 2 }, W, Hh, V); // centrada
+      const pintar = () => {
+        img.style.width = (W * est.k) + 'px'; img.style.height = (Hh * est.k) + 'px'; img.style.transform = 'translate3d(' + est.ox + 'px,' + est.oy + 'px,0)';
+        zoom.value = String(Math.round((est.k / est.kmin - 1) / (RECORTE_ZOOM_MAX - 1) * 100));
+      };
+      // acercar o alejar manteniendo fijo un punto del marco (cx, cy)
+      const zoomEn = (kNueva, cx, cy) => {
+        const k0 = est.k, ix = (cx - est.ox) / k0, iy = (cy - est.oy) / k0;
+        est = recorteAjustar({ k: kNueva, ox: cx - ix * kNueva, oy: cy - iy * kNueva }, W, Hh, V); pintar();
+      };
+      const fin = (r) => { document.removeEventListener('keydown', tecla, true); window.__recorteCerrar = null; el.remove(); URL.revokeObjectURL(url); res(r); };
+      const tecla = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fin(null); } };
+      document.addEventListener('keydown', tecla, true); window.__recorteCerrar = () => fin(null);
+      const ptr = new Map(); let ini = null; // ini: el encuadre y los dedos al empezar el gesto
+      const centro = () => { const r = vista.getBoundingClientRect(), p = [...ptr.values()]; return { x: p.reduce((a, q) => a + q.x, 0) / p.length - r.left, y: p.reduce((a, q) => a + q.y, 0) / p.length - r.top, d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0 }; };
+      const empezar = () => { ini = Object.assign({ est: Object.assign({}, est) }, centro()); };
+      vista.addEventListener('pointerdown', (e) => { try { vista.setPointerCapture(e.pointerId); } catch (x) { /* */ } ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); empezar(); e.preventDefault(); });
+      vista.addEventListener('pointermove', (e) => {
+        if (!ptr.has(e.pointerId) || !ini) return; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); const c = centro(), b = ini.est;
+        const k = ptr.size > 1 && ini.d ? b.k * c.d / ini.d : b.k, ix = (ini.x - b.ox) / b.k, iy = (ini.y - b.oy) / b.k; // el punto de la foto que había bajo los dedos sigue bajo los dedos
+        est = recorteAjustar({ k, ox: c.x - ix * k, oy: c.y - iy * k }, W, Hh, V); pintar(); e.preventDefault();
+      });
+      const soltar = (e) => { ptr.delete(e.pointerId); if (ptr.size) empezar(); else ini = null; };
+      vista.addEventListener('pointerup', soltar); vista.addEventListener('pointercancel', soltar);
+      vista.addEventListener('wheel', (e) => { e.preventDefault(); const r = vista.getBoundingClientRect(); zoomEn(est.k * Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+      zoom.addEventListener('input', () => zoomEn(est.kmin * (1 + (Number(zoom.value) || 0) / 100 * (RECORTE_ZOOM_MAX - 1)), V / 2, V / 2));
+      el.querySelector('#recNo').addEventListener('click', () => fin(null));
+      el.querySelector('#recSi').addEventListener('click', () => {
+        const fu = recorteFuente(est, V); let d = '';
+        try {
+          for (const L of lados) { // de más a menos grande y, en cada tamaño, de más a menos calidad (como fotoReducir)
+            const cv = document.createElement('canvas'); cv.width = cv.height = L;
+            const cx = cv.getContext('2d'); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.fillStyle = '#fff'; cx.fillRect(0, 0, L, L); cx.drawImage(im, fu.sx, fu.sy, fu.sw, fu.sw, 0, 0, L, L);
+            for (let q = 0.86; q >= 0.5; q -= 0.06) { d = cv.toDataURL('image/jpeg', q); if (d.length <= max) break; }
+            if (d.length <= max) break;
+          }
+        } catch (er) { console.error(er); d = ''; }
+        if (!d || d.length > max || !/^data:image\/jpeg;base64,/.test(d)) { toast('No se ha podido preparar la foto'); return fin(null); }
+        fin(d);
+      });
+      pintar(); try { el.querySelector('#recSi').focus({ preventScroll: true }); } catch (x) { /* */ }
+    };
+    im.src = url;
+  });
+}
+// 30/11: en un grupo, la foto de arriba se pulsa para cambiarla (solo quien ya puede: administrador de un grupo, no de dos); se recorta antes de subirla
+function grupoCabFotoHtml(g, o) {
+  if (o) return caraHtml(o.user_id, o.nombre, 'grande');
+  if (!juntosV4() || !gruposFotoOn() || !g.soyAdmin || g.tipo !== 'grupo') return grupoIcHtml(g, 'grande');
+  return '<label class="jv-foto-btn jv-gcab-foto tappable" aria-label="' + (g.foto ? 'Cambiar la foto del grupo' : 'Poner una foto al grupo') + '">' + grupoIcHtml(g, 'grande') + '<span class="jv-foto-cam" aria-hidden="true">' + ic('camera') + '</span>' +
+    '<input type="file" accept="image/*" hidden ' + onChange('grupoFoto', g.id) + '></label>';
+}
 function grupoFotoAjusteHtml(g) {
   if (!g.soyAdmin || g.tipo !== 'grupo') return '';
   return '<div class="jv-foto-aj"><label class="jv-foto-btn tappable" aria-label="' + (g.foto ? 'Cambiar la foto del grupo' : 'Poner una foto al grupo') + '">' + grupoIcHtml(g, 'grande') + '<span class="jv-foto-cam" aria-hidden="true">' + ic('camera') + '</span>' +
@@ -7111,7 +7188,7 @@ function grupoHtmlV4(g) {
   if (F.temaForm && temasDisponible()) return temaFormHtml(g);
   const cs = (S.compartidos || []).filter((c) => c.grupoId === g.id), ds = deudasDe(g.id), mias = ds.filter((d) => esMio(g.id, d.de) || esMio(g.id, d.a));
   const sc = g.miembros.filter((m) => m.sinCuenta).length;
-  let h = '<div class="handle"></div><div class="jv-gcab">' + (o ? caraHtml(o.user_id, o.nombre, 'grande') : grupoIcHtml(g, 'grande')) +
+  let h = '<div class="handle"></div><div class="jv-gcab">' + grupoCabFotoHtml(g, o) +
     '<div class="jv-gcab-t"><h2>' + escapeHtml(nombreDestino(g)) + '</h2><span class="jv-caras">' + (o ? '<span class="jv-g-meta">solo vosotros dos</span>' : g.miembros.slice(0, 5).map((m) => caraHtml(aliasDe(g.id, m.user_id), m.nombre, 'mini')).join('') + '<span class="jv-g-meta">' + g.miembros.length + (g.miembros.length === 1 ? ' persona' : ' personas') + (sc ? ' · ' + sc + ' sin app' : '') + '</span>') + '</span></div>' +
     '<button type="button" class="icon-btn jv-ajustes" aria-label="Ajustes del grupo" ' + act('grupoAjustes', g.id) + '>' + ic('gear') + '</button></div>';
   h += introJuntosHtml(g.id);
@@ -9963,6 +10040,12 @@ async function cargarValoracion(ids) {
 }
 /* ---------- Evolución de la cartera y rentabilidad anual (Fase 3D) ---------- */
 const PERIODOS_INV = [['1s', '1S', 7], ['1m', '1M', 30], ['3m', '3M', 91], ['6m', '6M', 182], ['1a', '1A', 365], ['max', 'Máx', 0]];
+// 30/11: cada gráfico (Rentabilidad y Valor) recuerda su propio periodo, el último que elegiste (cfg().invPeriodos); de serie, rentabilidad 1 mes y valor máx.
+const INV_PER_DEF = { rentab: '1m', valor: 'max' };
+function invPerClave(modo) {
+  modo = modo || invModoAct(); const k = (S.invPer && S.invPer[modo]) || (cfg().invPeriodos || {})[modo];
+  return PERIODOS_INV.some((x) => x[0] === k) ? k : INV_PER_DEF[modo];
+}
 function addDiasISO(iso, n) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 function movsValorables(grupos) {
   const ok = new Set(grupos.filter((g) => g.activoId && g.conPart === g.n).map((g) => g.activoId));
@@ -10054,7 +10137,7 @@ function evolucionHtml(grupos, valorActual) {
   const H = S.historico;
   const vigente = H && H.clave === clave && Date.now() - H.ts < (H.error ? 60000 : 600000);
   if (!vigente && !S._histCarga && !S._histProg && activosDisponible()) S._histProg = setTimeout(() => { S._histProg = null; cargarHistorico(ids, desde, clave); }, 0);
-  const per = PERIODOS_INV.find((x) => x[0] === S.invPeriodo) || PERIODOS_INV[PERIODOS_INV.length - 1];
+  const per = PERIODOS_INV.find((x) => x[0] === invPerClave()) || PERIODOS_INV[PERIODOS_INV.length - 1];
   const chips = '<div class="segmented tr-chips">' + PERIODOS_INV.map((x) => '<button class="' + (x[0] === per[0] ? 'active' : '') + '" ' + act('setInvPeriodo', x[0]) + '>' + x[1] + '</button>').join('') + '</div>';
   let cuerpo, cabecera;
   if (H && H.clave === clave && !H.error && Object.keys(H.series).length) {
@@ -10141,7 +10224,7 @@ function evolucionHtml(grupos, valorActual) {
     S._invChart = null;
     cuerpo = '<div class="tr-chart tr-empty">' + (H && H.clave === clave && H.error ? 'No se ha podido cargar la evolución. Se volverá a intentar en un momento.' : 'Cargando evolución…') + '</div>';
   }
-  const modos = S._invChart || (H && H.clave === clave && !H.error) ? '<div class="segmented tr-modo">' + [['valor', 'Valor'], ['rentab', 'Rentabilidad']].map((x) => '<button class="' + (invModoAct() === x[0] ? 'active' : '') + '" ' + act('setInvModo', x[0]) + '>' + x[1] + (x[0] === 'rentab' ? badge('rentab') : '') + '</button>').join('') + '</div>' : '';
+  const modos = S._invChart || (H && H.clave === clave && !H.error) ? '<div class="segmented tr-modo">' + [['rentab', 'Rentabilidad'], ['valor', 'Valor']].map((x) => '<button class="' + (invModoAct() === x[0] ? 'active' : '') + '" ' + act('setInvModo', x[0]) + '>' + x[1] + (x[0] === 'rentab' ? badge('rentab') : '') + '</button>').join('') + '</div>' : '';
   return '<div class="card tr-card" id="invCard">' + modos + '<div class="tr-head">' + cabecera + '<div class="tr-fecha" id="invFecha"></div></div>' + cuerpo + chips + '</div>';
 }
 // suavizado ligero (1-2-1, dos pasadas) para que la línea no tenga picos de un día; el primer y el último punto no cambian
@@ -14236,6 +14319,7 @@ function volverDeHoja() {
   return false;
 }
 function atrasAndroid() {
+  if (document.getElementById('recorteFoto')) { if (window.__recorteCerrar) window.__recorteCerrar(); return true; } // 30/11: el recortador de fotos es lo primero que se cierra
   if ($('#popupBackdrop')) { cerrarPopup(); return true; } // la ventanita primero (sobre Inicio o sobre una hoja)
   const dsc = $('#descartarHoja'); if (dsc) { dsc.remove(); return true; }
   const b = $('#sheetBackdrop');
@@ -15007,7 +15091,6 @@ const H = {
   origenVer: ([gid, volver]) => { const tabG = FORM && FORM.kind === 'grupo' && FORM.id === gid ? FORM.grupoTab : ''; FORM = { kind: 'origen', gid, volver: volver || '', grupoTab: tabG }; if ($('#sheetBackdrop')) updateSheet(origenHtml(gid, volver)); else openSheet(origenHtml(gid, volver)); },
   juntosFiltro: ([k]) => { S._juntosFiltro = k || ''; render(); },
   juntosVer: ([k]) => { S.juntosVer = k || ''; sentir('tic'); render(); window.scrollTo && window.scrollTo(0, 0); },
-  juntosAmigosVista: ([k]) => { if (k !== 'circulos' && k !== 'historias') return; if (juntosAmigosVista() === k) return; saveConfig({ juntosAmigosVista: k }); sentir('tic'); render(); },
   juntosTodos: ([k]) => { const t = S.juntosTodos = Object.assign({}, S.juntosTodos); t[k] = !t[k]; sentir('tic'); render(); },
   personaVer: ([uid]) => {
     juntosVioPersona(uid);
@@ -15657,7 +15740,7 @@ const H = {
     const f = el && el.files && el.files[0]; if (el) el.value = ''; if (!f) return;
     if (!/^image\//.test(f.type || '')) return toast('Elige una imagen');
     if (FORM && FORM.fotoSubiendo) return;
-    let d; try { d = await fotoReducir(f); } catch (e) { console.error(e); return toast('No se ha podido leer esa imagen'); }
+    const d = await recortarFoto(f, { titulo: 'Recorta la foto del grupo', forma: 'cuadrado' }); if (!d) return; // 30/11: se recorta antes de subirla (null = lo dejó)
     if (FORM) { FORM.fotoSubiendo = true; if (fotoHojaAbierta(gid)) updateSheet(grupoHtml(gid)); }
     const ok = await accionGrupo(() => S.db.grupos.foto(gid, d), 'Foto puesta');
     if (FORM) FORM.fotoSubiendo = false;
@@ -15730,7 +15813,13 @@ const H = {
   grupoEdicion: async ([gid, v]) => { if (await accionGrupo(() => S.db.grupos.edicion(gid, v), v === 'autor' ? 'Solo quien lo apuntó (y los administradores) podrá cambiar cada gasto' : 'Todos pueden cambiar los gastos')) abrirGrupo(gid); },
   unirseCerrar: ([grupoId]) => { lsSet('unirse', ''); S._uniendo = false; if (grupoId) { cargarGrupos().then(() => abrirGrupo(grupoId)); } else closeSheet(); },
   unirseOtraCuenta: async () => { closeSheet(); S._uniendo = false; await window.Auth.signOut(); toast('Inicia sesión con la otra cuenta y se completará la invitación'); },
-  setInvPeriodo: ([k]) => { if (PERIODOS_INV.some((x) => x[0] === k)) { S.invPeriodo = k; invAnimaEscala(render); } },
+  setInvPeriodo: ([k]) => {
+    if (!PERIODOS_INV.some((x) => x[0] === k)) return;
+    const modo = invModoAct(); if (invPerClave(modo) === k) return;
+    S.invPer = Object.assign({}, S.invPer, { [modo]: k }); S.invPeriodo = k;
+    const job = saveConfig({ invPeriodos: Object.assign({}, cfg().invPeriodos, { [modo]: k }) }); if (job && job.catch) job.catch(() => { /* sin conexión: se queda en esta sesión */ });
+    invAnimaEscala(render);
+  },
   invCambioAlt: () => { saveConfig({ invCambio: invCambioModo() === 'eur' ? 'pct' : 'eur' }); sentir('tic'); repintarInvCard(); },
   setInvModo: ([k]) => {
     const nuevo = k === 'rentab' ? 'rentab' : 'valor'; if (nuevo === invModoAct()) return;
@@ -16380,6 +16469,6 @@ async function main() {
   });
 }
 
-window.__APP__ = {  infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+window.__APP__ = {  infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
 if (!window.__NO_AUTOSTART__) main();
 })();

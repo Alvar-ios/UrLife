@@ -25,7 +25,7 @@ const serieDesde = (f0, base, paso) => { const s = []; for (let d = new Date(f0 
   ok(/Valen/.test(w.textContent) && w.querySelector('.iw-inv-val'), 'Inicio: el valor pasa a pequeño («Valen …»)');
   ok(w.querySelector('.iw-ti-v').classList.contains('bueno'), 'Inicio: color de ingreso si ganas');
   // 2. Dinero → Inversiones, nueva: rentabilidad primero
-  S.tab = 'dinero'; S.dm3Tab = 'inversiones'; S.dineroVer = ''; A.render(); await sleep(20);
+  S.tab = 'dinero'; S.dm3Tab = 'inversiones'; S.dineroVer = ''; S.invPer = { rentab: 'max' }; A.render(); await sleep(20); // 30/11: de serie Rentabilidad sale en 1 mes; estas cuentas son desde el inicio
   const gra = doc.querySelector('#invCard .tr-head');
   ok(gra && /1\.750,00 €/.test(doc.querySelector('#invBig').textContent) && /▲ 16,67 %/.test(doc.querySelector('#invChg').textContent) && !doc.querySelector('#invNota'), 'Dinero: arriba el valor y a su lado UN cambio (▲ 16,67 %), sin notas de signos');
   H.invCambioAlt([]); await sleep(20);
@@ -98,7 +98,7 @@ const serieDesde = (f0, base, paso) => { const s = []; for (let d = new Date(f0 
   const A2 = eX.w.__APP__, S2 = A2.S, d2 = eX.doc, ult = sr[sr.length - 1][1];
   S2.valoracion = { ts: Date.now(), valores: { a1: { cierre_eur: ult } } };
   S2.historico = { ts: Date.now(), clave: 'a1|' + f1, series: { a1: sr } };
-  S2.tab = 'dinero'; S2.dm3Tab = 'inversiones'; S2.invModo = 'rentab'; S2.invPeriodo = 'max'; A2.render(); await sleep(30);
+  S2.tab = 'dinero'; S2.dm3Tab = 'inversiones'; S2.invModo = 'rentab'; S2.invPeriodo = 'max'; S2.invPer = { rentab: 'max' }; A2.render(); await sleep(30);
   const R2 = { gan: 10 * ult - met2, pct: (10 * ult - met2) / met2 * 100 };
   const chgTxt = d2.querySelector('#invChg').textContent, C2 = S2._invChart, f2p = C2.pts[C2.pts.length - 1];
   ok(R2.gan < 0 && /^\s*▼/.test(chgTxt), 'escenario: metiste más cuando estaba caro y has perdido → ▼ (' + R2.gan.toFixed(2) + ')');

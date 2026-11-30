@@ -86,7 +86,7 @@ const hoy=new Date().toISOString().slice(0,10);
  A.H.goTab(['dinero']);A.H.setDineroSub(['inversiones']);await sleep(150);
  ok(/2200,00 €|2\.200,00 €/.test(doc.querySelector('#invBig').textContent),'Valor: 2.200 € ('+doc.querySelector('#invBig').textContent+')');
  ok(!!doc.querySelector('[data-click="setInvModo|rentab"]'),'hay selector Valor / Rentabilidad');
- click(e,'setInvModo','rentab');await sleep(20);
+ click(e,'setInvModo','rentab');await sleep(20);click(e,'setInvPeriodo','max');await sleep(20); // 30/11: Rentabilidad sale en 1M de serie; estas cuentas son desde el inicio
  ok(/2\.?200,00 €/.test(doc.querySelector('#invBig').textContent),'Rentabilidad: arriba el valor total (2.200 €)');
  ok(/▲ 4,76 %/.test(doc.querySelector('#invChg').textContent),'y a su lado UN cambio con ▲ y %: '+doc.querySelector('#invChg').textContent);
  click(e,'invCambioAlt');await sleep(20);
