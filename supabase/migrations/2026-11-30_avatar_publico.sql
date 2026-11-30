@@ -1,5 +1,5 @@
--- Foto y color de perfil visibles para quienes comparten grupo contigo · 30/11/2026 · PROPUESTA, SIN APLICAR.
--- Necesita la revisión de Datos y Seguridad y el «sí» del dueño (dado el 30/11 para la idea; falta el «aplica» de este SQL).
+-- Foto y color de perfil visibles para quienes comparten grupo contigo · 30/11/2026 · APLICADA el 30/11/2026 con el «aplica» del dueño y revisión de Datos y Seguridad.
+-- (borrar-cuenta redesplegada: versión 11).
 -- ADITIVA: una tabla nueva y dos funciones nuevas. No toca ninguna tabla ni dato que ya exista.
 --
 -- Qué hace

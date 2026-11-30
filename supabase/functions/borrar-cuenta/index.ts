@@ -1,4 +1,4 @@
-// «Borrar mi cuenta» (obligatorio en Google Play; docs/33-play-store.md §5). SIN DESPLEGAR.
+// «Borrar mi cuenta» (obligatorio en Google Play; docs/33-play-store.md §5).
 // 1. Comprueba la sesión y usa SIEMPRE el id de la sesión (nunca uno que llegue en la petición).
 // 2. Pide { confirmar: 'BORRAR' }.
 // 3. Llama a borrar_cuenta_datos (solo service_role): si debe o le deben dinero en un grupo, no borra nada
