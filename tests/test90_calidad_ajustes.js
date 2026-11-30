@@ -146,9 +146,8 @@ ICONOS.trendUp = ICONOS.piggy; // ICONS.trendUp = ICONS.piggy
   ok(!/Penúltimo/.test(sh().querySelector('.rec-par').textContent), '«Otro día hábil» ya no ofrece «Penúltimo» (tiene su propia tarjeta)');
   H.recCuandoVolver([]); await sleep(5);
   const n2 = makeEnv({ version: { tu: 1 }, cfg: { app: { nombre: 'Ana', categoriasGasto: [{ nombre: 'Otros' }] }, meta: { onboarded: true } }, movs: [] }); await sleep(120);
-  n2.w.__APP__.H.goTab(['tu']); await sleep(5); n2.w.__APP__.H.tuNombreAbrir([]); await sleep(5); n2.w.__APP__.H.perfilModo(['dibujo']); await sleep(5);
-  const labs = [...n2.doc.querySelectorAll('#sheetHost .perfil-d')].map((b) => b.getAttribute('aria-label'));
-  ok(labs.length === 12 && labs.indexOf('Balón') >= 0 && labs.indexOf('Corazón') >= 0 && !labs.some((l) => /^(heart|ball|plane|film|gift|home|bulb|paw|sparkle)$/.test(l)), 'los dibujos del perfil se leen en español («Balón», «Corazón»…)');
+  n2.w.__APP__.H.goTab(['tu']); await sleep(5); n2.w.__APP__.H.tuNombreAbrir([]); await sleep(5);
+  ok(!n2.doc.querySelector('#sheetHost .perfil-d') && typeof n2.w.__APP__.H.perfilModo === 'undefined' && n2.doc.querySelectorAll('#sheetHost .perfil-c').length === 6, '«Tu perfil» ya no ofrece dibujos: solo iniciales o foto, y los 6 colores');
   // «Cada 7 días» con un pago que falta: el aviso sale en la fecha que falta, no en la última
   const hoyU = A.todayISO(), menos = (k) => A.uAdd(hoyU, -k);
   const t = makeEnv({ cfg: { app: { categoriasGasto: [{ nombre: 'Otros' }], facturas: [{ nombre: 'Clase semanal', importe: 10, desde: menos(30), regla: { t: 'dias', cada: 7, ancla: menos(28) } }] }, meta: { onboarded: true } },
