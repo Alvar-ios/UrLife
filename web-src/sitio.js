@@ -16,8 +16,8 @@ module.exports = {
     ios: { estado: 'pronto', url: '' },
   },
 
-  // Redes: vacías = no salen. Cambia aquí el usuario si no es @palomapp_es.
-  redes: { instagram: 'https://www.instagram.com/palomapp_es/', tiktok: 'https://www.tiktok.com/@palomapp_es' },
+  // Redes: vacías = no salen. El usuario es Palomapp_es en las dos (decisión del dueño, 29/11).
+  redes: { instagram: 'https://www.instagram.com/Palomapp_es/', tiktok: 'https://www.tiktok.com/@Palomapp_es' },
 
   // Contacto público (el mismo de «Escríbenos» en la app).
   correo: 'cortex.studio.mkt@gmail.com',
@@ -25,8 +25,9 @@ module.exports = {
   // Titular para el aviso legal (decisión del dueño, 29/11: sin NIF, no es empresa).
   titular: { nombre: 'PalomApp Studios', domicilio: 'Madrid (España)' },
 
-  // Páginas que hoy viven en la raíz del repositorio (junto a la app) y la web enlaza tal cual.
-  paginasDeLaApp: ['/privacidad.html', '/borrar-cuenta.html', '/soporte.html'],
+  // Páginas que viven en la raíz del repositorio (junto a la app) y la web enlaza tal cual. Hoy ninguna: privacidad, borrar cuenta y
+  // soporte tienen su página en la web (leen el texto de privacidad.html…, que siguen en la raíz para Google Play y la app).
+  paginasDeLaApp: [],
 
   actualizado: '2026-11-29',
 };

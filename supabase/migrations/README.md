@@ -185,3 +185,4 @@ Amigos (13/10/2026): amigos_y_enlace_para_varios.
   de `kpis_admins` y service_role): cuenta personas por aparato (Android, iPhone, web) a partir de `config.app.plataformas`, con «<5» para 1–4.
   Revisada por Datos y Seguridad (fechas comparadas como texto para que un dato raro no la rompa; «un aparato/varios» se ocultan juntos si
   alguno es de 1–4). Sin datos hasta que la app (rama `fase39/kpis-plataforma`) anote la plataforma. Deshacer: `drop function if exists public.kpis_plataformas(date, date);`
+- `precios_carburante_publico` (PROPUESTA 29/11, SIN APLICAR): política de lectura para `anon` en `precios_carburante`, para que la herramienta «Gasolina de un viaje» de la web lea el precio del día sin sesión. Solo añade una política; la tabla no tiene datos de usuarios. Pendiente de Datos y Seguridad y del «sí» del dueño.

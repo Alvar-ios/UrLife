@@ -68,7 +68,7 @@ for (const base of ['/web/', '/']) {
   const distintos = a.filter((f) => !b.includes(f) || !fs.readFileSync(path.join(fresca, f)).equals(fs.readFileSync(path.join(RAIZ, 'web', f)))).concat(b.filter((f) => !a.includes(f)));
   ok(!distintos.length, 'web/ está al día con web-src/' + (distintos.length ? ' · distintos: ' + distintos.slice(0, 8).join(', ') : ''));
   const pi = fs.readFileSync(path.join(fresca, 'index.html'), 'utf8');
-  ok(pi.includes('<link rel="canonical" href="https://www.palomapp.es/web/">') && pi.includes('href="/web/descargar/"') && pi.includes('href="/privacidad.html"'), 'la web vive en /web/ y enlaza privacidad en la raíz');
+  ok(pi.includes('<link rel="canonical" href="https://www.palomapp.es/web/">') && pi.includes('href="/web/descargar/"') && pi.includes('href="/web/privacidad/"'), 'la web vive en /web/ y enlaza su página de privacidad');
   ok(/Sitemap: https:\/\/www\.palomapp\.es\/web\/sitemap\.xml/.test(fs.readFileSync(path.join(RAIZ, 'robots.txt'), 'utf8')), 'robots.txt de la raíz apunta al sitemap de la web y no bloquea la app');
   ok(!/Disallow: \/\s*$/m.test(fs.readFileSync(path.join(RAIZ, 'robots.txt'), 'utf8')), 'robots.txt no bloquea todo');
   fs.rmSync(fresca, { recursive: true, force: true });

@@ -34,11 +34,11 @@ La prueba automática es `tests/test230_web.js` (va en `npm test`).
 - La **app se queda en la raíz** (`www.palomapp.es/`), como siempre. Nada de la app cambia.
 - La **web vive en `www.palomapp.es/web/`**. Vercel no tiene paso de montaje: sirve los archivos tal cual, así que `web/` (la salida) se sube al repositorio y `web-src/` (las fuentes) no se publica (`.vercelignore`).
 - Quien tenga la sesión abierta y entre en `/web/` se queda en la web: no hay salto a la app.
-- `privacidad.html`, `borrar-cuenta.html` y `soporte.html` siguen en la raíz y la web los enlaza ahí.
+- `privacidad.html`, `borrar-cuenta.html` y `soporte.html` siguen en la raíz (Google Play y la app los enlazan, y llevan también el inglés). La web tiene su versión con el diseño nuevo en `/privacidad/`, `/borrar-cuenta/` y `/soporte/` (`paginas/de-la-app.js`), que **lee el texto en español de esos archivos al montar**: se edita solo allí.
 - En la raíz hay además `robots.txt` (apunta al sitemap de la web), `llms.txt` (copia del de la web, lo pone el montaje) y `descargar/index.html` (el QR lleva a palomapp.es/descargar/ y salta a /web/descargar/).
 - Visitas: Vercel Web Analytics (sin cookies). Hay que activarlo en Vercel → proyecto → Analytics; hasta entonces su script da un 404 que no molesta.
 - Se descartó el montaje «web en la raíz y app en /app/».
 
 ## Pendiente (tandas 2-5 de `docs/56`)
 
-Hecho en la tanda 2 (29/11): funciones, Seguridad, Ayuda, Sobre nosotros, Novedades, blog con 5 artículos y RSS, 7 landings (incluidas las comparativas con Splitwise y Tricount, con fecha) y «Dividir una cuenta». Queda: «Gasolina de un viaje» (los precios del día de `precios_carburante` solo se leen con sesión: haría falta una lectura pública o una función), inglés (`/en/`), Prensa y las páginas de hoy (`privacidad.html`…) con el diseño nuevo.
+Hecho en la tanda 2 (29/11): funciones, Seguridad, Ayuda, Sobre nosotros, Novedades, blog con 5 artículos y RSS, 7 landings (incluidas las comparativas con Splitwise y Tricount, con fecha) y «Dividir una cuenta». Hecho el 29/11 (tanda 3): «Gasolina de un viaje» (`/herramientas/gasolina/`; lee el precio del día de `precios_carburante` sin sesión SOLO si se aplica la migración propuesta `2026-11-29_precios_carburante_publico.sql`; sin ella sale un precio orientativo y se puede escribir el propio) y las páginas de privacidad, borrar cuenta y soporte. Queda: inglés (`/en/`) y Prensa.

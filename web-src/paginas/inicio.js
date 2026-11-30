@@ -154,7 +154,7 @@ const cuerpo = `
     <ul class="seg-lista">
       ${SEGURIDAD.map(([i, t, d], n) => `<li class="rev" style="--d:${n}"><span class="seg-ic">${ic(i)}</span><div><h3>${t}</h3><p>${d}</p></div></li>`).join('')}
     </ul>
-    <p class="seg-mas rev"><a class="enlace" href="${u('/privacidad.html')}">Lee la política de privacidad${ic('chevR')}</a></p>
+    <p class="seg-mas rev"><a class="enlace" href="${u('/privacidad/')}">Lee la política de privacidad${ic('chevR')}</a></p>
   </div>
 </section>
 
