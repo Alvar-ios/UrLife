@@ -1976,7 +1976,14 @@ html[data-look="nuevo"] .iw-ic svg { width: 15px; height: 15px; }
 html[data-look="nuevo"] .iw-cab-s { display: flex; align-items: center; gap: 8px; }
 html[data-look="nuevo"] .iw-vacio { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--text-muted); font-size: var(--fs-s); flex-wrap: wrap; }
 html[data-look="nuevo"] .iw-par { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: var(--sp-4); }
-html[data-look="nuevo"] .iw-par > .iw { margin: 0; min-width: 0; }
+html[data-look="nuevo"] .iw-par > .iw, html[data-look="nuevo"] .iw-par > .iw-p > .iw { margin: 0; min-width: 0; }
+/* 30/11 · mover piezas como en el iPhone: el envoltorio no tiene caja salvo mientras se levanta una (así nada cambia de sitio) */
+html[data-look="nuevo"] .iw-p { display: contents; }
+html[data-look="nuevo"] #content .iw-p { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+html.iw-levantando body { overscroll-behavior: contain; }
+html[data-look="nuevo"].iw-levantando .iw-p { display: block; min-width: 0; position: relative; will-change: transform; }
+html[data-look="nuevo"].iw-levantando .iw-p.iw-alzada { z-index: 6; border-radius: var(--r-l); box-shadow: 0 12px 30px rgba(0,0,0,.28); }
+@media (prefers-reduced-motion: reduce) { html[data-look="nuevo"].iw-levantando .iw-p { transition: none !important; } }
 /* En qué gastas */
 html[data-look="nuevo"] .iw-gastos-c { display: flex; align-items: center; gap: 14px; }
 html[data-look="nuevo"] .iw-anillo { position: relative; width: 104px; height: 104px; flex: 0 0 auto; border: none; background: none; padding: 0; color: var(--text); cursor: pointer; }
@@ -3365,3 +3372,14 @@ html[data-look="nuevo"] .tr-lineas .chip b { font-weight: 700; font-size: 12px; 
 html[data-look="nuevo"] .tr-legend { align-items: center; }
 /* 29/11: el cambio del periodo (▲/▼ con % o €) se toca para alternar, como en Trade Republic */
 html[data-look="nuevo"] .tr-cam { background: none; border: 0; padding: 10px 8px; margin: -10px -8px; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* ===== 30/11 · Inicio: el logo en la cabecera (con la fecha debajo) y su aleteo cada ~30 s ===== */
+html[data-look="nuevo"] .topbar h1.tb-logo-h { overflow: visible; }
+html[data-look="nuevo"] .tb-logo { display: inline-flex; align-items: center; gap: 8px; color: var(--accent); min-height: 30px; }
+html[data-look="nuevo"] .tb-logo .marca-ico { color: var(--accent); flex: none; }
+html[data-look="nuevo"] .tb-logo::after { content: 'PalomApp'; color: var(--text); font-family: var(--font-display); font-size: var(--fs-xl); font-weight: var(--num-peso); letter-spacing: -.012em; }
+html[data-look="nuevo"] .tb-logo.vuela .marca-ico { animation: bvAleteo .5s ease-in-out 1; }
+@media (prefers-reduced-motion: reduce) { html[data-look="nuevo"] .tb-logo.vuela .marca-ico { animation: none; } }
+html[data-look="nuevo"] .hero-inf { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 36px; margin: 2px 0 -6px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: inherit; opacity: .92; text-align: left; cursor: pointer; }
+html[data-look="nuevo"] .hero-inf svg { width: 15px; height: 15px; flex: none; }
+html[data-look="nuevo"] .hero-inf svg:last-child { margin-left: auto; opacity: .7; }
