@@ -42,7 +42,9 @@ const tareas = (e) => Object.entries(e.store.tareas).map(([id, v]) => Object.ass
   ok(tareas(e).length === 2 && /nombre/i.test(aviso(e)), 'sin nombre no guarda y lo pide');
   await escribir(e, '#tNombre', 'Renovar el DNI inventado');
   const ch = [...e.doc.querySelectorAll('#sheetHost [data-click^="tFechaPick"]')];
-  const manana = ch.find((x) => /Mañana/i.test(x.textContent)) || ch[1];
+  // el último día del mes «mañana» cae en el mes siguiente y el calendario solo enseña el mes actual: ese día se usa «Hoy»
+  const finDeMes = new Date(Date.now() + 864e5).getDate() === 1;
+  const manana = (finDeMes && ch.find((x) => /Hoy/i.test(x.textContent))) || ch.find((x) => /Mañana/i.test(x.textContent)) || ch[1];
   manana.click(); await sleep(30);
   const fechaElegida = e.doc.querySelector('#tFecha').value;
   atras(e); await sleep(20);
