@@ -41,7 +41,7 @@ console.error = () => {};
   ok(!!pab && /€/.test(pab.textContent), 'Pablo (mi pago del pádel) también con cifra');
   { const norm = (c) => { const t = doc.createElement('i'); t.style.background = c; return t.style.background; };
     const aro = (x) => norm(x.style.getPropertyValue('--aro')), cara = (x) => x.querySelector('.jv-c-cara .avatar').style.background;
-    ok(!!ana && !!aro(ana) && aro(ana) === cara(ana) && !!pab && aro(pab) === cara(pab), 'el aro lleva el color de la persona (el mismo de su cara), no siempre el verde de «te debe»');
+    ok(!!ana && !!aro(ana) && norm(A.degradePersona(ana.style.getPropertyValue('--aro'))) === cara(ana) && !!pab && norm(A.degradePersona(pab.style.getPropertyValue('--aro'))) === cara(pab), 'el aro lleva el color de la persona (su cara es el degradado de ese mismo color), no siempre el verde de «te debe»');
     ok(cs.length > 1 && new Set(cs.map(aro)).size > 1, 'personas distintas, aros de colores distintos');
     ok(/\.jv-c \.ins-aro-v\s*\{[^}]*stroke:\s*var\(--aro/.test(css) && /color-mix\(in srgb, var\(--aro, var\(--ic\)\) 78%, #fff\)/.test(css), 'look.css: aro con --aro y algo más claro en oscuro (contraste)');
     ok(/\.jv-c\.nuevo \.ins-aro::after[^}]*background:\s*var\(--accent\)/.test(css), 'el punto de novedad sigue aparte, con su color de aviso'); }
