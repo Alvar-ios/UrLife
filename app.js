@@ -1054,6 +1054,18 @@ const TITULOS = { inicio: 'Inicio', movimientos: 'Movimientos', dinero: 'Dinero'
 // Nombres antiguos de pestañas → dónde están ahora
 const TAB_ALIAS = { analisis: 'inicio', mas: 'tu', tareas: 'agenda', calendario: 'agenda' };
 // «domingo, 8 nov» (docs/32 A8)
+// 30/11: cada ~30 s el logo de Inicio hace UNA vez el aleteo (el de la bienvenida). Solo mientras se ve Inicio y no hay nada encima ni se está moviendo una pieza.
+// Sin bucles: cada aviso programa el siguiente solo si sigues en Inicio; si te vas, se para y render() lo vuelve a armar al volver.
+let _logoT = null;
+function logoAletearProgramar() {
+  if (_logoT || (/jsdom/i.test(navigator.userAgent || '') && !window.__logoTest)) return;
+  _logoT = setTimeout(() => {
+    _logoT = null; if (S.tab !== 'inicio') return;
+    const l = document.querySelector('#pageTitle .tb-logo'), b = $('#sheetBackdrop'), libre = !(b && !b.dataset.cerrando) && !$('#popupBackdrop') && !S.inicioEd && !document.documentElement.classList.contains('iw-levantando');
+    if (l && libre && document.visibilityState !== 'hidden' && !reduceMotion()) { l.classList.remove('vuela'); void l.offsetWidth; l.classList.add('vuela'); setTimeout(() => l.classList.remove('vuela'), 700); }
+    logoAletearProgramar();
+  }, window.__logoMs || 30000);
+}
 function fechaCabecera() { const d = new Date(); return d.toLocaleDateString('es-ES', { weekday: 'long' }) + ', ' + d.getDate() + ' ' + MESES_CORTO[d.getMonth()]; }
 function tabBtn(t) {
   return '<button class="tab" data-tab="' + t.id + '" ' + act('goTab', t.id) + '><span class="ic">' + ic(t.icon) + '</span><span>' + t.label + '</span></button>';
@@ -1276,6 +1288,9 @@ function render() {
   const ojo = $('#ojoTb'); if (ojo) ojo.innerHTML = cifrasOcultas() && S.tab !== 'inicio' ? ojoBtnHtml() : ''; // Calidad 10/11: volver a ver las cifras desde cualquier pestaña
   if (cifrasOcultas()) setTimeout(taparCifrasTexto, 0);
   const title = $('#pageTitle'); if (title) title.textContent = S.tab === 'inicio' && ['tareas', 'calendario'].indexOf(S.inicioVista) >= 0 ? 'Agenda' : S.tab === 'tu' && S.tuSub && versionDe('tu') === 'nueva' && TU_RAMAS_N[S.tuSub] ? TU_RAMAS_N[S.tuSub] : TITULOS[S.tab];
+  // 30/11: en Inicio, en vez de la palabra «Inicio», el logo de PalomApp (con la fecha debajo); el lector de pantalla sigue oyendo «Inicio»
+  const enLogo = !!title && S.tab === 'inicio' && !enAgenda;
+  if (title) { title.classList.toggle('tb-logo-h', enLogo); if (enLogo) { title.innerHTML = '<span class="tb-logo" aria-hidden="true">' + marcaHtml(30) + '</span><span class="sr-only">Inicio</span>'; logoAletearProgramar(); } }
   if (title) title.classList.toggle('tb-largo', title.textContent.length > 12); // 26/11: «Mis herramientas», «Seguridad y privacidad» caben sin «…»
   if (!allLoaded()) { c.innerHTML = loadingHtml(); return; }
   const _agEl = document.activeElement && document.activeElement.id === 'agRapida' ? document.activeElement : null, _agV = _agEl ? _agEl.value : null;
@@ -4272,6 +4287,7 @@ function crearHtmlV3() {
   const abierto = !!S.crearApuntes;
   return '<div class="handle"></div><h2>¿Qué quieres apuntar?</h2>' + (herrOn('tickets') ? crearTicketBandaHtml() : '') +
     '<div class="crear-grid crear-4 dos">' + grandes.join('') + '</div>' +
+    (herrOn('informes') ? '<button type="button" class="crear-mas crear-inf tappable" ' + act('infVer', mesClave(mesActual().y, mesActual().m)) + '><span class="crear-ic">' + ic('sparkle') + '</span><span><b>Crear informe</b><span>El resumen de tu mes, cuando quieras</span></span>' + ic('chevR') + '</button>' : '') + // 30/11: antes solo estaba escondido en Tú
     '<button type="button" class="crear-mas crear-apuntes tappable' + (abierto ? ' abierto' : '') + '" aria-expanded="' + abierto + '" ' + act('crearApuntesToggle') + '><span class="crear-ic">' + ic('bolt') + '</span><span><b>Apuntes rápidos</b></span>' + ic('chevD') + '</button>' +
     (abierto ? '<div class="crear-apuntes-cuerpo">' +
       (hab.length ? '<div class="crear-rep"><span class="crear-rep-l">Lo de siempre</span><div class="crear-rep-f">' + hab.map((m) => '<button type="button" class="chip tappable" ' + act('crearRepetir', m.id) + '>' + ic('repeat') + '<span>' + escapeHtml(m.descripcion || m.categoria || 'Gasto') + ' · <b class="tnum">' + money(m.importe) + '</b></span></button>').join('') + '</div></div>' : '') +
@@ -4918,7 +4934,8 @@ function heroMesHtmlV2() {
       '<button type="button" class="link hero-cobras" ' + act('crearIr', 'ingreso') + '>Apunta lo que cobras y verás cuánto te queda ' + ic('chevR') + '</button>' :
     '<button type="button" class="hero-main tappable' + anim + '" ' + act('heroResumen') + '><span class="hero-k">' + (banco ? 'En tu banco hoy' : actual ? 'Te queda este mes' : disp < 0 && k.facturas + k.gastos + k.deuda > k.ingresos ? 'En ' + MESES[m - 1].toLowerCase() + ' gastaste más de lo que entró' : disp < 0 ? 'En ' + MESES[m - 1].toLowerCase() + ' apartaste más de lo que te quedaba' : 'Te quedó en ' + MESES[m - 1].toLowerCase()) + '</span><span class="hero-v tnum' + (!banco && disp < 0 ? ' neg' : '') + (nuevo && !banco ? ' vacio' : '') + '">' + cifraHtml(banco ? enTusCuentas() : disp) + '</span></button>' +
     (nuevo ? '<p class="hero-nuevo">' + (banco ? 'Apunta lo que gastas y aquí verás cuánto te queda este mes.' : 'Apunta lo que cobras y lo que gastas.') + '</p>' : (inicioV3() ? heroCifrasHtml(k, y, m) : heroBarraHtml(k)))) +
-    (cu || pr ? '<div class="h2-datos">' + pr + cu + '</div>' : '') + '</section>';
+    (cu || pr ? '<div class="h2-datos">' + pr + cu + '</div>' : '') +
+    (actual && !nuevo && k.movs.length && herrOn('informes') ? '<button type="button" class="link hero-inf" ' + act('infVer', mesClave(y, m)) + '>' + ic('sparkle') + ' Informe de ' + MESES[m - 1].toLowerCase() + ic('chevR') + '</button>' : '') + '</section>'; // 30/11: el informe a un toque, sin esperar a que acabe el mes
 }
 /* ===== INICIO v3 (22/10, docs/14-inicio-juntos.md): cifras del mes, «Así vas» con iconos y a tu gusto, avisos ===== */
 // A1 · la barra y debajo los importes del mes; cada casilla abre sus movimientos
@@ -5406,9 +5423,10 @@ function inicioPiezasHtml() {
   const ia = l.findIndex((x) => x.t === 'asivas'); if (ia >= 0) h[ia] = iwPiezaHtml(l[ia], ia); // «Estos días» mira lo que ya sale en «Así vas»
   l.forEach((x, i) => { if (h[i] == null) h[i] = iwPiezaHtml(x, i); });
   let out = '';
+  const pz = (i) => '<div class="iw-p" data-iwi="' + i + '">' + h[i] + '</div>'; // 30/11: cada pieza en su envoltorio (sin caja propia) para poder mantenerla pulsada y moverla
   for (let i = 0; i < l.length; i++) {
-    if (h[i] && iwMedio(l[i]) && i + 1 < l.length && h[i + 1] && iwMedio(l[i + 1])) { out += '<div class="iw-par">' + h[i] + h[i + 1] + '</div>'; i++; continue; }
-    out += h[i] || '';
+    if (h[i] && iwMedio(l[i]) && i + 1 < l.length && h[i + 1] && iwMedio(l[i + 1])) { out += '<div class="iw-par">' + pz(i) + pz(i + 1) + '</div>'; i++; continue; }
+    out += h[i] ? pz(i) : '';
   }
   return out + (basico() ? '' : '<button type="button" class="iw-editar" ' + act('iwEditar') + '>' + ic('sliders') + ' Editar Inicio' + badge('inicioEd') + '</button>'); // en «Lo básico», «Inicio a tu gusto» está en Descubre
 }
@@ -5428,6 +5446,27 @@ function iwEditHtml() {
   return '<div class="iw-e-bar"><b>Editar Inicio</b><button type="button" class="btn accent sm" ' + act('iwListo') + '>Listo</button></div><div class="iw-e-lista">' + vis.map(caja).join('') + '</div>' +
     '<div class="iw-e-pie"><button type="button" class="btn ghost block" ' + (l.length < IW_MAX ? act('iwAnadirIn') : 'disabled') + '>' + ic('plus') + ' Añadir una pieza</button>' +
     '<div class="iw-ed-pie"><span class="tnum">' + l.length + ' de ' + IW_MAX + '</span><button type="button" class="link" ' + act('iwResetIn') + '>Como al principio</button></div></div>';
+}
+/* 30/11 · mover las piezas de Inicio como los iconos del iPhone. Sin tocar el DOM: se calcula dónde quedaría cada pieza si el orden cambia
+   (las de medio ancho comparten fila de dos en dos, igual que inicioPiezasHtml) y las demás se apartan con transform.
+   c[k] = { x, y, w, h, m } (medidas de la pieza k en el orden de ahora; m = medio ancho). Devuelve pos[k] = { x, y } para el orden dado. */
+function iwColocar(c, orden, gap, x0, anchoMed, gapX) {
+  const mt = (p) => p.mt || 0; // margen de arriba de la pieza (cada una trae el suyo: «Así vas» no lleva el mismo que una tarjeta)
+  const pos = []; let y = c.length ? Math.min.apply(null, c.map((p) => p.y - mt(p))) : 0;
+  for (let i = 0; i < orden.length; i++) {
+    const k = orden[i], k2 = orden[i + 1];
+    if (c[k].m && k2 != null && c[k2].m) { const t = y + Math.max(mt(c[k]), mt(c[k2])); pos[k] = { x: x0, y: t }; pos[k2] = { x: x0 + anchoMed + gapX, y: t }; y = t + Math.max(c[k].h, c[k2].h) + gap; i++; }
+    else { const t = y + mt(c[k]); pos[k] = { x: x0, y: t }; y = t + c[k].h + gap; }
+  }
+  return pos;
+}
+// en qué puesto de la lista queda la pieza que se arrastra, según dónde está su centro entre los centros de las demás (que no se mueven)
+function iwPuesto(c, i, cx, cy, ancho) {
+  let a = 0;
+  c.forEach((p, j) => { if (j === i) return;
+    const dentro = cy >= p.y && cy <= p.y + p.h, medio = p.w < ancho * 0.75;
+    if (cy > p.y + p.h || (dentro && (medio ? cx > p.x + p.w / 2 : cy > p.y + p.h / 2))) a++; });
+  return a;
 }
 // dónde queda la pieza que se arrastra: cuántas de las otras tienen su centro por encima del suyo
 function iwDestino(mids, i, centro) { let a = 0; mids.forEach((m, j) => { if (j !== i && m < centro) a++; }); return a; }
@@ -16093,7 +16132,7 @@ document.addEventListener('focusin', (e) => { const el = e.target; if (el && el.
   // mantener pulsada una pieza de Inicio abre «Editar Inicio»
   let t = null, p0 = null;
   const quita = () => { clearTimeout(t); t = null; };
-  document.addEventListener('pointerdown', (e) => { quita(); const w = e.target.closest && e.target.closest('#content .iw, #content .ins-circ, #content .dias-lista'); if (!w || S.tab !== 'inicio') return;
+  document.addEventListener('pointerdown', (e) => { quita(); const w = e.target.closest && e.target.closest('#content .iw, #content .ins-circ, #content .dias-lista'); if (!w || S.tab !== 'inicio' || versionDe('inicioEd') === 'nueva') return; // en la versión nueva, mantener = levantar y mover (más abajo)
     p0 = [e.clientX, e.clientY]; const rz = w.getBoundingClientRect(); t = setTimeout(() => { t = null; S._iwLargo = Date.now(); S._iwAncla = { cls: w.className, top: rz.top }; sentir('tic', true); H.iwEditar(); }, 500); });
   document.addEventListener('pointermove', (e) => { if (t && p0 && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 10) quita(); });
   ['pointerup', 'pointercancel', 'scroll'].forEach((ev) => document.addEventListener(ev, quita, true));
@@ -16111,7 +16150,7 @@ document.addEventListener('focusin', (e) => { const el = e.target; if (el && el.
     const a = iwDestino(D.mids, D.i, D.mids[D.i] + dy); if (a !== D.a) { D.a = a; sentir('tic'); }
     D.els.forEach((el, j) => { if (j === D.i) return; const s = D.i < D.a && j > D.i && j <= D.a ? -1 : D.i > D.a && j < D.i && j >= D.a ? 1 : 0; el.style.transform = s ? 'translateY(' + (s * D.paso) + 'px)' : ''; });
   };
-  const bucle = () => { if (!D) return; const h = window.innerHeight || 800, v = D.y < 90 ? -(90 - D.y) / 90 * 14 : D.y > h - 110 ? (D.y - (h - 110)) / 110 * 14 : 0; if (v) window.scrollBy(0, v); pinta(); raf = requestAnimationFrame(bucle); };
+  const bucle = () => { if (!D || D.fin) return; const h = window.innerHeight || 800, v = D.y < 90 ? -(90 - D.y) / 90 * 14 : D.y > h - 110 ? (D.y - (h - 110)) / 110 * 14 : 0; if (v) window.scrollBy(0, v); pinta(); raf = requestAnimationFrame(bucle); };
   const arma = (w, e) => {
     const els = cajas(), i = els.indexOf(w); if (i < 0 || !S.inicioEd) return; const sy = window.scrollY || 0, rs = els.map((el) => el.getBoundingClientRect());
     const hueco = els.length > 1 ? Math.max(0, rs[1].top - rs[0].bottom) : 0;
@@ -16141,6 +16180,77 @@ document.addEventListener('focusin', (e) => { const el = e.target; if (el && el.
   document.addEventListener('pointerup', fin); document.addEventListener('pointercancel', fin);
   document.addEventListener('touchmove', (e) => { if (D && e.cancelable) e.preventDefault(); }, { passive: false });
   document.addEventListener('contextmenu', (e) => { if (S.inicioEd && e.target.closest && e.target.closest('#content .iw-e')) e.preventDefault(); });
+})();
+/* ---- mover las piezas de Inicio como los iconos del iPhone (30/11) ----
+   Mantener ~350 ms: la pieza se levanta SIN moverse ni cambiar nada de sitio. Sin soltar, se arrastra (las demás se apartan) y al soltar
+   queda guardado: no hay «modo edición» que cerrar. Si el dedo se mueve antes de tiempo es desplazar la pantalla. Quitar, cambiar y
+   añadir piezas sigue en el botón «Editar Inicio». Las piezas no se tocan del DOM mientras se arrastra: solo transform. */
+(function () {
+  let pend = null, D = null, raf = 0;
+  const hojaAbierta = () => { const b = $('#sheetBackdrop'); return !!b && !b.dataset.cerrando; };
+  const quita = () => { if (pend) { clearTimeout(pend.t); pend = null; } };
+  const piezas = () => [...document.querySelectorAll('#content .iw-p[data-iwi]')];
+  const medir = (els) => { const sy = window.scrollY || 0, l = iwLista(); return els.map((el) => { const r = el.getBoundingClientRect(), x = l[Number(el.dataset.iwi)]; const t = el.parentElement && el.parentElement.classList.contains('iw-par') ? el.parentElement : el.firstElementChild; let mt = 0; try { mt = parseFloat(getComputedStyle(t).marginTop) || 0; } catch (er) { /* */ }
+    return { x: r.left, y: r.top + sy, w: r.width, h: r.height, mt, m: !!x && iwMedio(x) }; }); }; // m: pieza de medio ancho (comparte fila si la de al lado también lo es); mt: su margen de arriba
+  const limpia = () => {
+    if (!D) return; cancelAnimationFrame && cancelAnimationFrame(raf);
+    D.els.forEach((el) => { el.style.transform = ''; el.style.transition = ''; el.classList.remove('iw-alzada'); });
+    document.documentElement.classList.remove('iw-levantando'); D = null;
+  };
+  const posNuevas = () => { const orden = D.ord, c = D.c; return iwColocar(c, orden, D.gap, D.x0, D.mitad, D.gapX); };
+  const pinta = () => {
+    if (!D) return; if (!D.w.isConnected) { limpia(); return; }
+    const sy = window.scrollY || 0, dx = D.x - D.px0, dy = (D.y - D.py0) + (sy - D.s0);
+    D.w.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.03)';
+    const c = D.c[D.i], a = iwPuesto(D.c, D.i, c.x + c.w / 2 + dx, c.y + c.h / 2 + dy, D.ancho);
+    if (a !== D.a) {
+      D.a = a; const ord = D.c.map((_, k) => k).filter((k) => k !== D.i); ord.splice(a, 0, D.i); D.ord = ord; D.pos = posNuevas(); sentir('tic');
+      D.els.forEach((el, k) => { if (k === D.i) return; el.style.transform = 'translate(' + (D.pos[k].x - D.id[k].x) + 'px,' + (D.pos[k].y - D.id[k].y) + 'px)'; });
+    }
+  };
+  const bucle = () => { if (!D || D.fin) return; const h = window.innerHeight || 800, v = D.y < 90 ? -(90 - D.y) / 90 * 14 : D.y > h - 110 ? (D.y - (h - 110)) / 110 * 14 : 0; if (v) window.scrollBy(0, v); pinta(); raf = requestAnimationFrame(bucle); };
+  const arma = (w, e) => {
+    if (S.inicioEd || hojaAbierta() || S.tab !== 'inicio') return;
+    const els = piezas(), i = els.indexOf(w); if (i < 0) return;
+    document.documentElement.classList.add('iw-levantando'); // las envolturas pasan a tener caja para poder moverlas
+    const c = medir(els), sy = window.scrollY || 0, x0 = Math.min.apply(null, c.map((p) => p.x)), ancho = Math.max.apply(null, c.map((p) => p.x + p.w)) - x0;
+    const gap = 0; // el hueco entre filas ya va en el margen de cada pieza (mt)
+    const par = c.find((p, k) => p.m && c[k + 1] && c[k + 1].m && Math.abs(c[k + 1].y - p.y) < 2), gapX = par ? Math.max(0, c[c.indexOf(par) + 1].x - (par.x + par.w)) : 10, mitad = par ? par.w : (ancho - gapX) / 2;
+    const id = iwColocar(c, c.map((_, k) => k), gap, x0, mitad, gapX);
+    D = { w, els, i, a: i, c, id, pos: id, ord: c.map((_, k) => k), gap, gapX, mitad, x0, ancho, px0: e.clientX, py0: e.clientY, x: e.clientX, y: e.clientY, s0: sy };
+    els.forEach((el) => { el.style.transition = el === w ? 'transform .16s var(--ease-out)' : 'transform .2s var(--ease-out)'; });
+    w.classList.add('iw-alzada'); w.style.transform = 'translate(0px,0px) scale(1.03)';
+    S._iwLargo = Date.now(); sentir('tic', true);
+    setTimeout(() => { if (D && D.w === w) w.style.transition = 'box-shadow .16s'; }, 180); // al arrastrar, el dedo manda: sin retraso
+    if (typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(bucle);
+  };
+  const fin = (ev) => {
+    quita(); if (!D || D.fin) return; const d = D, cancelado = ev && ev.type === 'pointercancel'; d.fin = true;
+    cancelAnimationFrame && cancelAnimationFrame(raf); S._iwLargo = Date.now(); // el toque que acaba el gesto no abre la pieza
+    const cambia = !cancelado && d.a !== d.i && d.w.isConnected;
+    if (!cambia) { d.els.forEach((el) => { el.style.transition = 'transform .16s var(--ease-out)'; el.style.transform = ''; }); setTimeout(() => { if (D === d) limpia(); }, 180); return; }
+    // se posa en su sitio y entonces se guarda (render() la coloca de verdad)
+    const t = d.pos[d.i], q = d.id[d.i], sy = window.scrollY || 0;
+    d.w.style.transition = 'transform .16s var(--ease-out), box-shadow .16s'; d.w.style.transform = 'translate(' + (t.x - q.x) + 'px,' + (t.y - q.y) + 'px) scale(1)'; d.w.classList.remove('iw-alzada');
+    const l = iwLista(), vis = d.els.map((el) => Number(el.dataset.iwi)), items = vis.map((k) => l[k]), orden = d.ord.map((k) => items[k]), l2 = l.slice();
+    vis.forEach((li, pos) => { l2[li] = orden[pos]; });
+    setTimeout(() => { if (D === d) { limpia(); sentir('ok'); iwGuardarIn(l2); } }, 170);
+  };
+  document.addEventListener('pointerdown', (e) => {
+    quita(); if (D || versionDe('inicioEd') !== 'nueva' || S.tab !== 'inicio' || S.inicioEd || (e.button != null && e.button > 0) || e.isPrimary === false) return;
+    const w = e.target.closest && e.target.closest('#content .iw-p[data-iwi]'); if (!w || hojaAbierta()) return;
+    if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+    pend = { x: e.clientX, y: e.clientY, t: setTimeout(() => { pend = null; arma(w, e); }, 350) };
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (pend && Math.hypot(e.clientX - pend.x, e.clientY - pend.y) > 8) quita(); // se mueve antes de tiempo: es desplazar la pantalla
+    if (D && !D.fin) { D.x = e.clientX; D.y = e.clientY; pinta(); }
+  });
+  document.addEventListener('pointerup', fin); document.addEventListener('pointercancel', fin);
+  document.addEventListener('scroll', () => { if (pend) quita(); }, true);
+  document.addEventListener('visibilitychange', () => { quita(); if (D) limpia(); });
+  document.addEventListener('touchmove', (e) => { if (D && e.cancelable) e.preventDefault(); }, { passive: false }); // ya levantada: la pantalla no se desplaza
+  document.addEventListener('contextmenu', (e) => { if ((pend || D) && e.target.closest && e.target.closest('#content .iw-p')) e.preventDefault(); });
 })();
 document.addEventListener('change', (e) => dispatch('change', e));
 document.addEventListener('keydown', (e) => { if (tecTeclaFisica(e)) return; if (e.key === 'Enter' && e.target && e.target.id === 'agRapida') { e.preventDefault(); agRapidaCrear(); return; } if (e.key === 'Escape') { if ($('#popupBackdrop')) cerrarPopup(); else closeSheet(); } });
@@ -16270,6 +16380,6 @@ async function main() {
   });
 }
 
-window.__APP__ = {  infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+window.__APP__ = {  infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
 if (!window.__NO_AUTOSTART__) main();
 })();

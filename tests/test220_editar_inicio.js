@@ -56,9 +56,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // Listo
   H.iwEditar([]); await sleep(10); H.iwListo([]); await sleep(10);
   ok(!S.inicioEd && !doc.querySelector('.iw-e') && !doc.documentElement.classList.contains('iw-editando'), '«Listo» sale del modo editar y quita el desenfoque');
-  // mantener pulsada una pieza de Inicio entra
-  const pz = doc.querySelector('#content .iw'); ev(pz, 'pointerdown', 50, 150); await sleep(560);
-  ok(S.inicioEd, 'mantener pulsada una pieza de Inicio entra en el modo editar'); H.iwListo([]);
+  // 30/11: mantener pulsada una pieza de Inicio ya no entra en el modo editar: la levanta para moverla (test237)
+  const pz = doc.querySelector('#content .iw-p'); ev(pz, 'pointerdown', 50, 150); await sleep(420);
+  ok(!S.inicioEd && pz.classList.contains('iw-alzada'), 'mantener pulsada una pieza de Inicio la levanta, sin entrar en el modo editar'); ev(doc, 'pointerup', 50, 150); await sleep(260);
   // máximo
   H.iwEditar([]); await sleep(5); H.iwResetIn([]); await sleep(30);
   ok(orden() === '["asivas","dias"]', '«Como al principio» deja las dos de siempre');

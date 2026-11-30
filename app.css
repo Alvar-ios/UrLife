@@ -1259,6 +1259,7 @@ html.cambiando *, html.cambiando *::before, html.cambiando *::after { transition
 .kpi-row.kpi-mes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .kpi.sav .v { color: var(--savings); } .kpi.debt .v { color: var(--debt, var(--expense)); }
 /* Trayecto (docs/31) */
+.crear-inf .crear-ic { background: var(--accent-soft); color: var(--accent); }
 .k-tray .crear-ic { background: var(--paper-sunken); color: var(--text-muted); }
 .tr-intro { margin-top: -4px; }
 .tr-seg { margin: 6px 0 10px; }
