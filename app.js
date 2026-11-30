@@ -1059,21 +1059,37 @@ function tabBtn(t) {
   return '<button class="tab" data-tab="' + t.id + '" ' + act('goTab', t.id) + '><span class="ic">' + ic(t.icon) + '</span><span>' + t.label + '</span></button>';
 }
 function inicialUsuario() { const n = String(cfg().nombre || '').trim() || (S.grupos ? miNombreAlguno() : nombreSugerido()); return escapeHtml((n || '?').trim().charAt(0).toUpperCase()); }
-/* ---- Tu perfil (23/10, docs/15 3.1): iniciales o un dibujo y un color. Solo lo ves tú; en Juntos los demás siguen viendo tu inicial y su color ---- */
-const PERFIL_DIBUJOS = ['persona', 'sonrisa', 'estrella', 'heart', 'ball', 'plane', 'film', 'gift', 'home', 'bulb', 'paw', 'sparkle'];
-const PERFIL_DIBUJO_NOMBRE = { persona: 'Persona', sonrisa: 'Cara sonriente', estrella: 'Estrella', heart: 'Corazón', ball: 'Balón', plane: 'Avión', film: 'Cine', gift: 'Regalo', home: 'Casa', bulb: 'Bombilla', paw: 'Huella', sparkle: 'Destellos' };
-function perfilCfg() { const p = cfg().perfil || {}; return { avatar: p.avatar === 'dibujo' && PERFIL_DIBUJOS.indexOf(p.icono) >= 0 ? 'dibujo' : 'iniciales', icono: PERFIL_DIBUJOS.indexOf(p.icono) >= 0 ? p.icono : 'persona', color: COLORES_PERSONA_NUEVO.indexOf(p.color) >= 0 ? p.color : null }; }
+/* ---- Tu perfil (23/10, docs/15 3.1; 30/11: foto propia y degradados, sin «dibujos»): tus iniciales o tu foto, y un color. Solo lo ves tú;
+   en Juntos los demás siguen viendo tu inicial y su color (colorPersona del uid). La foto vive en cfg().perfil.foto (miniatura JPEG, sin servidor). ---- */
+const PERFIL_FOTO_MAX = 16000, PERFIL_FOTO_LADO = 224;
+function perfilFotoValida(f) { return typeof f === 'string' && f.length <= PERFIL_FOTO_MAX + 4000 && /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(f); }
+// Quien tenía «un dibujo» (avatar:'dibujo', icono) pasa a sus iniciales con su color; los datos viejos no se tocan (solo se dejan de enseñar).
+function perfilCfg() { const p = cfg().perfil || {}, foto = perfilFotoValida(p.foto) ? p.foto : null; return { avatar: foto && p.avatar === 'foto' ? 'foto' : 'iniciales', foto: foto, color: COLORES_PERSONA_NUEVO.indexOf(p.color) >= 0 ? p.color : null }; }
 function inicialesDe(n) { const ps = String(n || '').trim().split(/\s+/).filter(Boolean); return escapeHtml(((ps[0] || '?').charAt(0) + (ps[1] ? ps[1].charAt(0) : '')).toUpperCase()); }
 function miColor(p) { p = p || perfilCfg(); return p.color || colorPersona(miUid()); }
-function miAvatarDentro(p, nombre) { p = p || perfilCfg(); return p.avatar === 'dibujo' ? ic(p.icono) : inicialesDe(nombre != null ? nombre : (String(cfg().nombre || '').trim() || (S.grupos ? miNombreAlguno() : nombreSugerido()))); }
+/* Degradado de las personas (30/11): UN solo sitio. Dos tonos del mismo color (algo más claro arriba a la izquierda, algo más oscuro abajo a la derecha),
+   con la luz limitada para que las iniciales en blanco sigan leyéndose (contraste ≥ 4,5 en el tono más claro). */
+const _degCache = {};
+function degradePersona(c) {
+  c = String(c || ''); if (_degCache[c]) return _degCache[c];
+  const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return c;
+  const n = parseInt(m[1], 16), rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const mez = (a, t, k) => a.map((v) => Math.round(v + (t - v) * k)), hex = (a) => '#' + a.map((v) => v.toString(16).padStart(2, '0')).join('');
+  let k = 0.14, luz = mez(rgb, 255, k);
+  while (k > 0 && contrasteConBlanco(luz) < 4.5) { k = Math.max(0, Math.round((k - 0.02) * 100) / 100); luz = mez(rgb, 255, k); }
+  return (_degCache[c] = 'linear-gradient(145deg,' + hex(luz) + ',' + hex(mez(rgb, 0, 0.16)) + ')');
+}
+function contrasteConBlanco(rgb) { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 1.05 / (0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]) + 0.05); }
+function miAvatarDentro(p, nombre) { p = p || perfilCfg(); return p.avatar === 'foto' && p.foto ? '<img class="perfil-foto" src="' + p.foto + '" alt="">' : inicialesDe(nombre != null ? nombre : (String(cfg().nombre || '').trim() || (S.grupos ? miNombreAlguno() : nombreSugerido()))); }
 function perfilHtml() {
-  const F = FORM, p = { avatar: F.avatar, icono: F.icono, color: F.color }, nombre = F.nombre;
-  return '<div class="handle"></div><h2>Tu perfil</h2><div class="perfil-av" id="perfilAv" style="background:' + miColor(p) + '">' + miAvatarDentro(p, nombre) + '</div>' +
-    '<div class="segmented perfil-modo"><button type="button" class="' + (F.avatar === 'iniciales' ? 'active' : '') + '" ' + act('perfilModo', 'iniciales') + '>Iniciales</button><button type="button" class="' + (F.avatar === 'dibujo' ? 'active' : '') + '" ' + act('perfilModo', 'dibujo') + '>Un dibujo</button></div>' +
-    (F.avatar === 'dibujo' ? '<div class="perfil-dib" role="radiogroup" aria-label="Dibujo">' + PERFIL_DIBUJOS.map((k) => '<button type="button" role="radio" aria-checked="' + (F.icono === k) + '" aria-label="' + (PERFIL_DIBUJO_NOMBRE[k] || 'Dibujo') + '" class="perfil-d' + (F.icono === k ? ' on' : '') + '" ' + act('perfilIcono', k) + '>' + ic(k) + '</button>').join('') + '</div>' : '') +
-    '<div class="field"><label>Color</label><div class="perfil-cols" role="radiogroup" aria-label="Color">' + COLORES_PERSONA_NUEVO.map((c, i) => '<button type="button" role="radio" aria-checked="' + (miColor(p) === c) + '" aria-label="Color ' + (i + 1) + '" class="perfil-c' + (miColor(p) === c ? ' on' : '') + '" style="background:' + c + '" ' + act('perfilColor', c) + '>' + (miColor(p) === c ? ic('check') : '') + '</button>').join('') + '</div></div>' +
+  const F = FORM, p = { avatar: F.foto ? 'foto' : 'iniciales', foto: F.foto || null, color: F.color }, nombre = F.nombre;
+  return '<div class="handle"></div><h2>Tu perfil</h2>' +
+    '<label class="perfil-av tappable' + (F.foto ? ' con-foto' : '') + '" id="perfilAv" style="background:' + degradePersona(miColor(p)) + '" aria-label="' + (F.foto ? 'Cambiar mi foto' : 'Poner mi foto') + '">' + miAvatarDentro(p, nombre) + '<span class="perfil-cam" aria-hidden="true">' + ic('camera') + '</span>' +
+    '<input type="file" accept="image/*" hidden ' + onChange('perfilFoto') + '></label>' +
+    '<div class="perfil-fotoacc"><label class="link tappable">' + (F.foto ? 'Cambiar foto' : 'Poner una foto') + '<input type="file" accept="image/*" hidden ' + onChange('perfilFoto') + '></label>' + (F.foto ? '<button type="button" class="link" ' + act('perfilFotoQuitar') + '>Quitar foto</button>' : '') + '</div>' +
+    '<div class="field"><label>Color</label><div class="perfil-cols" role="radiogroup" aria-label="Color">' + COLORES_PERSONA_NUEVO.map((c, i) => '<button type="button" role="radio" aria-checked="' + (miColor(p) === c) + '" aria-label="Color ' + (i + 1) + '" class="perfil-c' + (miColor(p) === c ? ' on' : '') + '" style="background:' + degradePersona(c) + '" ' + act('perfilColor', c) + '>' + (miColor(p) === c ? ic('check') : '') + '</button>').join('') + '</div></div>' +
     '<div class="field"><label for="tuNombreIn">Tu nombre</label><input id="tuNombreIn" type="text" maxlength="40" autocomplete="given-name" value="' + escapeHtml(nombre) + '" ' + onInput('perfilNombreIn') + '></div>' +
-    '' + infoSola('Quién lo ve', 'Tu nombre lo ven las personas con las que compartes. El dibujo y el color, de momento, solo tú.') + '' +
+    '' + infoSola('Quién lo ve', 'Tu nombre lo ven las personas con las que compartes. La foto y el color, de momento, solo tú.') + '' +
     '<div class="actions"><button class="btn ghost block" ' + act('closeSheet') + '>Cancelar</button><button class="btn accent block" ' + act('tuNombreGuardar') + '>Guardar</button></div>';
 }
 function renderShell() {
@@ -1258,7 +1274,7 @@ function render() {
   $$('[data-tab]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === S.tab));
   const nuevoTu = ['grupos', 'patrimonio', 'cuentas', 'tumes', 'importar', 'reglas', 'cobros'].concat(tuAntes() ? [] : ['perfil']).concat(tuAntes() ? ['metas'] : []).some(badgeActivo); // en Tú nuevo, Metas vive en Dinero
   $$('#tbAvatar, .rail-tu').forEach((b) => b.classList.toggle('con-novedad', nuevoTu));
-  const av = $('#tbAvatar'); if (av) { const v2 = !tuAntes(), pf = perfilCfg(); if (v2) av.innerHTML = miAvatarDentro(pf); else av.textContent = inicialUsuario(); av.classList.toggle('dib', v2 && pf.avatar === 'dibujo'); av.style.background = v2 ? miColor(pf) : ''; av.style.color = v2 ? '#fff' : ''; }
+  const av = $('#tbAvatar'); if (av) { const v2 = !tuAntes(), pf = perfilCfg(); if (v2) av.innerHTML = miAvatarDentro(pf); else av.textContent = inicialUsuario(); av.classList.toggle('foto', v2 && pf.avatar === 'foto'); av.style.background = v2 ? degradePersona(miColor(pf)) : ''; av.style.color = v2 ? '#fff' : ''; }
   document.body.classList.toggle('en-tu', S.tab === 'tu');
   document.body.classList.toggle('ini-basico', S.tab === 'inicio' && !!S.config && basico()); // docs/38: Inicio de «Lo básico» cabe sin scroll
   // 24/10 (docs/19, opción A): la Agenda a un toque desde arriba, con lo que hay hoy
@@ -2784,7 +2800,7 @@ async function cargarGrupos() {
 }
 function iniciales(n) { return String(n || '?').trim().split(/\s+/).map((x) => x.charAt(0)).join('').slice(0, 2).toUpperCase(); }
 const COLORES_PERSONA = ['#B8752A', '#2F6F52', '#7A5AA8', '#A8452F', '#3B6EA8', '#8A6D1F'], COLORES_PERSONA_NUEVO = ['#6D5BF0', '#13795A', '#B83F6E', '#A35A0C', '#1D6A9E', '#9A3BB0']; // 22/10: más oscuros para que la inicial en blanco se lea (contraste ≥ 5)
-function avatarHtml(m, i) { const CP = S.look === 'nuevo' ? COLORES_PERSONA_NUEVO : COLORES_PERSONA; return '<span class="avatar" style="background:' + CP[i % CP.length] + '" title="' + escapeHtml(m.nombre) + '">' + escapeHtml(iniciales(m.nombre)) + '</span>'; }
+function avatarHtml(m, i) { const CP = S.look === 'nuevo' ? COLORES_PERSONA_NUEVO : COLORES_PERSONA; return '<span class="avatar" style="background:' + degradePersona(CP[i % CP.length]) + '" title="' + escapeHtml(m.nombre) + '">' + escapeHtml(iniciales(m.nombre)) + '</span>'; }
 function gruposListaHtml() {
   const gs = (S.grupos || []).filter((g) => g.tipo === 'grupo');
   const ps = (S.grupos || []).filter((g) => g.tipo === 'directo');
@@ -4525,7 +4541,7 @@ function ticketsFilaExtra() {
   const cls = t.quedan === 0 ? ' agotado' : t.quedan <= 10 ? ' pocos' : '';
   return '<span class="menu-extra tk-uso' + cls + '">' + (t.quedan === 0 ? 'vuelven el ' + ticketsVuelven() : 'quedan ' + t.quedan + ' de ' + t.limite) + '</span>';
 }
-function avatarYoHtml(cls) { const p = perfilCfg(); return '<div class="' + cls + (p.avatar === 'dibujo' ? ' dib' : '') + '" style="background:' + miColor(p) + '">' + miAvatarDentro(p) + '</div>'; }
+function avatarYoHtml(cls) { const p = perfilCfg(); return '<button type="button" class="' + cls + (p.avatar === 'foto' ? ' foto' : '') + '" style="background:' + degradePersona(miColor(p)) + '" aria-label="Editar mi perfil" ' + act('tuNombreAbrir') + '>' + miAvatarDentro(p) + '</button>'; }
 function renderTuV2() {
   const it = (accion, args, icono, txt, extra, claves, cls) => '<button class="menu-item' + (cls ? ' ' + cls : '') + '" data-k="' + escapeHtml(normDesc(txt + ' ' + (claves || ''))) + '" ' + act(accion, ...args) + '><span class="ic">' + ic(icono) + '</span>' + txt + (extra || '') + '<span class="chev">' + ic('chevR') + '</span></button>';
   const lista = (key, icono, claves) => it('openListEditor', [key], icono || LIST_META[key].icon, LIST_META[key].title, '', claves);
@@ -6692,7 +6708,7 @@ function juntosV5Html(ps, gs, debes, teDeben, hayComp) {
   const tarjeta = (x) => {
     const g = x.g, v = x.v, pz = Math.abs(v) < 0.005, nn = nuevo.g[g.id] || 0, otros = g.miembros.filter((m) => m.user_id !== yo && !esMio(g.id, m.user_id));
     const est = !x.hay ? 'sin gastos' : pz ? 'en paz' : v < 0 ? 'debes' : 'te deben';
-    const img = g.foto ? '<img class="jv6-foto" src="' + g.foto + '" alt="">' : '<span class="jv6-ini" style="background:' + colorPersona(g.id) + '" aria-hidden="true">' + escapeHtml(iniciales(x.nombre).charAt(0)) + '</span>';
+    const img = g.foto ? '<img class="jv6-foto" src="' + g.foto + '" alt="">' : '<span class="jv6-ini" style="background:' + degradePersona(colorPersona(g.id)) + '" aria-hidden="true">' + escapeHtml(iniciales(x.nombre).charAt(0)) + '</span>';
     return '<button type="button" class="jv6-g tappable ' + (!x.hay || pz ? 'paz' : v < 0 ? 'malo' : 'bueno') + (nn ? ' nuevo' : '') + '" ' + act('grupoVer', g.id) + '>' +
       '<span class="jv6-img">' + img + (nn ? '<span class="jv6-pill">' + (nn === 1 ? '1 nueva' : (nn > 9 ? '9+' : nn) + ' nuevas') + '</span>' : '') + '</span>' +
       '<b class="jv6-gn">' + escapeHtml(x.nombre) + '</b>' +
@@ -6758,7 +6774,7 @@ function juntosActividadHtml(o) {
 
 // cada persona con su color, el mismo en toda la app
 function colorPersona(uid) { const P = COLORES_PERSONA_NUEVO, k = String(uid || ''); let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return P[h % P.length]; }
-function caraHtml(uid, nombre, cls) { return '<span class="avatar cara' + (cls ? ' ' + cls : '') + '" style="background:' + colorPersona(uid) + '" title="' + escapeHtml(nombre || '') + '">' + escapeHtml(iniciales(nombre || '?')) + '</span>'; }
+function caraHtml(uid, nombre, cls) { return '<span class="avatar cara' + (cls ? ' ' + cls : '') + '" style="background:' + degradePersona(colorPersona(uid)) + '" title=""' + escapeHtml(nombre || '') + '">' + escapeHtml(iniciales(nombre || '?')) + '</span>'; }
 function haceTxt(iso) {
   if (!iso) return ''; const t = Date.parse(iso); if (!isFinite(t)) return '';
   const min = Math.round((Date.now() - t) / 60000);
@@ -6966,6 +6982,58 @@ function fotoReducir(file) {
       URL.revokeObjectURL(url); if (!fotoValida(d)) throw new Error('grande'); res(d);
     } catch (e) { URL.revokeObjectURL(url); rej(e); } };
     im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('no_imagen')); };
+    im.src = url;
+  });
+}
+/* ===== recortarFoto(archivo, opciones) → Promise<dataURL|null> (30/11) =====
+   Recortador mínimo: se arrastra la foto, se acerca con el control o con dos dedos, y se devuelve un JPEG cuadrado.
+   opciones: { lado: px de salida, max: tope de caracteres, circulo: enseña la máscara redonda, titulo }.
+   null = cancelado. Si otra rama trae su propio recortador con esta misma firma, se borra este bloque. */
+let _recorteCancelar = null;
+function recortarFoto(file, op) {
+  op = op || {};
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('no_imagen')); };
+    im.onload = () => {
+      const W = im.naturalWidth || im.width, Hh = im.naturalHeight || im.height; if (!W || !Hh) { URL.revokeObjectURL(url); return rej(new Error('vacia')); }
+      const host = document.createElement('div'); host.id = 'recorteHost'; host.className = 'recorte';
+      host.innerHTML = '<div class="recorte-in" role="dialog" aria-label="' + escapeHtml(op.titulo || 'Recortar') + '"><h3>' + escapeHtml(op.titulo || 'Recortar') + '</h3>' +
+        '<div class="recorte-mar' + (op.circulo ? ' redondo' : '') + '" id="recMar"><img id="recImg" alt="" draggable="false"></div>' +
+        '<input type="range" id="recZoom" min="1" max="4" step="0.01" value="1" aria-label="Acercar">' +
+        '<div class="actions"><button type="button" class="btn ghost block" id="recNo">Cancelar</button><button type="button" class="btn accent block" id="recSi">Usar foto</button></div></div>';
+      document.body.appendChild(host);
+      const mar = host.querySelector('#recMar'), img = host.querySelector('#recImg'), zoom = host.querySelector('#recZoom'); img.src = url;
+      let lado = mar.clientWidth || 280, base = lado / Math.min(W, Hh), z = 1, x = 0, y = 0; // base: escala para cubrir el marco; x, y: esquina de la foto dentro del marco
+      const limitar = () => { const s = base * z; x = Math.min(0, Math.max(lado - W * s, x)); y = Math.min(0, Math.max(lado - Hh * s, y)); };
+      const pintar = () => { limitar(); const s = base * z; img.style.width = W * s + 'px'; img.style.height = Hh * s + 'px'; img.style.transform = 'translate(' + x + 'px,' + y + 'px)'; };
+      const poner = (nz, cx, cy) => { nz = Math.min(4, Math.max(1, nz)); const s0 = base * z, s1 = base * nz; x = cx - (cx - x) * (s1 / s0); y = cy - (cy - y) * (s1 / s0); z = nz; zoom.value = String(z); pintar(); };
+      x = (lado - W * base) / 2; y = (lado - Hh * base) / 2; pintar();
+      const ptr = new Map(); let d0 = 0, z0 = 1;
+      mar.addEventListener('pointerdown', (e) => { try { mar.setPointerCapture(e.pointerId); } catch (er) { /* */ } ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 2) { const [a, b] = [...ptr.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; z0 = z; } });
+      mar.addEventListener('pointermove', (e) => {
+        if (!ptr.has(e.pointerId)) return; const p0 = ptr.get(e.pointerId);
+        if (ptr.size === 1) { x += e.clientX - p0[0]; y += e.clientY - p0[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]); pintar(); }
+        else { ptr.set(e.pointerId, [e.clientX, e.clientY]); const [a, b] = [...ptr.values()], r = mar.getBoundingClientRect(); poner(z0 * (Math.hypot(a[0] - b[0], a[1] - b[1]) / d0), (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); }
+      });
+      const suelta = (e) => { ptr.delete(e.pointerId); }; mar.addEventListener('pointerup', suelta); mar.addEventListener('pointercancel', suelta);
+      mar.addEventListener('wheel', (e) => { e.preventDefault(); const r = mar.getBoundingClientRect(); poner(z * (e.deltaY < 0 ? 1.08 : 1 / 1.08), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+      zoom.addEventListener('input', () => poner(Number(zoom.value), lado / 2, lado / 2));
+      const cierra = (v, er) => { _recorteCancelar = null; host.remove(); URL.revokeObjectURL(url); if (er) rej(er); else res(v); };
+      _recorteCancelar = () => cierra(null);
+      host.querySelector('#recNo').addEventListener('click', () => cierra(null));
+      host.querySelector('#recSi').addEventListener('click', () => {
+        try {
+          const s = base * z, sx = -x / s, sy = -y / s, sl = lado / s, max = op.max || 16000; let d = '';
+          for (const L of [op.lado || 224, 192, 160, 128]) {
+            const cv = document.createElement('canvas'); cv.width = cv.height = L; const cx = cv.getContext('2d'); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.fillStyle = '#fff'; cx.fillRect(0, 0, L, L); cx.drawImage(im, sx, sy, sl, sl, 0, 0, L, L);
+            for (let q = 0.86; q >= 0.5; q -= 0.06) { d = cv.toDataURL('image/jpeg', q); if (d.length <= max) break; }
+            if (d.length <= max) break;
+          }
+          if (!d || d.length > max) throw new Error('grande'); cierra(d);
+        } catch (er) { cierra(null, er); }
+      });
+    };
     im.src = url;
   });
 }
@@ -10557,7 +10625,7 @@ const NOVEDADES = [
       [ic('calRango'), 'Tu mes, desde tu nómina', 'Nueva opción: tu mes empieza el día que te llega la nómina de verdad. Si se retrasa, espera hasta 7 días.', 'tumes'],
       [ic('calendar'), 'Planes en tu Agenda', 'Los planes y tareas de tus grupos salen en la Agenda y en «Estos días». Y puedes añadirlos a tu calendario.', 'tareas'],
       [ic('repeat'), 'Pagos fijos, a tu medida', '«Pago fijo» en el +. Elige cuándo: último día hábil, dos días al mes, cada X días… y salta festivos.', 'cobros'],
-      [ic('persona'), 'Tu perfil', 'Tus iniciales o un dibujo, con tu color. Y en Aspecto, el fondo de la app.', 'perfil'],
+      [ic('persona'), 'Tu perfil', 'Tus iniciales o tu foto, con tu color. Y en Aspecto, el fondo de la app.', 'perfil'],
       [ic('plus'), 'Apuntar, más rápido', 'Un teclado propio para el importe y «Repetir» en el + para lo que apuntas a menudo.', 'crear'],
     ] },
   { id: '2026-10-17', titulo: 'Parche 7 · Tus cuentas y un Inicio nuevo',
@@ -13682,7 +13750,7 @@ function bvJ1Html() {
 function bvJ2Html(ob) {
   if (ob.grupoCreado) {
     const g = grupoDe(ob.grupoCreado), ms = g ? g.miembros : [];
-    return '<div class="bv-centro"><div class="bv-avs montado">' + ms.slice(0, 5).map((m) => '<span class="avatar" style="background:' + colorPersona(m.user_id) + '">' + escapeHtml(iniciales(m.nombre)) + '</span>').join('') + '</div>' +
+    return '<div class="bv-centro"><div class="bv-avs montado">' + ms.slice(0, 5).map((m) => '<span class="avatar" style="background:' + degradePersona(colorPersona(m.user_id)) + '">' + escapeHtml(iniciales(m.nombre)) + '</span>').join('') + '</div>' +
       '<h1 class="ob2-h"><span>Grupo creado:</span> <span>' + escapeHtml(ob.grupoCreadoNombre || '') + '</span></h1>' + (ms.length > 1 ? '<div class="bv-nombres">' + ms.map((m) => escapeHtml(m.nombre)).join(' · ') + '</div>' : '') + '<p class="ob2-p">Invítalos por WhatsApp cuando quieras: verán los gastos que llevéis.</p>' +
       (ob.invitado ? '<div class="ob2-ok">' + ic('checkCircle') + '<span>Enlace enviado</span></div>' : '') + '</div>';
   }
@@ -14105,6 +14173,7 @@ function volverDeHoja() {
   return false;
 }
 function atrasAndroid() {
+  if (_recorteCancelar) { _recorteCancelar(); return true; } // 30/11: el recortador de fotos primero
   if ($('#popupBackdrop')) { cerrarPopup(); return true; } // la ventanita primero (sobre Inicio o sobre una hoja)
   const dsc = $('#descartarHoja'); if (dsc) { dsc.remove(); return true; }
   const b = $('#sheetBackdrop');
@@ -14298,16 +14367,24 @@ const H = {
     saveConfig({ sugerencias: sg }); sentir('tic'); render();
   },
   pistaOk: ([k]) => { saveConfig({ pistasVistas: Object.assign({}, cfg().pistasVistas || {}, { [k]: todayISO() }) }); const h = $('#pistaHost'); if (h) h.innerHTML = ''; },
-  tuNombreAbrir: () => { verBadge('perfil'); const p = perfilCfg(); FORM = { kind: 'perfil', avatar: p.avatar, icono: p.icono, color: p.color, nombre: String(cfg().nombre || '').trim() || nombreSugerido() }; openSheet(perfilHtml()); },
-  perfilModo: ([k]) => { if (!FORM || FORM.kind !== 'perfil') return; FORM.nombre = ($('#tuNombreIn') || {}).value || FORM.nombre; FORM.avatar = k === 'dibujo' ? 'dibujo' : 'iniciales'; sentir('tic'); updateSheet(perfilHtml()); },
-  perfilIcono: ([k]) => { if (!FORM || FORM.kind !== 'perfil') return; FORM.nombre = ($('#tuNombreIn') || {}).value || FORM.nombre; FORM.icono = k; sentir('tic'); updateSheet(perfilHtml()); },
+  tuNombreAbrir: () => { verBadge('perfil'); const p = perfilCfg(); FORM = { kind: 'perfil', foto: p.foto, color: p.color, nombre: String(cfg().nombre || '').trim() || nombreSugerido() }; openSheet(perfilHtml()); },
   perfilColor: ([c]) => { if (!FORM || FORM.kind !== 'perfil') return; FORM.nombre = ($('#tuNombreIn') || {}).value || FORM.nombre; FORM.color = c; sentir('tic'); updateSheet(perfilHtml()); },
-  perfilNombreIn: (_a, el) => { if (!FORM || FORM.kind !== 'perfil') return; FORM.nombre = el.value; if (FORM.avatar === 'iniciales') { const av = $('#perfilAv'); if (av) av.innerHTML = inicialesDe(el.value); } },
+  perfilNombreIn: (_a, el) => { if (!FORM || FORM.kind !== 'perfil') return; FORM.nombre = el.value; if (!FORM.foto) { const av = $('#perfilAv'); if (av) { const c = av.querySelector('.perfil-cam'), i = av.querySelector('input'); av.innerHTML = inicialesDe(el.value); if (c) av.appendChild(c); if (i) av.appendChild(i); } } },
+  perfilFoto: async (_a, el) => {
+    const f = el && el.files && el.files[0]; if (el) el.value = ''; if (!f || !FORM || FORM.kind !== 'perfil') return;
+    if (!/^image\//.test(f.type || '')) return toast('Elige una imagen');
+    FORM.nombre = ($('#tuNombreIn') || {}).value || FORM.nombre;
+    let d = null; try { d = await recortarFoto(f, { lado: PERFIL_FOTO_LADO, max: PERFIL_FOTO_MAX, circulo: true, titulo: 'Tu foto' }); } catch (e) { console.error(e); return toast('No se ha podido leer esa imagen'); }
+    if (!d || !FORM || FORM.kind !== 'perfil' || !perfilFotoValida(d)) return;
+    FORM.foto = d; sentir('tic'); updateSheet(perfilHtml());
+  },
+  perfilFotoQuitar: () => { if (!FORM || FORM.kind !== 'perfil') return; FORM.nombre = ($('#tuNombreIn') || {}).value || FORM.nombre; FORM.foto = null; sentir('tic'); updateSheet(perfilHtml()); },
   tuNombreGuardar: async () => {
     const v = (($('#tuNombreIn') || {}).value || '').trim().replace(/\s+/g, ' ').slice(0, 40);
     if (!v) return toast('Escribe tu nombre');
     const F = FORM && FORM.kind === 'perfil' ? FORM : null;
-    closeSheet(); await saveConfig(F ? { nombre: v, perfil: { avatar: F.avatar, icono: F.icono, color: F.color || null } } : { nombre: v }); render(); sentir('ok'); toast(F ? 'Perfil guardado' : 'Nombre guardado');
+    // se parte de lo que ya había (por si quedan datos viejos, como un dibujo elegido antes) y solo se cambia lo de ahora
+    closeSheet(); await saveConfig(F ? { nombre: v, perfil: Object.assign({}, cfg().perfil || {}, { avatar: F.foto ? 'foto' : 'iniciales', foto: F.foto || null, color: F.color || null }) } : { nombre: v }); render(); sentir('ok'); toast(F ? 'Perfil guardado' : 'Nombre guardado');
   },
   ticketsInfo: () => { FORM = { kind: 'ticketsInfo' }; openSheet(ticketsInfoHtml()); },
   escrAbrir: () => { if (!contactoHay()) return; FORM = { kind: 'escr', tipo: '', txt: '' }; openSheet(escrHtml()); },
@@ -16176,5 +16253,6 @@ async function main() {
 }
 
 window.__APP__ = {  infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+Object.assign(window.__APP__, { degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
 if (!window.__NO_AUTOSTART__) main();
 })();
