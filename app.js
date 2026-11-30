@@ -12043,7 +12043,7 @@ async function pushGuardarToken(token, forzar) {
   let id = lsGet(kId) || S['_' + kId]; if (!id) { id = nuevoIdMov(); lsSet(kId, id); S['_' + kId] = id; }
   let zona = 'Europe/Madrid'; try { zona = Intl.DateTimeFormat().resolvedOptions().timeZone || zona; } catch (er) { /* */ }
   try {
-    await Data.moviles.token({ id, token, idioma, zona });
+    await Data.moviles.token({ id, token, idioma, zona, plataforma: plataformaActual() });
     p('avTok:' + uid, token); p('avTokEn:' + uid, String(Date.now())); p('avTokIdioma:' + uid, idioma);
   } catch (e) {
     if (/id_de_otro/.test(String(e && e.message || e))) { try { localStorage.removeItem(kId); } catch (er) { /* */ } delete S['_' + kId]; } // la próxima vez, con un id nuevo
