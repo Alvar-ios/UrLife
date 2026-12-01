@@ -1,4 +1,5 @@
 // 29/10 (docs/24 §3, tanda 1): «te ha encargado» en Inicio, «Recordárselo» por WhatsApp, «Encargadas a otros» y «Lo añadiste tú». Datos inventados.
+require('./harness.js'); // antes que cualquier fecha: así «ayer» sale del reloj de la prueba
 const AYER = new Date(Date.now() - 864e5).toISOString(); // 05/11: fechas relativas (el aviso solo mira los últimos 7 días)
 const { makeEnv, sleep } = require('./harness.js');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };

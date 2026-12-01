@@ -1,7 +1,10 @@
 const {makeEnv,sleep,click}=require('./harness.js');
 let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
 const H=require('./fixture_hist.json');
-const raw=[["ajuste-BTC","2025-12-01",50.8,0.000498,"BTC","Ajuste histórico"],["ajuste-TTWO","2025-12-01",282.04,1.38737918,"TTWO","Ajuste histórico"],["ajuste-RACE","2025-12-01",15,0.032941,"RACE","Ajuste histórico"],["ajuste-1810","2025-12-01",244,40.144996,"1810","Ajuste histórico"],["ajuste-1211","2025-12-01",127.81,10.139479,"1211","Ajuste histórico"],["ajuste-EUNL","2025-12-01",1686.58,14.80355739,"EUNL","Ajuste histórico"],["ajuste-QUTM","2025-12-01",130,5.85081826,"QUTM","Ajuste histórico"],["s1","2026-10-02",6.06,0.04659925,"EUNL","Saveback world"],["s2","2026-10-02",15,0.08305382,"TTWO","Take Two"],["s3","2026-10-02",15,0.56465274,"QUTM","Quantum"],["s4","2026-10-02",400,3.07585836,"EUNL","World"]];
+// Las compras se fechan 300 días atrás (no fijas): el aviso «menos de un año» depende de la fecha de hoy
+const COMPRA=(d=>{d.setDate(d.getDate()-300);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})(new Date());
+const raw0=[["ajuste-BTC","2025-12-01",50.8,0.000498,"BTC","Ajuste histórico"],["ajuste-TTWO","2025-12-01",282.04,1.38737918,"TTWO","Ajuste histórico"],["ajuste-RACE","2025-12-01",15,0.032941,"RACE","Ajuste histórico"],["ajuste-1810","2025-12-01",244,40.144996,"1810","Ajuste histórico"],["ajuste-1211","2025-12-01",127.81,10.139479,"1211","Ajuste histórico"],["ajuste-EUNL","2025-12-01",1686.58,14.80355739,"EUNL","Ajuste histórico"],["ajuste-QUTM","2025-12-01",130,5.85081826,"QUTM","Ajuste histórico"],["s1","2026-10-02",6.06,0.04659925,"EUNL","Saveback world"],["s2","2026-10-02",15,0.08305382,"TTWO","Take Two"],["s3","2026-10-02",15,0.56465274,"QUTM","Quantum"],["s4","2026-10-02",400,3.07585836,"EUNL","World"]];
+const raw=raw0.map(r=>[r[0],r[1]==="2025-12-01"?COMPRA:r[1],...r.slice(2)]);
 const movs=raw.map(r=>({id:r[0],tipo:'Inversión',fecha:r[1],importe:r[2],participaciones:r[3],activoId:r[4],categoria:r[4],tipoActivo:'ETF',descripcion:r[5]}));
 const last=id=>H[id][H[id].length-1][1];
 const hoy=new Date().toISOString().slice(0,10);
@@ -44,9 +47,11 @@ const hoy=new Date().toISOString().slice(0,10);
  const P=(type,x)=>{const ev=new e.w.Event(type,{bubbles:true});ev.clientX=x;ev.pointerId=1;ev.pointerType='touch';ev.buttons=1;el.dispatchEvent(ev)};
  P('pointerdown',0);
  const f0=doc.querySelector('#invFecha').textContent, b0=doc.querySelector('#invBig').textContent;
- ok(/2025/.test(f0)&&/1 dic/i.test(f0),'deslizar al inicio: fecha '+f0+' valor '+b0);
+ const dC=new Date(COMPRA+'T00:00:00'), MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+ ok(f0===dC.getDate()+' '+MES[dC.getMonth()]+' '+dC.getFullYear(),'deslizar al inicio: fecha '+f0+' valor '+b0);
  // valor el 1 dic 2025 = parts ajustes × precio del 28 nov
- const v0=raw.filter(r=>r[1]==='2025-12-01').reduce((a,r)=>a+r[3]*H[r[4]][0][1],0);
+ const precioEn=id=>{const q=H[id].filter(p=>p[0]<=COMPRA);return (q.length?q[q.length-1]:H[id][0])[1];}; // el último precio hasta el día de la compra
+ const v0=raw.filter(r=>r[1]===COMPRA).reduce((a,r)=>a+r[3]*precioEn(r[4]),0);
  ok(b0===fmt(v0)+' €','valor inicial calculado bien ('+fmt(v0)+')');
  ok(/metido: 2\.556/.test(doc.querySelector('#invChg').textContent)||/metido/.test(doc.querySelector('#invChg').textContent),'muestra lo metido al deslizar: '+doc.querySelector('#invChg').textContent);
  P('pointermove',50);ok(doc.querySelector('#invFecha').textContent!==f0,'mover cambia la fecha: '+doc.querySelector('#invFecha').textContent);
