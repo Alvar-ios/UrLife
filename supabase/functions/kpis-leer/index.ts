@@ -72,6 +72,34 @@ async function contarVercel(desde: string, hasta: string): Promise<{ paginas_vis
   return { paginas_vistas: Number(d.pageviews ?? 0), usuarios: Number(d.visitors ?? 0), crudo: j }
 }
 
+// Blog: visitas (páginas vistas) de todo lo que cuelga de /web/blog/, sumando las rutas del periodo.
+// Vercel agrupa por ruta (requestPath) y aquí se suman las que empiezan por /web/blog/.
+async function contarBlog(desde: string, hasta: string): Promise<{ visitas: number; rutas: number; crudo: unknown }> {
+  const token = Deno.env.get('VERCEL_TOKEN')
+  const proyecto = Deno.env.get('VERCEL_PROJECT_ID')
+  const equipo = Deno.env.get('VERCEL_TEAM_ID')
+  if (!token || !proyecto) throw new Error('faltan secretos de Vercel')
+  const url = new URL('https://api.vercel.com/v1/query/web-analytics/visits/aggregate')
+  url.searchParams.set('projectId', proyecto)
+  if (equipo) url.searchParams.set('teamId', equipo)
+  url.searchParams.set('since', desde)
+  url.searchParams.set('until', hasta)
+  url.searchParams.set('by', 'requestPath')
+  url.searchParams.set('limit', '1000')
+  const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+  if (!r.ok) throw new Error(`Vercel respondió ${r.status}`)
+  const j = await r.json()
+  let visitas = 0, rutas = 0
+  for (const fila of j.data ?? []) {
+    const ruta = String(fila.requestPath ?? fila.path ?? '')
+    if (ruta.startsWith('/web/blog/') || ruta === '/web/blog') {
+      visitas += Number(fila.pageviews ?? 0)
+      rutas += 1
+    }
+  }
+  return { visitas, rutas, crudo: j }
+}
+
 Deno.serve(async (req) => {
   if (req.headers.get('x-kpis-secreto') !== Deno.env.get('KPIS_SECRETO')) {
     return new Response('no autorizado', { status: 401 })
@@ -127,6 +155,23 @@ Deno.serve(async (req) => {
     }
   } catch (e) {
     resultado.vercel_error = String(e.message ?? e)
+  }
+
+  // Blog: visitas del día completo de ayer (la lectura de hoy estaría incompleta).
+  try {
+    const ayer = hace(1)
+    const b = await contarBlog(ayer, ayer)
+    resultado.blog = { fecha: ayer, visitas: b.visitas, rutas: b.rutas }
+    if (prueba) resultado.blog_cruda = b.crudo
+    if (!prueba) {
+      const { error } = await sb.from('kpis_manual').upsert(
+        [{ fecha: ayer, fuente: 'blog', clave: 'visitas', valor: b.visitas }],
+        { onConflict: 'fecha,fuente,clave' },
+      )
+      if (error) throw new Error('guardar blog: ' + error.message)
+    }
+  } catch (e) {
+    resultado.blog_error = String(e.message ?? e)
   }
 
   return new Response(JSON.stringify(resultado, null, 2), {
