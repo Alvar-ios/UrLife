@@ -2,6 +2,8 @@
 // texto en español a la vista (salvo los datos inventados del usuario) y que el dinero sale «€1,234.56».
 // Y que con español no cambia nada. Solo datos inventados. Con VER=1 enseña lo que quedó en español.
 const T = require('./toques_comun.js');
+// Movimientos «hace n días» dentro del mes en curso (el día 1-3 no caen en el mes anterior)
+const dentroMes = (n) => T.diasAtras(Math.min(n, T.ahoraApp().getDate() - 1));
 const { abrir, tocar, hoja, pantalla, ok, paso, fin, sleep } = T;
 const YO = 'u-yo', ANA = 'u-ana';
 // Datos del usuario (inventados): no se traducen y el detector no los mira
@@ -33,16 +35,16 @@ function revisa(e, nombre, raiz) {
 }
 const fixture = (idioma) => ({ idioma,
   cfg: { app: { nombre: 'Lucía', compararVersiones: false, categoriasGasto: [{ nombre: 'Supermercado', presupuesto: 300 }, { nombre: 'Restaurantes y bares' }, { nombre: 'Transporte' }, { nombre: 'Otros' }], ingresos: ['Nómina'],
-    cuentas: [{ id: 'c1', nombre: 'Cuenta Corriente Inventada', saldoInicial: 2000, saldoFecha: T.diasAtras(40), principal: true }],
+    cuentas: [{ id: 'c1', nombre: 'Cuenta Corriente Inventada', saldoInicial: 2000, saldoFecha: dentroMes(40), principal: true }],
     metas: [{ id: 'mt1', nombre: 'Hucha inventada', objetivo: 3000, fecha: '2027-06-30' }], deudas: [{ nombre: 'Préstamo inventado', total: 5000, previo: 1000, cuotaMes: 200 }] }, meta: { onboarded: true } },
   grupos: [{ id: 'g1', nombre: 'Piso inventado', tipo: 'grupo', edicion: 'todos', created_at: '2026-10-01T10:00:00Z' }],
   miembros: [{ grupo_id: 'g1', user_id: YO, nombre: 'Lucía', rol: 'admin', created_at: '2026-10-01T10:00:00Z' }, { grupo_id: 'g1', user_id: ANA, nombre: 'Ana', rol: 'miembro', created_at: '2026-10-01T10:01:00Z' }],
-  comp: [{ id: 'k1', grupoId: 'g1', fecha: T.diasAtras(1), tipo: 'Gasto', categoria: 'Otros', descripcion: 'Hotel inventado', importe: 80, pagadoPor: YO, reparto: { [YO]: 40, [ANA]: 40 }, modo: 'igual', creadoPor: YO, createdAt: '2026-11-02T10:00:00Z' }],
-  movs: [{ id: 'm1', tipo: 'Ingreso', categoria: 'Nómina', descripcion: 'Nómina inventada', importe: 1850, fecha: T.diasAtras(3), cuentaId: 'c1' },
-    { id: 'm2', tipo: 'Gasto', categoria: 'Supermercado', descripcion: 'Mercadona', importe: 1234.56, fecha: T.diasAtras(2), cuentaId: 'c1' },
-    { id: 'm3', tipo: 'Gasto', categoria: 'Restaurantes y bares', descripcion: 'Comida con Ana', importe: 23.4, fecha: T.diasAtras(1) },
-    { id: 'm4', tipo: 'Ahorro', categoria: 'Hucha inventada', descripcion: '', importe: 100, fecha: T.diasAtras(2), meta: 'Hucha inventada' },
-    { id: 'mk1', tipo: 'Gasto', categoria: 'Otros', descripcion: 'Hotel inventado', importe: 80, fecha: T.diasAtras(1), compartidoId: 'k1' }],
+  comp: [{ id: 'k1', grupoId: 'g1', fecha: dentroMes(1), tipo: 'Gasto', categoria: 'Otros', descripcion: 'Hotel inventado', importe: 80, pagadoPor: YO, reparto: { [YO]: 40, [ANA]: 40 }, modo: 'igual', creadoPor: YO, createdAt: '2026-11-02T10:00:00Z' }],
+  movs: [{ id: 'm1', tipo: 'Ingreso', categoria: 'Nómina', descripcion: 'Nómina inventada', importe: 1850, fecha: dentroMes(3), cuentaId: 'c1' },
+    { id: 'm2', tipo: 'Gasto', categoria: 'Supermercado', descripcion: 'Mercadona', importe: 1234.56, fecha: dentroMes(2), cuentaId: 'c1' },
+    { id: 'm3', tipo: 'Gasto', categoria: 'Restaurantes y bares', descripcion: 'Comida con Ana', importe: 23.4, fecha: dentroMes(1) },
+    { id: 'm4', tipo: 'Ahorro', categoria: 'Hucha inventada', descripcion: '', importe: 100, fecha: dentroMes(2), meta: 'Hucha inventada' },
+    { id: 'mk1', tipo: 'Gasto', categoria: 'Otros', descripcion: 'Hotel inventado', importe: 80, fecha: dentroMes(1), compartidoId: 'k1' }],
   agenda: [], });
 (async () => {
   const e = await abrir(Object.assign(fixture('en'), { espera: 400 }));
