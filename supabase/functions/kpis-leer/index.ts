@@ -5,7 +5,7 @@
 // Llamada: cabecera x-kpis-secreto = secreto KPIS_SECRETO.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
-// Lunes (UTC) de la semana de la fecha dada, en formato AAAA-MM-DD.
+// Lunes (UTC) de la semana de la fecha dada, en formato AAAA-MM-DD. Es la fecha de la fila semanal.
 function lunes(d = new Date()): string {
   const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))
   x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7))
@@ -84,9 +84,9 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const hoy = new Date()
-    const hasta = hoy.toISOString().slice(0, 10)
-    const desde = new Date(hoy.getTime() - 6 * 86400000).toISOString().slice(0, 10)
+    // Semana en curso: desde el lunes (fecha de la fila) hasta hoy. Se recalcula cada día.
+    const hasta = new Date().toISOString().slice(0, 10)
+    const desde = fecha
     const web = await leerVercel(desde, hasta)
     resultado.web = { paginas_vistas: web.paginas_vistas, visitas: web.visitas, dias: web.dias, desde, hasta }
     // Respuesta cruda solo en modo prueba, para comprobar la forma de los datos.
