@@ -1,7 +1,7 @@
 // kpis-leer: lee cada día las cifras de YouTube y de la web (Vercel) y las guarda en kpis_manual.
 // Diseño (1/12/2026):
 //  · Páginas vistas y usuarios ÚNICOS se miden por periodo con una consulta propia (día, semana, mes).
-//    Los únicos NO se suman entre días: se piden al periodo completo.
+//    Los únicos NO se suman entre días: se piden al periodo completo (7 días, 30 días, semana, mes).
 //  · YouTube guarda totales acumulados como foto del día (seguidores, visualizaciones, publicaciones);
 //    el panel calcula lo ganado por diferencia entre días.
 // Sin claves en el código: todo sale de los secretos de Supabase.
@@ -12,6 +12,11 @@ import { createClient } from 'jsr:@supabase/supabase-js@2'
 // Fecha UTC en formato AAAA-MM-DD.
 function fechaDe(d = new Date()): string {
   return d.toISOString().slice(0, 10)
+}
+
+// Fecha de hace n días (UTC), en AAAA-MM-DD.
+function hace(n: number): string {
+  return fechaDe(new Date(Date.now() - n * 86400000))
 }
 
 // Lunes (UTC) de la semana de la fecha dada.
@@ -97,20 +102,22 @@ Deno.serve(async (req) => {
 
   try {
     const dia = await contarVercel(hoy, hoy)
+    const v7 = await contarVercel(hace(6), hoy)
+    const v30 = await contarVercel(hace(29), hoy)
     const sem = await contarVercel(semana, hoy)
     const mesC = await contarVercel(mes, hoy)
     resultado.web = {
-      dia: { paginas_vistas: dia.paginas_vistas, usuarios: dia.usuarios },
-      semana: { usuarios: sem.usuarios },
-      mes: { usuarios: mesC.usuarios },
+      dia: { paginas_vistas: dia.paginas_vistas },
+      unicos: { '7d': v7.usuarios, '30d': v30.usuarios, semana: sem.usuarios, mes: mesC.usuarios },
     }
     // Respuesta cruda solo en modo prueba, para comprobar la forma de los datos.
-    if (prueba) resultado.vercel_cruda = { dia: dia.crudo, semana: sem.crudo, mes: mesC.crudo }
+    if (prueba) resultado.vercel_cruda = { dia: dia.crudo, v7: v7.crudo, v30: v30.crudo, semana: sem.crudo, mes: mesC.crudo }
     if (!prueba) {
       const { error } = await sb.from('kpis_manual').upsert(
         [
           { fecha: hoy, fuente: 'web', clave: 'paginas_vistas', valor: dia.paginas_vistas },
-          { fecha: hoy, fuente: 'web', clave: 'usuarios', valor: dia.usuarios },
+          { fecha: hoy, fuente: 'web', clave: 'usuarios_7d', valor: v7.usuarios },
+          { fecha: hoy, fuente: 'web', clave: 'usuarios_30d', valor: v30.usuarios },
           { fecha: semana, fuente: 'web', clave: 'usuarios_semana', valor: sem.usuarios },
           { fecha: mes, fuente: 'web', clave: 'usuarios_mes', valor: mesC.usuarios },
         ],
