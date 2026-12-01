@@ -1,6 +1,14 @@
 // 12/11: las pruebas corren en hora UTC (salvo que se pida otra con PRUEBAS_TZ=…): muchas calculan fechas con toISOString() y entre las 00:00 y la 01:00 (02:00 en verano) de Madrid daban el día anterior y fallaban sin motivo.
 process.env.TZ = process.env.PRUEBAS_TZ || 'UTC';
 const {JSDOM}=require('jsdom'),fs=require('fs');
+// 01/12/2026: las pruebas dependían del día del mes real (con «hace 2 días» el día 1 o 2 cae en el mes anterior y falla).
+// Por defecto el reloj se fija a mitad de mes (día 15 a las 12:00 UTC, o FECHA_ANCLA=AAAA-MM-DD) y corre desde ahí:
+// la prueba y la app ven la misma fecha. FECHA_REAL=1 usa el reloj de verdad.
+const RealDate = Date, T0 = RealDate.now();
+const ANCLA = process.env.FECHA_REAL ? null : (process.env.FECHA_ANCLA ? RealDate.parse(process.env.FECHA_ANCLA + 'T12:00:00Z') : (() => { const n = new RealDate(); return RealDate.UTC(n.getUTCFullYear(), n.getUTCMonth(), 15, 12); })());
+function relojDe(Base) { if (ANCLA === null) return Base; const ahora = () => ANCLA + (Base.now() - T0);
+  return class extends Base { constructor(...a) { if (a.length) super(...a); else super(ahora()); } static now() { return ahora(); } }; }
+if (ANCLA !== null) global.Date = relojDe(RealDate);
 function makeEnv(seed){ // seed: {config:{app,meta}, movs:[]}
   const store={movimientos:{},tareas:{},golf:{},cfg:Object.assign({},seed.cfg||{})};
   if(store.cfg.app&&!seed.novedades&&!('novedadesVistas' in store.cfg.app))store.cfg.app=Object.assign({novedadesVistas:'9999-12-31'},store.cfg.app);
@@ -16,7 +24,7 @@ function makeEnv(seed){ // seed: {config:{app,meta}, movs:[]}
   const Auth={_f:[],onChange(f){this._f.push(f);setTimeout(()=>f(seed.session||{user:{email:'t@t.com'}}),0)},signIn(){},signOut(){},resetPassword(){}};
   const dom=new JSDOM('<div id="app"></div>',Object.assign({runScripts:'outside-only',pretendToBeVisual:true},seed.url?{url:seed.url}:{}));
   const w=dom.window;w.Auth=Auth;w.Data=Data;w.scrollTo=()=>{};
-  if(process.env.FECHA_MAS){const off=Number(process.env.FECHA_MAS)*864e5,D=w.Date;class FD extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+off);}static now(){return D.now()+off;}}w.Date=FD;} // 08/11 (Calidad): FECHA_MAS=14 npm test → la app cree que es dentro de 14 días (para ver qué pruebas caducan)
+  w.Date=relojDe(w.Date); if(process.env.FECHA_MAS){const off=Number(process.env.FECHA_MAS)*864e5,D=w.Date;class FD extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+off);}static now(){return D.now()+off;}}w.Date=FD;} // 08/11 (Calidad): FECHA_MAS=14 npm test → la app cree que es dentro de 14 días (para ver qué pruebas caducan)
   if(seed.pre)seed.pre(w);
   if(process.env.I18N_RECOGER)require('./i18n/recoger.js')(w,process.env.I18N_RECOGER); // herramienta: apunta los textos que salen en pantalla (tests/i18n)
   w.__I18N_FORZAR=seed.idioma||'es'; // C1: las pruebas, en español salvo que pidan otro (seed.idioma:'en')

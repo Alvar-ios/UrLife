@@ -12077,19 +12077,26 @@ const LA = (() => {
     'confirma (tu|la|esta|el)|confirm (your|the)|pendiente|autoriza (la|esta|tu)|approve|preautoriz|retenci[oó]n|' +
     'rechazad|denegad|declined|fallid|failed|no se ha podido|cancelad|anulad|revertid|retrocedid|reversed|insufficient|fondos insuficientes|caducad|expirad|expired|' +
     'llegar[aá] (ma[nñ]ana|pronto|hoy|el d[ií]a)|se (cargar|cobrar|abonar|pagar)[aá]|cargaremos|cobraremos|abonaremos|pr[oó]ximo (recibo|cargo|pago)|vence|ma[nñ]ana se|recuerda|' +
-    'resumen|este mes has|esta semana has|en lo que va de|semanal|mensual|' +
+    'resumen|este mes has|esta semana has|en lo que va de|semanal|informe mensual|extracto mensual|' +
     'a tu (espacio|hucha|cuenta|ahorro|bolsillo|pocket|vault|meta)|entre tus cuentas|traspaso|to your (savings|space|pocket|vault)|' +
     'te (ha|han) (solicitado|pedido)|te pide|solicitud de|' +
-    'orden de (compra|venta)|plan de inversi|acciones|\\betf\\b|participaciones|has cambiado|cambio de divisa|' +
+    'orden de (compra|venta)|plan de inversi|has cambiado|cambio de divisa|' +
     'promoci[oó]n|sorteo|gana hasta|consigue|por cada amigo|invita a|cashback de hasta|descuento de|' +
     'l[ií]mite de (gasto|tu tarjeta|cr[eé]dito)|inicio de sesi[oó]n|has iniciado|nuevo dispositivo', F);
+  // Valores (acciones, ETF): compras y ventas se descartan, pero un cobro (dividendo, interés) sí se lee
+  const VALORES = R('acciones|\\betf\\b|participaciones', F);
+  const COBRO_VALORES = R('dividend|inter[eé]s|cup[oó]n|rendimiento', F);
+  // Frases de saldo («te quedan 354,06 €»): un saldo no es un movimiento. Solo sirve para comprobar el saldo; nunca se guarda.
+  const SALDO_INFO = R('te quedan|saldo (actual|disponible)|tu saldo (es|son|asciende)|quedan en tu cuenta|balance (actual|disponible)', F);
+  const MOV_PALABRAS = R('movimiento|compra|pago|pagad|cargo|cargad|recibo|adeudo|transferencia|bizum|ingreso|ingresad|abono|cobr|retirad|reintegro|inter[eé]s|dividend|n[oó]mina|devoluci|reembolso|recibid|te han|te ha ', F);
+  const MOVIMIENTO = R('\\bmovimiento\\b', F);
   const SALDO = R('(tu saldo|saldo( disponible| actual)?|balance)\\b[^.!\\n]*', 'giu');
   const NUM = '(\\d{1,3}(?: \\d{3})+,\\d{2}|\\d{1,3}(?:[.\\u00a0\\u202f]\\d{3})+(?:,\\d{1,2})?|\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)';
   const SIG = '(?:(?<![\\p{L}\\d])([-−+])(?=€?\\d))?';
   const IMP_DESPUES = R(SIG + '(?<![\\d/*.,])' + NUM + '\\s?(?:€|eur(?:os?)?\\b)', F);
   const IMP_ANTES = R(SIG + '(?:€|\\beur)\\s?([-−+])?\\s?' + NUM, F);
   const ENTRA = R('ingreso|ingresad|has recibido|te (han|ha) (enviado|transferido|pagado|devuelto|ingresado|hecho)|' +
-    'recibid[oa]s?|abono|abonad|devoluci[oó]n|devuelto|reembolso|n[oó]mina|intereses|dividendo|' +
+    'recibid[oa]s?|abono|abonad|devoluci[oó]n|devuelto|reembolso|n[oó]mina|inter[eé]s(?:es)?\\b|dividendo|' +
     'you (have )?received|received|refund|incoming|deposit|interest|paid you|been paid|sent you|has cobrado', F);
   const SALE = R('compra|pago|has pagado|pagado|pagaste|has gastado|gastaste|te han cobrado|cobro de|charged|cargo|cargad|adeudo|recibo|retirada|has retirado|reintegro|cajero|has enviado|enviaste|' +
     'con tarjeta|operaci[oó]n con|movimiento en tu tarjeta|autorizada|transferencia (enviada|realizada|emitida|ejecutada)|has (hecho|realizado|transferido)|' +
@@ -12117,7 +12124,7 @@ const LA = (() => {
     const l = s.toLowerCase(), m = (re) => re.test(l);
     if (l.includes('bizum')) return 'bizum';
     if (m(/n[oó]mina|salario|sueldo|haberes|payroll/)) return 'nomina';
-    if (entra && m(/intereses|interest/)) return 'intereses';
+    if (entra && m(/inter[eé]s(?:es)?(?![\\p{L}\\p{N}])|interest/u)) return 'intereses';
     if (entra && l.includes('dividendo')) return 'dividendo';
     if (m(/cajero|retirada|has retirado|reintegro|withdraw|atm/)) return 'cajero';
     if (m(/devoluci|devuelto|reembolso|refund/)) return 'devolucion';
@@ -12162,6 +12169,7 @@ const LA = (() => {
     const t = limpiar(titulo), x = limpiar(texto);
     let todo = (t ? t + '. ' : '') + x;
     if (!todo.trim() || IGNORAR.test(todo)) return null;
+    if (VALORES.test(todo) && !COBRO_VALORES.test(todo)) return null; // compra o venta de valores
     todo = todo.replace(SALDO, ' ');
     let imp = null, signo = null, ini = -1, fin = -1;
     const m = IMP_DESPUES.exec(todo), a = IMP_ANTES.exec(todo);
@@ -12184,7 +12192,36 @@ const LA = (() => {
     const comercio = entra ? '' : comercioDe(paquete, todo, t, ini, fin, tipo);
     return { importe: Math.round(imp * 100) / 100, entra, comercio, tipo };
   }
-  return { leer, numero };
+  function juntar(titulo, texto) {
+    const t = limpiar(titulo), x = limpiar(texto);
+    const todo = (t ? t + '. ' : '') + x;
+    return todo.trim() ? todo : null;
+  }
+  function importeDe(todo) {
+    const m = IMP_DESPUES.exec(todo), a = IMP_ANTES.exec(todo);
+    let imp = null;
+    if (m && (!a || m.index <= a.index)) imp = numero(m[2]);
+    else if (a) imp = numero(a[3]);
+    if (imp == null || !(imp > 0) || imp > 1000000) return null;
+    return Math.round(imp * 100) / 100;
+  }
+  // Un saldo («te quedan 354,06 €»), no un movimiento. Solo para comprobar el saldo: nunca se apunta ni se guarda.
+  function saldo(paquete, titulo, texto) {
+    const todo = juntar(titulo, texto);
+    if (!todo || IGNORAR.test(todo) || (VALORES.test(todo) && !COBRO_VALORES.test(todo))) return null;
+    if (!SALDO_INFO.test(todo) || MOV_PALABRAS.test(todo)) return null;
+    const imp = importeDe(todo);
+    return imp == null ? null : { importe: imp, entra: false, comercio: '', tipo: 'saldo' };
+  }
+  // Un movimiento que no dice si entra o sale: NO se apunta, queda para que lo decidas.
+  function sinClasificar(paquete, titulo, texto) {
+    const todo = juntar(titulo, texto);
+    if (!todo || IGNORAR.test(todo) || (VALORES.test(todo) && !COBRO_VALORES.test(todo))) return null;
+    if (!MOVIMIENTO.test(todo)) return null;
+    const imp = importeDe(todo.replace(SALDO, ' '));
+    return imp == null ? null : { importe: imp, entra: false, comercio: '', tipo: 'sinClasificar' };
+  }
+  return { leer, numero, saldo, sinClasificar };
 })();
 function avisoAMov(it) {
   const tipo = it.entra ? 'Ingreso' : 'Gasto', importe = Math.round(Number(it.importe) * 100) / 100;
