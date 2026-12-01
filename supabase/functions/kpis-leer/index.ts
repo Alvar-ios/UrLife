@@ -85,9 +85,13 @@ async function contarBlog(desde: string, hasta: string): Promise<{ visitas: numb
   url.searchParams.set('since', desde)
   url.searchParams.set('until', hasta)
   url.searchParams.set('by', 'requestPath')
-  url.searchParams.set('limit', '1000')
+  url.searchParams.set('limit', '100')
   const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
-  if (!r.ok) throw new Error(`Vercel respondió ${r.status}`)
+  if (!r.ok) {
+    // Se muestra el mensaje de Vercel (no lleva el token) para poder corregir la consulta.
+    const texto = (await r.text()).slice(0, 300)
+    throw new Error(`Vercel respondió ${r.status}: ${texto}`)
+  }
   const j = await r.json()
   let visitas = 0, rutas = 0
   for (const fila of j.data ?? []) {
