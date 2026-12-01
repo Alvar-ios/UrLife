@@ -2,7 +2,7 @@
 // Solo lectura de fuentes públicas + upsert en kpis_manual (fecha, fuente, clave, valor).
 // Sin claves en el código: todo sale de los secretos de Supabase.
 // Modo prueba: ?prueba=1 devuelve lo leído SIN guardar nada.
-// Llamada: cabecera x-kpis-secreto = secreto kpis_secreto.
+// Llamada: cabecera x-kpis-secreto = secreto KPIS_SECRETO.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 // Lunes (UTC) de la semana de la fecha dada, en formato AAAA-MM-DD.
@@ -53,7 +53,7 @@ async function leerVercel(desde: string, hasta: string): Promise<unknown> {
 }
 
 Deno.serve(async (req) => {
-  if (req.headers.get('x-kpis-secreto') !== Deno.env.get('kpis_secreto')) {
+  if (req.headers.get('x-kpis-secreto') !== Deno.env.get('KPIS_SECRETO')) {
     return new Response('no autorizado', { status: 401 })
   }
   const prueba = new URL(req.url).searchParams.get('prueba') === '1'
