@@ -35,9 +35,9 @@ async function leerYouTube(): Promise<Record<string, number>> {
   return cifras
 }
 
-// Vercel (web): visitas de la semana. FORMA DE LA RESPUESTA Y PARÁMETROS SIN VERIFICAR:
-// la primera prueba (?prueba=1) devuelve la respuesta cruda para comprobarlos antes de guardar nada.
-async function leerVercel(desde: string, hasta: string): Promise<unknown> {
+// Vercel (web): visitas por día del rango (since/until en AAAA-MM-DD, by=day).
+// Se suman las páginas vistas. Los visitantes no se suman entre días (se repetirían).
+async function leerVercel(desde: string, hasta: string): Promise<{ paginas_vistas: number; dias: number; crudo: unknown }> {
   const token = Deno.env.get('VERCEL_TOKEN')
   const proyecto = Deno.env.get('VERCEL_PROJECT_ID')
   const equipo = Deno.env.get('VERCEL_TEAM_ID')
@@ -45,11 +45,15 @@ async function leerVercel(desde: string, hasta: string): Promise<unknown> {
   const url = new URL('https://api.vercel.com/v1/query/web-analytics/visits/aggregate')
   url.searchParams.set('projectId', proyecto)
   if (equipo) url.searchParams.set('teamId', equipo)
-  url.searchParams.set('from', desde)
-  url.searchParams.set('to', hasta)
+  url.searchParams.set('since', desde)
+  url.searchParams.set('until', hasta)
+  url.searchParams.set('by', 'day')
   const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
   if (!r.ok) throw new Error(`Vercel respondió ${r.status}`)
-  return await r.json()
+  const j = await r.json()
+  const filas: { pageviews?: number }[] = Array.isArray(j.data) ? j.data : []
+  const paginas_vistas = filas.reduce((suma, f) => suma + Number(f.pageviews ?? 0), 0)
+  return { paginas_vistas, dias: filas.length, crudo: j }
 }
 
 Deno.serve(async (req) => {
@@ -78,10 +82,20 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const hasta = new Date().toISOString()
-    const desde = new Date(Date.now() - 7 * 86400000).toISOString()
-    // Solo se muestra la respuesta cruda en modo prueba; no se guarda nada aún.
-    resultado.vercel_cruda = await leerVercel(desde, hasta)
+    const hoy = new Date()
+    const hasta = hoy.toISOString().slice(0, 10)
+    const desde = new Date(hoy.getTime() - 6 * 86400000).toISOString().slice(0, 10)
+    const web = await leerVercel(desde, hasta)
+    resultado.web = { paginas_vistas: web.paginas_vistas, dias: web.dias, desde, hasta }
+    // Respuesta cruda solo en modo prueba, para comprobar la forma de los datos.
+    if (prueba) resultado.vercel_cruda = web.crudo
+    if (!prueba) {
+      const { error } = await sb.from('kpis_manual').upsert(
+        [{ fecha, fuente: 'web', clave: 'paginas_vistas', valor: web.paginas_vistas }],
+        { onConflict: 'fecha,fuente,clave' },
+      )
+      if (error) throw new Error('guardar web: ' + error.message)
+    }
   } catch (e) {
     resultado.vercel_error = String(e.message ?? e)
   }
