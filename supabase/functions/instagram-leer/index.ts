@@ -44,35 +44,39 @@ async function leerPerfil(cuenta: string, token: string): Promise<Record<string,
   return cifras
 }
 
-// Métricas de la cuenta de AYER (valor total del día).
-async function leerAyer(cuenta: string, token: string): Promise<{ ayer: string; cifras: Record<string, number> }> {
+// Serie diaria de los últimos 7 días (sin metric_type: Meta da un valor por día).
+// Cada valor se guarda con la fecha del día al que corresponde (fecha de end_time menos 1 día).
+async function leerSerie(cuenta: string, token: string): Promise<{ dias: Record<string, Record<string, number>> }> {
   const hoy = fechaDe()
-  const ayer = fechaDe(new Date(Date.now() - 86400000))
   const url = new URL(`${BASE}${cuenta}/insights`)
   url.searchParams.set('metric', Object.keys(MAPA_CUENTA).join(','))
   url.searchParams.set('period', 'day')
-  url.searchParams.set('metric_type', 'total_value')
-  url.searchParams.set('since', String(unixDe(ayer)))
+  url.searchParams.set('since', String(unixDe(fechaDe(new Date(Date.now() - 7 * 86400000)))))
   url.searchParams.set('until', String(unixDe(hoy)))
   url.searchParams.set('access_token', token)
   const { estado, cuerpo } = await pedir(url)
   if (estado !== 200) throw new Error(`Instagram (estadísticas) respondió ${estado}`)
-  const cifras: Record<string, number> = {}
+  const dias: Record<string, Record<string, number>> = {}
   for (const item of cuerpo.data ?? []) {
     const clave = MAPA_CUENTA[item.name]
-    const valor = item.total_value?.value
-    if (clave && valor !== undefined) cifras[clave] = Number(valor)
+    if (!clave) continue
+    for (const v of item.values ?? []) {
+      if (v.value === undefined || !v.end_time) continue
+      const dia = fechaDe(new Date(Date.parse(v.end_time) - 86400000))
+      if (dia >= hoy) continue // el día de hoy aún no está completo
+      dias[dia] = dias[dia] ?? {}
+      dias[dia][clave] = Number(v.value)
+    }
   }
-  return { ayer, cifras }
+  return { dias }
 }
 
 // Respuesta cruda de Meta para comprobar qué devuelve cada llamada (sin tokens).
 async function sondear(cuenta: string, token: string): Promise<Record<string, unknown>> {
   const hoy = fechaDe()
-  const ayer = fechaDe(new Date(Date.now() - 86400000))
   const llamadas: Record<string, string> = {
     perfil: `${cuenta}?fields=followers_count,media_count,username,biography`,
-    ayer_total: `${cuenta}/insights?metric=${Object.keys(MAPA_CUENTA).join(',')}&period=day&metric_type=total_value&since=${unixDe(ayer)}&until=${unixDe(hoy)}`,
+    serie_7_dias: `${cuenta}/insights?metric=${Object.keys(MAPA_CUENTA).join(',')}&period=day&since=${unixDe(fechaDe(new Date(Date.now() - 7 * 86400000)))}&until=${unixDe(hoy)}`,
     audiencia_edad: `${cuenta}/insights?metric=follower_demographics&period=lifetime&metric_type=total_value&breakdown=age&timeframe=last_30_days`,
     publicaciones: `${cuenta}/media?fields=id,timestamp,media_type,like_count,comments_count&limit=5`,
   }
@@ -116,11 +120,13 @@ Deno.serve(async (req) => {
     resultado.perfil_error = String((e as Error).message ?? e)
   }
   try {
-    const { ayer, cifras } = await leerAyer(cuenta, token)
-    resultado.ayer = { fecha: ayer, cifras }
-    for (const [clave, valor] of Object.entries(cifras)) filas.push({ fecha: ayer, fuente: 'instagram', clave, valor })
+    const { dias } = await leerSerie(cuenta, token)
+    resultado.dias = dias
+    for (const [fecha, cifras] of Object.entries(dias)) {
+      for (const [clave, valor] of Object.entries(cifras)) filas.push({ fecha, fuente: 'instagram', clave, valor })
+    }
   } catch (e) {
-    resultado.ayer_error = String((e as Error).message ?? e)
+    resultado.serie_error = String((e as Error).message ?? e)
   }
 
   if (!prueba && filas.length) {
