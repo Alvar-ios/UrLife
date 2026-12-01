@@ -1,4 +1,4 @@
-// instagram-leer: cada día guarda en kpis_manual (fuente 'instagram') las cifras de @palomapp_es:
+// instagram-leer: cada día guarda en kpis_manual (y la foto de cada publicación en instagram_publicaciones_dia) (fuente 'instagram') las cifras de @palomapp_es:
 //   seguidores, publicaciones (foto del día) y, del día de AYER (ventana de un día):
 //   alcance, visitas_perfil, clics_perfil, cuentas_interaccion, interacciones.
 // Token: secreto IG_TOKEN_INICIAL (EAA; renovación manual cada ~60 días). ID: secreto IG_USER_ID.
@@ -72,6 +72,43 @@ async function leerDias(cuenta: string, token: string): Promise<{ dias: Record<s
   return { dias, fallos }
 }
 
+// Foto de hoy de las últimas 10 publicaciones (cifras acumuladas hasta hoy).
+async function leerPublicaciones(cuenta: string, token: string): Promise<Record<string, unknown>[]> {
+  const lista = new URL(`${BASE}${cuenta}/media`)
+  lista.searchParams.set('fields', 'id,timestamp,media_type,like_count,comments_count')
+  lista.searchParams.set('limit', '10')
+  lista.searchParams.set('access_token', token)
+  const { estado, cuerpo } = await pedir(lista)
+  if (estado !== 200) throw new Error(`Instagram (publicaciones) respondió ${estado}`)
+  const filas: Record<string, unknown>[] = []
+  for (const m of cuerpo.data ?? []) {
+    const fila: Record<string, unknown> = {
+      publicacion_id: String(m.id),
+      tipo: m.media_type ?? null,
+      publicada: m.timestamp ?? null,
+      me_gusta: m.like_count ?? null,
+      comentarios: m.comments_count ?? null,
+    }
+    const ins = new URL(`${BASE}${m.id}/insights`)
+    ins.searchParams.set('metric', 'reach,saved,shares,total_interactions')
+    ins.searchParams.set('access_token', token)
+    try {
+      const { estado: e2, cuerpo: c2 } = await pedir(ins)
+      if (e2 === 200) {
+        for (const it of c2.data ?? []) {
+          const v = it.values?.[0]?.value ?? it.total_value?.value
+          const clave = ({ reach: 'alcance', saved: 'guardados', shares: 'compartidos', total_interactions: 'interacciones' } as Record<string, string>)[it.name]
+          if (clave && v !== undefined) fila[clave] = Number(v)
+        }
+      }
+    } catch (_e) {
+      // Si una publicación falla, se guarda sin esas cifras.
+    }
+    filas.push(fila)
+  }
+  return filas
+}
+
 // Respuesta cruda de Meta para comprobar qué devuelve cada llamada (sin tokens).
 async function sondear(cuenta: string, token: string): Promise<Record<string, unknown>> {
   const hoy = fechaDe()
@@ -131,12 +168,25 @@ Deno.serve(async (req) => {
     resultado.dias_error = String((e as Error).message ?? e)
   }
 
+  let publicaciones: Record<string, unknown>[] = []
+  try {
+    publicaciones = await leerPublicaciones(cuenta, token)
+    resultado.publicaciones = publicaciones.length
+  } catch (e) {
+    resultado.publicaciones_error = String((e as Error).message ?? e)
+  }
+
   if (!prueba && filas.length) {
     try {
       const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
       const { error } = await sb.from('kpis_manual').upsert(filas, { onConflict: 'fecha,fuente,clave' })
       if (error) throw new Error('guardar Instagram: ' + error.message)
       resultado.guardadas = filas.length
+      if (publicaciones.length) {
+        const diaFilas = publicaciones.map((p) => ({ ...p, fecha: hoy }))
+        const { error: errPub } = await sb.from('instagram_publicaciones_dia').upsert(diaFilas, { onConflict: 'fecha,publicacion_id' })
+        if (errPub) throw new Error('guardar publicaciones: ' + errPub.message)
+      }
     } catch (e) {
       resultado.guardar_error = String((e as Error).message ?? e)
     }
