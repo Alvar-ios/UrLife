@@ -255,6 +255,8 @@
     .campos { grid-template-columns:1fr; }
   }
   @media (prefers-reduced-motion: reduce) { .barra .t i { transition:none; } }
+  /* Copia para enviar: solo se ve lo que se puede leer; sin botones que escriben o piden datos */
+  html.copia [data-ig], html.copia #apuntar, html.copia #apuntarS, html.copia #recargar, html.copia #salir, html.copia #copia, html.copia [data-apuntar], html.copia [data-csv] { display:none !important; }
 </style>
 </head>
 <body>
@@ -348,11 +350,13 @@
     R: null, P: null, X: null, HIST: [], MAN: [], cargado: null };
   if (!PERIODOS.some((p) => p[0] === ST.per)) ST.per = '30d';
   document.documentElement.dataset.theme = ST.tema === 'light' ? 'light' : 'dark';
+  // Copia para enviar (window.PANEL_COPIA): cifras de ese momento, sin conexión y sin botones que escriben.
+  const COPIA = window.PANEL_COPIA || null;
   let sb = null;
-  if (!DEMO) { const C = window.SUPABASE_CONFIG; sb = window.supabase.createClient(C.url, C.anonKey); }
+  if (!DEMO && !COPIA) { const C = window.SUPABASE_CONFIG; sb = window.supabase.createClient(C.url, C.anonKey); }
 
-  function rango() {
-    const dias = PERIODOS.find((p) => p[0] === ST.per)[1], hasta = iso(new Date()), desde = mas(hasta, -(dias - 1));
+  function rango(per) {
+    const dias = PERIODOS.find((p) => p[0] === (per || ST.per))[1], hasta = iso(new Date()), desde = mas(hasta, -(dias - 1));
     const pHasta = mas(desde, -1), pDesde = mas(pHasta, -(dias - 1));
     const xDias = Math.max(dias, 84), xDesde = mas(hasta, -(xDias - 1));             // contexto: al menos 12 semanas para las líneas pequeñas
     return { dias, desde, hasta, pDesde, pHasta, xDesde };
@@ -371,24 +375,66 @@
   }
 
   async function cargar() {
+    if (COPIA) { Object.assign(ST, COPIA.datos[ST.per] || {}, { MAN: COPIA.MAN, HIST: COPIA.HIST, cargado: new Date(COPIA.hecha) }); ST.igPub = COPIA.igPub; ST.igHist = COPIA.igHist; return pintar(); }
     const r = rango();
     if (DEMO) { const D = demo(r); Object.assign(ST, D, { cargado: new Date() }); return pintar(); }
     const { data: s } = await sb.auth.getSession();
     if (!s || !s.session) return login();
     if (!ST.R) $('#app').innerHTML = '<p class="muted" style="padding:24px">Calculando cifras…</p>';
+    const d = await pedirPeriodo(ST.per, ST.comparar);
+    if (d.error) return login(/no_autorizado/.test(d.error) ? 'Esta cuenta no tiene acceso al panel.' : 'Error: ' + d.error);
+    Object.assign(ST, d);
+    ST.cargado = new Date();
+    pintar();
+  }
+
+  // Todo lo que pinta un periodo, leído de Supabase. Lo usan la pantalla y la copia para enviar.
+  async function pedirPeriodo(per, conP) {
+    const r = rango(per);
     const peticiones = [sb.rpc('kpis_resumen', { p_desde: r.desde, p_hasta: r.hasta }),
-      ST.comparar ? sb.rpc('kpis_resumen', { p_desde: r.pDesde, p_hasta: r.pHasta }) : Promise.resolve({ data: null }),
+      conP ? sb.rpc('kpis_resumen', { p_desde: r.pDesde, p_hasta: r.pHasta }) : Promise.resolve({ data: null }),
       r.dias < 84 ? sb.rpc('kpis_resumen', { p_desde: r.xDesde, p_hasta: r.hasta }) : Promise.resolve({ data: null }),
       sb.from('kpis_historial').select('semana,datos').order('semana', { ascending: true }).limit(60),
       sb.from('kpis_manual').select('fecha,fuente,clave,valor').order('fecha', { ascending: true }).limit(10000),
       sb.rpc('kpis_plataformas', { p_desde: r.desde, p_hasta: r.hasta })]; // todavía no existe en Supabase (propuesta): si falla, la tarjeta dice que no se mide
     const [a, b, c, h, m, pl] = await Promise.all(peticiones);
-    if (a.error) return login(/no_autorizado/.test(a.error.message) ? 'Esta cuenta no tiene acceso al panel.' : 'Error: ' + a.error.message);
-    ST.R = a.data; ST.P = (b && !b.error && b.data) || null; ST.X = (c && !c.error && c.data) || a.data;
-    ST.HIST = (h && h.data) || []; ST.MAN = ((m && m.data) || []).map((x) => ({ fecha: String(x.fecha).slice(0, 10), fuente: x.fuente, clave: x.clave, valor: Number(x.valor) }));
-    ST.PLAT = plataformasValidas(pl && !pl.error ? pl.data : null);
-    ST.cargado = new Date();
-    pintar();
+    if (a.error) return { error: a.error.message };
+    return {
+      R: a.data, P: (b && !b.error && b.data) || null, X: (c && !c.error && c.data) || a.data,
+      HIST: (h && h.data) || [], MAN: ((m && m.data) || []).map((x) => ({ fecha: String(x.fecha).slice(0, 10), fuente: x.fuente, clave: x.clave, valor: Number(x.valor) })),
+      PLAT: plataformasValidas(pl && !pl.error ? pl.data : null),
+    };
+  }
+
+  // Copia para enviar: un único .html con todos los periodos y las pestañas, sin conexión.
+  async function exportarCopia(btn) {
+    cerrarHoja();
+    btn.disabled = true;
+    try {
+      const datos = {};
+      let MAN = null, HIST = null;
+      for (const p of PERIODOS) {
+        const d = await pedirPeriodo(p[0], true);
+        if (d.error) throw new Error(d.error);
+        datos[p[0]] = { R: d.R, P: d.P, X: d.X, PLAT: d.PLAT };
+        MAN = MAN || d.MAN; HIST = HIST || d.HIST;
+      }
+      const igPub = await pedirIgPub().catch((e) => ({ error: 'No se incluyó Instagram: ' + (e && e.message ? e.message : '') }));
+      const igHist = await pedirIgHist().catch((e) => ({ error: 'No se incluyó el historial de Instagram: ' + (e && e.message ? e.message : '') }));
+      const copia = { hecha: new Date().toISOString(), datos, MAN, HIST, igPub, igHist };
+      const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML
+        .replace(/<script src="[^"]*(supabase|config\.js)[^"]*"><\/script>/g, '')
+        .replace('<head>', '<head>\n<script>window.PANEL_COPIA=' + JSON.stringify(copia).replace(/</g, '\\u003c') + ';document.documentElement.classList.add("copia");<' + '/script>');
+      const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'palomapp-panel-' + iso(new Date()) + '.html';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (e) {
+      alert('No he podido preparar la copia. ' + (e && e.message ? e.message : ''));
+    } finally {
+      btn.disabled = false;
+    }
   }
   // Solo se acepta si trae lo esperado (números o «<5»); cualquier otra cosa = no se mide todavía.
   function plataformasValidas(d) { return d && typeof d === 'object' && ['android', 'ios', 'web'].every((k) => d[k] === '<5' || typeof d[k] === 'number') ? d : null; }
@@ -797,23 +843,33 @@
     return '<div class="mt">' + tarjeta('Historial de publicaciones', 'Últimos 30 días, día a día', cuerpo) + '</div>';
   }
 
-  async function cargarHist() {
-    ST.igHist = 'cargando'; pintar();
+  async function pedirIgHist() {
     const hoy = new Date(), desde = new Date(Date.now() - 29 * 86400000);
     const iso = (x) => x.toISOString().slice(0, 10);
     const { data, error } = await sb.rpc('instagram_historial', { p_desde: iso(desde), p_hasta: iso(hoy) });
-    ST.igHist = error ? { error: 'No he podido leer el historial. ' + error.message } : (data || []);
+    if (error) throw error;
+    return data || [];
+  }
+  async function pedirIgPub() {
+    const { data: s } = await sb.auth.getSession();
+    const r = await fetch(window.SUPABASE_CONFIG.url + '/functions/v1/instagram-publicaciones', { headers: { Authorization: 'Bearer ' + s.session.access_token, apikey: window.SUPABASE_CONFIG.anonKey } });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || ('Error ' + r.status));
+    return j.publicaciones;
+  }
+
+  async function cargarHist() {
+    if (COPIA) return;
+    ST.igHist = 'cargando'; pintar();
+    try { ST.igHist = await pedirIgHist(); } catch (e) { ST.igHist = { error: 'No he podido leer el historial. ' + (e && e.message ? e.message : '') }; }
     pintar();
   }
 
   async function cargarIg() {
+    if (COPIA) return;
     ST.igPub = 'cargando'; pintar();
     try {
-      const { data: s } = await sb.auth.getSession();
-      const r = await fetch(window.SUPABASE_CONFIG.url + '/functions/v1/instagram-publicaciones', { headers: { Authorization: 'Bearer ' + s.session.access_token, apikey: window.SUPABASE_CONFIG.anonKey } });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || ('Error ' + r.status));
-      ST.igPub = j.publicaciones;
+      ST.igPub = await pedirIgPub();
     } catch (e) {
       ST.igPub = { error: 'No he podido leer Instagram. ' + (e && e.message ? e.message : '') };
     }
@@ -906,12 +962,14 @@
     const temaBtn = '<button class="btn ico" id="tema" title="Cambiar a modo ' + (ST.tema === 'light' ? 'oscuro' : 'claro') + '" aria-label="Cambiar tema">' + ico(ST.tema === 'light' ? 'luna' : 'sol') + '</button>';
     const calc = ST.cargado ? ST.cargado.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
     $('#app').innerHTML = (DEMO ? '<div class="demo">MODO DEMO · Datos inventados para revisar el diseño. No son cifras reales. <a href="panel.html">Salir</a></div>' : '') +
+      (COPIA ? '<div class="demo">COPIA del ' + esc(new Date(COPIA.hecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })) + ' · Son las cifras de ese momento: no se actualizan.</div>' : '') +
       '<div class="shell"><aside class="side"><div class="marca"><span class="logo"></span><div>PalomApp<small>Panel de datos</small></div></div>' +
       '<nav class="nav">' + nav() + '</nav><div class="abajo"><div class="nav"><div class="sep"></div><button id="apuntarS">' + ico('lapiz') + '<span>Apuntar cifras</span></button>' +
-      (DEMO ? '' : '<button id="salir">' + ico('salir') + '<span>Salir</span></button>') + '</div></div></aside>' +
+      (DEMO || COPIA ? '' : '<button id="salir">' + ico('salir') + '<span>Salir</span></button>') + '</div></div></aside>' +
       '<div class="main"><header class="cab"><div class="cab-in"><div><h1>' + esc(pag[1]) + '</h1><div class="sub">Del ' + corta(r.desde) + ' al ' + corta(r.hasta) + (ST.comparar ? ' · frente a los ' + r.dias + ' días anteriores' : '') + (calc ? ' · calculado a las ' + calc : '') + '</div></div>' +
       '<div class="der"><div class="seg" role="group" aria-label="Periodo">' + PERIODOS.map((p) => '<button data-per="' + p[0] + '" aria-pressed="' + (p[0] === ST.per) + '" title="' + p[2] + '">' + p[0] + '</button>').join('') + '</div>' +
       '<label class="chk ocultar-m"><input type="checkbox" id="comp"' + (ST.comparar ? ' checked' : '') + '>Comparar</label>' +
+      (DEMO || COPIA ? '' : '<button class="btn ico" id="copia" title="Hacer una copia para enviar (un archivo .html)" aria-label="Copia para enviar">' + ico('subir') + '</button>') +
       '<button class="btn ico" id="recargar" title="Volver a calcular" aria-label="Volver a calcular">' + ico('recargar') + '</button>' + temaBtn +
       '<button class="btn pri ocultar-m" id="apuntar">' + ico('mas') + 'Apuntar</button></div></div>' +
       '<nav class="tabs-m" aria-label="Páginas">' + nav('m') + '</nav></header>' +
@@ -932,6 +990,7 @@
     if (t.dataset.csv) return hojaApuntar(t.dataset.csv, true);
     if (t.id === 'tema') { ST.tema = ST.tema === 'light' ? 'dark' : 'light'; guardar('panelTema', ST.tema); document.documentElement.dataset.theme = ST.tema; pintar(); return; }
     if (t.id === 'recargar') return cargar();
+    if (t.id === 'copia') return exportarCopia(t);
     if (t.id === 'apuntar' || t.id === 'apuntarS') return hojaApuntar(ST.pag === 'redes' ? 'instagram' : ST.pag === 'tiendas' ? 'play' : ST.pag === 'blog' ? 'blog' : 'web');
     if (t.id === 'salir') { await sb.auth.signOut(); ST.R = null; return login(); }
     if (t.id === 'cerrarHoja' || t.classList.contains('velo')) return cerrarHoja();
