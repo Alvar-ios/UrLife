@@ -1,5 +1,6 @@
 // instagram-leer: lee cada día seguidores y publicaciones de @palomapp_es y los guarda en kpis_manual (fuente 'instagram').
-// Token: secreto IG_TOKEN_INICIAL (renovación manual cada ~60 días). Sin claves en el código.
+// Token: secreto IG_TOKEN_INICIAL (token de Meta que empieza por EAA; renovación manual cada ~60 días).
+// ID de la cuenta de Instagram: secreto IG_USER_ID. Sin claves en el código.
 // Modo prueba: ?prueba=1 devuelve lo leído SIN guardar nada.
 // Llamada: cabecera x-kpis-secreto = secreto KPIS_SECRETO (igual que kpis-leer).
 import { createClient } from 'jsr:@supabase/supabase-js@2'
@@ -8,11 +9,12 @@ function fechaDe(d = new Date()): string {
   return d.toISOString().slice(0, 10)
 }
 
-// Lee las cifras de la cuenta de Instagram con el token guardado en secretos.
+// Lee las cifras de la cuenta de Instagram a través de la API de Meta (Graph).
 async function leerInstagram(): Promise<Record<string, number>> {
   const token = Deno.env.get('IG_TOKEN_INICIAL')
-  if (!token) throw new Error('falta el secreto IG_TOKEN_INICIAL')
-  const url = new URL('https://graph.instagram.com/v21.0/me')
+  const cuenta = Deno.env.get('IG_USER_ID')
+  if (!token || !cuenta) throw new Error('faltan los secretos IG_TOKEN_INICIAL o IG_USER_ID')
+  const url = new URL(`https://graph.facebook.com/v21.0/${cuenta}`)
   url.searchParams.set('fields', 'followers_count,media_count')
   url.searchParams.set('access_token', token)
   const r = await fetch(url)
