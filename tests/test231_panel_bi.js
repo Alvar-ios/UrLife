@@ -62,8 +62,8 @@ const texto = (w) => w.document.body.textContent;
     calidad: { tickets_fallidos: 0, tickets_fallidos_pct: 0, tareas_programadas: {} }, a_mano: {} };
   w = entorno('https://palomapp.es/panel.html', { data: R }, []); await sleep(60);
   ok(!/MODO DEMO/.test(texto(w)) && /Activas al mes/.test(texto(w)), 'C · con datos reales no sale el aviso de demo');
-  const kv = [...w.document.querySelectorAll('.kpi')].find((k) => /Visitas a la web/.test(k.textContent));
-  ok(kv && /—/.test(kv.querySelector('.v').textContent) && !kv.querySelector('.delta'), 'C · Visitas a la web sin datos: «—» y sin comparación');
+  const kv = [...w.document.querySelectorAll('.kpi')].find((k) => /Páginas vistas \(web\)/.test(k.textContent));
+  ok(kv && /—/.test(kv.querySelector('.v').textContent) && !kv.querySelector('.delta'), 'C · Páginas vistas (web) sin datos: «—» y sin comparación');
   for (const p of ['web', 'blog', 'redes', 'tiendas']) { w.__panel.ir(p);
     ok(/aún no tiene|aún no tienen/.test(texto(w)) && w.document.querySelector('[data-apuntar]') && !w.document.querySelector('.kpi'), 'C · ' + p + ': estado vacío con «Apuntar a mano», sin cifras'); }
   w.__panel.ir('app');
@@ -80,12 +80,18 @@ const texto = (w) => w.document.body.textContent;
   // con una cifra de fuera apuntada, la página se enciende
   const hoy = new Date(); const f = (d) => { const z = new Date(hoy); z.setDate(z.getDate() - d); return z.toISOString().slice(0, 10); };
   w = entorno('https://palomapp.es/panel.html', { data: R }, [{ fecha: f(40), fuente: 'instagram', clave: 'seguidores', valor: 100 }, { fecha: f(3), fuente: 'instagram', clave: 'seguidores', valor: 130 },
-    { fecha: f(5), fuente: 'web', clave: 'visitas', valor: 200 }, { fecha: f(12), fuente: 'web', clave: 'visitas', valor: 300 }, { fecha: f(45), fuente: 'web', clave: 'visitas', valor: 250 }]); await sleep(60);
+    { fecha: f(5), fuente: 'web', clave: 'paginas_vistas', valor: 200 }, { fecha: f(12), fuente: 'web', clave: 'paginas_vistas', valor: 300 }, { fecha: f(45), fuente: 'web', clave: 'paginas_vistas', valor: 250 }]); await sleep(60);
   ok(w.__panel.ST.MAN.length === 5, 'C · lee kpis_manual');
-  const kv2 = [...w.document.querySelectorAll('.kpi')].find((k) => /Visitas a la web/.test(k.textContent));
-  ok(kv2 && /500/.test(kv2.textContent) && /\+100 %/.test(kv2.textContent), 'C · visitas = suma del periodo (500) frente a las 250 de antes (+100 %)');
+  const kv2 = [...w.document.querySelectorAll('.kpi')].find((k) => /Páginas vistas \(web\)/.test(k.textContent));
+  ok(kv2 && /500/.test(kv2.textContent) && /\+100 %/.test(kv2.textContent), 'C · páginas vistas = suma del periodo (500) frente a las 250 de antes (+100 %)');
   const ks = [...w.document.querySelectorAll('.kpi')].find((k) => /Seguidores en redes/.test(k.textContent));
   ok(ks && /130/.test(ks.textContent) && /\+30 %/.test(ks.textContent), 'C · seguidores = la última cifra (130) frente a la de antes (100)');
+  // YouTube: visualizaciones = lo ganado en el periodo (total que crece), no la suma de totales
+  const wy = entorno('https://palomapp.es/panel.html', { data: R }, [{ fecha: f(40), fuente: 'youtube', clave: 'visualizaciones', valor: 1000 }, { fecha: f(10), fuente: 'youtube', clave: 'visualizaciones', valor: 1400 }, { fecha: f(3), fuente: 'youtube', clave: 'visualizaciones', valor: 1500 }]); await sleep(60);
+  ok(wy.__panel.man('youtube', 'visualizaciones', f(29), f(0)) === 500, 'C · YouTube: visualizaciones = lo ganado en el periodo (1500 − 1000 = 500), no la suma de totales');
+  // Usuarios únicos: la última ventana guardada (7 o 30 días); en 90 días no hay cifra
+  const wu = entorno('https://palomapp.es/panel.html', { data: R }, [{ fecha: f(0), fuente: 'web', clave: 'usuarios_30d', valor: 420 }]); await sleep(60);
+  wu.__panel.ir('web'); ok(/Usuarios únicos/.test(texto(wu)) && /420/.test(texto(wu)), 'C · usuarios únicos de 30 días = la última cifra guardada');
   w.__panel.ir('redes'); ok(/Instagram/.test(texto(w)) && /YouTube, LinkedIn/.test(texto(w)), 'C · Redes: Instagram con cifras y avisa de las que faltan');
   // guardar a mano: va a kpis_manual con la clave limpia
   w.document.querySelector('#apuntar').click(); await sleep(40);

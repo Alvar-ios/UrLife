@@ -312,16 +312,17 @@
   /* ======================================================================
      2. Qué se mide y de dónde sale
      ====================================================================== */
-  // Cifras de fuera, en kpis_manual (fecha, fuente, clave, valor). «suma» se suma en el periodo; «ultimo» = la última cifra; «media» = la media.
+  // Cifras de fuera, en kpis_manual (fecha, fuente, clave, valor). «suma» se suma en el periodo; «ultimo» = la última cifra; «media» = la media;
+  // «acumulado» = total que crece (YouTube): lo que se gana en el periodo = último − último de antes del periodo.
   // Claves con prefijo (origen_*, pag_*, art_*) para desglosar: «pag_inicio», «art_regla_50_30_20», «origen_google».
   const FUENTES = {
-    web: { nombre: 'Web', ic: 'web', claves: { visitas: ['Visitas', 'suma'], visitantes: ['Visitantes únicos', 'suma'], paginas_vistas: ['Páginas vistas', 'suma'],
+    web: { nombre: 'Web', ic: 'web', claves: { paginas_vistas: ['Páginas vistas', 'suma'], usuarios_7d: ['Usuarios únicos (7 días)', 'ultimo'], usuarios_30d: ['Usuarios únicos (30 días)', 'ultimo'],
       clics_descargar: ['Clics en «Descargar»', 'suma'], rebote_pct: ['Rebote (%)', 'media', ' %'] }, prefijos: { pag_: 'Página', origen_: 'Origen' } },
     blog: { nombre: 'Blog', ic: 'blog', claves: { visitas: ['Visitas', 'suma'], tiempo_seg: ['Tiempo de lectura (s)', 'media', ' s'], suscriptores: ['Suscriptores', 'ultimo'],
       clics_app: ['Clics hacia la app', 'suma'] }, prefijos: { art_: 'Artículo', origen_: 'Origen' } },
     instagram: { nombre: 'Instagram', ic: 'instagram', red: 1, claves: { seguidores: ['Seguidores', 'ultimo'], alcance: ['Alcance', 'suma'], interacciones: ['Interacciones', 'suma'], publicaciones: ['Publicaciones', 'suma'], clics_perfil: ['Clics en el enlace', 'suma'] } },
     tiktok: { nombre: 'TikTok', ic: 'tiktok', red: 1, claves: { seguidores: ['Seguidores', 'ultimo'], visualizaciones: ['Visualizaciones', 'suma'], interacciones: ['Interacciones', 'suma'], publicaciones: ['Publicaciones', 'suma'], clics_perfil: ['Clics en el enlace', 'suma'] } },
-    youtube: { nombre: 'YouTube', ic: 'youtube', red: 1, claves: { seguidores: ['Suscriptores', 'ultimo'], visualizaciones: ['Visualizaciones', 'suma'], interacciones: ['Interacciones', 'suma'], publicaciones: ['Vídeos', 'suma'] } },
+    youtube: { nombre: 'YouTube', ic: 'youtube', red: 1, claves: { seguidores: ['Suscriptores', 'ultimo'], visualizaciones: ['Visualizaciones ganadas', 'acumulado'], interacciones: ['Interacciones', 'suma'], publicaciones: ['Vídeos', 'ultimo'] } },
     linkedin: { nombre: 'LinkedIn', ic: 'linkedin', red: 1, claves: { seguidores: ['Seguidores', 'ultimo'], alcance: ['Impresiones', 'suma'], interacciones: ['Interacciones', 'suma'], publicaciones: ['Publicaciones', 'suma'] } },
     play: { nombre: 'Google Play', ic: 'play', tienda: 1, claves: { visitas: ['Visitas a la ficha', 'suma'], instalaciones: ['Instalaciones', 'suma'], desinstalaciones: ['Desinstalaciones', 'suma'],
       nota: ['Nota media', 'ultimo'], resenas: ['Reseñas', 'ultimo'], cierres_pct: ['Cierres inesperados (%)', 'ultimo', ' %'] } },
@@ -401,9 +402,20 @@
   // cifra manual en un rango: suma, última o media según la clave
   function filas(fuente, clave, desde, hasta) { return ST.MAN.filter((x) => x.fuente === fuente && x.clave === clave && x.fecha >= desde && x.fecha <= hasta); }
   function tipoDe(fuente, clave) { const F = FUENTES[fuente]; const c = F && F.claves[clave]; return c ? c[1] : 'suma'; }
+  // último valor guardado hasta una fecha (incluida), o null
+  function ultimoHasta(fuente, clave, fecha) { let u = null; ST.MAN.forEach((x) => { if (x.fuente === fuente && x.clave === clave && x.fecha <= fecha && (!u || x.fecha >= u.fecha)) u = x; }); return u ? u.valor : null; }
+  // primer valor guardado de siempre (punto de partida si no hay nada antes del periodo)
+  function primerValor(fuente, clave) { let u = null; ST.MAN.forEach((x) => { if (x.fuente === fuente && x.clave === clave && (!u || x.fecha < u.fecha)) u = x; }); return u ? u.valor : null; }
+  // lo ganado en un periodo de un total que crece: fin − (lo que había antes del periodo)
+  function ganado(fuente, clave, desde, hasta) {
+    const fin = ultimoHasta(fuente, clave, hasta); if (fin == null) return null;
+    const antes = ultimoHasta(fuente, clave, mas(desde, -1)); const base = antes != null ? antes : primerValor(fuente, clave);
+    return base == null ? null : Math.max(0, fin - base);
+  }
   function man(fuente, clave, desde, hasta) {
     const f = filas(fuente, clave, desde, hasta); if (!f.length) return null;
     const t = tipoDe(fuente, clave);
+    if (t === 'acumulado') return ganado(fuente, clave, desde, hasta);
     return t === 'ultimo' ? f[f.length - 1].valor : t === 'media' ? f.reduce((a, x) => a + x.valor, 0) / f.length : f.reduce((a, x) => a + x.valor, 0);
   }
   const manAct = (f, c) => { const r = rango(); return man(f, c, r.desde, r.hasta); };
@@ -411,6 +423,11 @@
     // lo «último» de antes = lo último que había al acabar el periodo anterior
     return t === 'ultimo' ? man(f, c, '0000-01-01', r.pHasta) : man(f, c, r.pDesde, r.pHasta); };
   const hayFuente = (f) => ST.MAN.some((x) => x.fuente === f);
+  // usuarios únicos: solo existen para 7 y 30 días (la función los guarda cada día); 90 días y 12 meses no los da el plan gratis de Vercel
+  const CLAVE_UNICOS = { '7d': 'usuarios_7d', '30d': 'usuarios_30d' };
+  const unicosWeb = () => (CLAVE_UNICOS[ST.per] ? manAct('web', CLAVE_UNICOS[ST.per]) : null);
+  const unicosPrev = () => (CLAVE_UNICOS[ST.per] ? manPrev('web', CLAVE_UNICOS[ST.per]) : null);
+  const unicosNota = () => (CLAVE_UNICOS[ST.per] ? 'personas distintas en el periodo' : 'el plan gratis de Vercel solo guarda 30 días de únicos');
   // serie semanal de una clave manual en el contexto (12 semanas o el periodo)
   function manSerie(fuente, clave) {
     const r = rango(), t = tipoDe(fuente, clave), sem = [];
@@ -418,7 +435,8 @@
     let ult = null;
     const vals = sem.map((s) => { const f = filas(fuente, clave, s, mas(s, 6));
       if (t === 'ultimo') { if (f.length) ult = f[f.length - 1].valor; else if (ult == null) { const a = filas(fuente, clave, '0000-01-01', mas(s, -1)); if (a.length) ult = a[a.length - 1].valor; } return ult; }
-      if (!f.length) return null; const sum = f.reduce((a, x) => a + x.valor, 0); return t === 'media' ? sum / f.length : sum; });
+      if (!f.length) return null; if (t === 'acumulado') return ganado(fuente, clave, s, mas(s, 6));
+      const sum = f.reduce((a, x) => a + x.valor, 0); return t === 'media' ? sum / f.length : sum; });
     return { labels: sem, vals };
   }
   // desglose por prefijo (páginas, artículos, orígenes) en el periodo
@@ -585,7 +603,7 @@
 
   function pagVistazo() {
     const c = datosComunes(), R = c.R, P = c.P, Pp = R.producto;
-    const visitas = manAct('web', 'visitas'), seg = sumaRedes('seguidores'), inst = sumaTiendas('instalaciones');
+    const visitas = manAct('web', 'paginas_vistas'), seg = sumaRedes('seguidores'), inst = sumaTiendas('instalaciones');
     const tarjetas = '<div class="grid g4">' +
       kpi({ titulo: 'Activas al mes', valor: Pp.activas.mes, prev: g(P, 'producto.activas.mes'), serie: serie(c.X, 'activas'), color: COLOR.activas, fuente: 'App', ir: 'app' }) +
       kpi({ titulo: 'Altas del periodo', valor: Pp.altas, prev: g(P, 'producto.altas'), serie: serie(c.X, 'altas'), color: COLOR.altas, fuente: 'App', ir: 'app' }) +
@@ -593,7 +611,7 @@
         serie: c.ret.map((x) => num(x.ret_7d_pct)), color: 'var(--s3)', fuente: 'App', ir: 'app', vacio: 'Hace falta una semana de altas con 5 personas o más.' }) +
       kpi({ titulo: 'Grupos activos (7 días)', valor: g(R, 'producto.grupos.activos_7_dias'), prev: g(P, 'producto.grupos.activos_7_dias'),
         serie: ST.HIST.map((h) => num(g(h.datos, 'producto.grupos.activos_7_dias'))), color: 'var(--s7)', fuente: 'Juntos', ir: 'app' }) +
-      kpi({ titulo: 'Visitas a la web', valor: visitas, prev: manPrev('web', 'visitas'), serie: manSerie('web', 'visitas').vals, color: COLOR.web, fuente: 'Web', mano: 1, ir: 'web', vacio: 'Apunta las visitas o conecta Vercel Analytics.' }) +
+      kpi({ titulo: 'Páginas vistas (web)', valor: visitas, prev: manPrev('web', 'paginas_vistas'), serie: manSerie('web', 'paginas_vistas').vals, color: COLOR.web, fuente: 'Web', mano: 1, ir: 'web', vacio: 'Conecta Vercel Analytics o apunta las páginas vistas.' }) +
       kpi({ titulo: 'Seguidores en redes', valor: seg, prev: sumaRedes('seguidores', true), serie: sumaSerie(redes(), 'seguidores'), color: 'var(--s5)', fuente: 'Redes', mano: 1, ir: 'redes', vacio: 'Apunta los seguidores de cada red.' }) +
       kpi({ titulo: 'Instalaciones', valor: inst, prev: sumaTiendas('instalaciones', true), serie: sumaSerie(tiendas(), 'instalaciones'), color: 'var(--s6)', fuente: 'Tiendas', mano: 1, ir: 'tiendas', vacio: 'Apunta las de Google Play y App Store.' }) +
       kpi({ titulo: 'Coste del mes', valor: g(R, 'datos_seguridad.coste_mes.total_usd'), suf: ' $', dec: 2, prev: g(P, 'datos_seguridad.coste_mes.total_usd'), mejor: 'menos',
@@ -613,7 +631,7 @@
     // tabla de canales
     const filasC = [
       ['app', 'App', 'Activas al mes', Pp.activas.mes, g(P, 'producto.activas.mes'), serie(c.X, 'activas'), COLOR.app, 'app'],
-      ['web', 'Web', 'Visitas', visitas, manPrev('web', 'visitas'), manSerie('web', 'visitas').vals, COLOR.web, 'web'],
+      ['web', 'Web', 'Páginas vistas', visitas, manPrev('web', 'paginas_vistas'), manSerie('web', 'paginas_vistas').vals, COLOR.web, 'web'],
       ['blog', 'Blog', 'Visitas', manAct('blog', 'visitas'), manPrev('blog', 'visitas'), manSerie('blog', 'visitas').vals, COLOR.blog, 'blog'],
     ].concat(redes().map((k) => [FUENTES[k].ic, FUENTES[k].nombre, 'Seguidores', manAct(k, 'seguidores'), manPrev(k, 'seguidores'), manSerie(k, 'seguidores').vals, COLOR[k], 'redes']))
      .concat(tiendas().map((k) => [FUENTES[k].ic, FUENTES[k].nombre, 'Instalaciones', manAct(k, 'instalaciones'), manPrev(k, 'instalaciones'), manSerie(k, 'instalaciones').vals, COLOR[k], 'tiendas']));
@@ -694,27 +712,27 @@
     const F = FUENTES[fuente];
     if (!hayFuente(fuente)) return paginaVacia(fuente, fuente === 'web' ? 'La web aún no tiene cifras' : 'El blog aún no tiene cifras',
       'Activa Vercel Web Analytics (sin cookies) y apunta aquí las cifras de cada semana, o importa el CSV que exporta Vercel. La conexión automática está propuesta en docs/57.');
-    const s = manSerie(fuente, 'visitas'), cl = fuente === 'web' ? 'clics_descargar' : 'clics_app';
-    const vis = manAct(fuente, 'visitas'), clics = manAct(fuente, cl);
-    const conv = vis && clics != null ? clics / vis * 100 : null, convP = manPrev(fuente, 'visitas') && manPrev(fuente, cl) != null ? manPrev(fuente, cl) / manPrev(fuente, 'visitas') * 100 : null;
+    const CV = fuente === 'web' ? 'paginas_vistas' : 'visitas';
+    const s = manSerie(fuente, CV), cl = fuente === 'web' ? 'clics_descargar' : 'clics_app';
+    const vis = manAct(fuente, CV), clics = manAct(fuente, cl);
+    const conv = vis && clics != null ? clics / vis * 100 : null, convP = manPrev(fuente, CV) && manPrev(fuente, cl) != null ? manPrev(fuente, cl) / manPrev(fuente, CV) * 100 : null;
     let cifras = '<div class="grid g4">' +
-      kpi({ titulo: 'Visitas', valor: vis, prev: manPrev(fuente, 'visitas'), serie: s.vals, color: COLOR[fuente], fuente: 'a mano', mano: 1 });
-    if (fuente === 'web') cifras += kpi({ titulo: 'Visitantes únicos', valor: manAct('web', 'visitantes'), prev: manPrev('web', 'visitantes'), serie: manSerie('web', 'visitantes').vals, color: 'var(--s3)' }) +
+      kpi({ titulo: fuente === 'web' ? 'Páginas vistas' : 'Visitas', valor: vis, prev: manPrev(fuente, CV), serie: s.vals, color: COLOR[fuente], fuente: 'a mano', mano: 1 });
+    if (fuente === 'web') cifras += kpi({ titulo: 'Usuarios únicos', valor: unicosWeb(), prev: unicosPrev(), color: 'var(--s3)', nota: unicosNota() }) +
       kpi({ titulo: 'Clics en «Descargar»', valor: clics, prev: manPrev('web', cl), serie: manSerie('web', cl).vals, color: 'var(--s2)' }) +
       kpi({ titulo: 'Conversión a descarga', valor: conv, suf: ' %', puntos: true, prev: convP, nota: 'clics ÷ visitas', color: 'var(--s6)' });
     else cifras += kpi({ titulo: 'Tiempo de lectura', valor: manAct('blog', 'tiempo_seg') != null ? manAct('blog', 'tiempo_seg') / 60 : null, suf: ' min', dec: 1, prev: manPrev('blog', 'tiempo_seg') != null ? manPrev('blog', 'tiempo_seg') / 60 : null, serie: manSerie('blog', 'tiempo_seg').vals, color: 'var(--s3)', nota: 'media por visita' }) +
       kpi({ titulo: 'Clics hacia la app', valor: clics, prev: manPrev('blog', cl), serie: manSerie('blog', cl).vals, color: 'var(--s2)' }) +
       kpi({ titulo: 'Suscriptores', valor: manAct('blog', 'suscriptores'), prev: manPrev('blog', 'suscriptores'), serie: manSerie('blog', 'suscriptores').vals, color: 'var(--s6)', vacio: 'Si algún día hay boletín.' });
     cifras += '</div>';
-    const evol = tarjeta('Visitas por semana', 'Últimas semanas', lineas({ labels: s.labels, area: true, series: [{ n: 'Visitas', c: COLOR[fuente], vals: s.vals }].concat(fuente === 'web' ? [{ n: 'Visitantes únicos', c: 'var(--s3)', vals: manSerie('web', 'visitantes').vals }] : []), alto: 230 }));
+    const evol = tarjeta(fuente === 'web' ? 'Páginas vistas por semana' : 'Visitas por semana', 'Últimas semanas', lineas({ labels: s.labels, area: true, series: [{ n: fuente === 'web' ? 'Páginas vistas' : 'Visitas', c: COLOR[fuente], vals: s.vals }], alto: 230 }));
     const origen = desglose(fuente, 'origen_');
     const ori = tarjeta('De dónde llegan', 'Visitas por origen en el periodo', origen.length ? partida(origen) : vacio('Sin orígenes', 'Apunta claves «origen_google», «origen_instagram»… o importa el CSV.', fuente, 'redes'));
     const pref = fuente === 'web' ? 'pag_' : 'art_', lista = desglose(fuente, pref);
     const top = tarjeta(fuente === 'web' ? 'Páginas más vistas' : 'Artículos más leídos', 'Visitas en el periodo', lista.length ? barras(lista, { c: COLOR[fuente], max: 10 }) :
       vacio('Sin desglose', 'Apunta claves «' + pref + 'nombre» o importa el CSV.', fuente, fuente));
-    const extra = fuente === 'web' ? '<div class="grid g2 mt">' + kpi({ titulo: 'Páginas vistas', valor: manAct('web', 'paginas_vistas'), prev: manPrev('web', 'paginas_vistas'), serie: manSerie('web', 'paginas_vistas').vals, color: 'var(--s7)' }) +
-      kpi({ titulo: 'Rebote', valor: manAct('web', 'rebote_pct'), suf: ' %', puntos: true, mejor: 'menos', prev: manPrev('web', 'rebote_pct'), serie: manSerie('web', 'rebote_pct').vals, color: 'var(--s8)', nota: 'se van sin ver otra página' }) + '</div>' : '';
-    return cifras + '<div class="grid g21 mt">' + evol + ori + '</div>' + '<div class="grid g2 mt">' + top + tarjeta('Apuntar cifras', 'Cada semana, 2 minutos', '<p class="muted" style="margin:0 0 12px;font-size:13px">Desde Vercel → Analytics copia visitas, visitantes, páginas y orígenes de la semana. Lo que vuelvas a meter con la misma fecha se corrige, no se duplica.</p><div class="fila" style="display:flex;gap:8px;flex-wrap:wrap">' + enchufar(fuente) + '</div>') + '</div>' + extra;
+    const extra = fuente === 'web' ? '<div class="grid g2 mt">' + kpi({ titulo: 'Rebote', valor: manAct('web', 'rebote_pct'), suf: ' %', puntos: true, mejor: 'menos', prev: manPrev('web', 'rebote_pct'), serie: manSerie('web', 'rebote_pct').vals, color: 'var(--s8)', nota: 'se van sin ver otra página' }) + '</div>' : '';
+    return cifras + '<div class="grid g21 mt">' + evol + ori + '</div>' + '<div class="grid g2 mt">' + top + tarjeta('Apuntar cifras', 'Cada semana, 2 minutos', '<p class="muted" style="margin:0 0 12px;font-size:13px">Desde Vercel → Analytics copia páginas vistas, usuarios únicos de 7 y 30 días y orígenes. Las cifras de Vercel se guardan solas cada día. Lo que vuelvas a meter con la misma fecha se corrige, no se duplica.</p><div class="fila" style="display:flex;gap:8px;flex-wrap:wrap">' + enchufar(fuente) + '</div>') + '</div>' + extra;
   }
 
   function paginaVacia(fuente, titulo, texto) {
@@ -966,7 +984,7 @@
     const meter = (f, c, v) => MAN.push({ fecha: '', fuente: f, clave: c, valor: v });
     todas.forEach((s, i) => {
       const k = i / todas.length, push = (f, c, v) => MAN.push({ fecha: s, fuente: f, clave: c, valor: Math.max(0, Math.round(v)) });
-      const vis = 180 + k * 900 + (azar() - 0.5) * 140; push('web', 'visitas', vis); push('web', 'visitantes', vis * 0.74); push('web', 'paginas_vistas', vis * 2.3); push('web', 'clics_descargar', vis * (0.28 + azar() * 0.05));
+      const vis = 180 + k * 900 + (azar() - 0.5) * 140; push('web', 'usuarios_7d', vis * 0.74); push('web', 'usuarios_30d', vis * 2.9); push('web', 'paginas_vistas', vis * 2.3); push('web', 'clics_descargar', vis * (0.28 + azar() * 0.05));
       MAN.push({ fecha: s, fuente: 'web', clave: 'rebote_pct', valor: Math.round((52 - k * 8 + (azar() - 0.5) * 6) * 10) / 10 });
       [['google', 0.46], ['directo', 0.22], ['instagram', 0.14], ['tiktok', 0.1], ['chatgpt', 0.05], ['otros', 0.03]].forEach(([o, p]) => push('web', 'origen_' + o, vis * p));
       [['inicio', 0.4], ['descargar', 0.18], ['funciones_juntos', 0.12], ['alternativa_splitwise', 0.1], ['blog', 0.09], ['seguridad', 0.05], ['ayuda', 0.04]].forEach(([o, p]) => push('web', 'pag_' + o, vis * p));
