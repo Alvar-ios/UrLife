@@ -29,15 +29,15 @@ async function leerYouTube(): Promise<Record<string, number>> {
   if (!s) throw new Error('canal de YouTube no encontrado')
   const cifras: Record<string, number> = {}
   // Si el canal oculta sus suscriptores, el campo no llega: se omite.
-  if (s.subscriberCount !== undefined) cifras.suscriptores = Number(s.subscriberCount)
+  if (s.subscriberCount !== undefined) cifras.seguidores = Number(s.subscriberCount)
   cifras.visualizaciones = Number(s.viewCount)
-  cifras.videos = Number(s.videoCount)
+  cifras.publicaciones = Number(s.videoCount)
   return cifras
 }
 
 // Vercel (web): visitas por día del rango (since/until en AAAA-MM-DD, by=day).
 // Se suman las páginas vistas. Los visitantes no se suman entre días (se repetirían).
-async function leerVercel(desde: string, hasta: string): Promise<{ paginas_vistas: number; dias: number; crudo: unknown }> {
+async function leerVercel(desde: string, hasta: string): Promise<{ paginas_vistas: number; visitas: number; dias: number; crudo: unknown }> {
   const token = Deno.env.get('VERCEL_TOKEN')
   const proyecto = Deno.env.get('VERCEL_PROJECT_ID')
   const equipo = Deno.env.get('VERCEL_TEAM_ID')
@@ -53,7 +53,9 @@ async function leerVercel(desde: string, hasta: string): Promise<{ paginas_vista
   const j = await r.json()
   const filas: { pageviews?: number }[] = Array.isArray(j.data) ? j.data : []
   const paginas_vistas = filas.reduce((suma, f) => suma + Number(f.pageviews ?? 0), 0)
-  return { paginas_vistas, dias: filas.length, crudo: j }
+  // Visitas = suma de visitantes por día (una persona que vuelve otro día cuenta dos veces).
+  const visitas = filas.reduce((suma, f) => suma + Number((f as { visitors?: number }).visitors ?? 0), 0)
+  return { paginas_vistas, visitas, dias: filas.length, crudo: j }
 }
 
 Deno.serve(async (req) => {
@@ -86,12 +88,15 @@ Deno.serve(async (req) => {
     const hasta = hoy.toISOString().slice(0, 10)
     const desde = new Date(hoy.getTime() - 6 * 86400000).toISOString().slice(0, 10)
     const web = await leerVercel(desde, hasta)
-    resultado.web = { paginas_vistas: web.paginas_vistas, dias: web.dias, desde, hasta }
+    resultado.web = { paginas_vistas: web.paginas_vistas, visitas: web.visitas, dias: web.dias, desde, hasta }
     // Respuesta cruda solo en modo prueba, para comprobar la forma de los datos.
     if (prueba) resultado.vercel_cruda = web.crudo
     if (!prueba) {
       const { error } = await sb.from('kpis_manual').upsert(
-        [{ fecha, fuente: 'web', clave: 'paginas_vistas', valor: web.paginas_vistas }],
+        [
+          { fecha, fuente: 'web', clave: 'paginas_vistas', valor: web.paginas_vistas },
+          { fecha, fuente: 'web', clave: 'visitas', valor: web.visitas },
+        ],
         { onConflict: 'fecha,fuente,clave' },
       )
       if (error) throw new Error('guardar web: ' + error.message)
