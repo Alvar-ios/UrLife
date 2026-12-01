@@ -1,18 +1,32 @@
-// kpis-leer: lee cada semana las cifras de YouTube y de la web (Vercel) y las guarda en kpis_manual.
-// Solo lectura de fuentes públicas + upsert en kpis_manual (fecha, fuente, clave, valor).
+// kpis-leer: lee cada día las cifras de YouTube y de la web (Vercel) y las guarda en kpis_manual.
+// Diseño (1/12/2026):
+//  · Páginas vistas y usuarios ÚNICOS se miden por periodo con una consulta propia (día, semana, mes).
+//    Los únicos NO se suman entre días: se piden al periodo completo.
+//  · YouTube guarda totales acumulados como foto del día (seguidores, visualizaciones, publicaciones);
+//    el panel calcula lo ganado por diferencia entre días.
 // Sin claves en el código: todo sale de los secretos de Supabase.
 // Modo prueba: ?prueba=1 devuelve lo leído SIN guardar nada.
 // Llamada: cabecera x-kpis-secreto = secreto KPIS_SECRETO.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
-// Lunes (UTC) de la semana de la fecha dada, en formato AAAA-MM-DD. Es la fecha de la fila semanal.
-function lunes(d = new Date()): string {
-  const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))
-  x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7))
-  return x.toISOString().slice(0, 10)
+// Fecha UTC en formato AAAA-MM-DD.
+function fechaDe(d = new Date()): string {
+  return d.toISOString().slice(0, 10)
 }
 
-// YouTube (opción A): datos públicos del canal con la clave de API.
+// Lunes (UTC) de la semana de la fecha dada.
+function lunesDe(d = new Date()): string {
+  const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))
+  x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7))
+  return fechaDe(x)
+}
+
+// Primer día (UTC) del mes de la fecha dada.
+function inicioMesDe(d = new Date()): string {
+  return fechaDe(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)))
+}
+
+// YouTube: totales del canal con la clave de API (foto del día).
 async function leerYouTube(): Promise<Record<string, number>> {
   const key = Deno.env.get('YT_API_KEY')
   const id = Deno.env.get('YT_CHANNEL_ID')
@@ -35,27 +49,22 @@ async function leerYouTube(): Promise<Record<string, number>> {
   return cifras
 }
 
-// Vercel (web): visitas por día del rango (since/until en AAAA-MM-DD, by=day).
-// Se suman las páginas vistas. Los visitantes no se suman entre días (se repetirían).
-async function leerVercel(desde: string, hasta: string): Promise<{ paginas_vistas: number; visitas: number; dias: number; crudo: unknown }> {
+// Vercel: páginas vistas y visitantes únicos de un rango (since/until, AAAA-MM-DD).
+async function contarVercel(desde: string, hasta: string): Promise<{ paginas_vistas: number; usuarios: number; crudo: unknown }> {
   const token = Deno.env.get('VERCEL_TOKEN')
   const proyecto = Deno.env.get('VERCEL_PROJECT_ID')
   const equipo = Deno.env.get('VERCEL_TEAM_ID')
   if (!token || !proyecto) throw new Error('faltan secretos de Vercel')
-  const url = new URL('https://api.vercel.com/v1/query/web-analytics/visits/aggregate')
+  const url = new URL('https://api.vercel.com/v1/query/web-analytics/visits/count')
   url.searchParams.set('projectId', proyecto)
   if (equipo) url.searchParams.set('teamId', equipo)
   url.searchParams.set('since', desde)
   url.searchParams.set('until', hasta)
-  url.searchParams.set('by', 'day')
   const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
   if (!r.ok) throw new Error(`Vercel respondió ${r.status}`)
   const j = await r.json()
-  const filas: { pageviews?: number }[] = Array.isArray(j.data) ? j.data : []
-  const paginas_vistas = filas.reduce((suma, f) => suma + Number(f.pageviews ?? 0), 0)
-  // Visitas = suma de visitantes por día (una persona que vuelve otro día cuenta dos veces).
-  const visitas = filas.reduce((suma, f) => suma + Number((f as { visitors?: number }).visitors ?? 0), 0)
-  return { paginas_vistas, visitas, dias: filas.length, crudo: j }
+  const d = j.data ?? {}
+  return { paginas_vistas: Number(d.pageviews ?? 0), usuarios: Number(d.visitors ?? 0), crudo: j }
 }
 
 Deno.serve(async (req) => {
@@ -63,8 +72,11 @@ Deno.serve(async (req) => {
     return new Response('no autorizado', { status: 401 })
   }
   const prueba = new URL(req.url).searchParams.get('prueba') === '1'
-  const fecha = lunes()
-  const resultado: Record<string, unknown> = { fecha, prueba }
+  const ahora = new Date()
+  const hoy = fechaDe(ahora)
+  const semana = lunesDe(ahora)
+  const mes = inicioMesDe(ahora)
+  const resultado: Record<string, unknown> = { hoy, semana, mes, prueba }
   const sb = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
@@ -75,7 +87,7 @@ Deno.serve(async (req) => {
     const cifras = await leerYouTube()
     resultado.youtube = cifras
     if (!prueba) {
-      const filas = Object.entries(cifras).map(([clave, valor]) => ({ fecha, fuente: 'youtube', clave, valor }))
+      const filas = Object.entries(cifras).map(([clave, valor]) => ({ fecha: hoy, fuente: 'youtube', clave, valor }))
       const { error } = await sb.from('kpis_manual').upsert(filas, { onConflict: 'fecha,fuente,clave' })
       if (error) throw new Error('guardar YouTube: ' + error.message)
     }
@@ -84,18 +96,23 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // Semana en curso: desde el lunes (fecha de la fila) hasta hoy. Se recalcula cada día.
-    const hasta = new Date().toISOString().slice(0, 10)
-    const desde = fecha
-    const web = await leerVercel(desde, hasta)
-    resultado.web = { paginas_vistas: web.paginas_vistas, visitas: web.visitas, dias: web.dias, desde, hasta }
+    const dia = await contarVercel(hoy, hoy)
+    const sem = await contarVercel(semana, hoy)
+    const mesC = await contarVercel(mes, hoy)
+    resultado.web = {
+      dia: { paginas_vistas: dia.paginas_vistas, usuarios: dia.usuarios },
+      semana: { usuarios: sem.usuarios },
+      mes: { usuarios: mesC.usuarios },
+    }
     // Respuesta cruda solo en modo prueba, para comprobar la forma de los datos.
-    if (prueba) resultado.vercel_cruda = web.crudo
+    if (prueba) resultado.vercel_cruda = { dia: dia.crudo, semana: sem.crudo, mes: mesC.crudo }
     if (!prueba) {
       const { error } = await sb.from('kpis_manual').upsert(
         [
-          { fecha, fuente: 'web', clave: 'paginas_vistas', valor: web.paginas_vistas },
-          { fecha, fuente: 'web', clave: 'visitas', valor: web.visitas },
+          { fecha: hoy, fuente: 'web', clave: 'paginas_vistas', valor: dia.paginas_vistas },
+          { fecha: hoy, fuente: 'web', clave: 'usuarios', valor: dia.usuarios },
+          { fecha: semana, fuente: 'web', clave: 'usuarios_semana', valor: sem.usuarios },
+          { fecha: mes, fuente: 'web', clave: 'usuarios_mes', valor: mesC.usuarios },
         ],
         { onConflict: 'fecha,fuente,clave' },
       )
