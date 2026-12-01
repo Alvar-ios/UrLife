@@ -101,7 +101,8 @@ public class AvisosBancoService extends NotificationListenerService {
 
         long ahora = System.currentTimeMillis();
         JSONArray cola = new JSONArray(p.getString("cola", "[]")), viva = new JSONArray();
-        for (int i = 0; i < cola.length(); i++) { JSONObject o = cola.getJSONObject(i); if (ahora - o.optLong("ts") < SIETE_DIAS) viva.put(o); }
+        // «¿Qué es?» (docs/44): lo «por revisar» no caduca nunca; solo caduca lo ya apuntado (7 días)
+        for (int i = 0; i < cola.length(); i++) { JSONObject o = cola.getJSONObject(i); if (o.optBoolean("porRevisar") || ahora - o.optLong("ts") < SIETE_DIAS) viva.put(o); }
         // repetidos: el mismo aviso que se actualiza (misma clave), o el mismo pago avisado por dos apps (banco + Google Wallet)
         // en 10 minutos. Dos pagos iguales de la misma app sí cuentan los dos (dos cafés).
         String clave = sbn.getKey() == null ? "" : sbn.getKey();
@@ -117,15 +118,35 @@ public class AvisosBancoService extends NotificationListenerService {
         if (repe) { p.edit().putString("recientes", recViva.toString()).apply(); return; }
         recViva.put(new JSONObject().put("importe", m.importe).put("entra", m.entra).put("ts", ahora).put("pkg", pkg).put("clave", clave));
 
+        // «¿Qué es?» (docs/44): un aviso que el lector no entiende va a la bandeja «por revisar». Nunca se apunta solo:
+        // no avisa, no se manda al servidor y no cuenta como apuntado hasta que tú digas qué es.
+        boolean porRevisar = "sinClasificar".equals(m.tipo);
         JSONObject it = new JSONObject()
             .put("id", UUID.randomUUID().toString()).put("pkg", pkg).put("app", etiqueta(ctx, ex, pkg))
-            .put("importe", m.importe).put("entra", m.entra).put("comercio", personaNo(m)).put("tipo", m.tipo).put("ts", ahora).put("uid", uid);
+            .put("importe", m.importe).put("entra", m.entra).put("comercio", personaNo(m)).put("tipo", m.tipo).put("ts", ahora).put("uid", uid)
+            .put("porRevisar", porRevisar);
         viva.put(it);
-        while (viva.length() > 100) viva.remove(0);
-        int sinVer = p.getInt("sinVer", 0) + 1;
+        while (viva.length() > 100 && recortarCola(viva)) { /* lo más viejo ya apuntado se va; lo «por revisar» se queda */ }
+        int sinVer = p.getInt("sinVer", 0) + (porRevisar ? 0 : 1);
         p.edit().putString("cola", viva.toString()).putString("recientes", recViva.toString()).putInt("sinVer", sinVer).apply();
+        if (porRevisar) return;
         avisar(ctx, it, sinVer);
         AvisosServidor.guardarEnSegundoPlano(ctx, it.optString("id")); // 12/11 (docs/40 C3): a tu cuenta aunque la app esté cerrada
+    }
+
+    /** Quita el aviso ya apuntado más viejo de la cola (nunca uno «por revisar»). false si no queda ninguno que quitar. */
+    static boolean recortarCola(JSONArray cola) {
+        for (int i = 0; i < cola.length(); i++) {
+            if (!cola.optJSONObject(i).optBoolean("porRevisar")) { cola.remove(i); return true; }
+        }
+        return false;
+    }
+
+    /** Cuántos avisos ya apuntados hay en la cola (sin los «por revisar»): es lo que suma el aviso del móvil. */
+    static int contarApuntados(JSONArray cola) {
+        int n = 0;
+        for (int i = 0; i < cola.length(); i++) if (!cola.optJSONObject(i).optBoolean("porRevisar")) n++;
+        return n;
     }
 
     /** docs/39b: en un Bizum o una transferencia, el «comercio» es otra persona: su nombre no se guarda. */

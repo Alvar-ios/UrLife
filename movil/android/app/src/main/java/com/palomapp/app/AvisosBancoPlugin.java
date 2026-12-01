@@ -64,7 +64,7 @@ public class AvisosBancoPlugin extends Plugin {
             JSArray cand = new JSArray();
             for (String pkg : p.getStringSet("candidatos", new HashSet<>())) cand.put(new JSObject().put("pkg", pkg).put("nombre", nombres.optString(pkg, pkg)));
             r.put("candidatos", cand);
-            r.put("pendientes", new JSONArray(p.getString("cola", "[]")).length());
+            r.put("pendientes", AvisosBancoService.contarApuntados(new JSONArray(p.getString("cola", "[]")))); // «por revisar» aparte (docs/44)
             r.put("vistos", new JSONArray(p.getString("vistos", "[]")));
             r.put("muestras", BuildConfig.DEBUG ? new JSONArray(p.getString("muestras", "[]")) : new JSONArray());
             r.put("prueba", BuildConfig.DEBUG);
@@ -180,8 +180,52 @@ public class AvisosBancoPlugin extends Plugin {
             JSArray a = call.getArray("ids"); if (a != null) for (Object o : a.toList()) ids.add(String.valueOf(o));
             JSONArray cola = new JSONArray(prefs().getString("cola", "[]")), queda = new JSONArray();
             for (int i = 0; i < cola.length(); i++) { JSONObject o = cola.getJSONObject(i); if (!ids.contains(o.optString("id"))) queda.put(o); }
-            prefs().edit().putString("cola", queda.toString()).putInt("sinVer", queda.length()).apply();
-            if (queda.length() == 0) NotificationManagerCompat.from(getContext()).cancel(AvisosBancoService.ID_AVISO);
+            prefs().edit().putString("cola", queda.toString()).putInt("sinVer", AvisosBancoService.contarApuntados(queda)).apply();
+            if (AvisosBancoService.contarApuntados(queda) == 0) NotificationManagerCompat.from(getContext()).cancel(AvisosBancoService.ID_AVISO);
+            call.resolve();
+        } catch (Exception e) { call.reject(e.getMessage()); }
+    }
+
+    /** «¿Qué es?» (docs/44): lo que no se ha clasificado se ignora (pasa a «ignoradas», sin caducar). { ids: [...] } */
+    @PluginMethod
+    public void ignorar(PluginCall call) {
+        synchronized (AvisosBancoService.CANDADO) { moverEntre(call, "cola", "ignoradas", true); }
+    }
+
+    /** «Deshacer» de ignorar: devuelve el aviso a la bandeja «por revisar». { ids: [...] } */
+    @PluginMethod
+    public void restaurar(PluginCall call) {
+        synchronized (AvisosBancoService.CANDADO) { moverEntre(call, "ignoradas", "cola", false); }
+    }
+
+    /** Lo ignorado (para ver y deshacer). */
+    @PluginMethod
+    public void ignoradas(PluginCall call) {
+        try {
+            JSArray a = new JSArray();
+            JSONArray l = new JSONArray(prefs().getString("ignoradas", "[]"));
+            for (int i = 0; i < l.length(); i++) a.put(l.getJSONObject(i));
+            JSObject r = new JSObject(); r.put("lista", a); call.resolve(r);
+        } catch (Exception e) { call.reject(e.getMessage()); }
+    }
+
+    /** Mueve avisos entre la cola y «ignoradas». soloRevisar: solo los que aún no se han clasificado. */
+    private void moverEntre(PluginCall call, String de, String a, boolean soloRevisar) {
+        try {
+            Set<String> ids = new HashSet<>();
+            JSArray arr = call.getArray("ids"); if (arr != null) for (Object o : arr.toList()) ids.add(String.valueOf(o));
+            JSONArray src = new JSONArray(prefs().getString(de, "[]")), dst = new JSONArray(prefs().getString(a, "[]")), queda = new JSONArray();
+            for (int i = 0; i < src.length(); i++) {
+                JSONObject o = src.getJSONObject(i);
+                boolean mover = ids.contains(o.optString("id")) && (!soloRevisar || o.optBoolean("porRevisar"));
+                if (mover) dst.put(o); else queda.put(o);
+            }
+            SharedPreferences.Editor ed = prefs().edit().putString(de, queda.toString()).putString(a, dst.toString());
+            if (de.equals("cola")) {
+                ed.putInt("sinVer", AvisosBancoService.contarApuntados(queda));
+                if (AvisosBancoService.contarApuntados(queda) == 0) NotificationManagerCompat.from(getContext()).cancel(AvisosBancoService.ID_AVISO);
+            }
+            ed.apply();
             call.resolve();
         } catch (Exception e) { call.reject(e.getMessage()); }
     }
@@ -193,7 +237,7 @@ public class AvisosBancoPlugin extends Plugin {
     }
     private void vaciarYa(PluginCall call) {
         SharedPreferences.Editor ed = prefs().edit();
-        ed.remove("cola").remove("recientes").remove("candidatos").remove("nombres").remove("deshechos").remove("vistos").remove("muestras").putInt("sinVer", 0);
+        ed.remove("cola").remove("ignoradas").remove("recientes").remove("candidatos").remove("nombres").remove("deshechos").remove("vistos").remove("muestras").putInt("sinVer", 0);
         if (Boolean.TRUE.equals(call.getBoolean("apagar", false))) { // al cerrar sesión: fuera claves, mapa y servidor
             for (String k : prefs().getAll().keySet()) if (k.startsWith("clave:")) ed.remove(k);
             ed.remove("mapa").putBoolean("servidor", false);

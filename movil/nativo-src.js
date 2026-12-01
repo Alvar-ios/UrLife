@@ -75,6 +75,10 @@ if (Capacitor.isNativePlatform()) {
       huella: (uid) => AB.huella({ uid }).then((r) => r && r.huella),
       deshechos: () => AB.deshechos().then((r) => (r && r.ids) || []).catch(() => []),
       quitar: (ids) => AB.quitar({ ids }),
+      // «¿Qué es?» (docs/44): lo que no se ha clasificado; ignorar lo pasa a «ignoradas» (no caduca) y restaurar lo devuelve
+      ignorar: (ids) => AB.ignorar({ ids }),
+      restaurar: (ids) => AB.restaurar({ ids }),
+      ignoradas: () => AB.ignoradas().then((r) => (r && r.lista) || []),
       vaciar: (apagar) => AB.vaciar({ apagar: !!apagar }),
       firebase: () => (AB.firebase ? AB.firebase().then((r) => !!(r && r.si)).catch(() => false) : Promise.resolve(false)),
       abiertoDesdeAviso: () => AB.abiertoDesdeAviso().then((r) => !!(r && r.si)).catch(() => false),

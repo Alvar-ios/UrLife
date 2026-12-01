@@ -2379,6 +2379,7 @@ async function saveMov() {
     // corta la respuesta y se reintenta, no se duplica), sale ya en pantalla, la hoja se cierra y se guarda por detrás.
     // Si al final no se puede guardar, se quita de la pantalla y el aviso ofrece «Reintentar» con lo escrito.
     const movId = FORM.id || nuevoIdMov(), cuentaElegida = FORM.cuenta, esNuevo = !FORM.id;
+    const bjId = FORM.bandejaId || null; // «¿Qué es?»: el aviso de la bandeja que se apunta con este movimiento
     const previo = ex ? Object.assign({}, ex) : null, tipoForm = FORM.tipo;
     toast(FORM.sinPrecioAviso ? 'Guardado sin participaciones: no hay precio de ese día. Añádelas cuando las sepas para que se valore.' : FORM.compQuitado ? 'Ya no está compartido: cuenta entero como tuyo' : FORM.id ? 'Movimiento actualizado' : 'Movimiento añadido');
     S._aterriza = movId;
@@ -2386,6 +2387,7 @@ async function saveMov() {
     // Calidad 11/11: «Reintentar» vuelve a guardar exactamente lo mismo (todos los campos y el mismo número: nunca duplica)
     const ok = await guardarMovAlInstante(movId, data, previo, esNuevo);
     if (!ok) return;
+    if (bjId) bandejaQuitar(bjId);
     if (reglaNueva && guardarRegla(reglaNueva, categoria, tipoForm)) toast('Guardado. Regla creada: «' + normDesc(reglaNueva) + '» → ' + categoria); // solo si se guardó
     if (data.metaId || (data.metaIds && data.metaIds.length) || (S.aportes || []).some((a) => a.movId === movId)) sincronizarAporte(Object.assign({ id: movId }, data));
     if (ponCuenta && categoria) { const pc = cfg().cuentaPorCat || {}, k = normName(categoria); if (pc[k] !== cuentaElegida) saveConfig({ cuentaPorCat: Object.assign({}, pc, { [k]: cuentaElegida }) }); }
@@ -10389,6 +10391,16 @@ function bindInvChart() {
   el.addEventListener('pointercancel', reset);
   el.addEventListener('pointerleave', reset);
 }
+// «¿Qué es?» (docs/44): intereses y dividendos son un ingreso aparte, no suman a la rentabilidad de tus valores
+function cobrosPeriodoHtml() {
+  const per = PERIODOS_INV.find((x) => x[0] === invPerClave('rentab')) || PERIODOS_INV[1], hoy = todayISO();
+  const desde = per && per[2] ? addDiasISO(hoy, -per[2]) : '';
+  const movs = S.movimientos.filter((m) => m.tipo === 'Ingreso' && m.categoria === 'Intereses y dividendos' && (!desde || (m.fecha || '') >= desde));
+  if (!movs.length) return '';
+  const total = movs.reduce((a, m) => a + Math.abs(num(m.importe)), 0);
+  return '<div class="card cobros-linea">Cobros de este periodo: <b class="tnum">' + money(total) + '</b> ' +
+    infoI('Son los intereses y dividendos que has apuntado como ingreso en este periodo. No cuentan en la rentabilidad de tus valores, que se calcula solo con lo que compras y vendes.', 'Qué son los cobros') + '</div>';
+}
 function rentabilidadHtml(grupos, valorActual) {
   const movs = movsValorables(grupos);
   if (!movs.length || valorActual == null) return '';
@@ -10467,7 +10479,7 @@ function renderInversiones() {
       '<div class="progress"><div style="width:' + Math.max(0, Math.min(100, total > 0 ? v / total * 100 : 0)) + '%"></div></div></div>').join('') + '</div>';
   }
   const sinVincular = grupos.filter((g) => !(g.activoId && g.conPart === g.n)).length;
-  h += (valoradas.length && valoradas.length === grupos.length ? rentabilidadHtml(grupos, sumValor) : '') + inflacionHtml() +
+  h += cobrosPeriodoHtml() + (valoradas.length && valoradas.length === grupos.length ? rentabilidadHtml(grupos, sumValor) : '') + inflacionHtml() +
     '<div class="summary-line">Valores de cierre del último día de mercado, en euros (los activos en otras monedas se convierten al cambio del Banco Central Europeo). «Invertido» es lo que aportaste.' +
     (sinVincular && valoradas.length ? ' ' + sinVincular + (sinVincular === 1 ? ' activo no se valora' : ' activos no se valoran') + ' porque no está vinculado: edita sus movimientos y elige el activo en el buscador.' : '') + '</div>';
   return h;
@@ -12261,6 +12273,7 @@ function avisoYaEsta(data, id) {
 function daysBetweenISO(a, b) { return Math.round((new Date(a + 'T12:00:00') - new Date(b + 'T12:00:00')) / 864e5); }
 let _avRecogiendo = false;
 async function avisosRecoger() {
+  bandejaCargar();
   const n = avNat() || atajosFuente(); if (!n || !S.user || !S.db || !S.loaded || !S.loaded.mov || !S.loaded.cfg || _avRecogiendo) return 0;
   _avRecogiendo = true;
   try {
@@ -12268,6 +12281,8 @@ async function avisosRecoger() {
     const hechos = []; let nuevos = 0;
     const yo = miUid(); let yaEstaban = 0;
     for (const it of lista) {
+      // «¿Qué es?» (docs/44): lo que el lector no ha clasificado NUNCA se apunta solo; se queda en la bandeja hasta que tú digas qué es
+      if (it && it.porRevisar) { if (it.uid && it.uid !== yo) hechos.push(it.id); continue; }
       if (!it || !it.id || !(Number(it.importe) > 0)) { if (it && it.id) hechos.push(it.id); continue; }
       if (it.uid && it.uid !== yo) { hechos.push(it.id); continue; } // leído con otra cuenta en este móvil: no se pasa a esta
       if (S.movimientos.some((m) => m.id === it.id)) { hechos.push(it.id); continue; } // ya guardado otra vez
@@ -12321,12 +12336,80 @@ function avisosApuntados() {
   const desde = Math.max(Number(cfg().avisosVisto) || 0, Date.now() - 14 * 864e5);
   return S.movimientos.filter((m) => m.origen === 'aviso' && (Number(m.creadoEn) || 0) > desde).sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
 }
+/* ---------- «¿Qué es?» · la bandeja de notificaciones sin clasificar (docs/44, rama fase44/bandeja) ----------
+   Lo que el lector de Android no ha podido entender. Vive solo en este móvil (la cola de Android): no va a cfg() ni a
+   Supabase, no caduca y NUNCA se apunta solo. Ingreso / Gasto abren el formulario de apuntar con lo del aviso; el aviso sale
+   de la bandeja solo cuando se guarda ese movimiento. «Ignorar» lo pasa a «Ignoradas», donde se puede deshacer. */
+function bandejaLista() { return (S._bandeja || []).filter((x) => x && x.porRevisar && x.id && (!x.uid || x.uid === miUid())); }
+function bandejaIgnoradasLista() { return (S._bjIgn || []).filter((x) => x && x.id && (!x.uid || x.uid === miUid())); }
+function bandejaRepintar() {
+  if (FORM && FORM.avisos && $('#sheetBackdrop')) return updateSheet(avisosHtml());
+  if (!$('#sheetBackdrop') && S.tab) render();
+}
+async function bandejaCargar() {
+  const n = avNat(); if (!n) return;
+  try {
+    const [lista, ign] = await Promise.all([n.pendientes().catch(() => []), n.ignoradas().catch(() => [])]);
+    const nueva = (lista || []).filter((x) => x && x.porRevisar), nuevaIgn = ign || [];
+    const cambio = JSON.stringify(nueva) !== JSON.stringify(S._bandeja || []) || JSON.stringify(nuevaIgn) !== JSON.stringify(S._bjIgn || []);
+    S._bandeja = nueva; S._bjIgn = nuevaIgn;
+    if (cambio) bandejaRepintar();
+  } catch (e) { /* sin aviso: se vuelve a mirar al abrir Avisos */ }
+}
+function bandejaFichaHtml(it) {
+  const hora = it.ts ? new Date(Number(it.ts)).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' }) : '';
+  const quien = it.comercio ? '<b class="bj-quien">' + escapeHtml(it.comercio) + '</b>' : '';
+  const dup = avisoYaEsta(avisoAMov(Object.assign({}, it, { entra: !!it.entra })), it.id);
+  return '<div class="bj-ficha">' +
+    '<div class="bj-top"><b class="tnum ' + (it.entra ? 'pos' : 'neg') + '">' + (it.entra ? '+' : '−') + money(Number(it.importe)) + '</b>' +
+    '<span>' + escapeHtml(nombreDePaquete(it.pkg, it.app)) + (hora ? ' · ' + escapeHtml(hora) : '') + '</span></div>' +
+    quien + (dup ? '<p class="bj-dup">Parece que ya lo tienes</p>' : '') +
+    '<div class="bj-botones"><button type="button" class="btn sm accent" ' + act('bandejaIngreso', it.id) + '>Ingreso</button>' +
+    '<button type="button" class="btn sm" ' + act('bandejaGasto', it.id) + '>Gasto</button>' +
+    '<button type="button" class="btn sm ghost" ' + act('bandejaIgnorar', it.id) + '>Ignorar</button></div></div>';
+}
+function bandejaTarjetaHtml() {
+  if (!avNat()) return '';
+  const l = bandejaLista(), ign = bandejaIgnoradasLista();
+  let h = '<div class="section-title">Por revisar</div><div class="card bj-card"><div class="bj-cab"><b>' + (l.length ? 'Por revisar: ' + l.length : 'Nada por revisar.') + '</b>' +
+    (l.length ? '<span>Toca para decir qué son.</span>' : '') + '</div>';
+  if (l.length) h += '<div class="bj-carrusel">' + l.map(bandejaFichaHtml).join('') + '</div>';
+  h += '<button type="button" class="btn sm ghost block" ' + act('bandejaVerIgn') + '>' + (S._bjIgnVer ? 'Ocultar ignoradas' : 'Ignoradas' + (ign.length ? ' (' + ign.length + ')' : '')) + '</button>';
+  if (S._bjIgnVer) h += ign.length ? ign.map((it) => '<div class="bj-ign"><span>' + (it.entra ? '+' : '−') + money(Number(it.importe)) + ' · ' + escapeHtml(nombreDePaquete(it.pkg, it.app)) + '</span>' +
+    '<button type="button" class="link" ' + act('bandejaDeshacer', it.id) + '>Deshacer</button></div>').join('') : '<p class="rec-hint">No hay nada ignorado.</p>';
+  return h + '</div>';
+}
+function bandejaApuntar(id, entra) {
+  const it = bandejaLista().find((x) => x.id === id); if (!it) return;
+  const d = avisoAMov(Object.assign({}, it, { entra: !!entra }));
+  openMovForm(null, { tipo: d.tipo, importe: d.importe, categoria: d.categoria, fecha: d.fecha, descripcion: d.descripcion, metodoPago: d.metodoPago, cuentaId: d.cuentaId });
+  if (FORM) FORM.bandejaId = id; // solo al guardar sale de la bandeja; cancelar lo deja donde estaba
+}
+async function bandejaQuitar(id) {
+  S._bandeja = (S._bandeja || []).filter((x) => x.id !== id);
+  const n = avNat(); if (n) await n.quitar([id]).catch(() => {});
+  bandejaRepintar();
+}
+async function bandejaIgnorar(id) {
+  const n = avNat(); if (!n) return;
+  const it = bandejaLista().find((x) => x.id === id); if (!it) return;
+  S._bandeja = (S._bandeja || []).filter((x) => x.id !== id);
+  await n.ignorar([id]).catch(() => {});
+  await bandejaCargar();
+  toast('Ignorado. Lo tienes en «Ignoradas» por si cambias de idea.', { deshacer: () => bandejaRestaurar(id) });
+}
+async function bandejaRestaurar(id) {
+  const n = avNat(); if (!n) return;
+  await n.restaurar([id]).catch(() => {});
+  await bandejaCargar();
+}
 function avisosInicioHtml() {
-  const l = avisosApuntados(); if (!l.length) return '';
+  const l = avisosApuntados(), pend = bandejaLista().length; if (!l.length && !pend) return '';
   const fila = (m) => '<div class="av-fila"><button type="button" class="av-txt tappable" ' + act('openMovForm', m.id) + '><b>' + escapeHtml(m.descripcion || m.categoria) + '</b><span>' +
     escapeHtml(fmtDateShort(m.fecha)) + ' · ' + escapeHtml(m.categoria || '') + '</span></button><b class="av-imp tnum ' + (m.tipo === 'Ingreso' ? 'pos' : 'neg') + '">' + (m.tipo === 'Ingreso' ? '+' : '−') + money(m.importe) + '</b>' +
     '<button type="button" class="icon-btn av-borrar" aria-label="Borrar ' + escapeHtml(m.descripcion || '') + '" ' + act('avBorrar', m.id) + '>' + ic('trash') + '</button></div>';
-  return '<div class="card av-card"><div class="av-cab"><span class="ic">' + ic('bell') + '</span><div><b>Apuntados de tus avisos</b><span>Toca uno para cambiarlo.</span></div></div>' +
+  const cuenta = pend ? '<button type="button" class="av-bj tappable" ' + act('avAbrir') + '><b>Por revisar: ' + pend + '</b><span>Toca para decir qué son.</span></button>' : '';
+  return '<div class="card av-card"><div class="av-cab"><span class="ic">' + ic('bell') + '</span><div><b>Apuntados de tus avisos</b><span>Toca uno para cambiarlo.</span></div></div>' + cuenta +
     l.slice(0, 5).map(fila).join('') + (l.length > 5 ? '<div class="av-mas">y ' + (l.length - 5) + ' más en Movimientos</div>' : '') +
     '<button type="button" class="btn sm ghost block" ' + act('avVale') + '>Están bien</button></div>';
 }
@@ -12823,7 +12906,7 @@ function avisosHtml() {
   const sw = (on, accion, arg) => '<button type="button" class="switch' + (on ? ' on' : '') + '" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" ' + act(accion, arg || '') + '></button>';
   // 12/11: cada interruptor se llama como su fila (un lector de pantalla decía solo «interruptor»). `t` ya viene escapado
   const fila = (t, sub, derecha) => '<div class="av-opt"><div><b>' + t + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>' + derecha.replace('role="switch"', 'role="switch" aria-label="' + t + '"') + '</div>';
-  let h = '<div class="handle"></div><h2>Avisos</h2>';
+  let h = '<div class="handle"></div><h2>Avisos</h2>' + bandejaTarjetaHtml();
   h += (nok ? '' : '<div class="card"><div class="av-nota">' + ic('bell') + ' Para recibirlos, PalomApp necesita permiso para mandarte avisos. <button type="button" class="btn sm accent" ' + act('avPermisoNotif') + '>Permitir avisos</button></div></div>') +
     '<div class="section-title">Importantes · suenan</div><div class="card">' +
     fila('Un pago fijo sin saldo', 'El día antes, si en esa cuenta no hay bastante', sw(ac.saldo, 'avRec', 'saldo')) + '</div>' +
@@ -14472,6 +14555,12 @@ function confirmDelete(el, fn) {
 const H = {
   // 11/11 · Avisos (docs/39)
   avAbrir: () => avisosAbrir(),
+  // «¿Qué es?» (docs/44)
+  bandejaIngreso: ([id]) => bandejaApuntar(id, true),
+  bandejaGasto: ([id]) => bandejaApuntar(id, false),
+  bandejaIgnorar: ([id]) => bandejaIgnorar(id),
+  bandejaDeshacer: ([id]) => bandejaRestaurar(id),
+  bandejaVerIgn: () => { S._bjIgnVer = !S._bjIgnVer; bandejaRepintar(); },
   // docs/47 · la guía «Que se apunten solos»
   guiaAbrirDesde: ([paso]) => { if (FORM && FORM.avisos) closeSheet(); setTimeout(() => guiaAbrir(paso || ''), FORM && FORM.avisos ? 280 : 0); },
   avisosPromoActivar: () => { const b = $('#sheetBackdrop'), hoja = !!b && !b.dataset.cerrando; if (hoja) closeSheet(); setTimeout(() => guiaAbrir(''), hoja ? 280 : 0); },

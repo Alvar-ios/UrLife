@@ -3034,7 +3034,7 @@ html[data-look="nuevo"] .sheet .actions:not(.fija) { position: relative; z-index
 /* 1 · aire entre la tarjeta grande de Inicio y lo que va justo debajo (avisos, invitaciones, sugerencias…) */
 html[data-look="nuevo"] .hero2 + :is(.av-card, .inv-ini, .gd-ini, .sug-card, .inf-ini, .tumes-sug, .iw-editar, .desc-linea, .avp) { margin-top: 16px; }
 /* 2 · scroll horizontal solo horizontal: sin deslizamiento vertical dentro ni salto de la hoja al llegar al borde */
-html[data-look="nuevo"] :is(.pill-row, .prox-scroll, .chips-nav, .mov-tools, .amigos-fila, .ins-scroll, .ins-circ, .cr-con, .cr-caras, .dm-tarros, .crear-rep-f, .jv-objs, .tr-lineas, .tema-chips, .plan-con, .agc-caras, .hist-chips, .jv6-amigos, .jv6-circ) {
+html[data-look="nuevo"] :is(.pill-row, .prox-scroll, .chips-nav, .mov-tools, .amigos-fila, .ins-scroll, .ins-circ, .cr-con, .cr-caras, .dm-tarros, .crear-rep-f, .jv-objs, .tr-lineas, .tema-chips, .plan-con, .agc-caras, .hist-chips, .jv6-amigos, .jv6-circ, .bj-carrusel) {
   overflow-y: hidden; overscroll-behavior-x: contain;
 }
 /* 3 · halos centrados (antes caían hacia abajo y parecían descentrados) */
@@ -3456,3 +3456,18 @@ html[data-look="nuevo"][data-theme="dark"] .jv-c .ins-aro-v { stroke: color-mix(
 /* ===== 30/11 · Foto de perfil de las demás personas en Juntos: el círculo recorta la foto ===== */
 html[data-look="nuevo"] .avatar.cara.con-foto { overflow: hidden; padding: 0; }
 html[data-look="nuevo"] .avatar.cara.con-foto .perfil-foto { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+
+/* ===== «¿Qué es?» · bandeja de notificaciones sin clasificar (fase44/bandeja, docs/44) ===== */
+html[data-look="nuevo"] .bj-carrusel { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 8px -4px 0; padding: 0 4px 4px; }
+html[data-look="nuevo"] .bj-ficha { flex: 0 0 100%; scroll-snap-align: start; display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: var(--surface-2, rgba(127,127,127,.08)); }
+html[data-look="nuevo"] .bj-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+html[data-look="nuevo"] .bj-top b { font-size: 20px; }
+html[data-look="nuevo"] .bj-top span, html[data-look="nuevo"] .bj-dup { font-size: 13px; color: var(--text-faint); margin: 0; }
+html[data-look="nuevo"] .bj-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+html[data-look="nuevo"] .bj-botones .btn { min-height: 44px; flex: 1 1 0; }
+html[data-look="nuevo"] .bj-cab { display: grid; gap: 2px; margin-bottom: 6px; }
+html[data-look="nuevo"] .bj-cab span { font-size: 13px; color: var(--text-faint); }
+html[data-look="nuevo"] .bj-ign { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; font-size: 14px; }
+html[data-look="nuevo"] .av-bj { display: grid; gap: 2px; width: 100%; text-align: left; padding: 10px 12px; margin: 0 0 8px; border-radius: 12px; background: var(--surface-2, rgba(127,127,127,.08)); border: 0; color: inherit; font: inherit; min-height: 44px; }
+html[data-look="nuevo"] .av-bj span { font-size: 13px; color: var(--text-faint); }
+html[data-look="nuevo"] .cobros-linea { font-size: 14px; }
