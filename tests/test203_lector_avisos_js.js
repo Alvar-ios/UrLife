@@ -8,7 +8,7 @@ let fails = 0, n = 0; const mal = (m) => { fails++; console.log('FAIL ' + m); };
   const e = makeEnv({ cfg: { app: { compararVersiones: false }, meta: { onboarded: true } } });
   await e.w.__APP__.main(); await sleep(300);
   const LA = e.w.__APP__.LA;
-  for (const f of ['LectorAvisosTest.java', 'LectorAvisosCalidadTest.java', 'LectorAvisosCalidad2Test.java']) {
+  for (const f of ['LectorAvisosTest.java', 'LectorAvisosCalidadTest.java', 'LectorAvisosCalidad2Test.java', 'LectorAvisosNotificacionesTest.java']) {
     const src = fs.readFileSync(path.join(DIR, f), 'utf8');
     const re = /^\s*(es|nada|sinPersona)\((.*)\);\s*(\/\/.*)?$/gm; let m;
     while ((m = re.exec(src))) {
@@ -19,7 +19,8 @@ let fails = 0, n = 0; const mal = (m) => { fails++; console.log('FAIL ' + m); };
         if (!r) { mal('NO LEE ' + caso); continue; }
         if (Math.abs(r.importe - imp) > 0.001) mal('IMPORTE ' + r.importe + ' (esperado ' + imp + ') ' + caso);
         if (r.entra !== entra) mal('SIGNO ' + caso);
-        if (com != null && com !== r.comercio) mal('COMERCIO «' + r.comercio + '» (esperado «' + com + '») ' + caso);
+        if (f === 'LectorAvisosNotificacionesTest.java') { if (r.tipo !== com) mal('TIPO ' + r.tipo + ' (esperado ' + com + ') ' + caso); }
+        else if (com != null && com !== r.comercio) mal('COMERCIO «' + r.comercio + '» (esperado «' + com + '») ' + caso);
       } else if (m[1] === 'nada') {
         const [pkg, t, x] = args.length === 2 ? ['x', ...args] : args, r = LA.leer(pkg, t, x);
         if (r) mal('APUNTA LO QUE NO ES ' + JSON.stringify(r) + ' [' + t + ' | ' + x + ']');
@@ -30,6 +31,13 @@ let fails = 0, n = 0; const mal = (m) => { fails++; console.log('FAIL ' + m); };
     }
   }
   if (n < 60) mal('solo se han encontrado ' + n + ' casos de Java');
+  // saldo y sin clasificar (01/12): un saldo nunca es un movimiento; un movimiento sin dirección queda sin clasificar
+  const sal = LA.saldo('es.santander', 'Santander', 'Te quedan 354,06 € en tu cuenta.');
+  if (!sal || sal.importe !== 354.06 || sal.tipo !== 'saldo') mal('SALDO ' + JSON.stringify(sal));
+  if (LA.leer('es.santander', 'Santander', 'Te quedan 354,06 € en tu cuenta.')) mal('EL SALDO SE APUNTA COMO MOVIMIENTO');
+  const sc = LA.sinClasificar('es.santander', 'Santander', 'Ha habido un movimiento de 1424.99 EUR en tu cuenta.');
+  if (!sc || sc.importe !== 1424.99 || sc.tipo !== 'sinClasificar') mal('SIN CLASIFICAR ' + JSON.stringify(sc));
+  if (LA.leer('es.santander', 'Santander', 'Ha habido un movimiento de 1424.99 EUR en tu cuenta.')) mal('SIN CLASIFICAR SE APUNTA');
   console.log('PASS ' + (n - fails) + ' de ' + n + ' casos de Java leen igual en JS');
   // números como en Java
   [['1.234,56', 1234.56], ['12,5', 12.5], ['12.50', 12.5], ['1,234.56', 1234.56], ['1 234,56', 1234.56], ['1.234', 1234]].forEach(([s, v]) => { if (LA.numero(s) !== v) mal('numero(' + s + ') = ' + LA.numero(s)); });

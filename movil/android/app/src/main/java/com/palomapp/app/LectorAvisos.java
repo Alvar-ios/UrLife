@@ -32,13 +32,20 @@ public final class LectorAvisos {
         + "confirma (tu|la|esta|el)|confirm (your|the)|pendiente|autoriza (la|esta|tu)|approve|preautoriz|retenci[oó]n|"
         + "rechazad|denegad|declined|fallid|failed|no se ha podido|cancelad|anulad|revertid|retrocedid|reversed|insufficient|fondos insuficientes|caducad|expirad|expired|"
         + "llegar[aá] (ma[nñ]ana|pronto|hoy|el d[ií]a)|se (cargar|cobrar|abonar|pagar)[aá]|cargaremos|cobraremos|abonaremos|pr[oó]ximo (recibo|cargo|pago)|vence|ma[nñ]ana se|recuerda|"
-        + "resumen|este mes has|esta semana has|en lo que va de|semanal|mensual|"
+        + "resumen|este mes has|esta semana has|en lo que va de|semanal|informe mensual|extracto mensual|"
         + "a tu (espacio|hucha|cuenta|ahorro|bolsillo|pocket|vault|meta)|entre tus cuentas|traspaso|to your (savings|space|pocket|vault)|"
         + "te (ha|han) (solicitado|pedido)|te pide|solicitud de|"
-        + "orden de (compra|venta)|plan de inversi|acciones|\\betf\\b|participaciones|has cambiado|cambio de divisa|"
+        + "orden de (compra|venta)|plan de inversi|has cambiado|cambio de divisa|"
         + "promoci[oó]n|sorteo|gana hasta|consigue|por cada amigo|invita a|cashback de hasta|descuento de|"
         + "l[ií]mite de (gasto|tu tarjeta|cr[eé]dito)|inicio de sesi[oó]n|has iniciado|nuevo dispositivo",
         F);
+    // Valores (acciones, ETF): compras y ventas se descartan, pero un cobro (dividendo, interés) sí se lee
+    private static final Pattern VALORES = Pattern.compile("acciones|\\betf\\b|participaciones", F);
+    private static final Pattern COBRO_VALORES = Pattern.compile("dividend|inter[eé]s|cup[oó]n|rendimiento", F);
+    // Frases de saldo («te quedan 354,06 €»): un saldo no es un movimiento. Solo sirve para comprobar el saldo; nunca se guarda.
+    private static final Pattern SALDO_INFO = Pattern.compile("te quedan|saldo (actual|disponible)|tu saldo (es|son|asciende)|quedan en tu cuenta|balance (actual|disponible)", F);
+    private static final Pattern MOV_PALABRAS = Pattern.compile("movimiento|compra|pago|pagad|cargo|cargad|recibo|adeudo|transferencia|bizum|ingreso|ingresad|abono|cobr|retirad|reintegro|inter[eé]s|dividend|n[oó]mina|devoluci|reembolso|recibid|te han|te ha ", F);
+    private static final Pattern MOVIMIENTO = Pattern.compile("\\bmovimiento\\b", F);
     // El saldo se quita del texto (un aviso de cargo que añade el saldo sí se lee)
     private static final Pattern SALDO = Pattern.compile("(tu saldo|saldo( disponible| actual)?|balance)\\b[^.!\\n]*", F);
 
@@ -51,7 +58,7 @@ public final class LectorAvisos {
 
     private static final Pattern ENTRA = Pattern.compile(
         "ingreso|ingresad|has recibido|te (han|ha) (enviado|transferido|pagado|devuelto|ingresado|hecho)|"
-        + "recibid[oa]s?|abono|abonad|devoluci[oó]n|devuelto|reembolso|n[oó]mina|intereses|dividendo|"
+        + "recibid[oa]s?|abono|abonad|devoluci[oó]n|devuelto|reembolso|n[oó]mina|inter[eé]s(?:es)?\\b|dividendo|"
         + "you (have )?received|received|refund|incoming|deposit|interest|paid you|been paid|sent you|has cobrado",
         F);
     private static final Pattern SALE = Pattern.compile(
@@ -70,6 +77,7 @@ public final class LectorAvisos {
         String todo = (t.isEmpty() ? "" : t + ". ") + x;
         if (todo.trim().isEmpty()) return null;
         if (IGNORAR.matcher(todo).find()) return null;
+        if (VALORES.matcher(todo).find() && !COBRO_VALORES.matcher(todo).find()) return null; // compra o venta de valores
         todo = SALDO.matcher(todo).replaceAll(" ");
 
         Double imp = null; String signo = null; int finImp = -1, iniImp = -1;
@@ -95,6 +103,40 @@ public final class LectorAvisos {
         String tipo = tipoDe(todo, entra);
         String comercio = entra ? "" : comercioDe(paquete, todo, t, iniImp, finImp, tipo); // en lo que entra suele haber una persona: no se guarda
         return new Movimiento(Math.round(imp * 100.0) / 100.0, entra, comercio, tipo);
+    }
+
+    /** Un saldo («te quedan 354,06 €»), no un movimiento. Solo para comprobar el saldo: nunca se apunta ni se guarda. Null si no es un saldo. */
+    public static Movimiento saldo(String paquete, String titulo, String texto) {
+        String todo = juntar(titulo, texto);
+        if (todo == null || IGNORAR.matcher(todo).find() || (VALORES.matcher(todo).find() && !COBRO_VALORES.matcher(todo).find())) return null;
+        if (!SALDO_INFO.matcher(todo).find() || MOV_PALABRAS.matcher(todo).find()) return null;
+        Double imp = importeDe(todo);
+        return imp == null ? null : new Movimiento(imp, false, "", "saldo");
+    }
+
+    /** Un movimiento de banco que no dice si entra o sale («Ha habido un movimiento de 12,50 €»). NO se apunta: queda para que lo decidas. Null si no encaja. */
+    public static Movimiento sinClasificar(String paquete, String titulo, String texto) {
+        String todo = juntar(titulo, texto);
+        if (todo == null || IGNORAR.matcher(todo).find() || (VALORES.matcher(todo).find() && !COBRO_VALORES.matcher(todo).find())) return null;
+        if (!MOVIMIENTO.matcher(todo).find()) return null;
+        Double imp = importeDe(SALDO.matcher(todo).replaceAll(" "));
+        return imp == null ? null : new Movimiento(imp, false, "", "sinClasificar");
+    }
+
+    private static String juntar(String titulo, String texto) {
+        String t = limpiar(titulo), x = limpiar(texto);
+        String todo = (t.isEmpty() ? "" : t + ". ") + x;
+        return todo.trim().isEmpty() ? null : todo;
+    }
+
+    private static Double importeDe(String todo) {
+        Matcher m = IMP_DESPUES.matcher(todo), a = IMP_ANTES.matcher(todo);
+        boolean hayD = m.find(), hayA = a.find();
+        Double imp = null;
+        if (hayD && (!hayA || m.start() <= a.start())) imp = numero(m.group(2));
+        else if (hayA) imp = numero(a.group(3));
+        if (imp == null || imp <= 0 || imp > 1_000_000) return null;
+        return Math.round(imp * 100.0) / 100.0;
     }
 
     private static boolean ordenEntra(String s) {
@@ -125,7 +167,7 @@ public final class LectorAvisos {
         String l = s.toLowerCase(Locale.ROOT);
         if (l.contains("bizum")) return "bizum";
         if (l.matches(".*(n[oó]mina|salario|sueldo|haberes|payroll).*")) return "nomina";
-        if (entra && l.matches(".*(intereses|interest).*")) return "intereses";
+        if (entra && l.matches(".*(inter[eé]s(?:es)?\\b|interest).*")) return "intereses";
         if (entra && l.contains("dividendo")) return "dividendo";
         if (l.matches(".*(cajero|retirada|has retirado|reintegro|withdraw|atm).*")) return "cajero";
         if (l.matches(".*(devoluci|devuelto|reembolso|refund).*")) return "devolucion";
