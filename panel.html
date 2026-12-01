@@ -761,7 +761,49 @@
         '<td style="padding:6px 8px">' + fmt(p.interacciones) + '</td>' +
         '<td style="padding:6px 8px">' + (p.enlace ? '<a href="' + esc(p.enlace) + '" target="_blank" rel="noopener">Ver</a>' : '') + '</td></tr>').join('') +
       '</tbody></table></div><button class="btn" data-ig="cargar" style="margin-top:10px">Actualizar</button>';
-    return '<div class="mt">' + tarjeta('Últimas publicaciones de Instagram', 'Cifras de hoy, en directo', cuerpo) + '</div>';
+    return '<div class="mt">' + tarjeta('Últimas publicaciones de Instagram', 'Cifras de hoy, en directo', cuerpo) + '</div>' + historialIgHtml();
+  }
+
+  // Historial de cada publicación (últimos 30 días), leído de instagram_publicaciones_dia.
+  function historialIgHtml() {
+    if (DEMO) return '';
+    const d = ST.igHist;
+    let cuerpo;
+    if (!d) cuerpo = '<p class="muted" style="margin:0 0 12px;font-size:13px">Cómo ha evolucionado cada publicación, día a día, en los últimos 30 días.</p><button class="btn" data-ig="historial">Ver historial</button>';
+    else if (d === 'cargando') cuerpo = '<p class="muted">Leyendo el historial…</p>';
+    else if (d.error) cuerpo = '<p class="err">' + esc(d.error) + '</p><button class="btn" data-ig="historial">Reintentar</button>';
+    else if (!d.length) cuerpo = '<p class="muted">Aún no hay historial. Se empieza a guardar con la lectura diaria de las 08:20.</p>';
+    else {
+      const por = {};
+      d.slice().sort((a, b) => a.fecha.localeCompare(b.fecha)).forEach((r) => { (por[r.publicacion_id] = por[r.publicacion_id] || []).push(r); });
+      const filas = Object.values(por).map((arr) => {
+        const ult = arr[arr.length - 1], pri = arr[0];
+        const dif = (k) => (ult[k] != null && pri[k] != null) ? ult[k] - pri[k] : null;
+        const signo = (x) => x == null ? '—' : (x > 0 ? '+' : '') + fmt(x);
+        return '<tr style="border-top:1px solid var(--line, #2a2a33)">' +
+          '<td style="padding:6px 8px">' + esc(ult.publicada ? new Date(ult.publicada).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '') + '</td>' +
+          '<td style="padding:6px 8px">' + esc(ult.tipo === 'VIDEO' ? 'Vídeo' : ult.tipo === 'CAROUSEL_ALBUM' ? 'Carrusel' : 'Imagen') + '</td>' +
+          '<td style="padding:6px 8px;width:110px"><div style="height:34px">' + spark(arr.map((r) => r.alcance || 0), COLOR.instagram) + '</div></td>' +
+          '<td style="padding:6px 8px"><b>' + fmt(ult.alcance) + '</b></td>' +
+          '<td style="padding:6px 8px">' + fmt(ult.me_gusta) + ' <span class="faint">(' + signo(dif('me_gusta')) + ')</span></td>' +
+          '<td style="padding:6px 8px">' + fmt(ult.guardados) + '</td>' +
+          '<td style="padding:6px 8px">' + fmt(ult.compartidos) + '</td>' +
+          '<td style="padding:6px 8px" class="faint">' + arr.length + ' ' + (arr.length === 1 ? 'día' : 'días') + '</td></tr>';
+      }).join('');
+      cuerpo = '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr>' +
+        ['Publicada', 'Tipo', 'Alcance (30 días)', 'Alcance hoy', 'Me gusta', 'Guardados', 'Compartidos', 'Fotos'].map((h) => '<th style="text-align:left;padding:6px 8px;font-weight:600" class="faint">' + h + '</th>').join('') + '</tr></thead><tbody>' + filas + '</tbody></table></div>' +
+        '<p class="faint" style="font-size:12px;margin:8px 0 0">Alcance y me gusta: lo que ha cambiado desde la primera foto guardada.</p><button class="btn" data-ig="historial" style="margin-top:10px">Actualizar</button>';
+    }
+    return '<div class="mt">' + tarjeta('Historial de publicaciones', 'Últimos 30 días, día a día', cuerpo) + '</div>';
+  }
+
+  async function cargarHist() {
+    ST.igHist = 'cargando'; pintar();
+    const hoy = new Date(), desde = new Date(Date.now() - 29 * 86400000);
+    const iso = (x) => x.toISOString().slice(0, 10);
+    const { data, error } = await sb.rpc('instagram_historial', { p_desde: iso(desde), p_hasta: iso(hoy) });
+    ST.igHist = error ? { error: 'No he podido leer el historial. ' + error.message } : (data || []);
+    pintar();
   }
 
   async function cargarIg() {
@@ -885,6 +927,7 @@
     if (t.dataset.ir) { ST.pag = t.dataset.ir; pintar(); window.scrollTo(0, 0); return; }
     if (t.dataset.per) { ST.per = t.dataset.per; guardar('panelPer', ST.per); ST.cargado = null; pintar(); cargar(); return; }
     if (t.dataset.ig === 'cargar') return cargarIg();
+    if (t.dataset.ig === 'historial') return cargarHist();
     if (t.dataset.apuntar) return hojaApuntar(t.dataset.apuntar);
     if (t.dataset.csv) return hojaApuntar(t.dataset.csv, true);
     if (t.id === 'tema') { ST.tema = ST.tema === 'light' ? 'dark' : 'light'; guardar('panelTema', ST.tema); document.documentElement.dataset.theme = ST.tema; pintar(); return; }
