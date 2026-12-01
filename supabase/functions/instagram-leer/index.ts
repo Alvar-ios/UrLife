@@ -28,6 +28,43 @@ async function leerInstagram(): Promise<Record<string, number>> {
   return cifras
 }
 
+// MODO PRUEBA AMPLIADO: pide todas las métricas posibles y devuelve la respuesta de Meta tal cual (sin token).
+async function sondear(cuenta: string, token: string): Promise<Record<string, unknown>> {
+  const base = 'https://graph.facebook.com/v21.0/'
+  const hoy = new Date()
+  const hace = (n: number) => Math.floor((Date.now() - n * 86400000) / 1000)
+  const llamadas: Record<string, string> = {
+    perfil: `${cuenta}?fields=followers_count,media_count,username,biography`,
+    cuenta_dia: `${cuenta}/insights?metric=reach,profile_views,website_clicks,accounts_engaged,total_interactions,follower_count&period=day&since=${hace(7)}&until=${Math.floor(Date.now() / 1000)}`,
+    cuenta_total_valor: `${cuenta}/insights?metric=reach,profile_views,website_clicks,accounts_engaged,total_interactions&period=day&metric_type=total_value&since=${hace(30)}&until=${Math.floor(Date.now() / 1000)}`,
+    audiencia_edad: `${cuenta}/insights?metric=follower_demographics&period=lifetime&metric_type=total_value&breakdown=age&timeframe=last_30_days`,
+    audiencia_ciudad: `${cuenta}/insights?metric=follower_demographics&period=lifetime&metric_type=total_value&breakdown=city&timeframe=last_30_days`,
+    publicaciones: `${cuenta}/media?fields=id,timestamp,media_type,like_count,comments_count&limit=5`,
+  }
+  const salida: Record<string, unknown> = {}
+  let primeraMedia: string | null = null
+  for (const [nombre, ruta] of Object.entries(llamadas)) {
+    const url = new URL(base + ruta)
+    url.searchParams.set('access_token', token)
+    try {
+      const r = await fetch(url)
+      const cuerpo = await r.json()
+      salida[nombre] = { estado: r.status, respuesta: cuerpo }
+      if (nombre === 'publicaciones' && cuerpo?.data?.[0]?.id) primeraMedia = cuerpo.data[0].id
+    } catch (e) {
+      salida[nombre] = { error: String((e as Error).message ?? e) }
+    }
+  }
+  if (primeraMedia) {
+    const url = new URL(`${base}${primeraMedia}/insights`)
+    url.searchParams.set('metric', 'reach,saved,shares,total_interactions,likes,comments')
+    url.searchParams.set('access_token', token)
+    const r = await fetch(url)
+    salida.detalle_publicacion = { estado: r.status, respuesta: await r.json() }
+  }
+  return salida
+}
+
 Deno.serve(async (req) => {
   if (req.headers.get('x-kpis-secreto') !== Deno.env.get('KPIS_SECRETO')) {
     return new Response('no autorizado', { status: 401 })
@@ -35,6 +72,13 @@ Deno.serve(async (req) => {
   const prueba = new URL(req.url).searchParams.get('prueba') === '1'
   const hoy = fechaDe()
   const resultado: Record<string, unknown> = { hoy, prueba }
+  if (new URL(req.url).searchParams.get('sondeo') === '1') {
+    const token = Deno.env.get('IG_TOKEN_INICIAL')
+    const cuenta = Deno.env.get('IG_USER_ID')
+    if (!token || !cuenta) return new Response('faltan secretos', { status: 500 })
+    const salida = await sondear(cuenta, token)
+    return new Response(JSON.stringify({ hoy, sondeo: true, ...salida }, null, 2), { headers: { 'Content-Type': 'application/json' } })
+  }
 
   try {
     const cifras = await leerInstagram()
