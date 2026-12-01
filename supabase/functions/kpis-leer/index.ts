@@ -164,7 +164,8 @@ Deno.serve(async (req) => {
   // Blog: visitas del día completo de ayer (la lectura de hoy estaría incompleta).
   try {
     const ayer = hace(1)
-    const b = await contarBlog(ayer, ayer)
+    // Desde ayer 00:00 hasta hoy 00:00 = el día completo de ayer (con el mismo día, Vercel solo cuenta una hora).
+    const b = await contarBlog(ayer, hoy)
     resultado.blog = { fecha: ayer, visitas: b.visitas, rutas: b.rutas }
     if (prueba) resultado.blog_cruda = b.crudo
     if (!prueba) {
