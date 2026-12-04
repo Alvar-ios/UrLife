@@ -1449,7 +1449,17 @@ function movCabHtml(dir) {
   if (modo === 'mes') { const [y, m] = p.slice(2).split('-').map(Number); lbl = MESES[m - 1]; sub = rangoTxt(y, m) + ' · ' + y; ant = p.slice(2) > lim.min; sig = p.slice(2) < lim.max; }
   else if (modo === 'anio') { lbl = p.slice(2); sub = 'el año entero'; ant = lbl > lim.min.slice(0, 4); sig = lbl < lim.max.slice(0, 4); }
   const anim = dir && !reduceMotion() ? ' ' + (dir > 0 ? 'desde-der' : 'desde-izq') : '';
-  const flecha = (d, ok, icono, aria) => '<button class="mov-flecha" aria-label="' + aria + '" ' + (ok ? act('movPerMover', d) : 'disabled') + '>' + ic(icono) + '</button>';
+  const flecha = (d, ok, icono, aria) => '<button class="mov-flecha ' + (d < 0 ? 'mov-fl-ant' : 'mov-fl-sig') + '" aria-label="' + aria + '" ' + (ok ? act('movPerMover', d) : 'disabled') + '>' + ic(icono) + '</button>';
+  if (modo !== 'todo' && versionDe('movSel') === 'nuevo') {
+    const [yy, mm] = modo === 'mes' ? p.slice(2).split('-').map(Number) : [Number(lbl), 0], conAnio = movVistaAct() !== 'calendario';
+    const mesTxt = modo === 'mes' ? MESES[mm - 1] : 'Año entero';
+    return '<div class="mov-cab mov-sel ' + modo + '">' + flecha(-1, ant, 'chevL', modo === 'anio' ? 'Año anterior' : 'Mes anterior') +
+      '<div class="mov-sel-txt">' +
+      '<button type="button" class="mov-sel-m' + (modo === 'mes' ? ' on' : '') + anim + '" aria-pressed="' + (modo === 'mes') + '" ' + (modo === 'mes' ? 'aria-label="' + mesTxt + ', mes elegido" tabindex="-1"' : act('movModoCab', 'mes')) + '><b>' + mesTxt + '</b></button>' +
+      '<button type="button" class="mov-sel-a' + (modo === 'anio' ? ' on' : '') + anim + '" aria-pressed="' + (modo === 'anio') + '" ' + (modo === 'anio' || !conAnio ? 'tabindex="-1"' : act('movModoCab', 'anio')) + (conAnio ? '' : ' disabled') + '>' + yy + '</button>' +
+      '</div>' + flecha(1, sig, 'chevR', modo === 'anio' ? 'Año siguiente' : 'Mes siguiente') +
+      '<button type="button" class="mov-sel-cal" aria-label="Elegir mes en el calendario" ' + act('movMesAbrir') + '>' + ic('calendar') + '</button></div>';
+  }
   return '<div class="mov-cab' + (modo === 'todo' ? ' todo' : '') + '"><div class="mov-cab-txt"><button class="mov-per-lbl' + anim + '" aria-label="Elegir mes" ' + act('movMesAbrir') + '><b>' + lbl + '</b><span class="mov-chev">' + ic('chevD') + '</span></button>' +
     '<div class="mov-cab-sub' + anim + '">' + sub + '</div>' +
     // 24/10: el año entero a un toque (antes, dentro de «Elegir mes»)
@@ -1628,7 +1638,7 @@ function movGestos(c) {
     el.addEventListener('touchend', (e) => {
       if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
       if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      const d = dx < 0 ? 1 : -1, b = c.querySelector('.mov-flechas .mov-flecha:' + (d > 0 ? 'last-child' : 'first-child'));
+      const d = dx < 0 ? 1 : -1, b = c.querySelector('.mov-cab .mov-flecha.' + (d > 0 ? 'mov-fl-sig' : 'mov-fl-ant'));
       if (b && !b.disabled) { S._swipeT = Date.now(); H.movPerMover([d]); }
     }, { passive: true });
   });
@@ -4898,6 +4908,7 @@ function insightsHtml() {
    un botón flotante deja ver cómo era antes y volver. Se registra aquí; se quita de la lista cuando ya no haga falta. ---- */
 const VERSIONES = {
   inicio: { txt: 'Inicio', desde: '2026-10-23', cerrada: '2026-10-29', def: 0, variantes: [['nueva', 'Nueva'], ['v2', '22 oct'], ['antes', 'Primera']] }, // «22 oct»: Inicio tal cual estaba antes de la v3
+  movSel: { txt: 'Mes y año', desde: '2026-12-04', variantes: [['nuevo', 'Nueva'], ['antes', 'Antes']] }, // 4/12 (docs/62 A1): mes centrado con flechas, el año debajo y el botón del calendario
   movResumen: { txt: 'En qué gastas', desde: '2026-10-18', cerrada: '2026-10-22', def: 2, variantes: [['barras', 'Barras'], ['mosaico', 'Mosaico'], ['anillo', 'Anillo']] },
   juntos: { txt: 'Juntos', desde: '2026-11-28', variantes: [['v5', 'Nueva'], ['filas', 'Antes'], ['nueva', '13 nov'], ['v2', '22 oct'], ['antes', 'Primera']] }, // 28/11 (docs/53 C): resumen, amigos como historias, grupos en tarjetas con foto y lo nuevo marcado; «Antes» = la de 22/11. 22/11 (docs/46 tanda 3): grupos en filas, personas y metas a un enlace; «Antes» = la de tarjetas y círculos (13/11); «22 oct»: la lista de personas de antes de los círculos
   dinero: { txt: 'Dinero', desde: '2026-10-23', cerrada: '2026-10-29', def: 0, variantes: [['formas', 'Formas'], ['tarros', 'Tarros'], ['anillos', 'Anillos'], ['antes', 'Antes'], ['camino', '22 oct']] }, // 23/10: «Formas» (con pestañas) sustituye a «Camino»; «22 oct» es Dinero tal cual estaba

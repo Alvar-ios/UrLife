@@ -4,8 +4,8 @@ const { makeEnv, sleep, click } = require('./harness.js');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const d = new Date(), pad = (n) => String(n).padStart(2, '0'), ym = d.getFullYear() + '-' + pad(d.getMonth() + 1);
 (async () => {
-  const e = makeEnv({ abrirVersiones: true, version: { movResumen: 0 }, cfg: { app: { categoriasGasto: [{ nombre: 'Supermercado', presupuesto: 300 }, { nombre: 'Ocio', presupuesto: 80 }, { nombre: 'Mascotas' }], ingresos: ['Nómina'] }, meta: { onboarded: true } },
-    movs: [{ id: 'n1', tipo: 'Ingreso', categoria: 'Nómina', importe: 2000, fecha: ym + '-01' }, { id: 's1', tipo: 'Gasto', categoria: 'Supermercado', importe: 40, fecha: ym + '-02' }, { id: 's2', tipo: 'Gasto', categoria: 'Transporte', importe: 20, fecha: ym + '-02' }] });
+  const e = makeEnv({ abrirVersiones: true, version: { movResumen: 0, movSel: 0 }, cfg: { app: { categoriasGasto: [{ nombre: 'Supermercado', presupuesto: 300 }, { nombre: 'Ocio', presupuesto: 80 }, { nombre: 'Mascotas' }], ingresos: ['Nómina'] }, meta: { onboarded: true } },
+    movs: [{ id: 'n1', tipo: 'Ingreso', categoria: 'Nómina', importe: 2000, fecha: ym + '-01' }, { id: 's1', tipo: 'Gasto', categoria: 'Supermercado', importe: 40, fecha: ym + '-02' }, { id: 's2', tipo: 'Gasto', categoria: 'Transporte', importe: 20, fecha: ym + '-02' }, { id: 'o1', tipo: 'Gasto', categoria: 'Ocio', importe: 5, fecha: (d.getFullYear() - 2) + '-03-10' }] });
   await sleep(150);
   const A = e.w.__APP__, H = A.H, S = A.S, doc = e.doc;
   H.goTab(['movimientos']); await sleep(30);
@@ -17,6 +17,19 @@ const d = new Date(), pad = (n) => String(n).padStart(2, '0'), ym = d.getFullYea
   ok(!doc.querySelector('.gc-total') && !/presupuestados/.test(doc.querySelector('.gc-card').textContent), 'A3 · sin el total repetido ni la frase de presupuestados');
   click(e, 'presTodas'); await sleep(20);
   ok(filas().indexOf('Ocio') >= 0 && filas().indexOf('Mascotas') >= 0, 'A3 · al desplegar salen las categorías sin gasto');
+  // A1 · selector de mes y año
+  const cab = () => doc.querySelector('.mov-cab.mov-sel');
+  ok(!!cab() && doc.querySelector('.mov-sel-m.on') && !doc.querySelector('.mov-sel-a.on'), 'A1 · el mes sale elegido y el año debajo, apagado');
+  const per0 = S.movPeriodo || (A.movPerNorm ? A.movPerNorm(S.movPeriodo) : '');
+  click(e, 'movPerMover', -1); await sleep(450);
+  ok(/^m:/.test(S.movPeriodo) && S.movPeriodo !== per0, 'A1 · la flecha cambia de mes (' + S.movPeriodo + ')');
+  const yAntes = Number(String(S.movPeriodo).slice(2, 6));
+  click(e, 'movModoCab', 'anio'); await sleep(450);
+  ok(/^y:/.test(S.movPeriodo) && !!doc.querySelector('.mov-sel-a.on') && !doc.querySelector('.mov-sel-m.on'), 'A1 · al tocar el año pasa a ser el elegido y el mes se apaga');
+  click(e, 'movPerMover', -1); await sleep(450);
+  ok(S.movPeriodo === 'y:' + (yAntes - 1), 'A1 · con el año elegido las flechas cambian de año (' + S.movPeriodo + ')');
+  click(e, 'movModoCab', 'mes'); await sleep(450);
+  ok(/^m:/.test(S.movPeriodo) && !!doc.querySelector('.mov-sel-cal'), 'A1 · se vuelve al mes y queda el botón del calendario');
   console.log(fails ? 'FALLOS: ' + fails : 'Todo bien');
   process.exit(fails ? 1 : 0);
 })();

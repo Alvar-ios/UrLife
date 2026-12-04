@@ -3469,3 +3469,20 @@ html[data-look="nuevo"] .hero2 .hero-arrow::before { content: ''; position: abso
 .sinc-bar button { position: relative; }
 .sinc-bar button::before { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: -16px; }
 html[data-look="nuevo"] button.gd-link { min-height: 44px; min-width: 44px; padding: 0 10px; }
+
+/* 4/12 · docs/62 A1: selector de mes y año. El elegido en grande, el otro apagado; las flechas cambian de mes o de año según el elegido. */
+html[data-look="nuevo"] .mov-cab.mov-sel { justify-content: center; gap: var(--sp-2); }
+html[data-look="nuevo"] .mov-sel-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0; }
+html[data-look="nuevo"] .mov-sel-m, html[data-look="nuevo"] .mov-sel-a { border: none; background: none; color: var(--text); font: inherit; cursor: pointer; padding: 0 var(--sp-3); min-height: 24px; }
+html[data-look="nuevo"] .mov-sel-m b { font-family: var(--font-display); font-weight: var(--num-peso); font-size: var(--fs-2xl); letter-spacing: -.02em; line-height: 1.1; white-space: nowrap; }
+html[data-look="nuevo"] .mov-sel-a { font-size: var(--fs-s); font-variant-numeric: tabular-nums; position: relative; }
+html[data-look="nuevo"] .mov-sel.mes .mov-sel-a { color: var(--text-faint); }
+html[data-look="nuevo"] .mov-sel.anio .mov-sel-m { color: var(--text-faint); }
+html[data-look="nuevo"] .mov-sel.anio .mov-sel-m b { font-size: var(--fs-s); font-family: inherit; font-weight: 400; letter-spacing: 0; }
+html[data-look="nuevo"] .mov-sel.anio .mov-sel-a { color: var(--text); font-family: var(--font-display); font-weight: var(--num-peso); font-size: var(--fs-2xl); letter-spacing: -.02em; line-height: 1.1; order: -1; }
+html[data-look="nuevo"] .mov-sel-a:disabled { cursor: default; }
+html[data-look="nuevo"] .mov-sel-m::after, html[data-look="nuevo"] .mov-sel-a::after { content: ''; position: absolute; inset: -8px 0; }
+html[data-look="nuevo"] .mov-sel-m { position: relative; }
+html[data-look="nuevo"] .mov-sel-cal { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper-raised); color: var(--text); display: grid; place-items: center; cursor: pointer; position: relative; }
+html[data-look="nuevo"] .mov-sel-cal .i { width: 18px; height: 18px; }
+html[data-look="nuevo"] .mov-sel-cal::after { content: ''; position: absolute; inset: -4px; }
