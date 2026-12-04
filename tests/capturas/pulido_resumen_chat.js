@@ -22,6 +22,10 @@ let malos = 0; const mal = (m) => { malos++; console.log('  MAL ' + m); };
   // 1) Movimientos · Resumen
   await p.evaluate(() => { const A = window.__APP__; if (!A.cfg().compararVersiones) A.H.compararToggle([]); A.S.tab = 'movimientos'; A.render(); }); await p.waitForTimeout(900);
   await p.screenshot({ path: path.join(OUT, 'mov-resumen.png') });
+  await p.evaluate(() => { document.querySelectorAll('.kpi').forEach((k) => { if (!k.querySelector('.kpi-chip')) { const c = document.createElement('span'); c.className = 'kpi-chip baja'; c.textContent = '↓ 23 %'; k.appendChild(c); } }); });
+  await p.screenshot({ path: path.join(OUT, 'mov-chips.png'), clip: { x: 0, y: 300, width: 390, height: 240 } });
+  const ch2 = await p.evaluate(() => [...document.querySelectorAll('.kpi')].map((k) => { const c = k.querySelector('.kpi-chip'), l = k.querySelector('.l'), v = k.querySelector('.v'); if (!c) return null; const rc = c.getBoundingClientRect(), a = [l, v].filter(Boolean).map((e) => { const r = e.getBoundingClientRect(); const t = document.createRange(); t.selectNodeContents(e); const rt = t.getBoundingClientRect(); return !(rc.right < rt.left || rc.left > rt.right || rc.bottom < rt.top || rc.top > rt.bottom); }); return a.some(Boolean); }));
+  console.log('chips pisan', JSON.stringify(ch2)); if (ch2.some((x) => x)) mal('la nota de fluctuación pisa un texto');
   await p.screenshot({ path: path.join(OUT, 'mov-mes.png'), clip: { x: 0, y: 0, width: 390, height: 330 } });
   const cab = await p.evaluate(() => { const m = document.querySelector('.mov-sel-m b'), c = document.querySelector('.mov-cab.mov-sel'); if (!m || !c) return null; const rm = m.getBoundingClientRect(), rc = c.getBoundingClientRect(), W = innerWidth, fl = [...document.querySelectorAll('.mov-cab .mov-flecha')].map((e) => e.getBoundingClientRect()); return { centro: Math.round((rm.left + rm.right) / 2), pantalla: W / 2, gapIzq: Math.round(rm.left - fl[0].right), gapDer: Math.round(fl[1].left - rm.right) }; });
   console.log('cabecera', JSON.stringify(cab));

@@ -3624,3 +3624,10 @@ html[data-look="nuevo"] .msg-in:focus { border-color: var(--accent); box-shadow:
 html[data-look="nuevo"] .msg-in::placeholder { color: var(--text-faint); }
 html[data-look="nuevo"] .msg-env { width: 48px; height: 48px; min-width: 48px; border-radius: 50%; padding: 0; display: grid; place-items: center; }
 html[data-look="nuevo"] .msg-gasto .msg-lista { max-height: 28vh; overflow-y: auto; }
+
+/* 5/12 · flechas del selector de mes/año flotantes (sin círculo) y la nota de «respecto al mes anterior» abajo a la derecha, junto a la cifra (ya no pisa el título) */
+html[data-look="nuevo"] .mov-cab.mov-sel .mov-flecha { background: none; border: none; box-shadow: none; width: 44px; height: 44px; color: var(--text-soft, var(--text)); }
+html[data-look="nuevo"] .mov-cab.mov-sel .mov-flecha .i { width: 24px; height: 24px; }
+html[data-look="nuevo"] .mov-cab.mov-sel .mov-flecha:disabled { opacity: .22; }
+html[data-look="nuevo"] .mm-anio .mov-flecha { background: none; border: none; box-shadow: none; }
+html[data-look="nuevo"] .kpi .kpi-chip { top: auto; bottom: 14px; right: 12px; }
