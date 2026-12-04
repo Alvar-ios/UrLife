@@ -44,6 +44,7 @@ const ICONS = {
   velas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v3M7 15v3M17 6v3M17 18v3"/><rect x="5" y="6" width="4" height="9" rx="1"/><rect x="15" y="9" width="4" height="9" rx="1"/></svg>',
   coche2: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16.5V13l1.6-4.2A2.5 2.5 0 0 1 8 7h8a2.5 2.5 0 0 1 2.4 1.8L20 13v3.5"/><path d="M3 13h18v3.5H3z"/><path d="M6 16.5V19M18 16.5V19"/><circle cx="7.5" cy="14.8" r=".7" fill="currentColor" stroke="none"/><circle cx="16.5" cy="14.8" r=".7" fill="currentColor" stroke="none"/><path d="M6 11h12"/></svg>',
   persona: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.3A8 8 0 1 1 21 12z"/></svg>',
   bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>',
@@ -1656,6 +1657,72 @@ function swHtml() {
     '<div class="card sw-res"><b>' + (nG + nP ? 'Voy a importar ' + nG + (nG === 1 ? ' gasto' : ' gastos') + (nP ? ' y ' + nP + (nP === 1 ? ' pago' : ' pagos') : '') : 'No hay nada que importar todavía') + '</b>' + (noTxt ? '<div class="rec-hint">Se quedan fuera: ' + escapeHtml(noTxt) + '.</div>' : '') + '</div>' +
     '<div class="actions"><button class="btn ghost block" ' + act('closeSheet') + '>Cancelar</button><button class="btn accent block" ' + act('swImportar') + (nG + nP && !F.guardando ? '' : ' disabled') + '>' + (F.guardando ? 'Importando…' : 'Importar') + '</button></div>';
 }
+/* ---- Comentarios de un gasto y chat del grupo (4/12, docs/62 B6 fase 1). Una sola tabla (mensajes_grupo): con gasto = comentario, sin gasto = chat.
+   Todo pasa por funciones del servidor (mensajes_grupo, enviar_mensaje, borrar_mensaje). Si no existen aún, la caja no se enseña. ---- */
+function msgKey(gid, cid) { return gid + '|' + (cid || 'chat'); }
+function msgEst(key) { S._msgs = S._msgs || {}; return S._msgs[key] || (S._msgs[key] = { lista: [], cargado: false, cargando: false, error: '', noHay: false }); }
+function msgHora(iso) {
+  const d = new Date(iso); if (isNaN(d)) return '';
+  const hoy = new Date(), p = (n) => String(n).padStart(2, '0'), h = p(d.getHours()) + ':' + p(d.getMinutes());
+  return d.toDateString() === hoy.toDateString() ? h : d.getDate() + '/' + (d.getMonth() + 1) + ' ' + h;
+}
+function msgInnerHtml(gid, cid) {
+  const g = grupoDe(gid), E = msgEst(msgKey(gid, cid)), yo = miUid(), esChat = !cid;
+  if (E.noHay || !g || !S.db || !S.db.rpc) return '';
+  const lista = E.lista.map((m) => {
+    const mio = m.autor === yo, puede = mio || !!g.soyAdmin;
+    return '<div class="msg' + (mio ? ' mio' : '') + '">' + caraHtml(aliasDe(gid, m.autor), nombreDe(gid, m.autor), 'mini') + '<div class="msg-c"><div class="msg-t"><b>' + escapeHtml(mio ? 'Tú' : nombreDe(gid, m.autor)) + '</b> <span>' + escapeHtml(msgHora(m.creadoEn)) + '</span>' +
+      (puede ? '<button type="button" class="icon-btn msg-x" aria-label="Borrar mensaje" ' + act('msgBorrar', msgKey(gid, cid), m.id) + '>' + ic('trash') + '</button>' : '') + '</div><div class="msg-x-t">' + escapeHtml(m.texto) + '</div></div></div>';
+  }).join('');
+  return '<div class="msg-lista" aria-live="polite">' + (lista || (E.cargado ? '<div class="rec-hint">' + (esChat ? 'Aún no hay mensajes. Escribe el primero.' : 'Aún no hay comentarios.') + '</div>' : '<div class="rec-hint">Cargando…</div>')) + '</div>' +
+    (E.error ? '<div class="rec-hint msg-err">' + escapeHtml(E.error) + '</div>' : '') +
+    '<div class="msg-nuevo"><input type="text" class="msg-in" maxlength="1000" placeholder="' + (esChat ? 'Escribe un mensaje' : 'Escribe un comentario') + '" aria-label="' + (esChat ? 'Mensaje' : 'Comentario') + '" enterkeyhint="send" data-msgkey="' + escapeHtml(msgKey(gid, cid)) + '">' +
+    '<button type="button" class="btn accent msg-env" aria-label="Enviar" ' + act('msgEnviar', msgKey(gid, cid)) + '>' + ic('send') + '</button></div>';
+}
+function msgBoxHtml(gid, cid) {
+  if (!S.db || !S.db.rpc || !grupoDe(gid)) return '';
+  const k = msgKey(gid, cid), E = msgEst(k);
+  setTimeout(() => msgCargar(gid, cid), 0);
+  return '<div class="msg-box' + (cid ? ' msg-gasto' : '') + '" data-msgbox="' + escapeHtml(k) + '" data-gid="' + escapeHtml(gid) + '" data-cid="' + escapeHtml(cid || '') + '">' + (cid ? '<div class="msg-tit">' + ic('chat') + ' Comentarios</div>' : '') + (E.noHay ? '' : msgInnerHtml(gid, cid)) + '</div>';
+}
+function msgPintar(key) {
+  document.querySelectorAll('[data-msgbox]').forEach((box) => {
+    if (box.getAttribute('data-msgbox') !== key) return;
+    const gid = box.getAttribute('data-gid'), cid = box.getAttribute('data-cid') || null;
+    const inp = box.querySelector('.msg-in'), val = inp ? inp.value : '', foco = inp && document.activeElement === inp;
+    const lista = box.querySelector('.msg-lista'), abajo = lista ? lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40 : true;
+    const tit = box.querySelector('.msg-tit'), ti = tit ? tit.outerHTML : '';
+    box.innerHTML = ti + msgInnerHtml(gid, cid);
+    const n = box.querySelector('.msg-in'); if (n) { n.value = val; if (foco) n.focus(); }
+    const l2 = box.querySelector('.msg-lista'); if (l2 && abajo) l2.scrollTop = l2.scrollHeight;
+  });
+}
+async function msgCargar(gid, cid, forzar) {
+  const k = msgKey(gid, cid), E = msgEst(k);
+  if (E.cargando || (E.cargado && !forzar) || E.noHay || sinRedAhora()) return;
+  E.cargando = true;
+  try {
+    const r = await S.db.rpc('mensajes_grupo', { p_grupo: gid, p_compartido: cid || null, p_antes: null, p_limite: 50 });
+    const filas = (Array.isArray(r) ? r : []).map((m) => ({ id: m.id, autor: m.autor, texto: m.texto, creadoEn: m.creado_en || m.creadoEn }));
+    E.lista = filas.slice().reverse(); E.cargado = true; E.error = '';
+  } catch (e) {
+    const t = String((e && (e.code || e.message)) || '');
+    if (/PGRST202|42883|does not exist|Could not find/i.test(t)) E.noHay = true; else if (!E.cargado) E.error = 'No he podido cargar los mensajes.';
+  }
+  E.cargando = false; msgPintar(k); msgVigilar();
+}
+// Mientras el chat de un grupo está a la vista, mira cada 15 s si hay mensajes nuevos
+function msgVigilar() {
+  if (S._msgT) return;
+  S._msgT = setInterval(() => {
+    const cajas = Array.from(document.querySelectorAll('[data-msgbox]'));
+    if (!cajas.length) { clearInterval(S._msgT); S._msgT = null; return; }
+    if (document.hidden) return;
+    cajas.forEach((b) => msgCargar(b.getAttribute('data-gid'), b.getAttribute('data-cid') || null, true));
+  }, 15000);
+}
+function comentariosGastoHtml(c, cp) { return c && c.tipo !== 'Liquidación' && cp && cp.dest === 'g:' + c.grupoId ? msgBoxHtml(c.grupoId, c.id) : ''; }
+function msgTexto(e) { const t = String((e && (e.message || e.code)) || ''); return /demasiados/.test(t) ? 'Vas muy rápido: espera un momento.' : /no_autorizado/.test(t) ? 'Ya no puedes escribir aquí.' : 'No he podido enviarlo. Inténtalo otra vez.'; }
 function grupoStatsHtml(g) {
   const gs = (S.compartidos || []).filter((c) => c.grupoId === g.id && (c.tipo === 'Gasto' || c.tipo === 'Factura') && num(c.importe) > 0);
   if (!gs.length) return '<div class="card dn-vacio">Aún no hay gastos en este grupo para sacar números.</div>';
@@ -3674,10 +3741,10 @@ function compFieldHtml() {
   }
   if (apuntarV2()) return h + '<div class="comp-lbl">' + (FORM.tipo === 'Ahorro' ? 'Aporta' : 'Pagó') + '</div>' + pagoCarasHtml(ms, cp.pagador, yo) +
     '<div class="comp-lbl">Cómo se reparte</div><div class="segmented sm">' + [['igual', 'Iguales'], ['porcentaje', 'Por %'], ['importe', 'Por importe']].map(([id, l]) => '<button type="button" class="' + (cp.modo === id ? 'active' : '') + '" ' + act('compModo', id) + '>' + l + '</button>').join('') + '</div>' +
-    '<div id="compReparto">' + compRepartoHtml() + '</div>' + compAutorHtml(c) + '</div>';
+    '<div id="compReparto">' + compRepartoHtml() + '</div>' + compAutorHtml(c) + comentariosGastoHtml(c, cp) + '</div>';
   return h + '<div class="comp-lbl">' + (FORM.tipo === 'Ahorro' ? 'Aporta' : 'Pagó') + '</div><div class="chips">' + ms.map((m) => '<button type="button" class="chip ' + (cp.pagador === m.uid ? 'active' : '') + '" ' + act('compPagador', m.uid) + '>' + (m.uid === yo ? 'Yo' : escapeHtml(m.nombre)) + '</button>').join('') + '</div>' +
     '<div class="comp-lbl">Cómo se reparte</div><div class="segmented sm">' + [['igual', 'Iguales'], ['porcentaje', 'Por %'], ['importe', 'Por importe']].map(([id, l]) => '<button type="button" class="' + (cp.modo === id ? 'active' : '') + '" ' + act('compModo', id) + '>' + l + '</button>').join('') + '</div>' +
-    '<div id="compReparto">' + compRepartoHtml() + '</div>' + compAutorHtml(c) + '</div>';
+    '<div id="compReparto">' + compRepartoHtml() + '</div>' + compAutorHtml(c) + comentariosGastoHtml(c, cp) + '</div>';
 }
 // docs/27 tanda 0: quién lo apuntó y quién lo cambió por última vez (sin tocar la base de datos)
 // ¿guardar cambiaría algo del gasto para el grupo? (la cuenta de tu banco es privada y no cuenta)
@@ -3755,7 +3822,7 @@ function compInfoHtml(c) {
     '<div class="card" style="font-size:14px;line-height:1.6;">' +
     (liq ? '<b>' + n(c.pagadoPor) + '</b> pagó <b class="tnum">' + money(c.importe) + '</b> a <b>' + n(a) + '</b>'
       : 'Total <b class="tnum">' + money(c.importe) + '</b> · ' + escapeHtml(compQuienTxt(c)) + '<br>Tu parte: <b class="tnum">' + money(miParte(c)) + '</b>' + (c.descripcion ? '<br>' + escapeHtml(c.descripcion) : '')) +
-    '<br><span style="color:var(--text-faint);">' + fmtDateLong(c.fecha) + ' · ' + escapeHtml(nombreDestino(g)) + '</span></div>' + compAutorHtml(c) +
+    '<br><span style="color:var(--text-faint);">' + fmtDateLong(c.fecha) + ' · ' + escapeHtml(nombreDestino(g)) + '</span></div>' + compAutorHtml(c) + (liq || !g ? '' : msgBoxHtml(c.grupoId, c.id)) +
     (liq ? '' + infoSola('Qué significa', 'No cuenta como gasto ni como ingreso: solo deja las cuentas a cero.') + '' : '') +
     (!g ? '<div class="rec-hint" style="margin-top:8px;">Ya no estás en este grupo, así que no puedes cambiarlo.</div>' : '') +
     '<div class="actions">' + (g ? '<button class="btn ghost block" ' + act('grupoVer', g.id) + '>Ver cuentas</button>' : '') + '<button class="btn accent block" ' + act('closeSheet') + '>Cerrar</button></div>' +
@@ -7672,7 +7739,7 @@ function grupoFotoAjusteHtml(g) {
     (g.foto ? '<button type="button" class="link" ' + act('grupoFotoQuitar', g.id) + '>Quitar foto</button>' : '<span class="hint">La ven solo los del grupo</span>') + '</div></div>';
 }
 function grupoHtmlV4(g) {
-  const F = FORM || {}, tab = F.grupoTab === 'saldos' ? 'saldos' : (F.grupoTab === 'mas' || F.grupoTab === 'planes' || F.grupoTab === 'stats') ? F.grupoTab : 'gastos', o = g.tipo === 'directo' ? otroDe(g) : null;
+  const F = FORM || {}, tab = F.grupoTab === 'saldos' ? 'saldos' : (F.grupoTab === 'mas' || F.grupoTab === 'planes' || F.grupoTab === 'stats' || F.grupoTab === 'chat') ? F.grupoTab : 'gastos', o = g.tipo === 'directo' ? otroDe(g) : null;
   if (F.temaForm && temasDisponible()) return temaFormHtml(g);
   const cs = (S.compartidos || []).filter((c) => c.grupoId === g.id), ds = deudasDe(g.id), mias = ds.filter((d) => esMio(g.id, d.de) || esMio(g.id, d.a));
   const sc = g.miembros.filter((m) => m.sinCuenta).length;
@@ -7685,7 +7752,7 @@ function grupoHtmlV4(g) {
   h += grupoSituacionHtml(g, cs, mias);
   if (cs.length && historialOn()) { const st = histEstado(g.id); if (!st.cargando && (!st.t || Date.now() - st.t > 60000) && !(st.fallo && Date.now() - st.fallo < 60000)) setTimeout(() => histCargar(g.id), 0); }
   const masN = (historialOn() && cs.length ? histNuevos(g.id) : 0);
-  h += '<div class="segmented jv-tabs">' + [['gastos', 'Gastos'], ['saldos', 'Saldos'], ['mas', 'Más']].map(([k, l]) => '<button class="' + (tab === k || (k === 'mas' && (tab === 'planes' || tab === 'stats')) ? 'active' : '') + '" ' + act('grupoTab', k) + '>' + l + (k === 'mas' && (masN || badgeDot('planes')) ? '<i class="jv-tab-punto" aria-hidden="true"></i>' : '') + '</button>').join('') + '</div>';
+  h += '<div class="segmented jv-tabs">' + [['gastos', 'Gastos'], ['saldos', 'Saldos'], ['mas', 'Más']].map(([k, l]) => '<button class="' + (tab === k || (k === 'mas' && (tab === 'planes' || tab === 'stats' || tab === 'chat')) ? 'active' : '') + '" ' + act('grupoTab', k) + '>' + l + (k === 'mas' && (masN || badgeDot('planes')) ? '<i class="jv-tab-punto" aria-hidden="true"></i>' : '') + '</button>').join('') + '</div>';
   const pie = '<div class="actions jv-gacc"><button class="btn ghost block" ' + act('closeSheet') + '>Cerrar</button><button class="btn accent block" ' + act('compRapido', 'g:' + g.id) + '>' + ic('plus') + ' Añadir gasto</button></div>';
   if (tab === 'gastos') {
     const gastos = cs.filter((c) => c.tipo !== 'Liquidación'), tot = gastos.reduce((a, c) => a + num(c.importe), 0), mia = gastos.reduce((a, c) => a + miParte(c), 0);
@@ -7698,12 +7765,14 @@ function grupoHtmlV4(g) {
     if (gastos.length) h += '<div class="jv-gtot jv-gtot-pie">Entre todos <b class="tnum">' + money(tot) + '</b> · tu parte <b class="tnum">' + money(mia) + '</b></div>';
     return h + pie;
   }
+  if (tab === 'chat') return h + '<button type="button" class="link jv5-volver" ' + act('grupoTab', 'mas') + '>' + ic('chevL') + ' Más</button>' + msgBoxHtml(g.id, null) + pie;
   if (tab === 'stats') return h + '<button type="button" class="link jv5-volver" ' + act('grupoTab', 'mas') + '>' + ic('chevL') + ' Más</button>' + grupoStatsHtml(g) + pie;
   if (tab === 'planes') return h + '<button type="button" class="link jv5-volver" ' + act('grupoTab', 'mas') + '>' + ic('chevL') + ' Más</button>' + planesGrupoHtml(g) + '<div class="actions jv-gacc"><button class="btn ghost block" ' + act('planGrupoNuevo', g.id, 'tarea') + '>' + ic('check') + ' Tarea</button><button class="btn accent block" ' + act('planGrupoNuevo', g.id, 'plan') + '>' + ic('plus') + ' Plan</button></div>';
   if (tab === 'mas') {
     const fila = (a, icono, t, extra) => '<button type="button" class="jv5-link tappable" ' + a + '>' + ic(icono) + '<span>' + t + '</span>' + (extra || '') + ic('chevR') + '</button>';
     h += '<div class="card jv5-links">' +
       (agendaDisponible() ? fila(act('grupoTab', 'planes'), 'calendar', 'Planes y tareas', badgeDot('planes')) : '') +
+      (S.db && S.db.rpc && g.miembros.length > 1 ? fila(act('grupoTab', 'chat'), 'chat', 'Chat del grupo') : '') +
       (cs.length ? fila(act('grupoTab', 'stats'), 'chart', 'Estadísticas del grupo') : '') +
       fila(act('saldosIniAbrir', g.id), 'swap', 'Empezar con saldos') + fila(act('swAbrir', g.id), 'fileIn', 'Importar de Splitwise') +
       (cs.length && historialOn() ? fila(act('histVer', g.id), 'history', 'Historial de cambios', masN ? '<span class="jv-nuevas">' + (masN === 1 ? '1 nuevo' : masN + ' nuevos') + '</span>' : '') : '') +
@@ -14611,6 +14680,9 @@ function renderBienvV2(ob) {
 }
 
 // con teclado físico (ordenador): los números van a la cifra de la pantalla, si no se está escribiendo en un campo
+document.addEventListener('keydown', (ev) => { // Enter en un comentario o en el chat = enviar
+  if (ev.key === 'Enter' && !ev.isComposing && ev.target && ev.target.classList && ev.target.classList.contains('msg-in')) { ev.preventDefault(); H.msgEnviar([ev.target.getAttribute('data-msgkey')]); }
+});
 document.addEventListener('keydown', (ev) => {
   const ob = S.onboarding; if (!ob || !bienvV2(ob) || !ob.tecCampo || ev.ctrlKey || ev.metaKey || ev.altKey || $('#sheetBackdrop')) return;
   const t = ev.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
@@ -16349,6 +16421,25 @@ const H = {
       const sw = Object.assign({}, cfg().swImportado || {}); sw[g.id] = (sw[g.id] || []).filter((h) => hs.indexOf(h) < 0); saveConfig({ swImportado: sw });
       S.compartidos = (S.compartidos || []).filter((c) => ids.indexOf(c.id) < 0); render(); toast('Importación deshecha'); } });
   },
+  msgEnviar: async ([k], el) => {
+    const box = document.querySelector('[data-msgbox="' + k + '"]'), inp = box && box.querySelector('.msg-in'); if (!inp) return;
+    const t = inp.value.trim(); if (!t) return;
+    const [gid, c] = [k.split('|')[0], k.split('|')[1]], cid = c === 'chat' ? null : c, E = msgEst(k);
+    if (E.enviando) return; if (sinRedAhora()) return toast('Necesito conexión para enviar.');
+    E.enviando = true;
+    try {
+      const r = await S.db.rpc('enviar_mensaje', { p_grupo: gid, p_compartido: cid, p_texto: t });
+      const m = Array.isArray(r) ? r[0] : r;
+      if (m && m.id) E.lista.push({ id: m.id, autor: m.autor, texto: m.texto, creadoEn: m.creado_en }); E.error = ''; inp.value = '';
+      sentir('ok');
+    } catch (e) { console.error(e); E.error = msgTexto(e); }
+    E.enviando = false; msgPintar(k);
+  },
+  msgBorrar: async ([k, id]) => {
+    const E = msgEst(k), antes = E.lista.slice();
+    E.lista = E.lista.filter((m) => m.id !== id); msgPintar(k);
+    try { await S.db.rpc('borrar_mensaje', { p_id: id }); } catch (e) { console.error(e); E.lista = antes; E.error = msgTexto(e); msgPintar(k); }
+  },
   cuentaCampo: ([i, f], el) => {
     const cs = (cfg().cuentas || []).slice(), c = Object.assign({}, cs[Number(i)] || {});
     if (f === 'saldo') {
@@ -17174,7 +17265,7 @@ async function main() {
   });
 }
 
-window.__APP__ = {  swLeer, swPlan, swCat, rendimientosDe, esRendimiento, savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+window.__APP__ = {  msgCargar, msgEst, msgKey, swLeer, swPlan, swCat, rendimientosDe, esRendimiento, savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
 Object.assign(window.__APP__, { colorPersona, caraHtml, cargarPerfilesPub, perfilPubSync, perfilPubDatos, fotoPersona, degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
 if (!window.__NO_AUTOSTART__) main();
 })();

@@ -3564,3 +3564,22 @@ html[data-look="nuevo"] .tm-tx > span { color: var(--text-faint); font-size: var
 html[data-look="nuevo"] .tm-acc { flex: none; display: flex; align-items: center; gap: 2px; }
 html[data-look="nuevo"] .tm-x { color: var(--text-faint); }
 html[data-look="nuevo"] .tm-todos { display: flex; align-items: center; min-height: 44px; margin-top: var(--sp-1); }
+
+/* Comentarios de un gasto y chat del grupo (4/12, docs/62 B6) */
+html[data-look="nuevo"] .msg-box { margin-top: 14px; }
+html[data-look="nuevo"] .msg-tit { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+html[data-look="nuevo"] .msg-tit svg { width: 16px; height: 16px; }
+html[data-look="nuevo"] .msg-lista { display: flex; flex-direction: column; gap: 10px; max-height: 42vh; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0; }
+html[data-look="nuevo"] .msg-gasto .msg-lista { max-height: 24vh; }
+html[data-look="nuevo"] .msg { display: flex; gap: 8px; align-items: flex-start; }
+html[data-look="nuevo"] .msg-c { min-width: 0; flex: 1; }
+html[data-look="nuevo"] .msg-t { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-faint); }
+html[data-look="nuevo"] .msg-t b { color: var(--text); font-weight: 600; }
+html[data-look="nuevo"] .msg-x { margin-left: auto; width: 44px; height: 44px; margin-block: -14px; }
+html[data-look="nuevo"] .msg-x svg { width: 16px; height: 16px; }
+html[data-look="nuevo"] .msg-x-t { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
+html[data-look="nuevo"] .msg-nuevo { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+html[data-look="nuevo"] .msg-in { flex: 1; min-width: 0; }
+html[data-look="nuevo"] .msg-env { width: 48px; min-width: 48px; padding: 0; display: grid; place-items: center; }
+html[data-look="nuevo"] .msg-env svg { width: 20px; height: 20px; }
+html[data-look="nuevo"] .msg-err { color: var(--expense); }
