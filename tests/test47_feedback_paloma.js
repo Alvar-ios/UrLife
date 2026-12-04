@@ -52,7 +52,7 @@ const sh = (e) => e.doc.querySelector('#sheetHost').textContent.replace(/\s+/g, 
 
   /* 3. El anillo: fuera de la tarjeta, la leyenda en fichas y el elegido sale hacia fuera */
   H.goTab(['movimientos']); await sleep(10);
-  S.verAnterior = { movResumen: 2 }; A.render(); await sleep(10); // versión «Anillo»
+  S.verAnterior = { movResumen: 2, movGira: 1 }; A.render(); await sleep(10); // versión «Anillo»
   ok(!!e.doc.querySelector('#gcAnillo svg'), 'versión Anillo: el anillo encima de la lista');
   H.gcAbrir(['Supermercado']); await sleep(10);
   const elegido = e.doc.querySelector('#gcAnillo .dn-s.sel');

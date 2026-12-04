@@ -1580,6 +1580,34 @@ function taImagen(sl, y) {
   g.font = '700 48px ' + fam; g.fillText('PalomApp · Tu ' + y, 540, 1780);
   return cv;
 }
+/* ---- Estadísticas del grupo (4/12, docs/62 A5): todo sale de los gastos compartidos que ya hay, no se guarda nada. «Quién ha adelantado más» en tono neutro, sin coronas. ---- */
+function grupoStatsHtml(g) {
+  const gs = (S.compartidos || []).filter((c) => c.grupoId === g.id && (c.tipo === 'Gasto' || c.tipo === 'Factura') && num(c.importe) > 0);
+  if (!gs.length) return '<div class="card dn-vacio">Aún no hay gastos en este grupo para sacar números.</div>';
+  const tot = gs.reduce((a, c) => a + num(c.importe), 0), n = gs.length;
+  const barra = (v, mx, color) => '<span class="st-bar"><i style="width:' + Math.max(2, v / mx * 100).toFixed(1) + '%' + (color ? ';background:' + color : '') + '"></i></span>';
+  const fila = (ico, txt, v, mx, pc, color) => '<div class="st-fila">' + (ico || '') + '<span class="st-t"><span class="st-n">' + txt + '</span>' + barra(v, mx, color) + '</span><span class="st-v"><b class="tnum">' + money(v) + '</b>' + (pc != null ? '<small>' + pc + ' %</small>' : '') + '</span></div>';
+  // por mes (últimos 6 con gasto)
+  const pm = {}; gs.forEach((c) => { const k = mesDe(c.fecha || '') || 'sin'; pm[k] = (pm[k] || 0) + num(c.importe); });
+  const meses = Object.keys(pm).filter((k) => k !== 'sin').sort().slice(-6), mxM = Math.max(1, ...meses.map((k) => pm[k]));
+  const mesH = meses.map((k) => { const [y, m] = k.split('-').map(Number); return fila('', MESES[m - 1] + (y !== mesActual().y ? ' ' + y : ''), pm[k], mxM, null); }).join('');
+  // quién ha adelantado
+  const pp = {}; gs.forEach((c) => { const u = aliasDe(g.id, c.pagadoPor); pp[u] = (pp[u] || 0) + num(c.importe); });
+  const us = Object.keys(pp).sort((a, b) => pp[b] - pp[a]), mxP = Math.max(1, ...us.map((u) => pp[u]));
+  const payH = us.map((u) => fila(caraHtml(aliasDe(g.id, u), nombreDe(g.id, u), 'mini'), escapeHtml(esMio(g.id, u) ? 'Tú' : nombreDe(g.id, u)), pp[u], mxP, Math.round(pp[u] / tot * 100))).join('');
+  // categorías
+  const pc = {}; gs.forEach((c) => { const k = c.categoria || 'Sin categoría'; pc[k] = (pc[k] || 0) + num(c.importe); });
+  const cats = Object.keys(pc).sort((a, b) => pc[b] - pc[a]).slice(0, 5), mxC = Math.max(1, ...cats.map((k) => pc[k]));
+  const catH = cats.map((k) => fila('<span class="pb-ic" aria-hidden="true">' + ic(iconoCat('Gasto', k)) + '</span>', escapeHtml(k), pc[k], mxC, Math.round(pc[k] / tot * 100), colorCat(k))).join('');
+  // planes o viajes (temas)
+  const pt = {}; gs.forEach((c) => { const t = temaPorId(c.carpetaId); if (t) pt[t.id] = (pt[t.id] || 0) + num(c.importe); });
+  const ts = Object.keys(pt).sort((a, b) => pt[b] - pt[a]).slice(0, 5), mxT = Math.max(1, ...ts.map((k) => pt[k]));
+  const temaH = ts.length ? '<div class="section-title"><span>Planes y viajes</span></div><div class="card st-card">' + ts.map((k, i) => fila('<span class="donde-n">' + (i + 1) + '</span>', escapeHtml(temaPorId(k).nombre || 'Plan'), pt[k], mxT, null)).join('') + (ts.length > 1 ? '<div class="st-nota">El más caro: ' + escapeHtml(temaPorId(ts[0]).nombre || 'Plan') + '.</div>' : '') + '</div>' : '';
+  return '<div class="card st-resumen"><div class="st-big tnum">' + money(tot) + '</div><div class="st-sub">gastado entre todos · ' + n + (n === 1 ? ' gasto' : ' gastos') + '</div></div>' +
+    '<div class="section-title"><span>Por mes</span></div><div class="card st-card">' + mesH + '</div>' +
+    '<div class="section-title"><span>Quién ha adelantado</span>' + infoI('Lo que cada uno ha pagado de su bolsillo al apuntar los gastos. No es lo que debe cada uno: eso está en Saldos.') + '</div><div class="card st-card">' + payH + '</div>' +
+    '<div class="section-title"><span>En qué se va</span></div><div class="card st-card">' + catH + '</div>' + temaH;
+}
 /* ---- Ventanas (4/12, docs/62 B4): una tarjeta encima, con X, en lugar de saltar de pestaña. Las hojas de abajo se quedan para formularios.
    Se pueden quitar con el botón «Antes» (VERSIONES.ventanas); `irMovs(o)` sigue siendo el salto de siempre a Movimientos. ---- */
 const VENTANA_CAMPOS = ['movFiltroTipo', 'movPeriodo', 'movCat', 'movSub', 'movCuenta', 'movQuery', 'movSoloTicket', 'movSoloComp', '_movBuscando', 'movLimit'];
@@ -2658,12 +2686,12 @@ function gcSubHtml(f, d) {
   const pct = d.total ? Math.round(f.v / d.total * 100) + ' %' : '', over = f.pres > 0 && f.v > f.pres;
   return (pct ? pct + ' · ' : '') + (f.otras ? 'sin presup.' : f.pres > 0 ? (over ? '<span class="neg">+' + money(f.v - f.pres) + ' de más</span>' : 'de ' + money(f.pres)) : 'sin presup.');
 }
-function gcFilaHtml(f, esc, per, d) {
+function gcFilaHtml(f, esc, per, d, gira) {
   const pc = (v) => Math.max(0, Math.min(100, v / esc * 100)).toFixed(2), over = f.pres > 0 && f.v > f.pres, dentro = f.pres > 0 ? Math.min(f.v, f.pres) : f.v;
   const sub = gcSubHtml(f, d);
-  const abierta = S._gcAbierta === f.n;
+  const abierta = gira ? (S._gcSel || []).indexOf(f.n) >= 0 : S._gcAbierta === f.n;
   return '<div class="gc-fila budget-row' + (abierta ? ' abierta' : '') + (f.v ? '' : ' cero') + (over ? ' over' : '') + '" data-gc="' + escapeHtml(f.n) + '" style="--cc:' + f.color + '">' +
-    '<button type="button" class="gc-cab tappable" aria-expanded="' + abierta + '" ' + act('gcAbrir', f.n) + '><span class="pb-ic" aria-hidden="true">' + (f.otras ? ic('more') : ic(iconoCat('Gasto', f.n))) + '</span>' +
+    '<button type="button" class="gc-cab tappable" aria-expanded="' + abierta + '" ' + act(gira ? 'gcGira' : 'gcAbrir', f.n) + '><span class="pb-ic" aria-hidden="true">' + (f.otras ? ic('more') : ic(iconoCat('Gasto', f.n))) + '</span>' +
     '<span class="gc-main"><span class="gc-top"><span class="cat">' + escapeHtml(f.l) + '</span><b class="tnum">' + money(f.v) + '</b></span>' +
     '<span class="gc-linea"><span class="pbar gc-bar"><i class="pb-f" style="width:' + pc(dentro) + '%"></i>' + (over ? '<i class="pb-over" style="left:' + pc(f.pres) + '%;width:' + (pc(f.v) - pc(f.pres)).toFixed(2) + '%"></i>' : '') + (f.pres > 0 ? '<span class="pb-tick" style="left:' + pc(f.pres) + '%"></span>' : '') + '</span>' +
     '<span class="gc-sub tnum">' + sub + '</span></span></span><span class="gc-chev" aria-hidden="true">' + ic('chevD') + '</span></button>' +
@@ -2698,6 +2726,10 @@ function gcResumenHtml(variante, cerrado) {
     return tit + '<div class="card gc-card">' + cab + '<div class="gc-mosaico">' + gcMosaicoHtml(d) + '</div><div class="gc-det" id="gcDet">' + (sel ? gcDetHtml(sel, per, d) : '<div class="gc-det-vacio">Toca una ficha para ver en qué se va</div>') + '</div></div>' +
       '<div class="section-title"><span>Presupuestos</span></div><div class="card pres-card">' + presupuestoFilasHtml(catsGasto().concat(Object.keys(gastoPorCategoria(kpisMes(y, m).movs)).filter((n) => !catsGasto().some((c) => c.nombre === n) && gastoPorCategoria(kpisMes(y, m).movs)[n] !== 0).map((n) => ({ nombre: n, presupuesto: null }))), gastoPorCategoria(kpisMes(y, m).movs)) + '</div>' + articulosTopHtml(d.gastos);
   }
+  if (variante === 'gira') {
+    if (S._gcSelPer !== per) { S._gcSelPer = per; S._gcSel = []; S._gcRot = 0; }
+    return tit + '<div class="card gc-card gc-v-gira" style="--gc-sw:' + subW + '">' + cab + '<div class="gc-anillo" id="gcAnillo"></div><div class="gc-lista" id="gcLista">' + gcGiraListaHtml(d, per) + '</div>' + (S._gcSel && S._gcSel.length ? '' : pie) + '</div>' + articulosTopHtml(d.gastos);
+  }
   const arriba = variante === 'anillo' ? '<div class="gc-anillo" id="gcAnillo"></div>' : '<div class="gc-tira" aria-hidden="true">' + d.filas.map((f) => '<i style="flex:' + f.v.toFixed(2) + ' 1 0;background:' + f.color + '" data-gc="' + escapeHtml(f.n) + '"></i>').join('') + '</div>';
   return tit + '<div class="card gc-card gc-v-' + variante + '" style="--gc-sw:' + subW + '">' + cab + arriba + '<div class="gc-lista">' + filas + '</div>' + pie + '</div>' + articulosTopHtml(d.gastos);
 }
@@ -2722,9 +2754,67 @@ function gcMosaicoHtml(d) {
     return '<button type="button" aria-pressed="' + (S._gcAbierta === t.n) + '" class="gc-ficha' + (abiertaEsFicha ? (S._gcAbierta === t.n ? ' sel' : ' off') : '') + (grande ? ' g' : media ? ' m' : ' p') + '" data-gc="' + escapeHtml(t.n) + '" style="left:' + t.x.toFixed(2) + '%;top:' + (t.y / H * 100).toFixed(2) + '%;width:' + t.w.toFixed(2) + '%;height:' + (t.h / H * 100).toFixed(2) + '%;--cc:' + t.color + ';animation-delay:' + (i * 0.05).toFixed(2) + 's" ' + act('gcAbrir', t.n) + ' aria-label="' + escapeHtml(t.otras ? 'Otras' : t.l) + ', ' + money(t.v) + '">' +
       '<span class="gc-ficha-in">' + (!media ? '<span class="gf-ic" aria-hidden="true">' + (t.otras ? ic('more') : ic(iconoCat('Gasto', t.n))) + '</span>' : '') + (media ? '<span class="gf-n">' + escapeHtml(t.otras ? 'Otras' : t.l) + '</span>' : '') + '<b class="tnum">' + agrupar(Math.round(t.v).toLocaleString(LOC())) + ' ' + sym() + '</b>' + (grande ? '<span class="gf-p">' + Math.round(t.v / d.total * 100) + ' %</span>' : '') + '</span></button>'; }).join('');
 }
+// «Gira» (4/12, docs/62 A3): al tocar un trozo el anillo gira hasta dejarlo abajo y debajo solo queda esa categoría; al tocar otra, se pone a su lado (hasta 3).
+function gcGira() { return versionDe('movResumen') === 'anillo' && versionDe('movGira') === 'gira'; } // la variante nueva solo reemplaza al anillo
+function gcGiraOrden(d) {
+  const sel = (S._gcSel || []).map((n) => d.filas.find((f) => f.n === n)).filter(Boolean); S._gcSel = sel.map((f) => f.n);
+  return { sel, orden: sel.concat(d.filas.filter((f) => sel.indexOf(f) < 0)) };
+}
+function gcGiraGeom(d) {
+  const R = 60, C = 2 * Math.PI * R, SW = 14, HUECO = 3.2, { sel, orden } = gcGiraOrden(d); let ini = 0, selLen = 0;
+  const arcos = orden.map((f) => {
+    const len = f.v / d.total * C, redondo = len > SW + HUECO + 1, unico = d.filas.length === 1;
+    const vis = unico ? C : redondo ? len - HUECO - SW : Math.max(0.6, len - HUECO), off = unico ? 0 : ini + (redondo ? (HUECO + SW) / 2 : HUECO / 2);
+    ini += len; if (sel.indexOf(f) >= 0) selLen += len; return { f, vis, off, redondo: redondo && !unico };
+  });
+  const cerca = (r) => { const base = Number(S._gcRot) || 0; return r + 360 * Math.round((base - r) / 360); }; // el camino más corto: nunca da vueltas de más
+  const rot = sel.length ? cerca(180 - (selLen / 2) / C * 360) : cerca(0);
+  return { arcos, sel, rot, C, SW, R };
+}
+function gcGiraCentro(d, sel) {
+  if (!sel.length) return ['', moneyShort(d.total), 'toca un color'];
+  const v = sel.reduce((a, f) => a + f.v, 0), pc = Math.round(v / d.total * 100) + ' % del gasto';
+  return sel.length === 1 ? [sel[0].l.length > 16 ? sel[0].l.slice(0, 15) + '…' : sel[0].l, moneyShort(v), pc] : [sel.length + ' categorías', moneyShort(v), pc];
+}
+function gcGiraListaHtml(d, per) {
+  const { sel } = gcGiraOrden(d), esc = gcEscala(d);
+  if (!sel.length) return d.filas.map((f) => gcFilaHtml(f, esc, per, d, true)).join('') + (S.presTodas ? d.presCero.concat(d.vacias).map((f) => gcFilaHtml(f, esc, per, d, true)).join('') : '');
+  return sel.map((f) => gcFilaHtml(f, esc, per, d, true)).join('') + '<button type="button" class="link gc-todas" ' + act('gcGira', '') + '>Ver todas las categorías</button>';
+}
+function gcGiraDraw(animar) {
+  const wrap = $('#gcAnillo'); if (!wrap) return;
+  const d = gcDatos(S.anioSel, S.mesSel); if (!d.total) { wrap.innerHTML = ''; return; }
+  const g = gcGiraGeom(d), haySel = g.sel.length; S._gcRot = g.rot;
+  const arcos = g.arcos.map((a) => { const on = g.sel.indexOf(a.f) >= 0;
+    return '<circle class="dn-s' + (haySel ? (on ? ' sel' : ' off') : '') + '" data-n="' + escapeHtml(a.f.n) + '" data-vis="' + a.vis.toFixed(2) + '" cx="80" cy="80" r="' + g.R + '" fill="none" stroke="' + a.f.color + '" stroke-width="' + g.SW + '" stroke-linecap="' + (a.redondo ? 'round' : 'butt') + '" stroke-dasharray="' + a.vis.toFixed(2) + ' ' + g.C.toFixed(2) + '" stroke-dashoffset="' + (-a.off).toFixed(2) + '" ' + act('gcGira', a.f.n) + ' role="button" aria-label="' + escapeHtml(a.f.l) + '"><title>' + escapeHtml(a.f.l) + '</title></circle>'; }).join('');
+  const c = gcGiraCentro(d, g.sel);
+  wrap.innerHTML = '<svg viewBox="-4 -4 168 168" width="100%" height="100%" role="img" aria-label="Reparto del gasto por categoría"><circle class="dn-fondo" cx="80" cy="80" r="' + g.R + '" fill="none" stroke-width="' + g.SW + '"/>' +
+    '<g transform="rotate(-90 80 80)"><g class="dn-giro" style="transform-origin:80px 80px;transform:rotate(' + g.rot.toFixed(2) + 'deg)">' + arcos + '</g></g><circle class="dn-centro" cx="80" cy="80" r="44" ' + (haySel ? act('gcGira', '') + ' role="button" aria-label="Ver todas las categorías"' : 'aria-hidden="true"') + '/>' +
+    '<g class="dn-txt">' + (c[0] ? '<text class="dn-c1" x="80" y="65" text-anchor="middle">' + escapeHtml(c[0]) + '</text>' : '') + '<text class="dn-c2" x="80" y="' + (c[0] ? 85 : 82) + '" text-anchor="middle">' + escapeHtml(c[1]) + '</text><text class="dn-c3" x="80" y="' + (c[0] ? 101 : 98) + '" text-anchor="middle">' + escapeHtml(c[2]) + '</text></g></svg>';
+  if (animar === true && !reduceMotion() && typeof requestAnimationFrame !== 'undefined') {
+    const ss = [...wrap.querySelectorAll('.dn-s')], gi = wrap.querySelector('.dn-giro'), C2 = g.C.toFixed(2);
+    ss.forEach((el) => { el.style.transition = 'none'; el.style.strokeDasharray = '0 ' + C2; }); gi.style.transition = 'none'; gi.style.transform = 'rotate(' + (g.rot - 80).toFixed(2) + 'deg) scale(.88)'; void wrap.offsetWidth;
+    setTimeout(() => requestAnimationFrame(() => { gi.style.transition = 'transform 1s cubic-bezier(.22,1,.36,1)'; gi.style.transform = 'rotate(' + g.rot.toFixed(2) + 'deg) scale(1)';
+      ss.forEach((el, i) => { el.style.transition = 'stroke-dasharray .6s cubic-bezier(.22,1,.36,1) ' + (i * 0.08).toFixed(2) + 's'; el.style.strokeDasharray = el.getAttribute('data-vis') + ' ' + C2; });
+      setTimeout(() => { ss.forEach((el) => { el.style.transition = ''; }); gi.style.transition = ''; }, 700 + ss.length * 80); }), S._deslizando ? 300 : 0);
+  }
+}
+// Al elegir o quitar una categoría no se redibuja: se mueven los trozos que ya están (se recolocan al lado del primero) y gira todo el anillo
+function gcGiraMover() {
+  const wrap = $('#gcAnillo'); if (!wrap || !wrap.querySelector('svg')) { gcGiraDraw(false); return; }
+  const d = gcDatos(S.anioSel, S.mesSel), g = gcGiraGeom(d), haySel = g.sel.length; S._gcRot = g.rot;
+  const gi = wrap.querySelector('.dn-giro'); gi.style.transition = reduceMotion() ? 'none' : 'transform .7s cubic-bezier(.22,1,.36,1)'; gi.style.transform = 'rotate(' + g.rot.toFixed(2) + 'deg)';
+  g.arcos.forEach((a) => { const el = [...wrap.querySelectorAll('.dn-s')].find((x) => x.getAttribute('data-n') === a.f.n); if (!el) return; const on = g.sel.indexOf(a.f) >= 0;
+    el.style.transition = reduceMotion() ? 'none' : 'stroke-dashoffset .7s cubic-bezier(.22,1,.36,1), stroke-width .4s var(--ease-spring), opacity .3s ease'; el.style.strokeDashoffset = (-a.off).toFixed(2);
+    el.classList.toggle('sel', haySel && on); el.classList.toggle('off', haySel && !on); });
+  const c = gcGiraCentro(d, g.sel), t = wrap.querySelector('.dn-txt');
+  if (t) t.innerHTML = (c[0] ? '<text class="dn-c1" x="80" y="65" text-anchor="middle">' + escapeHtml(c[0]) + '</text>' : '') + '<text class="dn-c2" x="80" y="' + (c[0] ? 85 : 82) + '" text-anchor="middle">' + escapeHtml(c[1]) + '</text><text class="dn-c3" x="80" y="' + (c[0] ? 101 : 98) + '" text-anchor="middle">' + escapeHtml(c[2]) + '</text>';
+  const cen = wrap.querySelector('.dn-centro'); if (cen) { if (haySel) { cen.setAttribute('data-click', 'gcGira|'); cen.setAttribute('role', 'button'); cen.removeAttribute('aria-hidden'); } else { cen.removeAttribute('data-click'); cen.removeAttribute('role'); cen.setAttribute('aria-hidden', 'true'); } }
+}
 // Anillo (versión 3): el trozo elegido sale hacia fuera y, alrededor, un arco fino con sus subcategorías; la lista de abajo se abre en su fila
 function gcAnilloDraw(animar) {
   const wrap = $('#gcAnillo'); if (!wrap) return;
+  if (gcGira()) { gcGiraDraw(animar); return; }
   const d = gcDatos(S.anioSel, S.mesSel); if (!d.total) { wrap.innerHTML = ''; return; }
   const R = 60, C = 2 * Math.PI * R, SW = 14, HUECO = 3.2, sel = d.filas.find((f) => f.n === S._gcAbierta);
   let ini = 0, arcos = '', fuera = '';
@@ -5023,7 +5113,8 @@ function insightsHtml() {
 const VERSIONES = {
   inicio: { txt: 'Inicio', desde: '2026-10-23', cerrada: '2026-10-29', def: 0, variantes: [['nueva', 'Nueva'], ['v2', '22 oct'], ['antes', 'Primera']] }, // «22 oct»: Inicio tal cual estaba antes de la v3
   ventanas: { txt: 'Ventanas', desde: '2026-12-04', variantes: [['nueva', 'Nueva'], ['antes', 'Antes']] }, // 4/12 (docs/62 B4): las cifras y los saltos desde otras pestañas abren una ventana encima
-  movSel: { txt: 'Mes y año', desde: '2026-12-04', variantes: [['nuevo', 'Nueva'], ['antes', 'Antes']] }, // 4/12 (docs/62 A1): mes centrado con flechas, el año debajo y el botón del calendario
+  movGira: { txt: 'Anillo', desde: '2026-12-04', variantes: [['gira', 'Nuevo'], ['antes', 'Antes']] }, // 4/12 (docs/62 A3): el anillo que gira hasta la categoría elegida; «Antes» = el que ya había (movResumen)
+  movSel: { txt: 'Selector, anillo y ventanas', desde: '2026-12-04', variantes: [['nuevo', 'Nueva'], ['antes', 'Antes']] }, // 4/12 (docs/62 A1): mes centrado con flechas, el año debajo y el botón del calendario
   movResumen: { txt: 'En qué gastas', desde: '2026-10-18', cerrada: '2026-10-22', def: 2, variantes: [['barras', 'Barras'], ['mosaico', 'Mosaico'], ['anillo', 'Anillo']] },
   juntos: { txt: 'Juntos', desde: '2026-11-28', variantes: [['v5', 'Nueva'], ['filas', 'Antes'], ['nueva', '13 nov'], ['v2', '22 oct'], ['antes', 'Primera']] }, // 28/11 (docs/53 C): resumen, amigos como historias, grupos en tarjetas con foto y lo nuevo marcado; «Antes» = la de 22/11. 22/11 (docs/46 tanda 3): grupos en filas, personas y metas a un enlace; «Antes» = la de tarjetas y círculos (13/11); «22 oct»: la lista de personas de antes de los círculos
   dinero: { txt: 'Dinero', desde: '2026-10-23', cerrada: '2026-10-29', def: 0, variantes: [['formas', 'Formas'], ['tarros', 'Tarros'], ['anillos', 'Anillos'], ['antes', 'Antes'], ['camino', '22 oct']] }, // 23/10: «Formas» (con pestañas) sustituye a «Camino»; «22 oct» es Dinero tal cual estaba
@@ -5041,7 +5132,7 @@ const VERSIONES = {
 function seccionVersion() {
   if (S.tab === 'inicio' && S.inicioEd && (S.inicioVista || 'hoy') === 'hoy') return 'inicioEd';
   if (S.tab === 'inicio' && (S.inicioVista || 'hoy') === 'hoy') return 'inicio';
-  if (S.tab === 'movimientos' && movVistaAct() === 'resumen') { const p = movPerNorm(S.movPeriodo); if (/^m:/.test(p) ? mesCerrado(+p.slice(2, 6), +p.slice(7, 9)) : /^y:/.test(p) && +p.slice(2) < mesActual().y) return 'balance'; if (/^m:/.test(p)) return 'movResumen'; }
+  if (S.tab === 'movimientos' && movVistaAct() === 'resumen') { const p = movPerNorm(S.movPeriodo); if (/^m:/.test(p) ? mesCerrado(+p.slice(2, 6), +p.slice(7, 9)) : /^y:/.test(p) && +p.slice(2) < mesActual().y) return 'balance'; if (/^m:/.test(p)) return VERSIONES.movResumen.cerrada ? 'movSel' : 'movResumen'; }
   if (S.tab === 'juntos' && gruposDisponible() && (S.grupos || []).length && !S.juntosVer) return 'juntos';
   if (S.tab === 'dinero' && (S.dineroVer === 'inversiones' || (!S.dineroVer && dineroV3() && dm3Tab() === 'inversiones'))) return 'inversiones';
   if (S.tab === 'dinero' && !S.dineroVer) return 'dinero';
@@ -6752,8 +6843,8 @@ function renderMovResumen() {
   const p = movPerNorm(S.movPeriodo);
   if (/^m:/.test(p)) { const [y, m] = p.slice(2).split('-').map(Number); S.anioSel = y; S.mesSel = m; S.generalSub = 'mensual';
     const info = S._infoTeQueda ? '<div class="info-card"><span class="info-ic">' + ic('sparkle') + '</span><div><b>Así sale «Te queda este mes»</b>Lo que has ingresado menos lo que has gastado, apartado, invertido y pagado de deudas en tu mes (' + rangoTxt(y, m) + '). Toca cada cifra para ver sus movimientos.</div><button type="button" class="link" ' + act('infoTeQuedaCerrar') + '>Entendido</button></div>' : '';
-    if (balanceOn() && mesCerrado(y, m)) { S._infoTeQueda = false; return balanceMesHtml(y, m) + gcResumenHtml(versionDe('movResumen'), true); }
-    return info + kpiMesHtml(kpisMes(y, m), y, m, true) + gcResumenHtml(versionDe('movResumen')); }
+    if (balanceOn() && mesCerrado(y, m)) { S._infoTeQueda = false; return balanceMesHtml(y, m) + gcResumenHtml(gcGira() ? 'gira' : versionDe('movResumen'), true); }
+    return info + kpiMesHtml(kpisMes(y, m), y, m, true) + gcResumenHtml(gcGira() ? 'gira' : versionDe('movResumen')); }
   S.anioSel = Number(p.slice(2)); S.generalSub = 'anual'; return renderAnalisisAnual('sinNav');
 }
 /* ---- Dinero: el Patrimonio en una línea que se despliega ---- */
@@ -7389,7 +7480,7 @@ function grupoFotoAjusteHtml(g) {
     (g.foto ? '<button type="button" class="link" ' + act('grupoFotoQuitar', g.id) + '>Quitar foto</button>' : '<span class="hint">La ven solo los del grupo</span>') + '</div></div>';
 }
 function grupoHtmlV4(g) {
-  const F = FORM || {}, tab = F.grupoTab === 'saldos' ? 'saldos' : (F.grupoTab === 'mas' || F.grupoTab === 'planes') ? F.grupoTab : 'gastos', o = g.tipo === 'directo' ? otroDe(g) : null;
+  const F = FORM || {}, tab = F.grupoTab === 'saldos' ? 'saldos' : (F.grupoTab === 'mas' || F.grupoTab === 'planes' || F.grupoTab === 'stats') ? F.grupoTab : 'gastos', o = g.tipo === 'directo' ? otroDe(g) : null;
   if (F.temaForm && temasDisponible()) return temaFormHtml(g);
   const cs = (S.compartidos || []).filter((c) => c.grupoId === g.id), ds = deudasDe(g.id), mias = ds.filter((d) => esMio(g.id, d.de) || esMio(g.id, d.a));
   const sc = g.miembros.filter((m) => m.sinCuenta).length;
@@ -7402,7 +7493,7 @@ function grupoHtmlV4(g) {
   h += grupoSituacionHtml(g, cs, mias);
   if (cs.length && historialOn()) { const st = histEstado(g.id); if (!st.cargando && (!st.t || Date.now() - st.t > 60000) && !(st.fallo && Date.now() - st.fallo < 60000)) setTimeout(() => histCargar(g.id), 0); }
   const masN = (historialOn() && cs.length ? histNuevos(g.id) : 0);
-  h += '<div class="segmented jv-tabs">' + [['gastos', 'Gastos'], ['saldos', 'Saldos'], ['mas', 'Más']].map(([k, l]) => '<button class="' + (tab === k || (k === 'mas' && tab === 'planes') ? 'active' : '') + '" ' + act('grupoTab', k) + '>' + l + (k === 'mas' && (masN || badgeDot('planes')) ? '<i class="jv-tab-punto" aria-hidden="true"></i>' : '') + '</button>').join('') + '</div>';
+  h += '<div class="segmented jv-tabs">' + [['gastos', 'Gastos'], ['saldos', 'Saldos'], ['mas', 'Más']].map(([k, l]) => '<button class="' + (tab === k || (k === 'mas' && (tab === 'planes' || tab === 'stats')) ? 'active' : '') + '" ' + act('grupoTab', k) + '>' + l + (k === 'mas' && (masN || badgeDot('planes')) ? '<i class="jv-tab-punto" aria-hidden="true"></i>' : '') + '</button>').join('') + '</div>';
   const pie = '<div class="actions jv-gacc"><button class="btn ghost block" ' + act('closeSheet') + '>Cerrar</button><button class="btn accent block" ' + act('compRapido', 'g:' + g.id) + '>' + ic('plus') + ' Añadir gasto</button></div>';
   if (tab === 'gastos') {
     const gastos = cs.filter((c) => c.tipo !== 'Liquidación'), tot = gastos.reduce((a, c) => a + num(c.importe), 0), mia = gastos.reduce((a, c) => a + miParte(c), 0);
@@ -7415,11 +7506,13 @@ function grupoHtmlV4(g) {
     if (gastos.length) h += '<div class="jv-gtot jv-gtot-pie">Entre todos <b class="tnum">' + money(tot) + '</b> · tu parte <b class="tnum">' + money(mia) + '</b></div>';
     return h + pie;
   }
+  if (tab === 'stats') return h + '<button type="button" class="link jv5-volver" ' + act('grupoTab', 'mas') + '>' + ic('chevL') + ' Más</button>' + grupoStatsHtml(g) + pie;
   if (tab === 'planes') return h + '<button type="button" class="link jv5-volver" ' + act('grupoTab', 'mas') + '>' + ic('chevL') + ' Más</button>' + planesGrupoHtml(g) + '<div class="actions jv-gacc"><button class="btn ghost block" ' + act('planGrupoNuevo', g.id, 'tarea') + '>' + ic('check') + ' Tarea</button><button class="btn accent block" ' + act('planGrupoNuevo', g.id, 'plan') + '>' + ic('plus') + ' Plan</button></div>';
   if (tab === 'mas') {
     const fila = (a, icono, t, extra) => '<button type="button" class="jv5-link tappable" ' + a + '>' + ic(icono) + '<span>' + t + '</span>' + (extra || '') + ic('chevR') + '</button>';
     h += '<div class="card jv5-links">' +
       (agendaDisponible() ? fila(act('grupoTab', 'planes'), 'calendar', 'Planes y tareas', badgeDot('planes')) : '') +
+      (cs.length ? fila(act('grupoTab', 'stats'), 'chart', 'Estadísticas del grupo') : '') +
       (cs.length && historialOn() ? fila(act('histVer', g.id), 'history', 'Historial de cambios', masN ? '<span class="jv-nuevas">' + (masN === 1 ? '1 nuevo' : masN + ' nuevos') + '</span>' : '') : '') +
       (cs.length ? fila(act('origenVer', g.id), 'info', '¿De dónde sale cada cifra?') : '') +
       (herrOn('trayecto') ? fila(act('grupoTray', g.id), 'coche2', 'Calcular la gasolina de un viaje') : '') + '</div>';
@@ -14908,6 +15001,7 @@ const H = {
     if (k === 'inicioEd') { S.inicioEd = false; sentir('tic'); toast('Viendo la versión anterior de Editar Inicio'); render(); iwAbrirHoja(); return; } // no se recuerda: la hoja es solo para comparar
     const v = VERSIONES[k]; if (!v) return; const n = (versionIdx(k) + 1) % v.variantes.length;
     S.verAnterior = Object.assign({}, S.verAnterior, { [k]: n }); sentir('tic'); _donutAnim = '';
+    if (k === 'movSel') S.verAnterior = Object.assign({}, S.verAnterior, { ventanas: n, movGira: n }); // los tres cambios de diciembre en Movimientos van juntos
     toast(v.variantes.length === 2 ? (n ? 'Viendo la versión anterior de ' + v.txt : 'Vuelves a la versión nueva') : v.txt + ': versión «' + v.variantes[n][1] + '» (' + (n + 1) + ' de ' + v.variantes.length + ')');
     render(); if (k === 'inicio') window.scrollTo(0, 0);
   },
@@ -15040,6 +15134,12 @@ const H = {
     const det = $('#gcDet'); if (det) { const d = gcDatos(S.anioSel, S.mesSel), f = d.filas.find((x) => x.n === nuevo); det.innerHTML = f ? gcDetHtml(f, mesClave(S.anioSel, S.mesSel), d) : '<div class="gc-det-vacio">Toca una ficha para ver en qué se va</div>'; det.classList.remove('entra'); void det.offsetWidth; det.classList.add('entra'); }
     if ($('#gcAnillo')) gcAnilloDraw('txt');
     const filaAb = nuevo && ($('.gc-fila.abierta') || $('#gcDet')); if (filaAb && filaAb.scrollIntoView) setTimeout(() => filaAb.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' }), 380);
+  },
+  gcGira: ([n]) => {
+    const d = gcDatos(S.anioSel, S.mesSel), a = (S._gcSel || []).slice(); n = n || '';
+    if (!n) a.length = 0; else { const i = a.indexOf(n); if (i >= 0) a.splice(i, 1); else { a.push(n); if (a.length > 3) a.shift(); } }
+    S._gcSel = a; sentir('tic'); gcGiraMover();
+    const L = $('#gcLista'); if (L) { L.innerHTML = gcGiraListaHtml(d, mesClave(S.anioSel, S.mesSel)); const card = L.closest('.gc-card'), pie = card && card.querySelector('.pres-mas'); if (pie) pie.style.display = S._gcSel.length ? 'none' : ''; }
   },
   donutIr: ([cat, sub]) => { irMovs({ tipo: '_gastos', periodo: S.movPeriodo, cat, sub: sub === '-' ? SIN_DETALLE : sub }); },
   movCalDia: ([f]) => { S.movCalDia = f; render(); },

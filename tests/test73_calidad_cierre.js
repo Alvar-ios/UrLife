@@ -21,7 +21,7 @@ const movsDe = (e, tipo) => Object.entries(e.store.movimientos).filter(([, m]) =
     real(A); await sleep(10);
     ok(!fab(), 'Inicio: sin botón de versiones (el dueño eligió «Nueva» el 29/10)' + t);
     H.goTab(['movimientos']); await sleep(20);
-    ok(!fab() && !!doc.querySelector('#gcAnillo'), 'En qué gastas: siempre «Anillo» y sin botón' + t);
+    ok((!fab() || !/Barras|Mosaico/.test(fab().textContent)) && !!doc.querySelector('#gcAnillo'), 'En qué gastas: siempre «Anillo» y sin el botón de Barras/Mosaico (4/12: el botón «Antes» ahora es de los cambios de diciembre)' + t);
     H.goTab(['juntos']); await sleep(20); ok(!fab(), 'Juntos: sin botón «Antes»' + t);
     H.goTab(['tu']); await sleep(20); ok(!!fab() === comparar && doc.body.classList.contains('en-tu2') && !!doc.querySelector('#content .tu3-cat'), 'Tú: la nueva (por temas, 13/11); el botón «Antes» solo con «Comparar» activado' + t);
     A.openCrear(); await sleep(10);

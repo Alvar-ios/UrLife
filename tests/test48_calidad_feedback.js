@@ -117,7 +117,7 @@ const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   /* ===== 4. El anillo ===== */
   e = await env({ cuentas: [], movs: [{ id: 'a', tipo: 'Gasto', categoria: 'Super', importe: 50, fecha: '2026-10-05' }, { id: 'b', tipo: 'Gasto', categoria: 'Ocio', importe: 20, fecha: '2026-10-06' }] });
-  A = e.w.__APP__; A.H.goTab(['movimientos']); await sleep(10); A.S.verAnterior = { movResumen: 2 }; A.render(); await sleep(10); // versión «Anillo»
+  A = e.w.__APP__; A.H.goTab(['movimientos']); await sleep(10); A.S.verAnterior = { movResumen: 2, movGira: 1 }; A.render(); await sleep(10); // versión «Anillo»
   const selN = () => [...e.doc.querySelectorAll('#gcAnillo .dn-s.sel')].length, txtA = () => e.doc.querySelector('#gcAnillo').textContent;
   A.H.gcAbrir(['Super']); await sleep(5);
   ok(selN() === 1 && e.doc.querySelectorAll('#gcAnillo .dn-s.off').length === 1 && /Super/.test(txtA()), 'elegir Super: sale hacia fuera y la otra se apaga');

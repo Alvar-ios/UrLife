@@ -3530,3 +3530,23 @@ html[data-look="nuevo"] .vt-lista { margin-bottom: var(--sp-2); }
 .ta-comp { background: rgba(255,255,255,.22); color: #fff; border: none; min-height: 48px; padding: 0 22px; border-radius: 999px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
 .ta-comp .i { width: 18px; height: 18px; }
 @media (prefers-reduced-motion: reduce) { .ta, .ta-cuerpo { animation: none; } }
+
+/* 4/12 · docs/62 A3 «Anillo que gira»: el giro y el recolocado de los trozos van por transición, no se redibuja */
+html[data-look="nuevo"] .gc-v-gira .gc-anillo .dn-s { transition: stroke-dashoffset .7s cubic-bezier(.22,1,.36,1), stroke-width .4s var(--ease-spring), opacity .3s ease; }
+html[data-look="nuevo"] .gc-v-gira .dn-giro { transition: transform .7s cubic-bezier(.22,1,.36,1); }
+html[data-look="nuevo"] .gc-todas { display: flex; align-items: center; min-height: 44px; margin-top: var(--sp-1); }
+@media (prefers-reduced-motion: reduce) { html[data-look="nuevo"] .gc-v-gira .gc-anillo .dn-s, html[data-look="nuevo"] .gc-v-gira .dn-giro { transition: none; } }
+
+/* 4/12 · docs/62 A5 «Estadísticas del grupo» */
+html[data-look="nuevo"] .st-resumen { text-align: center; padding: var(--sp-4); }
+html[data-look="nuevo"] .st-big { font-family: var(--font-display); font-weight: var(--num-peso); font-size: var(--fs-3xl, 34px); letter-spacing: -.02em; }
+html[data-look="nuevo"] .st-sub { color: var(--text-faint); font-size: var(--fs-s); margin-top: 2px; }
+html[data-look="nuevo"] .st-card { display: flex; flex-direction: column; gap: var(--sp-3); }
+html[data-look="nuevo"] .st-fila { display: flex; align-items: center; gap: var(--sp-3); }
+html[data-look="nuevo"] .st-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+html[data-look="nuevo"] .st-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-look="nuevo"] .st-bar { display: block; height: 8px; border-radius: 4px; background: var(--paper-sunken); overflow: hidden; }
+html[data-look="nuevo"] .st-bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+html[data-look="nuevo"] .st-v { flex: none; min-width: 84px; text-align: right; display: flex; flex-direction: column; line-height: 1.2; }
+html[data-look="nuevo"] .st-v small { color: var(--text-faint); font-size: var(--fs-s); }
+html[data-look="nuevo"] .st-nota { color: var(--text-faint); font-size: var(--fs-s); }
