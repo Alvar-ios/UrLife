@@ -182,6 +182,22 @@ const futuro=(m)=>{const d=new Date();d.setMonth(d.getMonth()+m);return d.toISOS
  ok(iv.length===2&&iv[0].value==='70'&&iv[1].value==='30','pasar a Gasto fijo mantiene el reparto 70/30');
  click(a,'saveMov');await sleep(60);
  const cf=DB.comp[DB.comp.length-1];ok(cf.tipo==='Factura'&&cf.reparto.uA===70&&cf.reparto.uP===30,'y se guarda 70/30');
+ // --- 12b. (4/12, docs/62 A4) en «Importes» lo que falta hasta el total se pone solo
+ A.H.closeSheet([]);await sleep(250);
+ A.H.openMovForm([]);await sleep(20);da.querySelector('#fImporte').value='20';da.querySelector('#fCategoria').value='Supermercado';
+ click(a,'compOn');await sleep(5);click(a,'compModo','importe');await sleep(5);
+ const tecla=(el,v)=>{el.value=v;el.dispatchEvent(new a.w.Event('input',{bubbles:true}))};
+ iv=da.querySelectorAll('#compReparto input.comp-val');
+ tecla(iv[0],'12');await sleep(5);
+ ok(da.querySelectorAll('#compReparto input.comp-val')[1].value==='8','20 €: a la primera le pones 12 y a la segunda le salen 8 solas');
+ ok(!/suman/.test(da.querySelector('#compResumen').textContent),'y el resumen no da error de que no cuadra');
+ tecla(iv[0],'');await sleep(5);
+ ok(da.querySelectorAll('#compReparto input.comp-val')[1].value==='20','al vaciar a la primera, la segunda vuelve a llevarse todo');
+ tecla(iv[0],'3');da.querySelector('#fImporte').value='10.01';da.querySelector('#fImporte').dispatchEvent(new a.w.Event('input',{bubbles:true}));await sleep(5);
+ ok(da.querySelectorAll('#compReparto input.comp-val')[1].value==='7.01','si cambias el total, la que no has tocado se ajusta (10,01 − 3 = 7,01)');
+ tecla(iv[0],'50');await sleep(5);
+ ok(da.querySelectorAll('#compReparto input.comp-val')[1].value==='','si pones más que el total, la otra queda a 0 y no negativa');
+ ok(/suman/.test(da.querySelector('#compResumen').textContent),'y se avisa de que no cuadra');
  // --- 13. (revisión) compartir → no compartir → Ahorro → compartir: prepara la meta y la aportación individual
  A.H.closeSheet([]);await sleep(250);
  A.H.openMovForm([]);await sleep(20);click(a,'compOn');await sleep(5);click(a,'compOff');await sleep(5);

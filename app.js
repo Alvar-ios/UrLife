@@ -3209,6 +3209,22 @@ function compPrepararDestino(k) {
   } else cp.objetivo = null;
 }
 // Al cambiar de modo se parte del reparto que ya había, para no empezar de cero.
+/* 4/12 (docs/62 A4): en «Importes», lo que escribes en una persona se queda fijo y lo que falta hasta el total se reparte solo, a partes iguales, entre las que no has tocado.
+   Los céntimos sueltos van a las primeras. Si lo escrito pasa del total, las demás quedan a 0 y el resumen avisa. Devuelve los uid de las filas que ha rellenado. */
+function compRepartirResto() {
+  const cp = FORM.comp, ms = miembrosComp(), tot = cents(importeForm());
+  if (cp.modo !== 'importe' || !(tot > 0)) return [];
+  cp.tocados = cp.tocados || {}; cp.vals = cp.vals || {};
+  const fijos = ms.filter((m) => cp.tocados[m.uid]), libres = ms.filter((m) => !cp.tocados[m.uid]);
+  if (!libres.length) return [];
+  const usado = fijos.reduce((a, m) => a + cents(Math.max(0, numCampo(cp.vals[m.uid]))), 0);
+  const resto = Math.max(0, tot - usado), base = Math.floor(resto / libres.length); let extra = resto - base * libres.length;
+  libres.forEach((m) => { const c = base + (extra > 0 ? 1 : 0); if (extra > 0) extra--; cp.vals[m.uid] = c > 0 ? String(c / 100) : ''; });
+  return libres.map((m) => m.uid);
+}
+function compPintarVals(uids) { // pone en pantalla lo repartido, sin repintar (así no se pierde el cursor)
+  (uids || []).forEach((u) => { const el = document.querySelector('#compReparto input.comp-val[data-input="compVal|' + u + '"]'); if (el) el.value = (FORM.comp.vals || {})[u] || ''; });
+}
 function compCambiarModo(modo) {
   const cp = FORM.comp, ms = miembrosComp(), imp = importeForm();
   const r = calcReparto(cp, imp, ms);
@@ -3217,7 +3233,7 @@ function compCambiarModo(modo) {
     const p = pctsCuadrados(ms.map((m) => ({ u: m.uid, x: r.reparto ? (r.reparto[m.uid] || 0) : 1 })));
     cp.vals = {}; ms.forEach((m) => { cp.vals[m.uid] = p[m.uid] ? String(p[m.uid]) : ''; });
   } else if (modo === 'importe') {
-    cp.vals = {}; if (r.reparto) ms.forEach((m) => { cp.vals[m.uid] = r.reparto[m.uid] ? String(r.reparto[m.uid]) : ''; });
+    cp.vals = {}; cp.tocados = {}; if (r.reparto) ms.forEach((m) => { cp.vals[m.uid] = r.reparto[m.uid] ? String(r.reparto[m.uid]) : ''; });
   } else if (r.reparto) { cp.incl = {}; ms.forEach((m) => { cp.incl[m.uid] = !!r.reparto[m.uid]; }); }
 }
 /* 28/11 (docs/53 tanda 10): «Con», «Pagó» y el reparto con caras, no solo con texto. Lo anterior sigue en «Antes» (VERSIONES.apuntar) */
@@ -14962,7 +14978,7 @@ const H = {
   },
   pickResultado: ([i]) => { const a = (FORM.resultados || [])[Number(i)]; if (a) elegirActivo(Object.assign({}, a)); },
   onFechaChange: () => { if (FORM.activo) cargarPreview(); if (FORM.mon && FORM.mon.on) monCargarCambio(); },
-  onImporteInput: () => { updatePreview(); if (FORM.comp && FORM.comp.on) { if (FORM.comp.modo === 'igual') { const r = $('#compReparto'); if (r) r.innerHTML = compRepartoHtml(); } else refrescarComp(true); } },
+  onImporteInput: () => { updatePreview(); if (FORM.comp && FORM.comp.on) { if (FORM.comp.modo === 'igual') { const r = $('#compReparto'); if (r) r.innerHTML = compRepartoHtml(); } else { compPintarVals(compRepartirResto()); refrescarComp(true); } } },
   pickCat: ([c]) => {
     const inp = $('#fCategoria'); if (inp) inp.value = c; if (FORM) FORM.catAuto = false; setTimeout(refrescarReglaBox, 0); refrescarSub(); refrescarCatAviso(); proponerCuenta(c);
     $$('#catChips .chip').forEach((b) => b.classList.toggle('active', decodeURIComponent((b.getAttribute('data-click') || '').split('|')[1] || '') === c));
@@ -15119,7 +15135,11 @@ const H = {
   },
   compModo: ([m]) => { compCambiarModo(m); refrescarComp(); },
   compIncl: ([u], el) => { FORM.comp.incl[u] = !!el.checked; const r = $('#compReparto'); if (r) r.innerHTML = compRepartoHtml(); },
-  compVal: ([u], el) => { FORM.comp.vals = FORM.comp.vals || {}; FORM.comp.vals[u] = el.value; refrescarComp(true); },
+  compVal: ([u], el) => {
+    const cp = FORM.comp; cp.vals = cp.vals || {}; cp.vals[u] = el.value;
+    if (cp.modo === 'importe') { cp.tocados = cp.tocados || {}; cp.tocados[u] = true; compPintarVals(compRepartirResto()); } // aunque la dejes vacía (0), cuenta como «tocada»: el resto se lo llevan las demás
+    refrescarComp(true);
+  },
   compIrGrupos: () => H.openGrupos([]),
   compInvitar: () => { FORM = { kind: 'personaNueva' }; updateSheet(personaNuevaHtml()); },
   deleteComp: (_a, el) => confirmDelete(el, doDeleteComp),
