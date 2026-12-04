@@ -35,7 +35,7 @@ const av = (tipo, importe, extra) => Object.assign({ id: 'x' + Math.random(), pk
   ok(cat('transferencia', 2000) === 'Bizum y transferencias', 'sin nómina fija, una transferencia grande no se da por nómina');
   ok(A.iconoCat('Ingreso', 'Bizum y transferencias') === 'swap' && A.iconoCat('Ingreso', 'Nómina') === 'cash' && A.iconoCat('Ingreso', 'Mi cosa') === 'arrowUp', 'cada ingreso de serie con su icono (los propios, la flecha de siempre)');
   ok(A.colorCat('Nómina') === '#1FA67A' && A.colorCat('Devoluciones y reembolsos') === '#4FB3A9', 'y su color fijo');
-  ok(A.INGRESOS_SERIE.length === 11 && A.INGRESOS_SERIE[0] === 'Nómina' && A.INGRESOS_SERIE[10] === 'Otros ingresos', 'la lista de serie tiene 11');
+  ok(A.INGRESOS_SERIE.length === 14 && A.INGRESOS_SERIE[0] === 'Nómina' && A.INGRESOS_SERIE[13] === 'Otros ingresos', 'la lista de serie tiene 14 (4/12: Dividendos, Intereses, Cashback y Saveback en vez de «Intereses y dividendos»)');
 
   /* C · completar la lista a quien usa la de serie: solo añade, una vez */
   e = makeEnv({ version: V, cfg: { app: { compararVersiones: false, ingresos: ['Nómina', 'Transferencias', 'Wallapop/Vinted', 'Otros'] }, meta: { onboarded: true } },
@@ -43,8 +43,8 @@ const av = (tipo, importe, extra) => Object.assign({ id: 'x' + Math.random(), pk
   await sleep(400); A = e.w.__APP__;
   const ing = e.store.cfg.app.ingresos;
   ok(ing.slice(0, 4).join('|') === 'Nómina|Transferencias|Wallapop/Vinted|Otros', 'la serie de antes: las 4 siguen igual y en su orden');
-  ok(ing.length === 11 && ing.includes('Devoluciones y reembolsos') && ing.includes('Ayudas y prestaciones') && !ing.includes('Bizum y transferencias') && !ing.includes('Otros ingresos') && !ing.includes('Ventas de segunda mano'),
-    'se añaden las 7 nuevas que no repiten ninguna (Transferencias, Wallapop/Vinted y Otros ya cubren tres)');
+  ok(ing.length === 14 && ing.includes('Devoluciones y reembolsos') && ing.includes('Ayudas y prestaciones') && !ing.includes('Bizum y transferencias') && !ing.includes('Otros ingresos') && !ing.includes('Ventas de segunda mano'),
+    'se añaden las 10 nuevas que no repiten ninguna (Transferencias, Wallapop/Vinted y Otros ya cubren tres)');
   ok(e.store.cfg.app.ingresosSerie === 2 && e.store.movimientos.w1.categoria === 'Wallapop/Vinted', 'se marca como hecho y los movimientos no se tocan');
   // quien borra luego alguna no la vuelve a ver
   e = makeEnv({ version: V, cfg: { app: { compararVersiones: false, ingresosSerie: 2, ingresos: ['Nómina', 'Transferencias', 'Wallapop/Vinted', 'Otros'] }, meta: { onboarded: true } } });
@@ -53,7 +53,7 @@ const av = (tipo, importe, extra) => Object.assign({ id: 'x' + Math.random(), pk
   // lista vacía (cuentas creadas con la bienvenida corta) → la de serie
   e = makeEnv({ version: V, cfg: { app: { compararVersiones: false }, meta: { onboarded: true } } });
   await sleep(400);
-  ok((e.store.cfg.app.ingresos || []).length === 11, 'lista vacía → se pone la de serie');
+  ok((e.store.cfg.app.ingresos || []).length === 14, 'lista vacía → se pone la de serie');
   // lista propia → no se toca
   e = makeEnv({ version: V, cfg: { app: { compararVersiones: false, ingresos: ['Sueldo', 'Bizum'] }, meta: { onboarded: true } } });
   await sleep(400);

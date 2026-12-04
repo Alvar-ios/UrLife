@@ -2581,10 +2581,38 @@ async function saveMov() {
     // Calidad 11/11: «Reintentar» vuelve a guardar exactamente lo mismo (todos los campos y el mismo número: nunca duplica)
     const ok = await guardarMovAlInstante(movId, data, previo, esNuevo);
     if (!ok) return;
+    if (esNuevo && tipoForm === 'Ingreso' && (ingStd(categoria) || {}).n === 'Saveback') savebackAportar(data);
     if (reglaNueva && guardarRegla(reglaNueva, categoria, tipoForm)) toast('Guardado. Regla creada: «' + normDesc(reglaNueva) + '» → ' + categoria); // solo si se guardó
     if (data.metaId || (data.metaIds && data.metaIds.length) || (S.aportes || []).some((a) => a.movId === movId)) sincronizarAporte(Object.assign({ id: movId }, data));
     if (ponCuenta && categoria) { const pc = cfg().cuentaPorCat || {}, k = normName(categoria); if (pc[k] !== cuentaElegida) saveConfig({ cuentaPorCat: Object.assign({}, pc, { [k]: cuentaElegida }) }); }
   } finally { if (FORM) FORM.guardando = false; }
+}
+/* ---- Saveback (4/12, docs/62 B5): llega como ingreso, pero no es dinero que tengas: se invierte solo. Se apunta también como aportación a la
+   inversión elegida (la primera vez se pregunta cuál), así entra y sale a la vez y «Te queda» no sube. Con «Deshacer». ---- */
+function savebackAportar(ing) {
+  const invs = categoriasPorTipo('Inversión'); if (!invs.length) return;
+  const prev = cfg().savebackInversion, ya = prev && invs.find((x) => normName(x) === normName(prev));
+  if (ya) return savebackCrear(ya, ing);
+  FORM = { kind: 'savebackInv', ing: { importe: ing.importe, fecha: ing.fecha, cuentaId: ing.cuentaId || null }, invs };
+  setTimeout(() => { if (FORM && FORM.kind === 'savebackInv') openSheet(savebackHtml()); }, 400);
+}
+function savebackHtml() {
+  const invs = (FORM && FORM.invs) || [];
+  return '<div class="handle"></div><h2>¿Dónde se invierte tu saveback?</h2>' +
+    '<div class="rec-hint">Lo apunto también como aportación a esa inversión.</div>' +
+    '<div class="list">' + invs.slice(0, 12).map((n, i) => '<button type="button" class="row tappable" ' + act('savebackElegir', i) + '><span class="grow">' + escapeHtml(n) + '</span><span class="chev">' + ic('chevR') + '</span></button>').join('') + '</div>' +
+    '<div class="actions"><button class="btn ghost block" ' + act('closeSheet') + '>Solo el ingreso</button></div>';
+}
+function savebackCrear(inv, ing) {
+  const ult = S.movimientos.filter((m) => m.tipo === 'Inversión' && normName(m.categoria) === normName(inv)).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))[0] || {};
+  const d = { tipo: 'Inversión', importe: ing.importe, categoria: inv, fecha: ing.fecha, descripcion: 'Saveback', metodoPago: '', creadoEn: Date.now(), tipoActivo: ult.tipoActivo || '' };
+  if (ult.activoId) { d.activoId = ult.activoId; d.participaciones = null; }
+  if (ing.cuentaId) d.cuentaId = ing.cuentaId;
+  const id = nuevoIdMov();
+  guardarMovAlInstante(id, d, false, true).then((ok) => {
+    if (!ok) return;
+    toast('También apuntado como aportación a ' + inv, { deshacer: async () => { if (await write(() => S.db.collection('movimientos').doc(id).delete())) { S._movsRaw = (S._movsRaw || []).filter((m) => m.id !== id); aplicarMovs(); render(); toast('Aportación quitada'); } } });
+  });
 }
 // 11/11 (auditoría de Calidad): crear con el número puesto en el móvil. Si la red corta la respuesta y withRetry
 // reintenta, se guarda la misma fila en vez de otra nueva: no hay duplicados en los reintentos automáticos.
@@ -4327,12 +4355,17 @@ const ING_STD = [
   { n: 'Devoluciones y reembolsos', ic: 'replay', c: '#4FB3A9', re: /devoluc|reembols|devuelto/ },
   { n: 'Ventas de segunda mano', ic: 'tag', c: '#C25BD8', re: /venta|segunda mano|wallapop|vinted|milanuncios/ },
   { n: 'Alquileres cobrados', ic: 'home', c: '#7B6CF6', re: /alquiler|arrend|inquilin/ },
-  { n: 'Intereses y dividendos', ic: 'coin', c: '#6D5BF0', re: /interes|dividend|rendimient|cupon/ },
+  { n: 'Dividendos', ic: 'trendUp', c: '#6D5BF0', re: /dividend/ },
+  { n: 'Intereses', ic: 'coin', c: '#8A6CF0', re: /interes|rendimient|cupon|\btae\b/ },
+  { n: 'Cashback', ic: 'swap', c: '#2BB5A0', re: /cashback|cash back/ },
+  { n: 'Saveback', ic: 'piggy2', c: '#3C7DD9', re: /saveback|save back/ },
   { n: 'Ayudas y prestaciones', ic: 'shield', c: '#5A7BD8', re: /ayuda|prestacion|subsidio|paro|pension|beca|subvencion/ },
   { n: 'Regalos', ic: 'gift', c: '#F97316', re: /regalo|cumple/ },
   { n: 'Otros ingresos', ic: 'arrowUp', c: '#7C8794', re: /^otros?( ingresos?)?$/ },
+  // la de antes (4/12 se separó en Dividendos e Intereses): sigue reconocida para quien la tiene, pero ya no es de serie
+  { n: 'Intereses y dividendos', ic: 'coin', c: '#6D5BF0', re: /interes|dividend|rendimient|cupon/, vieja: true },
 ];
-const INGRESOS_SERIE = ING_STD.map((x) => x.n);
+const INGRESOS_SERIE = ING_STD.filter((x) => !x.vieja).map((x) => x.n);
 // la de serie que corresponde a un nombre de categoría de ingreso (exacta primero; si no, por palabras)
 function ingStd(nombre) {
   const k = normDesc(nombre || ''); if (!k) return null;
@@ -5838,8 +5871,12 @@ function nivelPoner(v, por) { return saveConfig({ nivel: v === 'basico' ? 'basic
 function completarIngresosSerie() {
   if (S._ingSerie || !S.loaded.cfg || S.onboarding || !S.db) return;
   S._ingSerie = true;
-  const c = cfg(); if (Number(c.ingresosSerie) >= 2) return;
+  const c = cfg(); if (Number(c.ingresosSerie) >= 3) return;
   const ing = (c.ingresos || []).filter(Boolean);
+  if (Number(c.ingresosSerie) === 2) { // 4/12: quien usa «Intereses y dividendos» recibe Dividendos, Intereses, Cashback y Saveback (se añaden; nada se borra ni se renombra)
+    if (ing.some((x) => normName(x) === 'intereses y dividendos')) saveConfig({ ingresos: ing.concat(['Dividendos', 'Intereses', 'Cashback', 'Saveback'].filter((n) => !ing.some((x) => normName(x) === normName(n)))), ingresosSerie: 3 });
+    return;
+  }
   let nueva = null;
   if (!ing.length) nueva = INGRESOS_SERIE.slice();
   else if (ing.length === OB_INGRESOS_ANTES.length && ing.every((x, i) => x === OB_INGRESOS_ANTES[i])) {
@@ -9990,13 +10027,19 @@ function cuentaDosSaldosHtml(c, real) {
 }
 // en la ficha de una cuenta, los compartidos enseñan lo que salió de ella (no solo tu parte)
 function filasDeCuentaHtml(lista, id) { const prev = S.movCuenta; S.movCuenta = id; try { return lista.map((m) => esTraspaso(m) ? renderTraspasoRow(m, true) : renderMovRowBase(m)).join(''); } finally { S.movCuenta = prev; } }
+// 4/12 (docs/62 B5): previsión de intereses de una cuenta con TAE: saldo × TAE ÷ 12, antes de impuestos. Es una previsión, nunca un dato real.
+function taeMes(c, v) { const t = Number(c && c.tae); return t > 0 && v != null && v > 0 ? Math.round(v * t / 12) / 100 : 0; }
+function taePrevHtml(c, v) {
+  const x = taeMes(c, v); if (!x) return '';
+  return '<div class="rec-hint tae-prev">Previsión: este mes unos ' + nbEur(money(x)) + ' de intereses ' + infoI('Sale de tu saldo de hoy × la TAE (' + String(c.tae).replace('.', ',') + ' %) ÷ 12, antes de impuestos. Tu banco puede pagar otra cifra; no la cuento hasta que llegue.') + '</div>';
+}
 function cuentaVerHtml(id) {
   const c = cuentaPorId(id); if (!c) return '';
   const i = (cfg().cuentas || []).findIndex((x) => x && x.id === id), v = saldoCuenta(c), ult = movsDeCuenta(id).slice(0, 5), sin = movsSinCuenta().length;
   return '<div class="handle"></div><h2 class="bco-h2">' + (bancoFichaHtml(bancoDe(c), 'h') || '<span class="dot" style="background:' + colorCuenta(c) + ';width:12px;height:12px;margin-right:8px;"></span>') + escapeHtml(c.nombre) + '</h2>' +
     (v == null ? '' : '<div class="sv-real-l">Saldo real · lo que dice tu banco</div>') + '<div class="cuentas-total tnum">' + (v == null ? '—' : money(v)) + '</div>' +
     '<div class="rec-hint" style="margin:-4px 0 12px;">' + escapeHtml(tipoCuentaTxt(c)) + (v == null ? ' · aún no has puesto su saldo' : ' · ' + cuentaFechaTxt(c)) + '</div>' +
-    (v != null && compartidosCuenta(c).n ? cuentaDosSaldosHtml(c, v) : '') +
+    (v != null && compartidosCuenta(c).n ? cuentaDosSaldosHtml(c, v) : '') + taePrevHtml(c, v) +
     '<div class="cuenta-acc">' + (v == null ? '<button class="btn accent block" ' + act('cuentaEditar', i) + '>Poner el saldo</button>' : '<button class="btn accent block" ' + act('cuadrarAbrir', i, id) + '>Cuadrar</button>') +
     '<button class="btn ghost block" ' + act('irMovsCuenta', id) + '>Ver movimientos</button></div>' +
     '<button type="button" class="link cuenta-imp" ' + act('impEnCuenta', id) + '>' + ic('fileIn') + ' Importar extracto en esta cuenta</button>' +
@@ -10160,6 +10203,7 @@ function cuentaEdHtml(i) {
     '<div class="field"><label>Nombre</label><input id="fCuentaNombre" value="' + escapeHtml(c.nombre || '') + '" placeholder="p. ej. Santander" ' + onChange('cuentaCampo', i, 'nombre') + '></div>' +
     '<div class="field"><label>Saldo de hoy</label><input class="amt importe-grande" type="number" step="0.01" inputmode="decimal" placeholder="0,00" aria-label="Saldo de hoy" value="' + (v == null ? '' : v) + '" ' + onChange('cuentaCampo', i, 'saldo') + '>' +
       '<div class="rec-hint" style="margin-top:6px;">' + (v == null ? 'Escribe lo que tienes hoy en esta cuenta. Desde ahí la app suma y resta sus movimientos.' : escapeHtml(cuentaFechaTxt(c)) + ' · <button type="button" class="link" ' + act('cuadrarAbrir', i, '', 'ed') + '>Cuadrar con el banco</button>') + '</div></div>' +
+    (tipoCuenta(c) === 'ahorro' || c.tae ? '<div class="field"><label>TAE, si te paga intereses (%)</label><input type="text" inputmode="decimal" aria-label="TAE" placeholder="p. ej. 2,5" value="' + (c.tae ? String(c.tae).replace('.', ',') : '') + '" ' + onChange('cuentaCampo', i, 'tae') + '></div>' : '') +
     '<div class="field"><label>Tipo</label><select aria-label="Tipo de cuenta" ' + onChange('cuentaCampo', i, 'tipo') + '>' + TIPOS_CUENTA.map(([k, l]) => '<option value="' + k + '"' + (tipoCuenta(c) === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' +
     '<div class="field"><label>' + (bancoDe(c) ? 'Color en gráficos' : 'Color') + '</label><span class="cuenta-colores">' + COLORES_CUENTA.map((col) => '<button type="button" class="cuenta-color' + (colorCuenta(c) === col ? ' on' : '') + '" style="background:' + col + '" aria-label="Color" ' + act('cuentaColor', i, col) + '></button>').join('') + '</span></div>' +
     '<div class="card cuenta-ajustes">' +
@@ -12390,7 +12434,7 @@ function isoLocal(ts) { const d = new Date(ts), p = (n) => String(n).padStart(2,
 // transferencia de un importe parecido (±15 %) al de su cobro fijo de nómina (y de 300 € o más). Nunca «la primera de
 // la lista» (antes un Bizum de 0,50 € acababa en Nómina porque era la primera).
 const ING_DE_AVISO = { nomina: ['Nómina'], bizum: ['Bizum y transferencias'], transferencia: ['Bizum y transferencias'], devolucion: ['Devoluciones y reembolsos'],
-  intereses: ['Intereses y dividendos'], dividendo: ['Intereses y dividendos'] };
+  intereses: ['Intereses'], dividendo: ['Dividendos'] };
 const esCatNomina = (n) => /n[o]mina|salario|sueldo|haberes/.test(normDesc(n || ''));
 function nominaFijaImporte() {
   const nom = (cfg().cobros || []).find((x) => x && x.nombre && Number(x.importe) > 0 && (esCatNomina(x.nombre) || (mesCfg().nomina && normName(x.nombre) === normName(mesCfg().nomina))));
@@ -16151,6 +16195,7 @@ const H = {
     fijas.splice(Number(i), 1); saveConfig({ cuentas: fijas }); FORM = { kind: 'cuentas' }; updateSheet(cuentasHtml()); render();
     toast('Cuenta quitada', { deshacer: () => { saveConfig({ cuentas: antes }); if (FORM && FORM.kind === 'cuentas') updateSheet(cuentasHtml()); render(); toast('Recuperada'); } });
   },
+  savebackElegir: ([i]) => { const inv = FORM && FORM.kind === 'savebackInv' && (FORM.invs || [])[Number(i)]; if (!inv) return; const ing = FORM.ing; saveConfig({ savebackInversion: inv }); closeSheet(); savebackCrear(inv, ing); },
   cuentaCampo: ([i, f], el) => {
     const cs = (cfg().cuentas || []).slice(), c = Object.assign({}, cs[Number(i)] || {});
     if (f === 'saldo') {
@@ -16160,6 +16205,7 @@ const H = {
       c.saldo = n; c.fecha = todayISO(); c.ts = Date.now();
     }
     else if (f === 'tipo') c.tipo = el.value;
+    else if (f === 'tae') { const t = numCampo(el.value); if (el.value.trim() === '' || !isFinite(t) || t <= 0) delete c.tae; else c.tae = Math.min(20, Math.round(t * 100) / 100); }
     else c.nombre = el.value.trim();
     cs[Number(i)] = c; saveConfig({ cuentas: cs }); if (f !== 'saldo') cuentasRefrescar(); render();
   },
@@ -16975,7 +17021,7 @@ async function main() {
   });
 }
 
-window.__APP__ = {  miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+window.__APP__ = {  savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
 Object.assign(window.__APP__, { colorPersona, caraHtml, cargarPerfilesPub, perfilPubSync, perfilPubDatos, fotoPersona, degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
 if (!window.__NO_AUTOSTART__) main();
 })();
