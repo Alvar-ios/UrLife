@@ -1,4 +1,4 @@
--- 04/12/2026 · calendario_enlace (docs/62 B3, fase 1). SIN APLICAR: espera el «sí» del dueño.
+-- 04/12/2026 · calendario_enlace (docs/62 B3, fase 1). APLICADA el 04/12 (con el «sí» del dueño); función «calendario» desplegada sin Verify JWT.
 -- Aditiva: una tabla y 3 funciones nuevas; no toca nada que ya exista.
 -- Qué es: un enlace secreto (.ics) para «suscribir» tu agenda de PalomApp en Google Calendar, Outlook o el calendario del iPhone.
 -- Solo de PalomApp hacia fuera (el calendario de fuera no escribe en PalomApp). La función «calendario» (sin Verify JWT) lo sirve.

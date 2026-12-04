@@ -1,4 +1,4 @@
--- 04/12/2026 · mensajes_grupo (docs/62 B6, fase 1). SIN APLICAR: espera el «sí» del dueño y la revisión de Datos y Seguridad.
+-- 04/12/2026 · mensajes_grupo (docs/62 B6, fase 1). APLICADA el 04/12 (con el «sí» del dueño; partes 1 y 2 juntas) y revisada por Datos y Seguridad.
 -- Aditiva: una tabla nueva y 3 funciones. No toca ninguna tabla ni función que ya exista.
 -- Qué es: una sola tabla para los dos usos. compartido_id con valor = comentario de un gasto; compartido_id vacío = chat del grupo.
 -- Permisos: la tabla no tiene reglas para nadie con sesión (solo las funciones, que comprueban que eres miembro activo del grupo).

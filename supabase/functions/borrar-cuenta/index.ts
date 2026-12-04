@@ -37,6 +37,8 @@ Deno.serve(async (req) => {
 
   // 12/11: los móviles apuntados para avisos (el borrado suave no dispara las cascadas)
   await sb.from('avisos_dispositivos').delete().eq('user_id', id);
+  await sb.from('mensajes_grupo').delete().eq('autor', id); // 4/12: chat y comentarios (el borrado suave no dispara cascadas)
+  await sb.from('calendario_enlaces').delete().eq('user_id', id); // 4/12: enlace .ics de la agenda
   await sb.from('marcas_ia_uso').delete().eq('user_id', id); // 4/12: consultas de categorías con IA (si la tabla aún no existe, da error y se sigue)
   await sb.from('perfiles_publicos').delete().eq('user_id', id); // 30/11: foto y color de perfil visibles en grupos (si la tabla aún no existe, da error y se sigue)
 
@@ -48,6 +50,8 @@ Deno.serve(async (req) => {
   const { error: e3 } = await sb.rpc('borrar_cuenta_datos', { p_user: id });
   if (e3) console.error('barrido final', e3.message);
   await sb.from('avisos_dispositivos').delete().eq('user_id', id);
+  await sb.from('mensajes_grupo').delete().eq('autor', id); // 4/12: chat y comentarios (el borrado suave no dispara cascadas)
+  await sb.from('calendario_enlaces').delete().eq('user_id', id); // 4/12: enlace .ics de la agenda
   await sb.from('marcas_ia_uso').delete().eq('user_id', id); // 4/12: consultas de categorías con IA (si la tabla aún no existe, da error y se sigue)
   await sb.from('perfiles_publicos').delete().eq('user_id', id); // 30/11: foto y color de perfil visibles en grupos (si la tabla aún no existe, da error y se sigue)
 
