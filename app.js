@@ -1952,8 +1952,8 @@ function renderMovTab() {
   const cuerpo = v === 'resumen' ? renderMovResumen() : v === 'calendario' ? renderMovCal() : renderMovimientos();
   const vacio = v === 'resumen' && !S.movimientos.length && !(S.traspasos || []).length && !(S.compartidos || []).length && movPerNorm(S.movPeriodo) === mesHoyClave() ? movVacioHtml() : ''; // docs/32 A10
   const avisoMov = vacio ? avisosPromoHtml() : v !== 'calendario' && S.movimientos.length < 8 && !S.movQuery ? avisosMiniHtml(false) : '';
-  return movVistaSegHtml() + vacio + avisoMov + (S.volverA ? '<button class="link volver" ' + act('volver') + '>' + ic('chevL') + ' Volver a ' + escapeHtml(S.volverA.label) + '</button>' : '') +
-    movCabHtml(dir) + '<div class="mov-marco"><div id="movCuerpo" class="mov-cuerpo-' + v + '">' + cuerpo + '</div></div>';
+  return (S.volverA ? '<button class="link volver" ' + act('volver') + '>' + ic('chevL') + ' Volver a ' + escapeHtml(S.volverA.label) + '</button>' : '') +
+    movCabHtml(dir) + movVistaSegHtml() + vacio + avisoMov + '<div class="mov-marco"><div id="movCuerpo" class="mov-cuerpo-' + v + '">' + cuerpo + '</div></div>';
 }
 function movLimpiarFiltros() { S.movFiltroTipo = 'Todos'; S.movQuery = ''; S.movSub = ''; S.movSoloTicket = false; S.movSoloComp = false; S._movBuscando = false; S.movLimit = MOV_FILAS; }
 // repinta y, si está abierta la hoja «Filtros», la pone al día (el botón cuenta en vivo)
