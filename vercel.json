@@ -1,5 +1,12 @@
 {
   "rewrites": [
-    { "source": "/panel", "destination": "/panel.html" }
+    {
+      "source": "/panel",
+      "destination": "/panel.html"
+    },
+    {
+      "source": "/bienvenido",
+      "destination": "/bienvenido.html"
+    }
   ]
 }
