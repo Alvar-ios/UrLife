@@ -21,8 +21,8 @@ const pad=n=>String(n).padStart(2,'0');const d=new Date(),ym=d.getFullYear()+'-'
  ok(/balance \+2\.290,00 €/.test(txt())&&/apartado e invertido 250,00 €/.test(txt()),'resumen: balance sin lo apartado y lo apartado aparte');
  // Presupuestos
  H.irResumen([]);await sleep(20);
- const res=doc.querySelector('.budget-row').closest('.card').querySelector('.summary-line').textContent;
- ok(/Llevas 100,00 € de 300,00 € presupuestados · quedan 200,00 €/.test(res),'presupuestos: compara solo lo presupuestado ('+res+')');
+ const res=doc.querySelector('.budget-row').closest('.card').textContent;
+ ok(!/presupuestados/.test(res)&&/300,00 €/.test(res),'presupuestos: sin la frase «Llevas… presupuestados» (4/12); cada fila lleva su presupuesto ('+res.slice(0,80)+')');
  // Inicio: rótulos
  H.irResumen([]);await sleep(10);
  ok(/Apartado e invertido/.test(txt()),'Resumen: «Apartado e invertido» en lugar de «Ahorro»');

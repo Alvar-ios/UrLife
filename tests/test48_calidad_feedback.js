@@ -108,7 +108,7 @@ const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   ok(cs.some((c) => /Te has pasado en Super/.test(c) && /60,00 € por encima/.test(c)), 'presupuesto pasado: Super 160 € de 100 €');
   ok(cs.some((c) => /Debes 20,00 €/.test(c)) && A.compartidosCuenta(A.cfg().cuentas[0]).neto === -20, '«Así vas» dice lo mismo que la cuenta: debes 20 € en Juntos');
   A.H.goTab(['movimientos']); await sleep(10);
-  ok(/te has pasado 60,00 €/i.test(txt(e)), 'el Resumen de Movimientos dice lo mismo: te has pasado 60 €');
+  ok(/160,00 €/.test(txt(e)) && /\+60,00 € de más/.test(txt(e)), 'el Resumen de Movimientos dice lo mismo: Super 160 € y +60 € de más sobre su presupuesto');
   A.H.goTab(['inicio']); await sleep(5); click(e, 'inicioMes', '-1'); await sleep(5);
   ok(!cards(e).some((c) => /Debes|Te deben/.test(c)), 'en un mes pasado no sale lo de Juntos (es de hoy, no de ese mes)');
   ok(!e.doc.querySelector('.hero-cuentas'), 'en un mes pasado no sale «En tus cuentas» (es el saldo de hoy)');

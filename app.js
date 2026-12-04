@@ -1524,6 +1524,63 @@ function periodoTxt(p) {
   return '';
 }
 // Atajo: abre Movimientos con un filtro (tipo o grupo, periodo y categoría) y recuerda de dónde vienes para poder volver
+/* ---- Ventanas (4/12, docs/62 B4): una tarjeta encima, con X, en lugar de saltar de pestaña. Las hojas de abajo se quedan para formularios.
+   Se pueden quitar con el botón «Antes» (VERSIONES.ventanas); `irMovs(o)` sigue siendo el salto de siempre a Movimientos. ---- */
+const VENTANA_CAMPOS = ['movFiltroTipo', 'movPeriodo', 'movCat', 'movSub', 'movCuenta', 'movQuery', 'movSoloTicket', 'movSoloComp', '_movBuscando', 'movLimit'];
+function ventanasOn() { return versionDe('ventanas') === 'nueva'; }
+function abrirVentana(html, datos) {
+  FORM = Object.assign({ kind: 'ventana' }, datos || {});
+  if ($('#sheetBackdrop') && $('#sheetBackdrop').classList.contains('ventana') && !$('#sheetBackdrop').dataset.cerrando) { updateSheet(html); return; }
+  openSheet(html); const b = $('#sheetBackdrop'); if (b) b.classList.add('ventana');
+}
+function ventanaTit(tipo, cat) {
+  const t = { Ingreso: 'Ingresos', _gastos: 'Gastos', _ahorro: apInvTxt(), Deuda: 'Pagos de deudas', Todos: 'Movimientos', _comp: 'Gastos compartidos', Inversión: 'Inversiones', Gasto: 'Gastos', Factura: 'Pagos fijos', Ahorro: 'Apartado' }[tipo] || 'Movimientos';
+  return cat ? escapeHtml(cat) + (tipo === 'Ingreso' ? ' · ingresos' : '') : t;
+}
+function ventanaPeriodoTxt(per) {
+  const p = movPerNorm(per);
+  if (/^m:/.test(p)) { const [y, m] = p.slice(2).split('-').map(Number); return MESES[m - 1] + ' ' + y; }
+  if (/^y:/.test(p)) return p.slice(2);
+  return 'Todo tu historial';
+}
+// Los movimientos que saldrían en la Lista con ese filtro, sin tocar lo que tengas elegido en Movimientos
+function ventanaMovs(o) {
+  const guardado = {}; VENTANA_CAMPOS.forEach((k) => { guardado[k] = S[k]; });
+  try {
+    S.movFiltroTipo = o.tipo || 'Todos'; S.movPeriodo = o.periodo || 'todo'; S.movCat = o.cat || ''; S.movSub = o.cat && o.sub ? o.sub : ''; S.movCuenta = o.cuenta || '';
+    S.movQuery = ''; S.movSoloTicket = false; S.movSoloComp = false; S._movBuscando = false;
+    return movsFiltrados().slice().sort(cmpMov);
+  } finally { VENTANA_CAMPOS.forEach((k) => { S[k] = guardado[k]; }); }
+}
+function ventanaListaHtml(o, volver) {
+  const movs = ventanaMovs(o), MAX = 40, ver = movs.slice(0, MAX);
+  const tot = movs.reduce((a, m) => a + Math.abs(num(m.importe)), 0);
+  return '<div class="handle"></div><h2>' + ventanaTit(o.tipo, o.cat) + '</h2>' +
+    '<div class="vt-sub">' + ventanaPeriodoTxt(o.periodo) + ' · ' + movs.length + (movs.length === 1 ? ' movimiento' : ' movimientos') + (movs.length ? ' · <b class="tnum">' + money(tot) + '</b>' : '') + '</div>' +
+    (volver ? '<button type="button" class="link vt-volver" ' + volver + '>' + ic('chevL') + ' Volver</button>' : '') +
+    (movs.length ? '<div class="list vt-lista">' + ver.map((m) => renderMovRowBase(m)).join('') + '</div>' : '<div class="card dn-vacio">No hay nada apuntado con este filtro.</div>') +
+    '<div class="actions"><button class="btn accent block" ' + act('ventanaIr', o.tipo || 'Todos', o.periodo || 'todo', o.cat || '') + '>' + (movs.length > MAX ? 'Ver los ' + movs.length + ' en Movimientos' : 'Ver en Movimientos') + '</button></div>';
+}
+// La cuenta sencilla de cada cifra del mes: lo que suma el total, línea a línea
+function ventanaCifraHtml(tipo, per) {
+  const [y, m] = movPerNorm(per).slice(2).split('-').map(Number), k = kpisMes(y, m), movs = k.movs;
+  const por = (fn, f) => { const mp = {}; movs.filter(fn).forEach((x) => { const n = f(x); mp[n] = (mp[n] || 0) + num(x.importe); }); return Object.keys(mp).map((n) => [n, mp[n]]).filter((e) => Math.abs(e[1]) > 0.004).sort((a, b) => b[1] - a[1]); };
+  const fila = (txt, v, extra) => '<div class="vt-linea' + (extra || '') + '"><span>' + txt + '</span><b class="tnum">' + money(v) + '</b></div>';
+  const filaCat = (t, n, v) => '<button type="button" class="vt-linea tap" ' + act('ventanaLista', t, per, n) + '><span>' + escapeHtml(n) + '</span><b class="tnum">' + money(v) + '</b>' + ic('chevR') + '</button>';
+  let tit, lineas, total, cierre;
+  if (tipo === 'Ingreso') { tit = 'Ingresos'; lineas = por((x) => x.tipo === 'Ingreso', (x) => x.categoria || 'Sin categoría').map((e) => filaCat('Ingreso', e[0], e[1])); total = k.ingresos; }
+  else if (tipo === '_gastos') { tit = 'Gastos'; lineas = por((x) => x.tipo === 'Gasto' || x.tipo === 'Factura', (x) => x.categoria || 'Sin categoría').map((e) => filaCat('_gastos', e[0], e[1])); total = k.facturas + k.gastos; }
+  else if (tipo === '_ahorro') { tit = apInvTxt(); lineas = por((x) => x.tipo === 'Ahorro' || x.tipo === 'Inversión', (x) => x.categoria || (x.tipo === 'Inversión' ? 'Inversión' : 'Ahorro')).map((e) => filaCat('_ahorro', e[0], e[1])); total = k.ahorro + k.inversion; }
+  else if (tipo === 'Deuda') { tit = 'Pagos de deudas'; lineas = por((x) => x.tipo === 'Deuda', (x) => x.categoria || 'Deuda').map((e) => filaCat('Deuda', e[0], e[1])); total = k.deuda; }
+  else {
+    tit = 'Te queda';
+    lineas = [fila('Ingresos', k.ingresos), fila('− Gastos', k.facturas + k.gastos), fila('− ' + apInvTxt(), k.ahorro + k.inversion)].concat(k.deuda ? [fila('− Pagos de deudas', k.deuda)] : []);
+    total = k.disponible;
+  }
+  return '<div class="handle"></div><h2>' + tit + '</h2><div class="vt-sub">' + ventanaPeriodoTxt(per) + '</div>' +
+    '<div class="vt-cuenta">' + (lineas.length ? lineas.join('') : '<div class="dn-vacio">Nada apuntado este mes.</div>') + fila(tipo === 'Todos' ? 'Te queda' : 'Total', total, ' total') + '</div>' +
+    '<div class="actions"><button class="btn accent block" ' + act('ventanaIr', tipo, per, '') + '>Ver en Movimientos</button></div>';
+}
 function irMovs(o) {
   S.volverA = { tab: S.tab, inicioSub: S.inicioSub, analisisSub: S.analisisSub, generalSub: S.generalSub, label: S.tab === 'movimientos' && S.movVista === 'resumen' ? 'Resumen' : (TITULOS[S.tab] || 'atrás'), movVista: S.movVista, movPeriodo: S.movPeriodo, movCat: S.movCat, movFiltroTipo: S.movFiltroTipo };
   S.tab = 'movimientos'; S.movVista = 'lista';
@@ -4908,6 +4965,7 @@ function insightsHtml() {
    un botón flotante deja ver cómo era antes y volver. Se registra aquí; se quita de la lista cuando ya no haga falta. ---- */
 const VERSIONES = {
   inicio: { txt: 'Inicio', desde: '2026-10-23', cerrada: '2026-10-29', def: 0, variantes: [['nueva', 'Nueva'], ['v2', '22 oct'], ['antes', 'Primera']] }, // «22 oct»: Inicio tal cual estaba antes de la v3
+  ventanas: { txt: 'Ventanas', desde: '2026-12-04', variantes: [['nueva', 'Nueva'], ['antes', 'Antes']] }, // 4/12 (docs/62 B4): las cifras y los saltos desde otras pestañas abren una ventana encima
   movSel: { txt: 'Mes y año', desde: '2026-12-04', variantes: [['nuevo', 'Nueva'], ['antes', 'Antes']] }, // 4/12 (docs/62 A1): mes centrado con flechas, el año debajo y el botón del calendario
   movResumen: { txt: 'En qué gastas', desde: '2026-10-18', cerrada: '2026-10-22', def: 2, variantes: [['barras', 'Barras'], ['mosaico', 'Mosaico'], ['anillo', 'Anillo']] },
   juntos: { txt: 'Juntos', desde: '2026-11-28', variantes: [['v5', 'Nueva'], ['filas', 'Antes'], ['nueva', '13 nov'], ['v2', '22 oct'], ['antes', 'Primera']] }, // 28/11 (docs/53 C): resumen, amigos como historias, grupos en tarjetas con foto y lo nuevo marcado; «Antes» = la de 22/11. 22/11 (docs/46 tanda 3): grupos en filas, personas y metas a un enlace; «Antes» = la de tarjetas y círculos (13/11); «22 oct»: la lista de personas de antes de los círculos
@@ -9491,27 +9549,29 @@ function metaInvSelectorHtml() {
 }
 /* ---- tarjetas de ingresos / gastos / disponible de un mes (pinchables) ---- */
 function kpiMesHtml(k, y, m, conComp) {
-  const mk = mesClave(y, m), comp = conComp ? compGastoChip(y, m) : '';
+  const mk = mesClave(y, m), chip = (t) => conComp ? compGastoChip(y, m, t) : '';
   return '<div class="kpi-row kpi-mes">' +
-    '<div class="kpi income tappable" ' + act('irMovs', 'Ingreso', mk) + '><div class="v tnum">' + moneyShort(k.ingresos) + '</div><div class="l">Ingresos</div></div>' +
-    '<div class="kpi expense tappable" ' + act('irMovs', '_gastos', mk) + '><div class="v tnum">' + moneyShort(k.facturas + k.gastos) + '</div><div class="l">Gastos</div>' + comp + '</div>' +
-    '<div class="kpi sav tappable" ' + act('irMovs', '_ahorro', mk) + '><div class="v tnum">' + moneyShort(k.ahorro + k.inversion) + '</div><div class="l">' + apInvTxt() + '</div></div>' +
-    (k.deuda ? '<div class="kpi debt tappable" ' + act('irMovs', 'Deuda', mk) + '><div class="v tnum">' + moneyShort(k.deuda) + '</div><div class="l">Pagos de deudas</div></div>' : '') +
-    '<div class="kpi avail tappable" ' + act('irMovs', 'Todos', mk) + '><div class="v tnum">' + moneyShort(k.disponible) + '</div><div class="l">Te queda</div></div></div>';
+    '<div class="kpi income tappable" ' + act('ventanaCifra', 'Ingreso', mk) + '><div class="v tnum">' + moneyShort(k.ingresos) + '</div><div class="l">Ingresos</div>' + chip('Ingreso') + '</div>' +
+    '<div class="kpi expense tappable" ' + act('ventanaCifra', '_gastos', mk) + '><div class="v tnum">' + moneyShort(k.facturas + k.gastos) + '</div><div class="l">Gastos</div>' + chip('_gastos') + '</div>' +
+    '<div class="kpi sav tappable" ' + act('ventanaCifra', '_ahorro', mk) + '><div class="v tnum">' + moneyShort(k.ahorro + k.inversion) + '</div><div class="l">' + apInvTxt() + '</div>' + chip('_ahorro') + '</div>' +
+    (k.deuda ? '<div class="kpi debt tappable" ' + act('ventanaCifra', 'Deuda', mk) + '><div class="v tnum">' + moneyShort(k.deuda) + '</div><div class="l">Pagos de deudas</div></div>' : '') +
+    '<div class="kpi avail tappable" ' + act('ventanaCifra', 'Todos', mk) + '><div class="v tnum">' + moneyShort(k.disponible) + '</div><div class="l">Te queda</div></div></div>';
 }
 // Gasto frente al mes anterior. Si el mes va por la mitad, se compara con el anterior a estas mismas alturas (si no, siempre «bajaría»)
-function compGastoChip(y, m) {
+function compGastoChip(y, m, tipoK) {
+  tipoK = tipoK || '_gastos'; const buenoSube = tipoK === 'Ingreso' || tipoK === '_ahorro';
+  const esTipo = tipoK === 'Ingreso' ? (x) => x.tipo === 'Ingreso' : tipoK === '_ahorro' ? (x) => x.tipo === 'Ahorro' || x.tipo === 'Inversión' : (x) => x.tipo === 'Gasto' || x.tipo === 'Factura';
   let py = y, pm = m - 1; if (pm < 1) { pm = 12; py--; }
   const r = rangoMes(y, m), rp = rangoMes(py, pm), hoy = todayISO();
   const enCurso = hoy >= r.desde && hoy <= r.hasta;
   const lim = enCurso ? addDaysISO(rp.desde, Math.round((parseISO(hoy) - parseISO(r.desde)) / 86400000)) : null;
-  const suma = (movs, hasta) => movs.filter((x) => (x.tipo === 'Gasto' || x.tipo === 'Factura') && (!hasta || (x.fecha || '') <= hasta)).reduce((a, x) => a + num(x.importe), 0);
+  const suma = (movs, hasta) => movs.filter((x) => esTipo(x) && (!hasta || (x.fecha || '') <= hasta)).reduce((a, x) => a + num(x.importe), 0);
   const ahora = suma(kpisMes(y, m).movs, enCurso ? hoy : null), antes = suma(kpisMes(py, pm).movs, lim);
   if (antes <= 0 || ahora <= 0) return '';
   const pct = Math.round((ahora - antes) / antes * 100), mesTxt = MESES_ABR[pm - 1].toLowerCase();
   const tit = 'Frente a ' + MESES[pm - 1].toLowerCase() + (enCurso ? ' a estas alturas' : '') + ': ' + money(antes);
   if (Math.abs(pct) < 1) return '<span class="kpi-chip igual" title="' + tit + '">= ' + mesTxt + '</span>';
-  return '<span class="kpi-chip ' + (pct > 0 ? 'sube' : 'baja') + '" title="' + tit + '">' + (pct > 0 ? '↑ ' : '↓ ') + Math.min(999, Math.abs(pct)) + ' %</span>';
+  return '<span class="kpi-chip ' + (pct > 0 ? 'sube' : 'baja') + (buenoSube ? ' bueno' : '') + '" title="' + tit + '">' + (pct > 0 ? '↑ ' : '↓ ') + Math.min(999, Math.abs(pct)) + ' %</span>';
 }
 /* ---- cuentas y saldos (dinero en el banco, a mano hasta conectar el banco) ---- */
 // Varias cuentas (fase 1, ver docs/PLAN_CUENTAS.md): tipo, color, principal y si suma en «En tus cuentas».
@@ -15740,7 +15800,14 @@ const H = {
   },
   asigGuardar: () => { if (!FORM.guardando) asigGuardar(); },
   pickMetaInv: ([id]) => { FORM.metaId = id || null; $$('#invFields .chips .chip').forEach((b) => { const a = decodeURIComponent((b.getAttribute('data-click') || '').split('|')[1] || ''); if ((b.getAttribute('data-click') || '').indexOf('pickMetaInv') === 0) b.classList.toggle('active', a === (id || '')); }); },
-  irMovs: ([tipo, periodo, cat]) => irMovs({ tipo, periodo, cat }),
+  // 4/12 (B4): desde otra pestaña, una ventana con la lista; dentro de Movimientos, el salto de siempre
+  irMovs: ([tipo, periodo, cat]) => {
+    if (ventanasOn() && S.tab !== 'movimientos') { abrirVentana(ventanaListaHtml({ tipo, periodo, cat }), { ven: 'lista', o: { tipo, periodo, cat } }); return; }
+    irMovs({ tipo, periodo, cat });
+  },
+  ventanaIr: ([tipo, periodo, cat]) => { closeSheet(); irMovs({ tipo, periodo, cat: cat || '' }); },
+  ventanaCifra: ([tipo, periodo]) => { if (!ventanasOn()) { irMovs({ tipo, periodo }); return; } abrirVentana(ventanaCifraHtml(tipo, periodo), { ven: 'cifra', tipo, periodo }); },
+  ventanaLista: ([tipo, periodo, cat]) => abrirVentana(ventanaListaHtml({ tipo, periodo, cat }, act('ventanaCifra', tipo, periodo)), { ven: 'lista', o: { tipo, periodo, cat } }),
   irAnalisis: ([sub]) => { if (sub === 'general') return irResumen(); H.irDinero([sub]); },
   verMes: ([y, m]) => irResumen(mesClave(Number(y), Number(m))),
   volver: () => { const v = S.volverA; S.volverA = null; if (!v) return; S.tab = v.tab; S.inicioSub = v.inicioSub; S.analisisSub = v.analisisSub; S.generalSub = v.generalSub; S.movCat = ''; S.movCuenta = ''; S.movPeriodo = mesHoyClave(); movLimpiarFiltros();

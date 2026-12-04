@@ -43,9 +43,10 @@ const hoy=new Date().toISOString().slice(0,10);
  ok(A.S.movCat==='Ocio'&&lbl().startsWith(MESES[(M+10)%12])&&/1 movimiento/.test(txt()),'atajo de Análisis abre ese mes y categoría');
  // ---------- presupuesto por categoría
  H.irResumen([]);await sleep(10);
+ { const mas=doc.querySelector('.pres-mas'); if(mas){mas.click();await sleep(10);} } // 4/12: las que no tienen gasto van en un desplegable
  const filas=[...doc.querySelectorAll('.budget-row')];
  const nombres=filas.map(f=>f.querySelector('.cat').textContent);
- ok(nombres.join(',')==='Supermercado,Ocio,Ropa,Casa','ordenadas por lo gastado: '+nombres.join(','));
+ ok(nombres.slice(0,4).join(',')==='Supermercado,Ocio,Ropa,Casa','ordenadas por lo gastado: '+nombres.join(','));
  ok(filas[3].classList.contains('cero'),'la que va a 0 queda al final y apagada');
  const w=(f,s)=>parseFloat((f.querySelector(s)||{style:{}}).style.width||'0'),l=(f,s)=>parseFloat(f.querySelector(s).style.left);
  // escala = 300 (presupuesto de Super es lo mayor)

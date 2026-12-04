@@ -3486,3 +3486,22 @@ html[data-look="nuevo"] .mov-sel-m { position: relative; }
 html[data-look="nuevo"] .mov-sel-cal { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper-raised); color: var(--text); display: grid; place-items: center; cursor: pointer; position: relative; }
 html[data-look="nuevo"] .mov-sel-cal .i { width: 18px; height: 18px; }
 html[data-look="nuevo"] .mov-sel-cal::after { content: ''; position: absolute; inset: -4px; }
+
+/* 4/12 · docs/62 B4 y A2: ventanas encima (tarjeta centrada con X), la cuenta sencilla de cada cifra y chips también en Ingresos y Apartado. */
+html[data-look="nuevo"] .kpi-chip.sube.bueno { background: var(--income-soft); color: var(--income); }
+html[data-look="nuevo"] .kpi-chip.baja.bueno { background: var(--expense-soft); color: var(--expense); }
+html[data-look="nuevo"] .sheet-backdrop.ventana { align-items: center; padding: var(--sp-4); }
+html[data-look="nuevo"] .sheet-backdrop.ventana .sheet { border-radius: var(--r-xl); max-height: min(84vh, 640px); padding-bottom: var(--sp-5); transform: scale(.96) translateY(10px); overscroll-behavior: contain; }
+html[data-look="nuevo"] .sheet-backdrop.ventana.open .sheet { transform: none; }
+html[data-look="nuevo"] .sheet-backdrop.ventana .handle { display: none; }
+html[data-look="nuevo"] .sheet-backdrop.ventana .sheet h2 { padding-right: 44px; margin-bottom: 4px; }
+html[data-look="nuevo"] .vt-sub { font-size: var(--fs-s); color: var(--text-faint); margin-bottom: var(--sp-3); }
+html[data-look="nuevo"] .vt-volver { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -6px 0 var(--sp-1); }
+html[data-look="nuevo"] .vt-volver .i { width: 16px; height: 16px; }
+html[data-look="nuevo"] .vt-cuenta { display: flex; flex-direction: column; }
+html[data-look="nuevo"] .vt-linea { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: 44px; padding: 6px 2px; border: none; border-bottom: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; }
+html[data-look="nuevo"] .vt-linea > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+html[data-look="nuevo"] .vt-linea .i { width: 16px; height: 16px; color: var(--text-faint); flex: none; }
+html[data-look="nuevo"] .vt-linea.tap { cursor: pointer; }
+html[data-look="nuevo"] .vt-linea.total { border-bottom: none; font-weight: 700; border-top: 2px solid var(--line); margin-top: 2px; }
+html[data-look="nuevo"] .vt-lista { margin-bottom: var(--sp-2); }

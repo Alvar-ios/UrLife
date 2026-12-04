@@ -176,7 +176,7 @@ const irVersion = async (A, nombre) => { for (let i = 0; i < 3 && !new RegExp(no
     await sleep(150);
     const A = e.w.__APP__, H = A.H, S = A.S, doc = e.doc; A.doc = doc;
     H.goTab(['movimientos']); await sleep(10);
-    ok(filas(doc).length === 7 && !!filaDe(doc, '__otras') && /Otras · 3 categorías/.test(filaDe(doc, '__otras').textContent), 'más de 6: las 5 mayores, «Otras · 3 categorías» y el presupuesto sin gasto (Viajes)');
+    ok(filas(doc).length === 6 && !!filaDe(doc, '__otras') && /Otras · 3 categorías/.test(filaDe(doc, '__otras').textContent), 'más de 6: las 5 mayores, «Otras · 3 categorías» y el presupuesto sin gasto (Viajes)');
     ok(doc.querySelectorAll('.gc-tira i').length === 6, 'la tira de colores tiene como mucho 6 trozos');
     ok(!abiertas(doc).length && !expandidas(doc).length, 'al entrar no hay ninguna abierta');
     ok(!doc.querySelector('.gc-lista b:not(.tnum)') && filaDe(doc, raro) && filaDe(doc, raro).querySelector('.cat').textContent === raro, 'nombre con comillas, & y <b>: se ve tal cual y no mete HTML');
@@ -200,6 +200,7 @@ const irVersion = async (A, nombre) => { for (let i = 0; i < 3 && !new RegExp(no
     ok(!abiertas(doc).length && /toca un color/.test(doc.querySelector('#gcAnillo').textContent), 'tocar el centro del anillo la cierra');
     // cambiar de versión con un presupuesto sin gasto abierto
     await irVersion(A, 'Barras');
+    tocar(e, doc.querySelector('.pres-mas')); await sleep(10); // 4/12: las categorías sin gasto van en el desplegable
     tocar(e, filaDe(doc, 'Viajes').querySelector('.gc-cab')); await sleep(10);
     ok(abiertas(doc).join() === 'Viajes' && /Aún no has gastado nada/.test(filaDe(doc, 'Viajes').textContent), 'presupuesto sin gasto: se abre y lo dice');
     await irVersion(A, 'Mosaico');
@@ -239,9 +240,9 @@ const irVersion = async (A, nombre) => { for (let i = 0; i < 3 && !new RegExp(no
     await sleep(150);
     const A = e.w.__APP__, H = A.H, doc = e.doc;
     H.goTab(['movimientos']); await sleep(10);
-    const k = A.kpisMes(Y, M), neto = k.gastos + k.facturas, gc = doc.querySelector('.gc-total').textContent;
+    const k = A.kpisMes(Y, M), neto = k.gastos + k.facturas, gc = doc.querySelector('.kpi.expense').textContent;
     ok(neto === 20, '(preparación) gasto neto del mes: 50 − 30 = 20');
-    ok(gc.indexOf('20,00') >= 0, 'con una devolución, «En qué gastas» dice «' + gc.replace('gastado', ' gastado') + '» y la tarjeta de arriba dice Gastos 20,00 €: dos cifras distintas en la misma pantalla');
+    ok(gc.indexOf('20,00') >= 0, 'con una devolución, la tarjeta Gastos dice «' + gc + '» (4/12: «En qué gastas» ya no repite el total)');
   }
   {
     // mes sin gastos y mes con solo devoluciones, en las tres versiones
@@ -270,7 +271,7 @@ const irVersion = async (A, nombre) => { for (let i = 0; i < 3 && !new RegExp(no
     ok(B.S.movPeriodo === per, '(preparación) el Resumen abre en tu mes (' + B.S.movPeriodo + ')');
     ok(!!filaDe(d2, 'Peluquería') && !filaDe(d2, 'Ocio'), 'tu mes desde el cobro: entra lo del primer día (' + r.desde + ') y no lo del día antes (' + dAntes + ')');
     const k = B.kpisMes(ma.y, ma.m);
-    ok(/33,00/.test(d2.querySelector('.gc-total').textContent) && k.gastos + k.facturas === 33, 'el total de «En qué gastas» cuadra con el mes (33 €)');
+    ok(/33/.test(d2.querySelector('.kpi.expense').textContent) && k.gastos + k.facturas === 33, 'la cifra Gastos cuadra con el mes (33 €; el total ya no se repite en «En qué gastas», 4/12)');
     for (const v of ['Mosaico', 'Anillo']) { await irVersion(B, v); ok(/Peluquer/.test(d2.querySelector('#content').textContent) && !/Ocio/.test((d2.querySelector('.gc-mosaico, #gcAnillo') || {}).textContent || ''), v + ': mismo reparto en tu mes'); }
     await irVersion(B, 'Barras');
     tocar(e2, filaDe(d2, 'Peluquería').querySelector('.gc-cab')); await sleep(10);
