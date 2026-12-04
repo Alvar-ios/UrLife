@@ -56,8 +56,8 @@ if (Capacitor.isNativePlatform()) {
 
   // 11/11 (auditoría de Calidad): en la app, «descargar» un archivo (Excel, copia, .ics) no hace nada; se guarda en la
   // caché de la app y se abre el menú de compartir de Android (Drive, correo, WhatsApp, Archivos…).
-  N.guardarArchivo = async (nombre, texto, mime) => {
-    const r = await Filesystem.writeFile({ path: nombre, data: texto, directory: Directory.Cache, encoding: Encoding.UTF8 });
+  N.guardarArchivo = async (nombre, texto, mime, base64) => { // 4/12: con base64 se guarda tal cual (imágenes, p. ej. «Tu año»)
+    const r = await Filesystem.writeFile(base64 ? { path: nombre, data: texto, directory: Directory.Cache } : { path: nombre, data: texto, directory: Directory.Cache, encoding: Encoding.UTF8 });
     await Share.share({ title: nombre, files: [r.uri], dialogTitle: 'Guardar o enviar ' + nombre });
     return true;
   };

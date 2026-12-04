@@ -1524,6 +1524,62 @@ function periodoTxt(p) {
   return '';
 }
 // Atajo: abre Movimientos con un filtro (tipo o grupo, periodo y categoría) y recuerda de dónde vienes para poder volver
+/* ---- «Tu año» (4/12, docs/62 A6): historias que se pasan tocando, para compartir como imagen. SOLO porcentajes, posiciones y cuentas de veces:
+   nunca importes, saldos ni nombres de personas. En pruebas: la fila sale en Tú → Más ajustes mientras esté el botón «Antes». ---- */
+function taDatos(y) {
+  y = String(y);
+  const movs = movsEfectivos().filter((m) => m.fecha && mesDe(m.fecha).slice(0, 4) === y);
+  if (movs.length < 5) return [];
+  const gas = movs.filter((m) => (m.tipo === 'Gasto' || m.tipo === 'Factura') && num(m.importe) > 0), totG = gas.reduce((a, m) => a + num(m.importe), 0);
+  const L = [{ k: 'intro', ico: 'calendar', kick: 'Tu ' + y + ' en PalomApp', big: String(movs.length), txt: 'movimientos apuntados. Vamos a ver cómo ha ido el año.', c1: '#5B3DF5', c2: '#9B6BFF' }];
+  if (totG > 0) {
+    const pm = {}; gas.forEach((m) => { const k = mesDe(m.fecha); pm[k] = (pm[k] || 0) + num(m.importe); });
+    const mx = Object.keys(pm).sort((a, b) => pm[b] - pm[a])[0], mi = Number(mx.slice(5, 7));
+    L.push({ k: 'mes', ico: 'calendar', kick: 'El mes que más gastaste', big: MESES[mi - 1], txt: 'En ese mes se fue el ' + Math.round(pm[mx] / totG * 100) + ' % de todo lo que gastaste en el año.', c1: '#E5484D', c2: '#FF8A5B' });
+    const pc = {}; gas.forEach((m) => { const c = m.categoria || 'Sin categoría'; pc[c] = (pc[c] || 0) + num(m.importe); });
+    const top = Object.keys(pc).sort((a, b) => pc[b] - pc[a]);
+    L.push({ k: 'cat', ico: iconoCat('Gasto', top[0]), kick: 'Tu categoría número 1', big: top[0], txt: 'Se llevó el ' + Math.round(pc[top[0]] / totG * 100) + ' % de tus gastos.' + (top[1] ? ' Después, ' + top[1] + (top[2] ? ' y ' + top[2] : '') + '.' : ''), c1: '#0E9F6E', c2: '#4ADE80' });
+    const rep = {}; gas.filter((m) => !m.comp && m.descripcion && !/bizum|transfer|traspaso/i.test(m.descripcion) && String(m.descripcion).trim().split(/\s+/).length <= 2).forEach((m) => { const k = normDesc(m.descripcion); if (!k) return; (rep[k] = rep[k] || { n: 0, t: String(m.descripcion).trim() }).n++; });
+    const rk = Object.keys(rep).sort((a, b) => rep[b].n - rep[a].n)[0];
+    if (rk && rep[rk].n >= 3) L.push({ k: 'comercio', ico: 'tag', kick: 'Tu sitio de siempre', big: rep[rk].t.charAt(0).toUpperCase() + rep[rk].t.slice(1), txt: 'Lo apuntaste ' + rep[rk].n + ' veces este año.', c1: '#F59E0B', c2: '#FDBA4D' });
+    const ds = {}; gas.forEach((m) => { ds[m.fecha] = 1; });
+    const ini = parseISO(y + '-01-01'), hoy = parseISO(todayISO()), fin = parseISO(y + '-12-31'), ult = hoy < fin ? hoy : fin;
+    const dias = Math.round((ult - ini) / 86400000) + 1, sin = dias - Object.keys(ds).length;
+    if (dias >= 30 && sin > 0) L.push({ k: 'sin', ico: 'checkCircle', kick: 'Días sin gastar', big: String(sin), txt: 'días en los que no gastaste nada: el ' + Math.round(sin / dias * 100) + ' % del año.', c1: '#0EA5E9', c2: '#67E8F9' });
+  }
+  const fechas = Object.keys(movs.reduce((a, m) => { a[m.fecha] = 1; return a; }, {})).sort();
+  let racha = 1, mejor = 1; for (let i = 1; i < fechas.length; i++) { racha = Math.round((parseISO(fechas[i]) - parseISO(fechas[i - 1])) / 86400000) === 1 ? racha + 1 : 1; if (racha > mejor) mejor = racha; }
+  if (mejor >= 3) L.push({ k: 'racha', ico: 'check', kick: 'Tu mejor racha', big: mejor + ' días', txt: 'apuntando algo cada día, seguidos. Eso es constancia.', c1: '#7C3AED', c2: '#C084FC' });
+  const ing = movs.filter((m) => m.tipo === 'Ingreso').reduce((a, m) => a + num(m.importe), 0), ap = movs.filter((m) => m.tipo === 'Ahorro' || m.tipo === 'Inversión').reduce((a, m) => a + num(m.importe), 0);
+  if (ing > 0 && ap > 0) L.push({ k: 'apartado', ico: 'piggy', kick: 'Lo que apartaste', big: Math.round(ap / ing * 100) + ' %', txt: 'de lo que te entró lo apartaste o lo invertiste.', c1: '#2563EB', c2: '#60A5FA' });
+  const comp = movs.filter((m) => m.comp), gr = {}; comp.forEach((m) => { gr[m.comp.grupoId || '-'] = 1; });
+  if (comp.length) L.push({ k: 'juntos', ico: 'users', kick: 'Juntos', big: String(comp.length), txt: (comp.length === 1 ? 'gasto compartido' : 'gastos compartidos') + ' en ' + Object.keys(gr).length + (Object.keys(gr).length === 1 ? ' grupo.' : ' grupos.'), c1: '#DB2777', c2: '#F472B6' });
+  L.push({ k: 'fin', ico: 'heart', kick: 'Gracias por apuntar', big: y, txt: 'Un año más con las cuentas claras. Va por el siguiente.', c1: '#1E1B4B', c2: '#5B3DF5' });
+  return L;
+}
+function taHtml() {
+  const T = S._ta; if (!T) return '';
+  const sl = T.slides[T.i];
+  return '<div class="ta" id="tuAnio" role="dialog" aria-modal="true" aria-label="Tu ' + T.y + '" style="--c1:' + sl.c1 + ';--c2:' + sl.c2 + '">' +
+    '<div class="ta-prog">' + T.slides.map((x, j) => '<i class="' + (j < T.i ? 'hecho' : j === T.i ? 'ahora' : '') + '"></i>').join('') + '</div>' +
+    '<button type="button" class="ta-x" aria-label="Cerrar" ' + act('taCerrar') + '>' + ic('close') + '</button>' +
+    '<button type="button" class="ta-zona ant" aria-label="Anterior" ' + act('taIr', -1) + '></button><button type="button" class="ta-zona sig" aria-label="Siguiente" ' + act('taIr', 1) + '></button>' +
+    '<div class="ta-cuerpo" key="' + T.i + '"><div class="ta-ico">' + ic(sl.ico) + '</div><div class="ta-kick">' + escapeHtml(sl.kick) + '</div><div class="ta-big' + (String(sl.big).length >= 8 ? ' largo' : '') + '">' + escapeHtml(sl.big) + '</div><div class="ta-txt">' + escapeHtml(sl.txt) + '</div></div>' +
+    '<div class="ta-pie"><button type="button" class="btn ta-comp" ' + act('taCompartir') + '>' + ic('share') + ' Compartir esta</button></div></div>';
+}
+function taPintar() { const antes = $('#tuAnio'); if (antes) antes.remove(); if (!S._ta) return; document.body.insertAdjacentHTML('beforeend', taHtml()); }
+// La imagen para compartir (1080×1920): solo lo que ya se ve en la historia, que no lleva importes ni nombres de personas
+function taImagen(sl, y) {
+  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920; const g = cv.getContext && cv.getContext('2d'); if (!g) return null;
+  const gr = g.createLinearGradient(0, 0, 1080, 1920); gr.addColorStop(0, sl.c1); gr.addColorStop(1, sl.c2); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920);
+  const fam = (getComputedStyle(document.body).fontFamily || 'sans-serif'); g.fillStyle = '#fff'; g.textAlign = 'center';
+  const envolver = (t, x, y0, w, lh) => { const pal = String(t).split(' '); let lin = '', yy = y0; pal.forEach((p) => { const pr = lin ? lin + ' ' + p : p; if (g.measureText(pr).width > w && lin) { g.fillText(lin, x, yy); yy += lh; lin = p; } else lin = pr; }); g.fillText(lin, x, yy); return yy; };
+  g.globalAlpha = .85; g.font = '600 54px ' + fam; envolver(sl.kick, 540, 520, 900, 66); g.globalAlpha = 1;
+  const grande = String(sl.big).length >= 8 ? 120 : String(sl.big).length > 5 ? 170 : 260; g.font = '800 ' + grande + 'px ' + fam; const yb = envolver(sl.big, 540, 900, 940, grande * 1.05);
+  g.globalAlpha = .92; g.font = '500 56px ' + fam; envolver(sl.txt, 540, yb + 130, 860, 74); g.globalAlpha = 1;
+  g.font = '700 48px ' + fam; g.fillText('PalomApp · Tu ' + y, 540, 1780);
+  return cv;
+}
 /* ---- Ventanas (4/12, docs/62 B4): una tarjeta encima, con X, en lugar de saltar de pestaña. Las hojas de abajo se quedan para formularios.
    Se pueden quitar con el botón «Antes» (VERSIONES.ventanas); `irMovs(o)` sigue siendo el salto de siempre a Movimientos. ---- */
 const VENTANA_CAMPOS = ['movFiltroTipo', 'movPeriodo', 'movCat', 'movSub', 'movCuenta', 'movQuery', 'movSoloTicket', 'movSoloComp', '_movBuscando', 'movLimit'];
@@ -4654,7 +4710,7 @@ function renderTuV2() {
   const todasDesc = descubreN() >= descLista().length;
   const mas = [it('openMoneda', [], 'moneda', 'Moneda', '<span class="menu-extra">' + monedaCod() + ' ' + sym() + '</span>', 'euro dolar'),
     lista('metodosPago', 'card', 'tarjeta bizum efectivo'), lista('ingresos', 'arrowUp', 'nomina fuentes'), lista('categoriasTareas', 'checkCircle', 'tareas'),
-    it('openLotes', [], 'history', 'Importaciones', '', 'deshacer importar')].concat(bas || Object.keys(VERSIONES).every((k) => VERSIONES[k].cerrada) ? [] : [
+    it('openLotes', [], 'history', 'Importaciones', '', 'deshacer importar')].concat(compararOn() ? [it('tuAnioAbrir', [], 'estrella', 'Tu año (prueba)', '', 'resumen anual wrapped historias compartir')] : []).concat(bas || Object.keys(VERSIONES).every((k) => VERSIONES[k].cerrada) ? [] : [
     it('compararToggle', [], 'comparar', 'Botón «Antes» (pruebas)', '<span class="menu-extra">' + (compararOn() ? 'sí' : 'no') + '</span>', 'comparar version anterior pruebas antes nueva')]);
   return '<div class="tu2-cab">' + avatarYoHtml('tu2-av') + '<div class="tu2-quien"><div class="t"><span class="t-n">' + escapeHtml(nombre) + '</span></div><div class="d">' + escapeHtml((S.user && S.user.email) || '') + '</div></div>' +
       '<button type="button" class="btn sm ghost tu2-editar" ' + act('tuNombreAbrir') + '>' + ic('edit') + ' Editar' + badgeDot('perfil') + '</button></div>' + // 11/11 (B8): la novedad en «Editar», no junto al nombre
@@ -4740,6 +4796,7 @@ function tuRamaFilas(id) {
     return [['', [contactoHay() ? it('escrAbrir', [], 'send', 'Escríbenos', tuExtra('¿Algo falla o una idea?'), 'escribenos contacto ayuda fallo idea sugerencia') : '',
       it('verNovedades', ['1'], 'megafono', 'Qué hay de nuevo', tuExtra(escapeHtml(parche)), 'novedades parche'),
       it('startOnboardingManually', [], 'replay', 'Volver a ver la bienvenida', '', 'empezar asistente bienvenida'),
+      (compararOn() ? it('tuAnioAbrir', [], 'estrella', 'Tu año (prueba)', '', 'resumen anual wrapped historias compartir') : ''),
       basico() || Object.keys(VERSIONES).every((k) => VERSIONES[k].cerrada) ? '' : it('compararToggle', [], 'comparar', 'Botón «Antes» (pruebas)', tuExtra(compararOn() ? 'sí' : 'no'), 'comparar version anterior pruebas antes nueva')]]];
   }
   return [];
@@ -14506,6 +14563,7 @@ function volverDeHoja() {
   return false;
 }
 function atrasAndroid() {
+  if (S._ta) { H.taCerrar(); return true; } // 4/12: «Tu año» es lo primero que se cierra
   if (document.getElementById('recorteFoto')) { if (window.__recorteCerrar) window.__recorteCerrar(); return true; } // 30/11: el recortador de fotos es lo primero que se cierra
   if ($('#popupBackdrop')) { cerrarPopup(); return true; } // la ventanita primero (sobre Inicio o sobre una hoja)
   const dsc = $('#descartarHoja'); if (dsc) { dsc.remove(); return true; }
@@ -14831,6 +14889,20 @@ const H = {
   heroResumen: () => { const im = inicioYM(); S.tab = 'movimientos'; S.movVista = 'resumen'; S.movPeriodo = mesClave(im.y, im.m); S.volverA = null; movLimpiarFiltros(); S.movCat = ''; S.movCuenta = ''; S._donutSel = ''; S._gcAbierta = ''; S._infoTeQueda = im.actual; S._entrando = true; render(); window.scrollTo(0, 0); },
   inicioMes: ([d]) => { const im = inicioYM(); let y = im.y, m = im.m + (Number(d) || 0); if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } const a = mesActual(); S.inicioMes = y === a.y && m === a.m ? '' : mesClave(y, m); S._inicioDir = Number(d) || 0; sentir('tic'); render(); },
   // las tarjetas de «Así vas» llevan delante insIr: quitan su etiqueta y hacen lo de siempre
+  tuAnioAbrir: () => { const y = String(mesActual().y), slides = taDatos(y); if (!slides.length) { toast('Aún hay pocos apuntes de ' + y + ' para armar tu año'); return; } S._ta = { y, i: 0, slides }; taPintar(); sentir('ok'); },
+  taIr: ([d]) => { const T = S._ta; if (!T) return; const i = T.i + (Number(d) || 0); if (i < 0) return; if (i >= T.slides.length) { H.taCerrar(); return; } T.i = i; sentir('tic'); taPintar(); },
+  taCerrar: () => { S._ta = null; taPintar(); },
+  taCompartir: async () => {
+    const T = S._ta; if (!T) return; const sl = T.slides[T.i], cv = taImagen(sl, T.y); if (!cv) { toast('No he podido hacer la imagen'); return; }
+    const nombre = 'palomapp-tu-' + T.y + '-' + sl.k + '.png', N = window.__nativo;
+    try {
+      if (N && N.guardarArchivo) { await N.guardarArchivo(nombre, cv.toDataURL('image/png').split(',')[1], 'image/png', true); return; }
+      const blob = await new Promise((r) => cv.toBlob(r, 'image/png')); if (!blob) { toast('No he podido hacer la imagen'); return; }
+      const f = new File([blob], nombre, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; }
+      const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); toast('Imagen descargada');
+    } catch (e) { if (!/abort|cancel/i.test(String(e && (e.name + e.message)))) { console.error(e); toast('No he podido compartirla'); } }
+  },
   compararToggle: () => { const on = !compararOn(); saveConfig({ compararVersiones: on }); if (!on) S.verAnterior = {}; toast(on ? 'Verás un botón para comparar con la versión anterior' : 'Botón de comparar oculto'); render(); },
   compararCambiar: ([k]) => {
     if (k === 'inicioEd') { S.inicioEd = false; sentir('tic'); toast('Viendo la versión anterior de Editar Inicio'); render(); iwAbrirHoja(); return; } // no se recuerda: la hoja es solo para comparar
@@ -16680,7 +16752,7 @@ async function main() {
   });
 }
 
-window.__APP__ = {  infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+window.__APP__ = {  taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
 Object.assign(window.__APP__, { colorPersona, caraHtml, cargarPerfilesPub, perfilPubSync, perfilPubDatos, fotoPersona, degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
 if (!window.__NO_AUTOSTART__) main();
 })();
