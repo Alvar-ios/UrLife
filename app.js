@@ -1584,6 +1584,78 @@ function taImagen(sl, y) {
   return cv;
 }
 /* ---- Estadísticas del grupo (4/12, docs/62 A5): todo sale de los gastos compartidos que ya hay, no se guarda nada. «Quién ha adelantado más» en tono neutro, sin coronas. ---- */
+/* ---- Empezar con saldos e importar de Splitwise (4/12, docs/62 B1). Todo son gastos o pagos compartidos normales: sin migración.
+   «Saldo inicial» = lo que ya os debíais: un pago de A a B (Liquidación), que no cuenta como gasto en ninguna estadística. ---- */
+function saldosIniHtml() {
+  const F = FORM, g = F && grupoDe(F.gid); if (!g) return '';
+  const yo = miUid(), otros = g.miembros.filter((m) => m.user_id !== yo && aliasDe(g.id, m.user_id) !== yo);
+  F.dir = F.dir || {}; F.vals = F.vals || {};
+  return '<div class="handle"></div><h2>Empezar con saldos</h2>' +
+    '<div class="rec-hint">Lo que ya os debíais antes de usar PalomApp. ' + infoI('Cada cifra se guarda como un pago «Saldo inicial» entre tú y esa persona: no cuenta como gasto, solo mueve el saldo. Puedes quitarlo con «Deshacer» o desde el historial.') + '</div>' +
+    (otros.length ? otros.map((m) => { const d = F.dir[m.user_id] || 'me';
+      return '<div class="field sini-fila"><label>' + caraHtml(aliasDe(g.id, m.user_id), m.nombre, 'mini') + ' ' + escapeHtml(m.nombre) + '</label>' +
+        '<div class="segmented"><button type="button" class="' + (d === 'me' ? 'active' : '') + '" ' + act('saldosIniDir', m.user_id, 'me') + '>Me debe</button><button type="button" class="' + (d === 'le' ? 'active' : '') + '" ' + act('saldosIniDir', m.user_id, 'le') + '>Le debo</button></div>' +
+        '<input type="text" inputmode="decimal" placeholder="0,00" aria-label="Importe de ' + escapeHtml(m.nombre) + '" value="' + escapeHtml(F.vals[m.user_id] || '') + '" ' + onInput('saldosIniVal', m.user_id) + '></div>'; }).join('')
+      : '<div class="card dn-vacio">Aún no hay nadie más en el grupo.</div>') +
+    '<div class="actions"><button class="btn ghost block" ' + act('closeSheet') + '>Cancelar</button><button class="btn accent block" ' + act('saldosIniGuardar') + (otros.length ? '' : ' disabled') + '>Guardar</button></div>';
+}
+function swNum(v) { const n = Number(String(v == null ? '' : v).replace(/,/g, '').trim()); return isFinite(n) ? n : NaN; }
+const SW_CAT = [[/grocer|supermerc|alimenta/i, 'Supermercado'], [/dining|restaurant|bar|coffee|caf[eé]|comida|cena/i, 'Restaurantes y bares'], [/rent|mortgage|household|furniture|maintenance|alquiler|hogar|mudanza/i, 'Vivienda'],
+  [/electric|heat|water|trash|tv|phone|internet|utilities|luz|agua|gas natural|tel[eé]fono/i, 'Suministros'], [/taxi|parking|gas\/fuel|fuel|gasolin|bus|train|car\b|bicycle|transport|coche|tren/i, 'Transporte'],
+  [/movie|music|game|entertain|ocio|cine|fiesta|concert/i, 'Ocio'], [/sport|deporte|gym/i, 'Deporte'], [/clothing|shopping|electronics|compras|ropa/i, 'Compras'], [/medical|health|salud|farmac/i, 'Salud y cuidado personal'],
+  [/gift|regalo/i, 'Regalos'], [/hotel|plane|vuelo|travel|viaje|vacation/i, 'Viajes'], [/insurance|seguro/i, 'Seguros'], [/education|educa|school/i, 'Educación'], [/pet|mascota/i, 'Mascotas']];
+function swCat(cat, desc) { const c = String(cat || ''); const m = SW_CAT.find(([re]) => re.test(c)); return m ? m[1] : (adivinarCatStd(desc) || 'Otros'); }
+// Lee el .csv que exporta Splitwise: Fecha, Descripción, Categoría, Coste, Moneda y una columna por persona con lo que le toca (positivo = le deben, negativo = debe)
+function swLeer(texto) {
+  const rows = parseCSV(String(texto || '').replace(/^﻿/, ''));
+  const hi = rows.findIndex((r) => r.some((c) => /^(date|fecha)$/i.test(c)) && r.some((c) => /^(cost|coste)$/i.test(c)));
+  if (hi < 0) return null;
+  const h = rows[hi], at = (re) => h.findIndex((c) => re.test(c)), cF = at(/^(date|fecha)$/i), cD = at(/^(description|descripci[oó]n)$/i), cC = at(/^(category|categor[ií]a)$/i), cK = at(/^(cost|coste)$/i), cM = at(/^(currency|moneda)$/i);
+  if (cF < 0 || cD < 0 || cK < 0) return null;
+  const pers = []; h.forEach((c, i) => { if (i > Math.max(cF, cD, cC, cK, cM) && c) pers.push({ i, nombre: c }); });
+  if (pers.length < 2) return null;
+  const filas = rows.slice(hi + 1).filter((r) => /^\d{4}-\d{2}-\d{2}/.test(r[cF] || '') && !/^(total balance|saldo total)/i.test(r[cD] || '')).map((r) => ({
+    fecha: r[cF].slice(0, 10), desc: r[cD] || '', cat: cC >= 0 ? r[cC] : '', coste: swNum(r[cK]), moneda: cM >= 0 ? (r[cM] || '').toUpperCase() : '', netos: pers.map((p) => swNum(r[p.i])) }));
+  return { personas: pers.map((p) => p.nombre), filas };
+}
+// De cada fila del archivo, el gasto o pago compartido que sería (o por qué no se puede importar)
+function swPlan(D, map, gid) {
+  const yo = miUid(), hechos = (cfg().swImportado || {})[gid] || [], ya = new Set(hechos), ocu = {}, ok = [], no = { persona: 0, moneda: 0, varios: 0, cuentas: 0, ya: 0, vacia: 0 }, mon = monedaCod();
+  D.filas.forEach((f) => {
+    const base = f.fecha + '|' + normDesc(f.desc) + '|' + f.coste.toFixed(2) + '|' + f.netos.join(','); ocu[base] = (ocu[base] || 0) + 1; const hash = hash53(base + '#' + ocu[base]);
+    if (!(f.coste > 0)) { no.vacia++; return; }
+    if (f.moneda && f.moneda !== mon) { no.moneda++; return; }
+    if (ya.has(hash)) { no.ya++; return; }
+    const ns = []; for (let i = 0; i < f.netos.length; i++) { const n = f.netos[i]; if (!isFinite(n) || Math.abs(n) < 0.005) continue; if (!map[i]) { ns.length = 0; no.persona++; return; } ns.push({ uid: map[i], n: Math.round(n * 100) }); }
+    const pos = ns.filter((x) => x.n > 0), neg = ns.filter((x) => x.n < 0);
+    if (!pos.length || !neg.length) { no.vacia++; return; }
+    if (pos.length > 1) { no.varios++; return; }
+    const pagador = pos[0].uid, tot = Math.round(f.coste * 100), esPago = /^(payment|pago)$/i.test(f.cat) || /^(payment|settle|pago)/i.test(f.desc);
+    if (esPago) { neg.forEach((q, j) => ok.push({ hash: j ? hash + 'p' + j : hash, d: { tipo: 'Liquidación', categoria: 'Liquidación', descripcion: '', importe: -q.n / 100, pagadoPor: pagador, reparto: { [q.uid]: -q.n / 100 }, modo: 'importe', fecha: f.fecha } })); return; }
+    const rep = {}; let suma = 0; neg.forEach((q) => { rep[q.uid] = -q.n; suma += -q.n; });
+    const suyo = tot - suma - 0; // lo que le toca al que pagó = coste − lo que deben los demás
+    if (Math.abs(suma - pos[0].n) > 2 || suyo < 0) { no.cuentas++; return; }
+    if (suyo > 0) rep[pagador] = suyo;
+    const r2c = {}; Object.keys(rep).forEach((u) => { r2c[u] = rep[u] / 100; });
+    ok.push({ hash, d: { tipo: 'Gasto', categoria: swCat(f.cat, f.desc), descripcion: String(f.desc || '').slice(0, 80), importe: tot / 100, pagadoPor: pagador, reparto: r2c, modo: 'importe', fecha: f.fecha } });
+  });
+  return { ok, no };
+}
+function swHtml() {
+  const F = FORM, g = F && grupoDe(F.gid); if (!g) return '';
+  const cab = '<div class="handle"></div><h2>Importar de Splitwise</h2>';
+  if (!F.datos) return cab + '<div class="rec-hint">En Splitwise, abre el grupo y elige «Export as spreadsheet» (.csv). Importo sus gastos y pagos, sin duplicar si lo repites. ' + infoI('Se leen los gastos en los que pagó una sola persona y que están en tu moneda. Los demás los verás contados antes de importar. Puedes quitarlo todo con «Deshacer».') + '</div>' +
+    '<label class="imp-drop"><input type="file" id="swFile" accept=".csv,text/csv" ' + onChange('swArchivo') + '><span>' + ic('fileIn') + ' Elegir el archivo .csv</span></label>' +
+    (F.error ? '<div class="alert" style="margin-top:12px;">' + ic('alert') + '<div>' + escapeHtml(F.error) + '</div></div>' : '') +
+    '<div class="actions"><button class="btn ghost block" ' + act('closeSheet') + '>Cancelar</button></div>';
+  const D = F.datos, plan = swPlan(D, F.map, g.id), nG = plan.ok.filter((x) => x.d.tipo === 'Gasto').length, nP = plan.ok.length - nG, no = plan.no;
+  const miembros = g.miembros.map((m) => ({ uid: m.user_id, nombre: m.nombre }));
+  const noTxt = [no.persona ? no.persona + ' con alguien sin asignar' : '', no.varios ? no.varios + ' con varias personas pagando' : '', no.moneda ? no.moneda + ' en otra moneda' : '', no.cuentas ? no.cuentas + ' con las cuentas raras' : '', no.ya ? no.ya + ' ya importados' : ''].filter(Boolean).join(', ');
+  return cab + '<div class="rec-hint">¿Quién es cada uno en este grupo?</div>' +
+    D.personas.map((p, i) => '<div class="field"><label>' + escapeHtml(p) + '</label><select ' + onChange('swMap', i) + '><option value="">— No está en el grupo —</option>' + miembros.map((m) => '<option value="' + escapeHtml(m.uid) + '"' + (F.map[i] === m.uid ? ' selected' : '') + '>' + escapeHtml(m.uid === miUid() ? 'Yo (' + m.nombre + ')' : m.nombre) + '</option>').join('') + '</select></div>').join('') +
+    '<div class="card sw-res"><b>' + (nG + nP ? 'Voy a importar ' + nG + (nG === 1 ? ' gasto' : ' gastos') + (nP ? ' y ' + nP + (nP === 1 ? ' pago' : ' pagos') : '') : 'No hay nada que importar todavía') + '</b>' + (noTxt ? '<div class="rec-hint">Se quedan fuera: ' + escapeHtml(noTxt) + '.</div>' : '') + '</div>' +
+    '<div class="actions"><button class="btn ghost block" ' + act('closeSheet') + '>Cancelar</button><button class="btn accent block" ' + act('swImportar') + (nG + nP && !F.guardando ? '' : ' disabled') + '>' + (F.guardando ? 'Importando…' : 'Importar') + '</button></div>';
+}
 function grupoStatsHtml(g) {
   const gs = (S.compartidos || []).filter((c) => c.grupoId === g.id && (c.tipo === 'Gasto' || c.tipo === 'Factura') && num(c.importe) > 0);
   if (!gs.length) return '<div class="card dn-vacio">Aún no hay gastos en este grupo para sacar números.</div>';
@@ -7633,6 +7705,7 @@ function grupoHtmlV4(g) {
     h += '<div class="card jv5-links">' +
       (agendaDisponible() ? fila(act('grupoTab', 'planes'), 'calendar', 'Planes y tareas', badgeDot('planes')) : '') +
       (cs.length ? fila(act('grupoTab', 'stats'), 'chart', 'Estadísticas del grupo') : '') +
+      fila(act('saldosIniAbrir', g.id), 'swap', 'Empezar con saldos') + fila(act('swAbrir', g.id), 'fileIn', 'Importar de Splitwise') +
       (cs.length && historialOn() ? fila(act('histVer', g.id), 'history', 'Historial de cambios', masN ? '<span class="jv-nuevas">' + (masN === 1 ? '1 nuevo' : masN + ' nuevos') + '</span>' : '') : '') +
       (cs.length ? fila(act('origenVer', g.id), 'info', '¿De dónde sale cada cifra?') : '') +
       (herrOn('trayecto') ? fila(act('grupoTray', g.id), 'coche2', 'Calcular la gasolina de un viaje') : '') + '</div>';
@@ -16233,6 +16306,49 @@ const H = {
     toast('Cuenta quitada', { deshacer: () => { saveConfig({ cuentas: antes }); if (FORM && FORM.kind === 'cuentas') updateSheet(cuentasHtml()); render(); toast('Recuperada'); } });
   },
   savebackElegir: ([i]) => { const inv = FORM && FORM.kind === 'savebackInv' && (FORM.invs || [])[Number(i)]; if (!inv) return; const ing = FORM.ing; saveConfig({ savebackInversion: inv }); closeSheet(); savebackCrear(inv, ing); },
+  saldosIniAbrir: ([gid]) => { if (!grupoDe(gid)) return; FORM = { kind: 'saldosIni', gid, dir: {}, vals: {} }; if ($('#sheetBackdrop')) updateSheet(saldosIniHtml()); else openSheet(saldosIniHtml()); },
+  saldosIniDir: ([uid, d]) => { if (!FORM || FORM.kind !== 'saldosIni') return; FORM.dir[uid] = d; updateSheet(saldosIniHtml()); },
+  saldosIniVal: ([uid], el) => { if (FORM && FORM.kind === 'saldosIni') FORM.vals[uid] = el.value; },
+  saldosIniGuardar: async () => {
+    const F = FORM; if (!F || F.kind !== 'saldosIni' || F.guardando) return;
+    const g = grupoDe(F.gid), yo = miUid(); if (!g) return;
+    const items = g.miembros.filter((m) => m.user_id !== yo && aliasDe(g.id, m.user_id) !== yo).map((m) => ({ uid: m.user_id, n: r2(numCampo(F.vals[m.user_id] || '')), dir: F.dir[m.user_id] || 'me' })).filter((x) => isFinite(x.n) && x.n > 0);
+    if (!items.length) return toast('Pon al menos una cifra');
+    F.guardando = true; const ids = [];
+    try {
+      for (const x of items) {
+        const de = x.dir === 'me' ? yo : x.uid, a = x.dir === 'me' ? x.uid : yo;
+        const c = await S.db.compartidos.crear({ grupoId: g.id, fecha: todayISO(), tipo: 'Liquidación', categoria: 'Liquidación', descripcion: 'Saldo inicial', importe: x.n, pagadoPor: de, reparto: { [a]: x.n }, modo: 'importe' });
+        compAplicarLocal(c); ids.push(c.id);
+      }
+    } catch (e) { console.error(e); toast(ids.length ? 'Solo se han apuntado algunos: ' + errGrupo(e) : errGrupo(e)); F.guardando = false; render(); return; }
+    F.guardando = false; closeSheet(); sentir('ok'); render();
+    toast(ids.length === 1 ? 'Saldo inicial apuntado' : 'Saldos iniciales apuntados', { deshacer: async () => { for (const id of ids) { try { await S.db.compartidos.borrar(id); } catch (e) { console.error(e); } } S.compartidos = (S.compartidos || []).filter((c) => ids.indexOf(c.id) < 0); render(); toast('Saldos quitados'); } });
+  },
+  swAbrir: ([gid]) => { if (!grupoDe(gid)) return; FORM = { kind: 'swImp', gid, map: {}, datos: null }; if ($('#sheetBackdrop')) updateSheet(swHtml()); else openSheet(swHtml()); },
+  swArchivo: async (_a, el) => {
+    const F = FORM; if (!F || F.kind !== 'swImp') return; const f = el.files && el.files[0]; if (!f) return;
+    if (f.size > 5 * 1024 * 1024) { F.error = 'El archivo es demasiado grande.'; updateSheet(swHtml()); return; }
+    let D = null; try { D = swLeer(await f.text()); } catch (e) { D = null; }
+    if (!D || !D.filas.length) { F.error = 'No he reconocido el archivo. Tiene que ser el .csv que exporta Splitwise.'; updateSheet(swHtml()); return; }
+    const g = grupoDe(F.gid), yo = miUid(); F.error = ''; F.datos = D; F.map = {};
+    D.personas.forEach((p, i) => { const k = normName(p), m = g.miembros.find((x) => normName(x.nombre) === k) || g.miembros.find((x) => normName(x.nombre).split(' ')[0] === k.split(' ')[0] && k.split(' ')[0].length >= 3); if (m) F.map[i] = m.user_id; });
+    updateSheet(swHtml());
+  },
+  swMap: ([i], el) => { if (!FORM || FORM.kind !== 'swImp') return; FORM.map[Number(i)] = el.value; updateSheet(swHtml()); },
+  swImportar: async () => {
+    const F = FORM; if (!F || F.kind !== 'swImp' || F.guardando || !F.datos) return;
+    const g = grupoDe(F.gid); if (!g) return; const plan = swPlan(F.datos, F.map, g.id).ok.slice(0, 400); if (!plan.length) return;
+    F.guardando = true; updateSheet(swHtml()); const ids = [], hs = [];
+    try { for (const x of plan) { const c = await S.db.compartidos.crear(Object.assign({ grupoId: g.id }, x.d)); compAplicarLocal(c); ids.push(c.id); hs.push(x.hash); } }
+    catch (e) { console.error(e); toast((ids.length ? 'Se han importado ' + ids.length + ' y ha fallado uno: ' : '') + errGrupo(e)); }
+    if (hs.length) { const sw = Object.assign({}, cfg().swImportado || {}); sw[g.id] = ((sw[g.id] || []).concat(hs)).slice(-1500); saveConfig({ swImportado: sw }); }
+    F.guardando = false; closeSheet(); sentir('ok'); render();
+    if (ids.length) toast('Importados ' + ids.length + (ids.length === 1 ? ' apunte' : ' apuntes') + ' de Splitwise', { deshacer: async () => {
+      for (const id of ids) { try { await S.db.compartidos.borrar(id); } catch (e) { console.error(e); } }
+      const sw = Object.assign({}, cfg().swImportado || {}); sw[g.id] = (sw[g.id] || []).filter((h) => hs.indexOf(h) < 0); saveConfig({ swImportado: sw });
+      S.compartidos = (S.compartidos || []).filter((c) => ids.indexOf(c.id) < 0); render(); toast('Importación deshecha'); } });
+  },
   cuentaCampo: ([i, f], el) => {
     const cs = (cfg().cuentas || []).slice(), c = Object.assign({}, cs[Number(i)] || {});
     if (f === 'saldo') {
@@ -17058,7 +17174,7 @@ async function main() {
   });
 }
 
-window.__APP__ = {  rendimientosDe, esRendimiento, savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+window.__APP__ = {  swLeer, swPlan, swCat, rendimientosDe, esRendimiento, savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
 Object.assign(window.__APP__, { colorPersona, caraHtml, cargarPerfilesPub, perfilPubSync, perfilPubDatos, fotoPersona, degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
 if (!window.__NO_AUTOSTART__) main();
 })();

@@ -1224,3 +1224,27 @@ veces te ha pagado tu dinero: dividendos, intereses o cashback.	times your money
 Retención que te han descontado (€)	Withholding deducted from you (€)
 Si tu banco o bróker ya te quitó la retención, apúntala y saldrá en tu informe. El importe de arriba es lo que te llegó. No calculo impuestos.	If your bank or broker already deducted withholding, log it and it will show in your report. The amount above is what you received. I don't calculate taxes.
 Dividendos, intereses, cashback y saveback que has apuntado. La retención sale solo si la apuntaste tú; no es asesoramiento fiscal.	Dividends, interest, cashback and saveback you've logged. Withholding only shows if you logged it; this isn't tax advice.
+Empezar con saldos	Start with balances
+Lo que ya os debíais antes de usar PalomApp. 	What you already owed each other before using PalomApp. 
+Cada cifra se guarda como un pago «Saldo inicial» entre tú y esa persona: no cuenta como gasto, solo mueve el saldo. Puedes quitarlo con «Deshacer» o desde el historial.	Each amount is saved as an «Opening balance» payment between you and that person: it doesn't count as an expense, it only moves the balance. You can remove it with «Undo» or from the history.
+Me debe	Owes me
+Le debo	I owe them
+Aún no hay nadie más en el grupo.	There is nobody else in the group yet.
+Pon al menos una cifra	Enter at least one amount
+Saldo inicial apuntado	Opening balance saved
+Saldos iniciales apuntados	Opening balances saved
+Saldos quitados	Balances removed
+Solo se han apuntado algunos: 	Only some were saved: 
+Importar de Splitwise	Import from Splitwise
+En Splitwise, abre el grupo y elige «Export as spreadsheet» (.csv). Importo sus gastos y pagos, sin duplicar si lo repites. 	In Splitwise, open the group and choose «Export as spreadsheet» (.csv). I import its expenses and payments, without duplicating if you repeat it. 
+Se leen los gastos en los que pagó una sola persona y que están en tu moneda. Los demás los verás contados antes de importar. Puedes quitarlo todo con «Deshacer».	Expenses paid by one person and in your currency are read. The rest are counted before you import. You can remove everything with «Undo».
+Elegir el archivo .csv	Choose the .csv file
+El archivo es demasiado grande.	The file is too large.
+No he reconocido el archivo. Tiene que ser el .csv que exporta Splitwise.	I didn't recognise the file. It must be the .csv exported by Splitwise.
+¿Quién es cada uno en este grupo?	Who is who in this group?
+— No está en el grupo —	— Not in the group —
+No hay nada que importar todavía	There is nothing to import yet
+Se quedan fuera: 	Left out: 
+Importando…	Importing…
+Importar	Import
+Importación deshecha	Import undone
