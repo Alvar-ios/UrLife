@@ -4844,7 +4844,8 @@ function renderTuV2() {
   const todasDesc = descubreN() >= descLista().length;
   const mas = [it('openMoneda', [], 'moneda', 'Moneda', '<span class="menu-extra">' + monedaCod() + ' ' + sym() + '</span>', 'euro dolar'),
     lista('metodosPago', 'card', 'tarjeta bizum efectivo'), lista('ingresos', 'arrowUp', 'nomina fuentes'), lista('categoriasTareas', 'checkCircle', 'tareas'),
-    it('openLotes', [], 'history', 'Importaciones', '', 'deshacer importar')].concat(compararOn() ? [it('tuAnioAbrir', [], 'estrella', 'Tu año (prueba)', '', 'resumen anual wrapped historias compartir')] : []).concat(bas || Object.keys(VERSIONES).every((k) => VERSIONES[k].cerrada) ? [] : [
+    it('openLotes', [], 'history', 'Importaciones', '', 'deshacer importar'),
+    it('marcasIAToggle', [], 'tag', 'Categorías con IA', '<span class="menu-extra">' + (cfg().marcasIA !== false ? 'sí' : 'no') + '</span>', 'categoria sugerida ia comercio marcas anthropic privacidad')].concat(compararOn() ? [it('tuAnioAbrir', [], 'estrella', 'Tu año (prueba)', '', 'resumen anual wrapped historias compartir')] : []).concat(bas || Object.keys(VERSIONES).every((k) => VERSIONES[k].cerrada) ? [] : [
     it('compararToggle', [], 'comparar', 'Botón «Antes» (pruebas)', '<span class="menu-extra">' + (compararOn() ? 'sí' : 'no') + '</span>', 'comparar version anterior pruebas antes nueva')]);
   return '<div class="tu2-cab">' + avatarYoHtml('tu2-av') + '<div class="tu2-quien"><div class="t"><span class="t-n">' + escapeHtml(nombre) + '</span></div><div class="d">' + escapeHtml((S.user && S.user.email) || '') + '</div></div>' +
       '<button type="button" class="btn sm ghost tu2-editar" ' + act('tuNombreAbrir') + '>' + ic('edit') + ' Editar' + badgeDot('perfil') + '</button></div>' + // 11/11 (B8): la novedad en «Editar», no junto al nombre
@@ -4920,7 +4921,7 @@ function tuRamaFilas(id) {
     '<div class="segmented tema-seg">' + [['auto', 'Auto'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([k, l]) => '<button class="' + (S.theme === k ? 'active' : '') + '" ' + act('setTheme', k) + '>' + l + '</button>').join('') + '</div></div>',
     idiomaFilaHtml()]]];
   if (id === 'datos') return [
-    ['Traer', [it('impAbrir', [], 'fileIn', 'Importar extracto o Excel', badge('importar'), 'banco csv'), it('openLotes', [], 'history', 'Importaciones', '', 'deshacer importar'),
+    ['Traer', [it('impAbrir', [], 'fileIn', 'Importar extracto o Excel', badge('importar'), 'banco csv'), it('openLotes', [], 'history', 'Importaciones', '', 'deshacer importar'), it('marcasIAToggle', [], 'tag', 'Categorías con IA', tuExtra(cfg().marcasIA !== false ? 'sí' : 'no'), 'categoria sugerida ia comercio marcas anthropic privacidad'),
       ticketsDisponible() && herrOn('tickets') ? it('ticketsInfo', [], 'receipt', 'Fotos de tickets', ticketsFilaExtra(), 'tickets lecturas foto camara recibo quedan') : '']],
     ['Guardar', [it('exportCsv', [], 'download', 'Descargar mis movimientos (Excel)', '', 'exportar excel csv hoja de calculo'),
       it('exportBackup', [], 'archive', 'Copia de seguridad', tuExtra('Descargar'), 'exportar backup json'),
@@ -11546,6 +11547,47 @@ function marcaCategoria(desc, tipo) {
   for (let i = 0; i < MARCAS_IDX.length; i++) { const m = MARCAS_IDX[i]; if (d.indexOf(m[0]) >= 0 && (!mejor || m[2] > mejor[2]) && esCatGasto(m[1])) mejor = m; }
   return mejor ? mejor[1] : '';
 }
+/* ---- Marcas con IA (4/12, docs/62 B7): si ni tus reglas, ni lo que apuntaste, ni la lista conocen el comercio, se pregunta a la IA SOLO por el nombre limpio
+   (sin números, sin importes, sin quién eres). Nunca en Bizum ni transferencias (podrían llevar nombres de personas). La respuesta se recuerda en el móvil
+   y en una memoria común de comercios; sale siempre como sugerencia. Se apaga con cfg().marcasIA = false. ---- */
+const MIA_KEY = 'palomapp_marcas_ia', MIA_NO = /\b(bizum|transferencia|transf|traspaso|nomina|ingreso|devolucion)\b/;
+function miaClave(desc) {
+  const d = normDesc(desc); if (!d || MIA_NO.test(d)) return '';
+  const k = d.replace(/\b\d+\b/g, ' ').split(' ').filter((w) => w.length >= 2 && !PALABRAS_VACIAS.has(w)).join(' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return k.length >= 3 && k.split(' ').length <= 5 && !/\b(iban|dni|nif)\b/.test(k) && !k.split(' ').some((w) => /\d/.test(w) && /[a-z]/.test(w)) ? k : '';
+}
+function miaCache() { if (!S._miaC) { try { S._miaC = JSON.parse(lsGet(MIA_KEY) || '{}') || {}; } catch (e) { S._miaC = {}; } } return S._miaC; }
+function miaGuardar(o) { const ks = Object.keys(o); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach((k) => { delete o[k]; }); S._miaC = o; lsSet(MIA_KEY, JSON.stringify(o)); }
+function miaCategoria(desc, tipo) {
+  if (tipo !== 'Gasto') return '';
+  const c = miaCache()[miaClave(desc)]; return c && esCatGasto(c) ? c : '';
+}
+function miaOn() { return cfg().marcasIA !== false && !!window.Auth && !sinRedAhora(); }
+// Pregunta (de 12 en 12) por los comercios que aún no se conocen; devuelve cuántos ha aprendido
+async function miaPedir(descs) {
+  if (!miaOn()) return 0;
+  const cache = miaCache(), neg = (S._miaNeg = S._miaNeg || {});
+  const claves = [...new Set((descs || []).map(miaClave).filter((k) => k && !cache[k] && !neg[k]))].slice(0, 12);
+  if (!claves.length) return 0;
+  claves.forEach((k) => { neg[k] = 1; }); // en esta sesión no se vuelve a preguntar lo mismo; si llega respuesta, queda guardada
+  try {
+    const c = window.SUPABASE_CONFIG, ses = await window.Auth.getSession(); if (!ses || !ses.access_token) return 0;
+    const r = await fetch(c.url + '/functions/v1/marcas-ia', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ses.access_token, apikey: c.anonKey }, body: JSON.stringify({ comercios: claves }) });
+    const j = await r.json(); if (!r.ok || !Array.isArray(j.res)) return 0;
+    let n = 0; const o = miaCache(); claves.forEach((k, i) => { if (j.res[i] && CAT_STD_POR[normName(j.res[i])]) { o[k] = j.res[i]; delete neg[k]; n++; } });
+    if (n) miaGuardar(o); return n;
+  } catch (e) { return 0; }
+}
+// Al importar: las filas de gasto que siguen sin categoría se completan con la IA (como sugerencia)
+async function miaImportar() {
+  const I = IMP; if (!I || !I.filas) return;
+  const filas = I.filas.filter((r) => r.id && r.tipo === 'Gasto' && !r.categoria && miaClave(r.desc));
+  const todas = [...new Set(filas.map((r) => miaClave(r.desc)))].slice(0, 48); let n = 0;
+  for (let i = 0; i < todas.length && IMP === I; i += 12) n += await miaPedir(filas.filter((r) => todas.slice(i, i + 12).indexOf(miaClave(r.desc)) >= 0).map((r) => r.desc));
+  if (IMP !== I || !n) return;
+  let h = 0; filas.forEach((r) => { if (r.categoria) return; const c = miaCategoria(r.desc, 'Gasto'); if (c) { r.categoria = c; r.origenCat = 'historial'; h++; } });
+  if (h && I.paso === 'revisar' && $('#sheetBackdrop') && !$('#sheetBackdrop').dataset.cerrando) updateSheet(impHtml());
+}
 function sugerirCategoria(desc, tipo) {
   if (!desc) return '';
   const idx = indiceCategorias(), top = (o) => { const e = Object.entries(o || {}).sort((a, b) => b[1] - a[1]); const tot = e.reduce((a, x) => a + x[1], 0); return e.length && e[0][1] / tot >= 0.6 ? e[0][0] : ''; };
@@ -11555,7 +11597,7 @@ function sugerirCategoria(desc, tipo) {
   const cat = categoriasPorTipo(tipo).find((c) => normDesc(c).length >= 4 && d.indexOf(normDesc(c)) >= 0); if (cat) return cat;
   let mejor = '', n = 0;
   tokensDesc(desc).forEach((w) => { const o = idx.tok[tipo + '|' + w]; if (!o) return; const c = top(o), tot = Object.values(o).reduce((a, x) => a + x, 0); if (c && tot > n) { n = tot; mejor = c; } });
-  return mejor || marcaCategoria(desc, tipo);
+  return mejor || marcaCategoria(desc, tipo) || miaCategoria(desc, tipo);
 }
 function palabraClave(desc) { const t = tokensDesc(desc); return t.length ? t[0] : normDesc(desc).split(' ')[0] || ''; }
 /* ---- asistente ---- */
@@ -12168,6 +12210,7 @@ function autoCategoriaDesc() {
   if (!inp || !desc) return;
   if (inp.value.trim() && !FORM.catAuto) return; // ya la eligió el usuario
   const r = reglaPara(desc, FORM.tipo), sg = r ? r.categoria : sugerirCategoria(desc, FORM.tipo);
+  if (!sg && FORM.tipo === 'Gasto' && miaClave(desc)) { clearTimeout(S._miaT); const f0 = FORM; S._miaT = setTimeout(async () => { if (await miaPedir([desc]) && FORM === f0 && (((($('#fDesc') || {}).value) || '').trim() === desc)) autoCategoriaDesc(); }, 900); }
   if (sg && sg !== inp.value) { inp.value = sg; FORM.catAuto = true; if (FORM.tec) tecCatsPintar(sg); $$('#catChips .chip').forEach((b) => b.classList.toggle('active', decodeURIComponent((b.getAttribute('data-click') || '').split('|')[1] || '') === sg)); }
 }
 
@@ -15075,6 +15118,7 @@ const H = {
     const m = /data-click="([^"]*)"/.exec(a.a || ''); closeSheet(); if (!m) return;
     const p = m[1].split('|').map((x) => { try { return decodeURIComponent(x); } catch (e) { return x; } }), fn = H[p[0]]; if (fn) setTimeout(() => fn(p.slice(1)), 60);
   },
+  marcasIAToggle: () => { const on = cfg().marcasIA === false; saveConfig({ marcasIA: on }); toast(on ? 'Sugeriré la categoría de comercios que no conozco (solo mando el nombre del comercio)' : 'Ya no mando nombres de comercios para sugerir categorías'); render(); },
   compararToggle: () => { const on = !compararOn(); saveConfig({ compararVersiones: on }); if (!on) S.verAnterior = {}; toast(on ? 'Verás un botón para comparar con la versión anterior' : 'Botón de comparar oculto'); render(); },
   compararCambiar: ([k]) => {
     if (k === 'inicioEd') { S.inicioEd = false; sentir('tic'); toast('Viendo la versión anterior de Editar Inicio'); render(); iwAbrirHoja(); return; } // no se recuerda: la hoja es solo para comparar
@@ -15818,7 +15862,7 @@ const H = {
     if (IMP.modoImporte === 'dos' && m.cargo == null && m.abono == null) return toast('Elige la columna de cargos o de abonos');
     impProcesar();
     if (!IMP.filas.some((r) => r.id)) return toast('No he podido leer ninguna fila: revisa las columnas y el formato de fecha');
-    IMP.paso = 'revisar'; IMP.verTodo = false; updateSheet(impHtml());
+    IMP.paso = 'revisar'; IMP.verTodo = false; updateSheet(impHtml()); miaImportar();
   },
   impIncluir: ([k], el) => { const r = IMP.filas[Number(k)]; if (r) { r.incluir = el.checked; updateSheet(impHtml()); } },
   impTras: ([k, v]) => { const r = IMP && IMP.filas[Number(k)]; if (!r) return; if (v === '1') { r.comoTras = true; r.estado = 'traspaso'; if (r.otra === undefined) r.otra = ''; r.incluir = !!r.otra; if (r.otra) r.ofrecerTras = impPropTras(r); } else { r.comoTras = false; r.estado = 'nuevo'; r.incluir = true; } sentir('tic'); updateSheet(impHtml()); },
@@ -16931,7 +16975,7 @@ async function main() {
   });
 }
 
-window.__APP__ = {  marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+window.__APP__ = {  miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
 Object.assign(window.__APP__, { colorPersona, caraHtml, cargarPerfilesPub, perfilPubSync, perfilPubDatos, fotoPersona, degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
 if (!window.__NO_AUTOSTART__) main();
 })();
