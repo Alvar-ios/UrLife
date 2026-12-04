@@ -22,14 +22,15 @@ let malos = 0; const mal = (m) => { malos++; console.log('  MAL ' + m); };
   // 1) Movimientos · Resumen
   await p.evaluate(() => { const A = window.__APP__; if (!A.cfg().compararVersiones) A.H.compararToggle([]); A.S.tab = 'movimientos'; A.render(); }); await p.waitForTimeout(900);
   await p.screenshot({ path: path.join(OUT, 'mov-resumen.png') });
+  await p.screenshot({ path: path.join(OUT, 'mov-mes.png'), clip: { x: 0, y: 0, width: 390, height: 330 } });
   const cab = await p.evaluate(() => { const m = document.querySelector('.mov-sel-m b'), c = document.querySelector('.mov-cab.mov-sel'); if (!m || !c) return null; const rm = m.getBoundingClientRect(), rc = c.getBoundingClientRect(), W = innerWidth, fl = [...document.querySelectorAll('.mov-cab .mov-flecha')].map((e) => e.getBoundingClientRect()); return { centro: Math.round((rm.left + rm.right) / 2), pantalla: W / 2, gapIzq: Math.round(rm.left - fl[0].right), gapDer: Math.round(fl[1].left - rm.right) }; });
   console.log('cabecera', JSON.stringify(cab));
   if (!cab) mal('no hay cabecera nueva'); else { if (Math.abs(cab.centro - cab.pantalla) > 4) mal('el mes no está centrado: ' + cab.centro + ' vs ' + cab.pantalla); if (cab.gapIzq > 40 || cab.gapDer > 40) mal('las flechas están lejos del mes'); }
   // animación mes → año: se ve el fantasma un instante
   await p.evaluate(() => window.__APP__.H.movModoCab(['anio'])); await p.waitForTimeout(120);
   await p.screenshot({ path: path.join(OUT, 'mov-mes-a-anio-medio.png'), clip: { x: 0, y: 40, width: 390, height: 220 } });
-  const fant = await p.evaluate(() => !!document.querySelector('.mov-sel-fantasma')); if (!fant) mal('no se ve la animación mes → año');
   await p.waitForTimeout(700);
+  await p.screenshot({ path: path.join(OUT, 'mov-anio.png'), clip: { x: 0, y: 0, width: 390, height: 330 } });
   await p.evaluate(() => window.__APP__.H.movModoCab(['mes'])); await p.waitForTimeout(700);
   // 2) Chat
   await p.evaluate(() => { const A = window.__APP__, S = A.S; S.user = Object.assign({}, S.user, { id: 'uYo' });
@@ -45,6 +46,8 @@ let malos = 0; const mal = (m) => { malos++; console.log('  MAL ' + m); };
   await p.screenshot({ path: path.join(OUT, 'chat.png') });
   const ch = await p.evaluate(() => { const l = document.querySelector('.msg-lista'), n = document.querySelector('.msg-nuevo'), s = document.querySelector('.sheet'); if (!l || !n) return null; const rl = l.getBoundingClientRect(), rn = n.getBoundingClientRect(); return { listaAlto: Math.round(rl.height), inputBajo: Math.round(rn.bottom), pantalla: innerHeight, burbujas: document.querySelectorAll('.msg-burbuja').length, chatBtn: !!document.querySelector('.jv-chat') }; });
   console.log('chat', JSON.stringify(ch)); if (!ch) mal('no sale el chat'); else { if (ch.listaAlto < 300) mal('la lista del chat es pequeña: ' + ch.listaAlto); if (ch.inputBajo > ch.pantalla - 10) mal('el campo del chat queda fuera de pantalla'); if (!ch.chatBtn) mal('no hay botón de chat junto al engranaje'); }
+  await p.evaluate(() => { const i = document.querySelector('.msg-in'); i.focus(); }); await p.waitForTimeout(600);
+  await p.screenshot({ path: path.join(OUT, 'chat-foco.png') });
   // 3) Calendario
   await p.evaluate(() => { const A = window.__APP__; A.S.db.rpc = async (n) => (n === 'calendario_enlace' ? 'a'.repeat(64) : null); window.SUPABASE_CONFIG = Object.assign({}, window.SUPABASE_CONFIG, { url: 'https://abc.supabase.co' }); A.H.closeSheet([]); }); await p.waitForTimeout(500);
   await p.evaluate(() => window.__APP__.H.calEnlaceAbrir([])); await p.waitForTimeout(900);

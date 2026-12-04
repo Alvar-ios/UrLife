@@ -1454,11 +1454,11 @@ function movCabHtml(dir) {
   const flecha = (d, ok, icono, aria) => '<button class="mov-flecha ' + (d < 0 ? 'mov-fl-ant' : 'mov-fl-sig') + '" aria-label="' + aria + '" ' + (ok ? act('movPerMover', d) : 'disabled') + '>' + ic(icono) + '</button>';
   if (modo !== 'todo' && versionDe('movSel') === 'nuevo') {
     const [yy, mm] = modo === 'mes' ? p.slice(2).split('-').map(Number) : [Number(lbl), 0], conAnio = movVistaAct() !== 'calendario';
-    const mesTxt = modo === 'mes' ? MESES[mm - 1] : 'Año entero';
+    const mesTxt = modo === 'mes' ? MESES[mm - 1] : MESES[Number(String(movMesVuelta(yy)).slice(5, 7)) - 1];
     return '<div class="mov-cab mov-sel ' + modo + '">' + flecha(-1, ant, 'chevL', modo === 'anio' ? 'Año anterior' : 'Mes anterior') +
       '<div class="mov-sel-txt">' +
-      '<button type="button" class="mov-sel-m' + (modo === 'mes' ? ' on' : '') + (S._movSube && modo === 'mes' && !reduceMotion() ? ' sube' : '') + anim + '" aria-pressed="' + (modo === 'mes') + '" ' + (modo === 'mes' ? 'tabindex="-1"' : act('movModoCab', 'mes')) + '><b>' + mesTxt + '</b></button>' +
-      '<button type="button" class="mov-sel-a' + (modo === 'anio' ? ' on' : '') + (S._movSube && modo === 'anio' && !reduceMotion() ? ' sube' : '') + anim + '" aria-pressed="' + (modo === 'anio') + '" ' + (modo === 'anio' || !conAnio ? 'tabindex="-1"' : act('movModoCab', 'anio')) + (conAnio ? '' : ' disabled') + '>' + yy + '</button>' +
+      '<button type="button" class="mov-sel-m' + (modo === 'mes' ? ' on' : '') + anim + '" aria-pressed="' + (modo === 'mes') + '" ' + (modo === 'mes' ? 'tabindex="-1"' : act('movModoCab', 'mes')) + '><b>' + mesTxt + '</b></button>' +
+      '<button type="button" class="mov-sel-a' + (modo === 'anio' ? ' on' : '') + anim + '" aria-pressed="' + (modo === 'anio') + '" ' + (modo === 'anio' || !conAnio ? 'tabindex="-1"' : act('movModoCab', 'anio')) + (conAnio ? '' : ' disabled') + '>' + yy + '</button>' +
       '</div>' + flecha(1, sig, 'chevR', modo === 'anio' ? 'Año siguiente' : 'Mes siguiente') +
       '<button type="button" class="mov-sel-cal" aria-label="Elegir mes en el calendario" ' + act('movMesAbrir') + '>' + ic('calendar') + '</button></div>';
   }
@@ -1670,9 +1670,9 @@ function msgInnerHtml(gid, cid) {
   const g = grupoDe(gid), E = msgEst(msgKey(gid, cid)), yo = miUid(), esChat = !cid;
   if (E.noHay || !g || !S.db || !S.db.rpc) return '';
   const lista = E.lista.map((m) => {
-    const mio = m.autor === yo, puede = mio || !!g.soyAdmin;
+    const mio = m.autor === yo;
     return '<div class="msg ' + (mio ? 'mio' : 'otro') + '">' + (mio ? '' : caraHtml(aliasDe(gid, m.autor), nombreDe(gid, m.autor), 'mini')) + '<div class="msg-burbuja"><div class="msg-t">' + (mio ? '' : '<b>' + escapeHtml(nombreDe(gid, m.autor)) + '</b> ') + '<span>' + escapeHtml(msgHora(m.creadoEn)) + '</span>' +
-      (puede ? '<button type="button" class="icon-btn msg-x" aria-label="Borrar mensaje" ' + act('msgBorrar', msgKey(gid, cid), m.id) + '>' + ic('trash') + '</button>' : '') + '</div><div class="msg-x-t">' + escapeHtml(m.texto) + '</div></div></div>';
+      '</div><div class="msg-x-t">' + escapeHtml(m.texto) + '</div></div></div>';
   }).join('');
   return '<div class="msg-lista" aria-live="polite">' + (lista || (E.cargado ? '<div class="rec-hint">' + (esChat ? 'Aún no hay mensajes. Escribe el primero.' : 'Aún no hay comentarios.') + '</div>' : '<div class="rec-hint">Cargando…</div>')) + '</div>' +
     (E.error ? '<div class="rec-hint msg-err">' + escapeHtml(E.error) + '</div>' : '') +
@@ -1685,6 +1685,16 @@ function msgBoxHtml(gid, cid) {
   setTimeout(() => msgCargar(gid, cid), 0);
   return '<div class="msg-box' + (cid ? ' msg-gasto' : '') + '" data-msgbox="' + escapeHtml(k) + '" data-gid="' + escapeHtml(gid) + '" data-cid="' + escapeHtml(cid || '') + '">' + (cid ? '<div class="msg-tit">' + ic('chat') + ' Comentarios</div>' : '') + (E.noHay ? '' : msgInnerHtml(gid, cid)) + '</div>';
 }
+// Chat a pantalla casi completa: con el teclado abierto la lista se encoge a lo que queda de pantalla y sigue viéndose lo último
+function msgAjustar(abajo) {
+  const l = document.querySelector('.msg-pantalla .msg-lista'); if (!l) return;
+  const vv = window.visualViewport, alto = vv ? vv.height : window.innerHeight;
+  l.style.height = Math.max(140, Math.min(alto - 250, window.innerHeight - 330)) + 'px';
+  const sh = l.closest('.sheet'); if (sh && abajo) sh.scrollTop = 0;
+  if (abajo !== false) l.scrollTop = l.scrollHeight;
+}
+if (window.visualViewport) { const f = () => msgAjustar(false); window.visualViewport.addEventListener('resize', f); window.visualViewport.addEventListener('scroll', f); }
+document.addEventListener('focusin', (e) => { if (e.target && e.target.classList && e.target.classList.contains('msg-in') && e.target.closest('.msg-pantalla')) { [0, 120, 350].forEach((t) => setTimeout(() => msgAjustar(true), t)); } });
 function msgPintar(key) {
   document.querySelectorAll('[data-msgbox]').forEach((box) => {
     if (box.getAttribute('data-msgbox') !== key) return;
@@ -1950,12 +1960,20 @@ function movLimpiarFiltros() { S.movFiltroTipo = 'Todos'; S.movQuery = ''; S.mov
 function movRefrescar() { render(); const b = $('#sheetBackdrop'); if (FORM && FORM.kind === 'movFiltros' && b && !b.dataset.cerrando) updateSheet(movFiltrosHtml()); }
 // Cambiar de vista o de mes: la cabecera se queda quieta y el cuerpo se desliza entero, sin transparencias (antes: «pantallazo negro»)
 // Mes ↔ año (4/12): lo de abajo sube al centro y lo que estaba en el centro se va hacia arriba
-function movCabSube(txt) {
-  const caja = $('.mov-sel-txt'); if (!caja || !txt || reduceMotion() || typeof caja.animate !== 'function') return;
-  const g = document.createElement('div'); g.className = 'mov-sel-fantasma'; g.setAttribute('aria-hidden', 'true'); g.textContent = txt; caja.appendChild(g);
-  const fin = () => { if (g.parentNode) g.remove(); };
-  try { g.animate([{ transform: 'translateY(0) scale(1)', opacity: 1 }, { transform: 'translateY(-34px) scale(.6)', opacity: 0 }], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }).onfinish = fin; } catch (e) { fin(); }
-  setTimeout(fin, 600);
+// Mes que se enseña (pequeño, arriba) en la vista de año y al que se vuelve: el último que mirabas ese año; si no, el actual o diciembre
+function movMesVuelta(y) {
+  const u = S._movMesUlt; if (u && /^m:/.test(u) && Number(u.slice(2, 6)) === Number(y)) return u.slice(2);
+  return Number(y) === mesActual().y ? mesHoyClave().slice(2) : mesClave(Number(y), 12).slice(2);
+}
+// Animación suave entre mes y año: lo que estaba abajo sube al centro (y crece) y lo que estaba en el centro sube arriba (y encoge), o al revés
+function movCabFlip(antes) {
+  if (!antes || reduceMotion()) return;
+  ['m', 'a'].forEach((k) => {
+    const el = $('.mov-sel-' + k), o = antes[k]; if (!el || !o || typeof el.animate !== 'function') return;
+    const r = el.getBoundingClientRect(), dy = o.cy - (r.top + r.height / 2), b = el.querySelector('b') || el, fs = parseFloat(getComputedStyle(b).fontSize) || 1, esc = o.fs / fs;
+    if (!isFinite(dy) || !isFinite(esc)) return;
+    try { el.animate([{ transform: 'translateY(' + dy + 'px) scale(' + esc + ')', opacity: .55 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' }); } catch (e) { /* sin animación */ }
+  });
 }
 function movDeslizar(cambio, dir) {
   const viejo = S.tab === 'movimientos' ? $('#movCuerpo') : null, html = viejo ? viejo.innerHTML : null;
@@ -2318,7 +2336,7 @@ function activosPropios() {
 function invFieldsHtml(tipo, actual) {
   if (tipo === 'Ahorro') return metaSelHtml();
   if (tipo !== 'Inversión') return '';
-  return invFieldsBaseHtml(tipo, actual) + metaSelHtml();
+  return invFieldsBaseHtml(tipo, actual) + metaSelHtml() + (!FORM.id ? '<label class="regla-box sb-box"><input type="checkbox" id="fSaveback" ' + (FORM.saveback ? 'checked' : '') + ' ' + onChange('savebackCheck') + '> <span>Es un saveback: me lo han invertido gratis ' + infoI('Se apunta como inversión y también como ingreso «Saveback» del mismo importe, así no te resta de «Te queda». Es lo que hace, por ejemplo, Trade Republic con lo que gastas con la tarjeta.') + '</span></label>' : '') ;
 }
 function invFieldsBaseHtml(tipo, actual) {
   if (!(FORM.invModo === 'auto' && activosDisponible())) {
@@ -2744,13 +2762,17 @@ async function saveMov() {
     // corta la respuesta y se reintenta, no se duplica), sale ya en pantalla, la hoja se cierra y se guarda por detrás.
     // Si al final no se puede guardar, se quita de la pantalla y el aviso ofrece «Reintentar» con lo escrito.
     const movId = FORM.id || nuevoIdMov(), cuentaElegida = FORM.cuenta, esNuevo = !FORM.id;
-    const previo = ex ? Object.assign({}, ex) : null, tipoForm = FORM.tipo;
+    const previo = ex ? Object.assign({}, ex) : null, tipoForm = FORM.tipo, esSaveback = !!FORM.saveback && tipoForm === 'Inversión' && !ex;
     toast(FORM.sinPrecioAviso ? 'Guardado sin participaciones: no hay precio de ese día. Añádelas cuando las sepas para que se valore.' : FORM.compQuitado ? 'Ya no está compartido: cuenta entero como tuyo' : FORM.id ? 'Movimiento actualizado' : 'Movimiento añadido');
     S._aterriza = movId;
     FORM.guardando = false; terminarForm();
     // Calidad 11/11: «Reintentar» vuelve a guardar exactamente lo mismo (todos los campos y el mismo número: nunca duplica)
     const ok = await guardarMovAlInstante(movId, data, previo, esNuevo);
     if (!ok) return;
+    if (esSaveback && data.importe > 0) { // saveback: la inversión ya está; se apunta también como ingreso «Saveback» (así «Te queda» no baja)
+      const ing = { tipo: 'Ingreso', importe: data.importe, categoria: 'Saveback', fecha: data.fecha, descripcion: 'Saveback', metodoPago: '', creadoEn: Date.now() }; if (data.cuentaId) ing.cuentaId = data.cuentaId;
+      guardarMovAlInstante(nuevoIdMov(), ing, false, true);
+    }
     if (retTxt != null) retGuardar(movId, retTxt);
     if (esNuevo && tipoForm === 'Ingreso' && (ingStd(categoria) || {}).n === 'Saveback') savebackAportar(data);
     if (reglaNueva && guardarRegla(reglaNueva, categoria, tipoForm)) toast('Guardado. Regla creada: «' + normDesc(reglaNueva) + '» → ' + categoria); // solo si se guardó
@@ -15535,13 +15557,14 @@ const H = {
   },
   movModoCab: ([k]) => {
     const antes = movPerNorm(S.movPeriodo), ya = mesActual().y, y = /^[my]:/.test(antes) ? Number(antes.slice(2, 6)) : ya;
-    const nuevo = k === 'anio' ? 'y:' + y : /^m:/.test(antes) ? antes : y === ya ? mesHoyClave() : mesClave(y, 12);
+    const nuevo = k === 'anio' ? 'y:' + y : /^m:/.test(antes) ? antes : 'm:' + movMesVuelta(y);
     if (nuevo === antes) return; sentir('tic');
     S.movLimit = MOV_FILAS; S.movCalDia = ''; S._gcAbierta = ''; _donutAnim = '';
-    const viejo = $('.mov-sel-m.on, .mov-sel-a.on'), viejoTxt = viejo ? viejo.textContent : '';
-    S._movSube = true;
-    try { movDeslizar(() => { S.movPeriodo = nuevo; }, k === 'anio' ? 1 : -1); } finally { S._movSube = false; }
-    movCabSube(viejoTxt);
+    const medir = (k) => { const el = $('.mov-sel-' + k); if (!el) return null; const r = el.getBoundingClientRect(), b = el.querySelector('b') || el; return { cy: r.top + r.height / 2, fs: parseFloat(getComputedStyle(b).fontSize) || 1 }; };
+    const pos = { m: medir('m'), a: medir('a') };
+    if (/^m:/.test(antes)) S._movMesUlt = antes;
+    movDeslizar(() => { S.movPeriodo = nuevo; }, k === 'anio' ? 1 : -1);
+    movCabFlip(pos);
   },
   setMovModo: ([k]) => {
     const p = movPerNorm(S.movPeriodo), ya = mesActual().y, y = /^[my]:/.test(p) ? Number(p.slice(2, 6)) : ya;
@@ -16194,6 +16217,7 @@ const H = {
   },
   tecCatTodas: () => { const t = $('#tecCatTodas'); if (!t) return; const abre = t.hidden; t.hidden = !abre; t.innerHTML = abre ? tecCatsTodasHtml((($('#fCategoria') || {}).value || '').trim(), FORM && FORM.tipo) : ''; const b = $('#tecCats .tec-cat.mas'); if (b) b.setAttribute('aria-expanded', String(abre)); sentir('tic'); },
   reglaCheck: (_, el) => { FORM.recordar = el.checked; },
+  savebackCheck: (_, el) => { FORM.saveback = el.checked; },
   reglaTexto: (_, el) => { FORM.reglaTexto = el.value; },
   openRecurrentes: () => { verBadge('cobros'); FORM = { kind: 'recLista' }; if ($('#sheetBackdrop')) updateSheet(recListaHtml()); else openSheet(recListaHtml()); },
   recNuevo: ([k]) => recAbrirEditor(k, null),
