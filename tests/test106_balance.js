@@ -17,7 +17,7 @@ const movs = [mv('a1', 'Ingreso', 'Nómina', 1000, '2026-08-01'), mv('a2', 'Gast
   ok(/\+300/.test(doc.querySelector('.bal-v').textContent) && doc.querySelector('.bal-v.pos') && !/Te sobraron|después de gastar/.test(t) && /Cómo se calcula/.test(t) && !doc.querySelector('.bal-card .bal-frase'), 'balance positivo: la cifra sola (sin frase larga) y su «i»');
   ok(/Frente a agosto/.test(t) && /Baja: Casa/.test(t) && /Sube: Comida/.test(t) && doc.querySelectorAll('.bal-frente .bal-fr').length === 3 && doc.querySelectorAll('.bal-frente .bal-fr-b i.antes').length === 3, '«Frente a agosto»: 3 filas con barra de ahora y de antes, y lo que más bajó y subió');
   ok(doc.querySelector('.bal-inf.btn.accent') && /Ver el informe de septiembre/.test(doc.querySelector('.bal-inf').textContent) && doc.querySelector('.bal-card').nextElementSibling === doc.querySelector('.bal-inf'), 'el botón del informe es principal y va justo bajo la tarjeta');
-  ok(/En qué gastaste/.test(t) && /Gastaste .* presupuestados · te pasaste/.test(t), '«En qué gastaste» y presupuestos en pasado');
+  ok(/En qué gastaste/.test(t) && !/presupuestados/.test(t), '«En qué gastaste» sin la frase de presupuestados (4/12)');
   ok(doc.querySelectorAll('.bal-cel').length === 3 && /Sobró/.test(t), '3 cifras (sin deudas) y «Sobró» en la barra');
   t = await ver('m:2026-07');
   ok(/Salieron 300,00 € de lo que ya tenías/.test(t) && doc.querySelector('.bal-v.neg'), 'julio negativo: «Salieron 300 € de lo que ya tenías»');

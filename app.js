@@ -1455,7 +1455,7 @@ function movCabHtml(dir) {
     const mesTxt = modo === 'mes' ? MESES[mm - 1] : 'Año entero';
     return '<div class="mov-cab mov-sel ' + modo + '">' + flecha(-1, ant, 'chevL', modo === 'anio' ? 'Año anterior' : 'Mes anterior') +
       '<div class="mov-sel-txt">' +
-      '<button type="button" class="mov-sel-m' + (modo === 'mes' ? ' on' : '') + anim + '" aria-pressed="' + (modo === 'mes') + '" ' + (modo === 'mes' ? 'aria-label="' + mesTxt + ', mes elegido" tabindex="-1"' : act('movModoCab', 'mes')) + '><b>' + mesTxt + '</b></button>' +
+      '<button type="button" class="mov-sel-m' + (modo === 'mes' ? ' on' : '') + anim + '" aria-pressed="' + (modo === 'mes') + '" ' + (modo === 'mes' ? 'tabindex="-1"' : act('movModoCab', 'mes')) + '><b>' + mesTxt + '</b></button>' +
       '<button type="button" class="mov-sel-a' + (modo === 'anio' ? ' on' : '') + anim + '" aria-pressed="' + (modo === 'anio') + '" ' + (modo === 'anio' || !conAnio ? 'tabindex="-1"' : act('movModoCab', 'anio')) + (conAnio ? '' : ' disabled') + '>' + yy + '</button>' +
       '</div>' + flecha(1, sig, 'chevR', modo === 'anio' ? 'Año siguiente' : 'Mes siguiente') +
       '<button type="button" class="mov-sel-cal" aria-label="Elegir mes en el calendario" ' + act('movMesAbrir') + '>' + ic('calendar') + '</button></div>';
