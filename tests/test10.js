@@ -55,7 +55,7 @@ const ab=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);
  const nom=val.filter(r=>r.desc.includes('MINA'));
  ok(nom.length===2&&nom[0].tipo==='Ingreso'&&nom[0].categoria==='Nómina'&&nom[0].id!==nom[1].id,'dos nóminas idénticas: ambas, con id distinto');
  ok(by('BIZUM').estado==='dup'&&!by('BIZUM').incluir,'posible duplicado desmarcado (misma fecha e importe)');
- ok(by('CAFET').categoria===''&&by('CAFET').incluir,'sin categoría pero incluida');
+ ok(by('CAFET').categoria==='Restaurantes y bares'&&by('CAFET').incluir,'cafetería: la lista de marcas la pone en Restaurantes y bares (sugerida) y va incluida');
  ok(/A importar/.test(sh())&&/se parece|ya la tenías|ya las tenías/.test(sh())&&/no se ha podido leer/.test(sh()),'vista previa con resumen y avisos');
  // cambiar categoría de la cafetería → ofrece regla
  const kc=I.filas.indexOf(by('CAFET'));
