@@ -1264,3 +1264,26 @@ Vas muy rápido: espera un momento.	You're going too fast: wait a moment.
 Ya no puedes escribir aquí.	You can no longer write here.
 No he podido enviarlo. Inténtalo otra vez.	I couldn't send it. Try again.
 Necesito conexión para enviar.	I need a connection to send.
+Mi agenda en tu calendario	My agenda in your calendar
+Esto aún no está disponible. Vuelve a probar más tarde.	This isn't available yet. Try again later.
+Ve tus tareas y planes en Google Calendar, Outlook o el calendario del iPhone. Se actualiza solo. 	See your tasks and plans in Google Calendar, Outlook or the iPhone calendar. It updates by itself. 
+Solo va de PalomApp hacia fuera: lo que apuntes en el otro calendario no llega aquí. Se ven los títulos, fechas, lugares y notas, nunca importes ni movimientos. Cualquiera con el enlace puede verlos: no lo compartas. Si se te escapa, crea otro y el anterior deja de funcionar.	It only goes from PalomApp outwards: what you add in the other calendar doesn't come here. Titles, dates, places and notes are shown, never amounts or transactions. Anyone with the link can see them: don't share it. If it leaks, create another and the old one stops working.
+Crear mi enlace	Create my link
+Este enlace es solo tuyo: quien lo tenga ve tus tareas y planes. 	This link is yours alone: whoever has it sees your tasks and plans. 
+En Google Calendar: «Otros calendarios» → «Desde URL» y pega el enlace. En Outlook: «Agregar calendario» → «Suscribirse desde la web». En el iPhone, «Abrir en mi calendario». Se actualiza solo cada pocas horas (lo decide cada calendario). Lo que apuntes allí no llega a PalomApp.	In Google Calendar: «Other calendars» → «From URL» and paste the link. In Outlook: «Add calendar» → «Subscribe from web». On iPhone, «Open in my calendar». It updates by itself every few hours (each calendar decides). What you add there doesn't reach PalomApp.
+Enlace	Link
+Copiar enlace	Copy link
+Abrir en mi calendario	Open in my calendar
+Seguro: el enlace anterior dejará de funcionar. Pulsa otra vez	Sure? The old link will stop working. Tap again
+Crear otro enlace	Create another link
+Seguro: se deja de ver en tus calendarios. Pulsa otra vez	Sure? It will disappear from your calendars. Tap again
+Quitar el enlace	Remove the link
+No he podido cargarlo. Inténtalo otra vez.	I couldn't load it. Try again.
+Necesito conexión.	I need a connection.
+No he podido crear el enlace. Inténtalo otra vez.	I couldn't create the link. Try again.
+Enlace copiado	Link copied
+Mantén pulsado el enlace para copiarlo	Long-press the link to copy it
+Enlace nuevo creado	New link created
+No he podido crear otro. Inténtalo otra vez.	I couldn't create another. Try again.
+Enlace quitado	Link removed
+No he podido quitarlo. Inténtalo otra vez.	I couldn't remove it. Try again.

@@ -1723,6 +1723,23 @@ function msgVigilar() {
 }
 function comentariosGastoHtml(c, cp) { return c && c.tipo !== 'Liquidación' && cp && cp.dest === 'g:' + c.grupoId ? msgBoxHtml(c.grupoId, c.id) : ''; }
 function msgTexto(e) { const t = String((e && (e.message || e.code)) || ''); return /demasiados/.test(t) ? 'Vas muy rápido: espera un momento.' : /no_autorizado/.test(t) ? 'Ya no puedes escribir aquí.' : 'No he podido enviarlo. Inténtalo otra vez.'; }
+/* ---- Mi agenda en Google, Outlook o iPhone (4/12, docs/62 B3 fase 1): enlace secreto .ics que la función «calendario» sirve. Solo de PalomApp hacia fuera. ---- */
+function calUrl(t) { return window.SUPABASE_CONFIG.url + '/functions/v1/calendario?t=' + t; }
+function calEnlaceHtml() {
+  const F = FORM, cab = '<div class="handle"></div><h2>Mi agenda en tu calendario</h2>';
+  const pie = '<div class="actions"><button class="btn ghost block" ' + act('closeSheet') + '>Cerrar</button></div>';
+  if (F.cargando) return cab + '<div class="rec-hint">Cargando…</div>' + pie;
+  if (F.noHay) return cab + '<div class="rec-hint">Esto aún no está disponible. Vuelve a probar más tarde.</div>' + pie;
+  const err = F.error ? '<div class="alert" style="margin-top:12px;">' + ic('alert') + '<div>' + escapeHtml(F.error) + '</div></div>' : '';
+  if (!F.token) return cab + '<div class="rec-hint">Ve tus tareas y planes en Google Calendar, Outlook o el calendario del iPhone. Se actualiza solo. ' + infoI('Solo va de PalomApp hacia fuera: lo que apuntes en el otro calendario no llega aquí. Se ven los títulos, fechas, lugares y notas, nunca importes ni movimientos. Cualquiera con el enlace puede verlos: no lo compartas. Si se te escapa, crea otro y el anterior deja de funcionar.') + '</div>' + err +
+    '<div class="actions"><button class="btn ghost block" ' + act('closeSheet') + '>Cerrar</button><button class="btn accent block" ' + act('calEnlaceCrear') + '>Crear mi enlace</button></div>';
+  const u = calUrl(F.token), conf = F.confirmar;
+  return cab + '<div class="rec-hint">Este enlace es solo tuyo: quien lo tenga ve tus tareas y planes. ' + infoI('En Google Calendar: «Otros calendarios» → «Desde URL» y pega el enlace. En Outlook: «Agregar calendario» → «Suscribirse desde la web». En el iPhone, «Abrir en mi calendario». Se actualiza solo cada pocas horas (lo decide cada calendario). Lo que apuntes allí no llega a PalomApp.') + '</div>' +
+    '<div class="field"><label for="calUrl">Enlace</label><input type="text" id="calUrl" readonly value="' + escapeHtml(u) + '"></div>' + err +
+    '<div class="actions"><button class="btn ghost block" ' + act('calEnlaceCopiar') + '>Copiar enlace</button><a class="btn accent block" href="' + escapeHtml(u.replace(/^https:/, 'webcal:')) + '">Abrir en mi calendario</a></div>' +
+    '<button type="button" class="tema-menu-b' + (conf === 'otro' ? ' peligro' : '') + '" style="margin-top:10px;" ' + act('calEnlaceRenovar') + '>' + ic('repeat') + '<span>' + (conf === 'otro' ? 'Seguro: el enlace anterior dejará de funcionar. Pulsa otra vez' : 'Crear otro enlace') + '</span></button>' +
+    '<button type="button" class="tema-menu-b peligro" ' + act('calEnlaceQuitar') + '>' + ic('trash') + '<span>' + (conf === 'quitar' ? 'Seguro: se deja de ver en tus calendarios. Pulsa otra vez' : 'Quitar el enlace') + '</span></button>';
+}
 function grupoStatsHtml(g) {
   const gs = (S.compartidos || []).filter((c) => c.grupoId === g.id && (c.tipo === 'Gasto' || c.tipo === 'Factura') && num(c.importe) > 0);
   if (!gs.length) return '<div class="card dn-vacio">Aún no hay gastos en este grupo para sacar números.</div>';
@@ -5065,6 +5082,7 @@ function renderTuV2() {
       q(it('infAbrir', [], 'sparkle', 'Informes', badge('informes'), 'informe resumen semanal mensual trimestral anual asistente')),
       it('openRecurrentes', [], 'repeat', 'Cobros y pagos fijos', badge('cobros'), 'nomina alquiler facturas fijas pagos fijos recurrentes recibos suscripciones'),
       q(it('tuMesAbrir', [], 'calRango', 'Tu mes', badge('tumes') + '<span class="menu-extra">' + (mesCfg().nomina && cortesNomina() ? 'desde tu nómina' : mesCfg().modo === 'cobro' ? 'desde el día ' + mesCfg().dia : 'del 1 al 31') + '</span>', 'mes nomina cobro dia empieza')),
+      ...(S.db && S.db.rpc ? [q(it('calEnlaceAbrir', [], 'calendar', 'Mi agenda en tu calendario', '', 'google outlook iphone suscribir ics enlace calendario externo'))] : []),
       ...(agcOn() ? [q(it('agcAbrir', [], 'calendar', 'Compartir mi agenda', badge('agendaComp') + (agcCompartoAlgo() ? '<span class="menu-extra">' + S.agcPermisos.length + (S.agcPermisos.length === 1 ? ' persona o grupo' : ' personas o grupos') + '</span>' : ''), 'compartir agenda ver calendario pareja familia privada'))] : []),
       it('openGrupos', [], 'users', 'Grupos y personas', badge('grupos') + '<span class="menu-extra">' + (nGr == null ? '' : nGr + (nGr === 1 ? ' grupo' : ' grupos')) + '</span>', 'compartir invitar whatsapp juntos')]) +
     grupo('Traer y guardar', [it('impAbrir', [], 'fileIn', 'Importar extracto o Excel', badge('importar'), 'banco csv'),
@@ -5118,6 +5136,7 @@ function tuRamaFilas(id) {
       herrOn('informes') ? it('infAbrir', [], 'sparkle', 'Informes', badge('informes'), 'informe resumen semanal mensual trimestral anual asistente') : '',
       herrOn('deudas') ? it('irDinero', ['deudas'], 'deuda', 'Deudas', '', 'prestamo hipoteca tarjeta') : '']]];
   if (id === 'agenda') return [['', [lista('categoriasTareas', 'checkCircle', 'tareas'),
+    S.db && S.db.rpc ? it('calEnlaceAbrir', [], 'calendar', 'Mi agenda en tu calendario', '', 'google outlook iphone suscribir ics enlace calendario externo') : '',
     agcOn() ? it('agcAbrir', [], 'calendar', 'Compartir mi agenda', badge('agendaComp') + (agcCompartoAlgo() ? tuExtra(S.agcPermisos.length + (S.agcPermisos.length === 1 ? ' persona o grupo' : ' personas o grupos')) : ''), 'compartir agenda ver calendario pareja familia privada') : '']]];
   if (id === 'seguridad') return [
     ['Al abrir la app', [mfaDisponible() ? it('openSeguridad', [], 'candado', 'Verificación en dos pasos', '', 'seguridad contraseña') : '',
@@ -16439,6 +16458,35 @@ const H = {
     const E = msgEst(k), antes = E.lista.slice();
     E.lista = E.lista.filter((m) => m.id !== id); msgPintar(k);
     try { await S.db.rpc('borrar_mensaje', { p_id: id }); } catch (e) { console.error(e); E.lista = antes; E.error = msgTexto(e); msgPintar(k); }
+  },
+  calEnlaceAbrir: async () => {
+    FORM = { kind: 'calEnl', cargando: true, token: '', error: '', confirmar: '' };
+    if ($('#sheetBackdrop') && !$('#sheetBackdrop').dataset.cerrando) updateSheet(calEnlaceHtml()); else openSheet(calEnlaceHtml());
+    const F = FORM;
+    try { F.token = (await S.db.rpc('calendario_enlace', { p_crear: false })) || ''; }
+    catch (e) { const t = String((e && (e.code || e.message)) || ''); if (/PGRST202|42883|does not exist|Could not find/i.test(t)) F.noHay = true; else F.error = 'No he podido cargarlo. Inténtalo otra vez.'; }
+    F.cargando = false; if (FORM === F) updateSheet(calEnlaceHtml());
+  },
+  calEnlaceCrear: async () => {
+    const F = FORM; if (!F || F.kind !== 'calEnl' || F.trabajando) return; if (sinRedAhora()) { F.error = 'Necesito conexión.'; return updateSheet(calEnlaceHtml()); }
+    F.trabajando = true;
+    try { F.token = (await S.db.rpc('calendario_enlace', { p_crear: true })) || ''; F.error = ''; sentir('ok'); } catch (e) { console.error(e); F.error = 'No he podido crear el enlace. Inténtalo otra vez.'; }
+    F.trabajando = false; if (FORM === F) updateSheet(calEnlaceHtml());
+  },
+  calEnlaceCopiar: async () => { const F = FORM; if (!F || !F.token) return; try { await navigator.clipboard.writeText(calUrl(F.token)); toast('Enlace copiado'); } catch (e) { const i = $('#calUrl'); if (i) { i.select(); } toast('Mantén pulsado el enlace para copiarlo'); } },
+  calEnlaceRenovar: async () => {
+    const F = FORM; if (!F || F.kind !== 'calEnl' || F.trabajando) return;
+    if (F.confirmar !== 'otro') { F.confirmar = 'otro'; return updateSheet(calEnlaceHtml()); }
+    F.trabajando = true; F.confirmar = '';
+    try { F.token = (await S.db.rpc('calendario_renovar', {})) || ''; F.error = ''; sentir('ok'); toast('Enlace nuevo creado'); } catch (e) { console.error(e); F.error = 'No he podido crear otro. Inténtalo otra vez.'; }
+    F.trabajando = false; if (FORM === F) updateSheet(calEnlaceHtml());
+  },
+  calEnlaceQuitar: async () => {
+    const F = FORM; if (!F || F.kind !== 'calEnl' || F.trabajando) return;
+    if (F.confirmar !== 'quitar') { F.confirmar = 'quitar'; return updateSheet(calEnlaceHtml()); }
+    F.trabajando = true; F.confirmar = '';
+    try { await S.db.rpc('calendario_quitar', {}); F.token = ''; F.error = ''; toast('Enlace quitado'); } catch (e) { console.error(e); F.error = 'No he podido quitarlo. Inténtalo otra vez.'; }
+    F.trabajando = false; if (FORM === F) updateSheet(calEnlaceHtml());
   },
   cuentaCampo: ([i, f], el) => {
     const cs = (cfg().cuentas || []).slice(), c = Object.assign({}, cs[Number(i)] || {});
