@@ -2608,7 +2608,7 @@ function gcAnilloDraw(animar) {
     const len = f.v / d.total * C, redondo = len > SW + HUECO + 1, unico = d.filas.length === 1;
     const vis = unico ? C : redondo ? len - HUECO - SW : Math.max(0.6, len - HUECO), off = unico ? 0 : ini + (redondo ? (HUECO + SW) / 2 : HUECO / 2);
     const th = (ini + len / 2) / R, on = sel && sel.n === f.n, dx = on ? (Math.cos(th) * 4).toFixed(2) : 0, dy = on ? (Math.sin(th) * 4).toFixed(2) : 0;
-    arcos += '<circle class="dn-s' + (sel ? (on ? ' sel' : ' off') : '') + '" data-vis="' + vis.toFixed(2) + '" cx="80" cy="80" r="' + R + '" fill="none" stroke="' + f.color + '" stroke-width="' + SW + '" stroke-linecap="' + (redondo && !unico ? 'round' : 'butt') + '" stroke-dasharray="' + vis.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" style="transform:translate(' + dx + 'px,' + dy + 'px)" ' + act('gcAbrir', f.n) + '><title>' + escapeHtml(f.l) + '</title></circle>';
+    arcos += '<circle class="dn-s' + (sel ? (on ? ' sel' : ' off') : '') + '" data-vis="' + vis.toFixed(2) + '" cx="80" cy="80" r="' + R + '" fill="none" stroke="' + f.color + '" stroke-width="' + SW + '" stroke-linecap="' + (redondo && !unico ? 'round' : 'butt') + '" stroke-dasharray="' + vis.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" style="transform:translate(' + dx + 'px,' + dy + 'px)" ' + act('gcAbrir', f.n) + ' role="button" aria-label="' + escapeHtml(f.l) + '"><title>' + escapeHtml(f.l) + '</title></circle>';
     if (on && (f.subs || f.hijos)) { // arco fino por fuera, repartido entre sus partes
       const partes = f.subs || f.hijos, tot = partes.reduce((a, x) => a + x.v, 0), R2 = 79, C2 = 2 * Math.PI * R2, largo = Math.max(len / C, 0.22) * C2; let a0 = (ini + len / 2) / C * C2 - largo / 2;
       partes.forEach((p) => { const l2 = p.v / tot * largo; fuera += '<circle class="gc-sub-arco" cx="80" cy="80" r="' + R2 + '" fill="none" stroke="' + (p.color || f.color) + '"' + (p.op ? ' stroke-opacity="' + p.op + '"' : '') + ' stroke-width="4.5" stroke-dasharray="' + Math.max(0.5, l2 - 2.4).toFixed(2) + ' ' + C2.toFixed(2) + '" stroke-dashoffset="' + (-(a0 + 1.2)).toFixed(2) + '"/>'; a0 += l2; });
@@ -2617,7 +2617,7 @@ function gcAnilloDraw(animar) {
   });
   const centro = sel ? [sel.l.length > 16 ? sel.l.slice(0, 15) + '…' : sel.l, moneyShort(sel.v), Math.round(sel.v / d.total * 100) + ' % del gasto'] : ['', moneyShort(d.total), 'toca un color'];
   wrap.innerHTML = '<svg viewBox="-4 -4 168 168" width="100%" height="100%" role="img" aria-label="Reparto del gasto por categoría"><circle class="dn-fondo" cx="80" cy="80" r="' + R + '" fill="none" stroke-width="' + SW + '"/>' +
-    '<g transform="rotate(-90 80 80)"><g class="dn-giro">' + arcos + '</g><g class="gc-fuera">' + fuera + '</g></g><circle class="dn-centro" cx="80" cy="80" r="44" ' + act('gcAbrir', S._gcAbierta || '') + '/>' +
+    '<g transform="rotate(-90 80 80)"><g class="dn-giro">' + arcos + '</g><g class="gc-fuera">' + fuera + '</g></g><circle class="dn-centro" cx="80" cy="80" r="44" ' + (S._gcAbierta ? act('gcAbrir', '') + ' role="button" aria-label="Cerrar la categoría"' : 'aria-hidden="true"') + '/>' +
     '<g class="dn-txt' + (animar === 'txt' ? ' entra' : '') + '">' + (centro[0] ? '<text class="dn-c1" x="80" y="65" text-anchor="middle">' + escapeHtml(centro[0]) + '</text>' : '') + '<text class="dn-c2" x="80" y="' + (centro[0] ? 85 : 82) + '" text-anchor="middle">' + escapeHtml(centro[1]) + '</text><text class="dn-c3" x="80" y="' + (centro[0] ? 100 : 98) + '" text-anchor="middle">' + escapeHtml(centro[2]) + '</text></g></svg>';
   if (animar === true && !reduceMotion() && typeof requestAnimationFrame !== 'undefined') {
     const ss = [...wrap.querySelectorAll('.dn-s')], g = wrap.querySelector('.dn-giro'), C2 = C.toFixed(2), espera = S._deslizando ? 300 : 0;
@@ -14758,10 +14758,14 @@ const H = {
   asiVasReset: () => { if (!FORM || FORM.kind !== 'asiVas') return; FORM.v = ['auto', 'auto', 'auto', 'auto', 'auto']; FORM.sub = ''; sentir('tic'); updateSheet(asiVasHtml()); },
   // «Editar Inicio» (docs/21)
   iwEditar: () => { verBadge('inicioEd'); if (versionDe('inicioEd') !== 'nueva') { iwAbrirHoja(); return; }
-    if ($('#sheetBackdrop')) closeSheet(); S.inicioVista = 'hoy'; if (S.tab !== 'inicio') H.goTab(['inicio']); S.inicioEd = true; sentir('tic', true); const an = S._iwAncla; S._iwAncla = null; render();
-    // la pieza que mantienes pulsada se queda bajo el dedo (28/11: antes la pantalla saltaba arriba del todo); desde el botón de abajo, sí se sube
+    if ($('#sheetBackdrop')) closeSheet(); S.inicioVista = 'hoy'; if (S.tab !== 'inicio') H.goTab(['inicio']); S.inicioEd = true; sentir('tic', true);
+    // 4/12 (pruebas UX): desde el botón de abajo tampoco se salta arriba: se ancla la primera pieza que se ve en pantalla, igual que al mantener pulsada una
+    let an = S._iwAncla; S._iwAncla = null;
+    if (!an) { const v = Array.prototype.find.call(document.querySelectorAll('#content .iw, #content .ins-circ, #content .dias-lista'), (x) => x.getBoundingClientRect().bottom > 60); if (v) an = { cls: v.className, top: v.getBoundingClientRect().top }; }
+    render();
+    // la pieza que mantienes pulsada (o la primera que ves, si entras por el botón de abajo) se queda donde estaba (28/11 y 4/12: antes la pantalla saltaba arriba del todo)
     const caja = an && Array.prototype.find.call(document.querySelectorAll('#content .iw-e-c'), (c) => c.firstElementChild && c.firstElementChild.className === an.cls);
-    if (caja) window.scrollBy(0, caja.closest('.iw-e').getBoundingClientRect().top - an.top); else window.scrollTo(0, 0); },
+    if (caja) window.scrollBy(0, caja.closest('.iw-e').getBoundingClientRect().top - an.top); else if (!an) window.scrollTo(0, 0); },
   iwListo: () => { S.inicioEd = false; sentir('tic'); render(); },
   iwMoverIn: ([i, d]) => { const l = iwLista(), vis = l.map((x, k) => k).filter((k) => iwTipoOn(l[k].t)); i = Number(i); const p = vis.indexOf(i), q = p + Number(d); if (p < 0 || q < 0 || q >= vis.length) return; const j = vis[q], t = l[i]; l[i] = l[j]; l[j] = t; sentir('tic'); iwGuardarIn(l); },
   iwReordenar: ([de, a]) => { const l = iwLista(); de = Number(de); a = Number(a); if (de === a || !l[de] || a < 0 || a >= l.length) return; const x = l.splice(de, 1)[0]; l.splice(a, 0, x); sentir('ok'); iwGuardarIn(l); },

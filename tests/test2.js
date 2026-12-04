@@ -22,13 +22,15 @@ const click=(e,name,...a)=>{const sel='[data-click^="'+name+'"]';const el=[...e.
 const change=(e,el,v)=>{el.value=v;el.dispatchEvent(new e.w.Event('change',{bubbles:true}))};
 
 const dago=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+// 4/12/2026: la fecha objetivo se calcula desde hoy (a 12 meses); antes era fija (2027-10-07) y la prueba se rompía al acercarse la fecha
+const en12=(()=>{const d=new Date();d.setFullYear(d.getFullYear()+1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 (async()=>{
  const mv=(id,cat,imp,ago,tipo)=>({id,tipo:tipo||'Ahorro',categoria:cat,importe:imp,fecha:dago(ago)});
  const ahorro=[
-  {nombre:'Viaje',objetivo:1200,fechaObjetivo:'2027-10-07'},
-  {nombre:'Coche',objetivo:6000,fechaObjetivo:'2027-10-07'},
-  {nombre:'Casa',objetivo:1500,fechaObjetivo:'2027-10-07',yaAhorrado:0},
-  {nombre:'Hecha',objetivo:100,yaAhorrado:100,fechaObjetivo:'2027-10-07'},
+  {nombre:'Viaje',objetivo:1200,fechaObjetivo:en12},
+  {nombre:'Coche',objetivo:6000,fechaObjetivo:en12},
+  {nombre:'Casa',objetivo:1500,fechaObjetivo:en12,yaAhorrado:0},
+  {nombre:'Hecha',objetivo:100,yaAhorrado:100,fechaObjetivo:en12},
   {nombre:'SinFecha',objetivo:500},
   {nombre:'Pasada',objetivo:500,fechaObjetivo:'2026-01-01'},
  ];

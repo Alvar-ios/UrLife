@@ -3129,14 +3129,16 @@ html[data-look="nuevo"] .inf-cara.n3 { color: var(--text-muted); }
 html[data-look="nuevo"] .inf-cara.n4, html[data-look="nuevo"] .inf-cara.n5 { color: var(--income); }
 html[data-look="nuevo"] .inf-asesor { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--text); }
 html[data-look="nuevo"] .inf-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: var(--sp-3); }
-html[data-look="nuevo"] .inf-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; padding: 12px 34px 12px 12px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--paper-raised); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+html[data-look="nuevo"] .inf-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; padding: 12px 12px 12px 12px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--paper-raised); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
 html[data-look="nuevo"] .inf-card-l { font-size: 12px; color: var(--text-muted); line-height: 1.25; }
 html[data-look="nuevo"] .inf-card b { font-family: var(--font-display); font-size: 20px; font-weight: var(--num-peso); }
 html[data-look="nuevo"] .inf-card.ing b { color: var(--income); }
 html[data-look="nuevo"] .inf-card.gas b { color: var(--expense); }
 html[data-look="nuevo"] .inf-card.aho b { color: var(--savings); }
 html[data-look="nuevo"] .inf-card .kpi-chip { position: static; }
-html[data-look="nuevo"] .inf-card-go { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--text-faint); }
+/* 4/12: la flecha va abajo a la derecha (antes en medio, y le quitaba ancho al título: «Apartaste e invertiste» se partía en dos líneas a 360 y 390 px) */
+html[data-look="nuevo"] .inf-card-go { position: absolute; right: 8px; bottom: 12px; color: var(--text-faint); }
+html[data-look="nuevo"] .inf-card-l { white-space: nowrap; }
 html[data-look="nuevo"] .inf-card-go svg { width: 16px; height: 16px; }
 html[data-look="nuevo"] .inf-cmp-c { padding: 6px 14px 10px; }
 html[data-look="nuevo"] .inf-cmp { padding: 8px 0; border-top: 1px solid var(--line); }
@@ -3456,3 +3458,14 @@ html[data-look="nuevo"][data-theme="dark"] .jv-c .ins-aro-v { stroke: color-mix(
 /* ===== 30/11 · Foto de perfil de las demás personas en Juntos: el círculo recorta la foto ===== */
 html[data-look="nuevo"] .avatar.cara.con-foto { overflow: hidden; padding: 0; }
 html[data-look="nuevo"] .avatar.cara.con-foto .perfil-foto { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+
+/* 4/12/2026 · pruebas de uso en móvil: zonas de toque de 44 px sin cambiar lo que se ve.
+   Se agranda solo la zona que responde al dedo (un recuadro invisible alrededor); el dibujo queda igual. */
+html[data-look="nuevo"] .switch::before { content: ''; position: absolute; left: -2px; right: -2px; top: -7px; bottom: -7px; }
+html[data-look="nuevo"] .tb-btn, html[data-look="nuevo"] .tb-avatar { position: relative; }
+html[data-look="nuevo"] .tb-btn::before, html[data-look="nuevo"] .tb-avatar::before { content: ''; position: absolute; inset: -2px; }
+html[data-look="nuevo"] .hero2 .hero-arrow { position: relative; }
+html[data-look="nuevo"] .hero2 .hero-arrow::before { content: ''; position: absolute; inset: -6px; }
+.sinc-bar button { position: relative; }
+.sinc-bar button::before { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: -16px; }
+html[data-look="nuevo"] button.gd-link { min-height: 44px; min-width: 44px; padding: 0 10px; }
