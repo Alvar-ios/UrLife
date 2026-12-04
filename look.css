@@ -3631,3 +3631,7 @@ html[data-look="nuevo"] .mov-cab.mov-sel .mov-flecha .i { width: 24px; height: 2
 html[data-look="nuevo"] .mov-cab.mov-sel .mov-flecha:disabled { opacity: .22; }
 html[data-look="nuevo"] .mm-anio .mov-flecha { background: none; border: none; box-shadow: none; }
 html[data-look="nuevo"] .kpi .kpi-chip { top: auto; bottom: 14px; right: 12px; }
+
+/* 5/12 · el mes va arriba y debajo las vistas (Resumen | Lista | Calendario): aire parejo entre ambos y con lo de debajo */
+html[data-look="nuevo"] .mov-cab.mov-sel { margin: 18px 2px 14px; }
+html[data-look="nuevo"] .mov-vista { margin-bottom: 18px; }
