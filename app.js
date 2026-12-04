@@ -1553,6 +1553,8 @@ function taDatos(y) {
   if (mejor >= 3) L.push({ k: 'racha', ico: 'check', kick: 'Tu mejor racha', big: mejor + ' días', txt: 'apuntando algo cada día, seguidos. Eso es constancia.', c1: '#7C3AED', c2: '#C084FC' });
   const ing = movs.filter((m) => m.tipo === 'Ingreso').reduce((a, m) => a + num(m.importe), 0), ap = movs.filter((m) => m.tipo === 'Ahorro' || m.tipo === 'Inversión').reduce((a, m) => a + num(m.importe), 0);
   if (ing > 0 && ap > 0) L.push({ k: 'apartado', ico: 'piggy', kick: 'Lo que apartaste', big: Math.round(ap / ing * 100) + ' %', txt: 'de lo que te entró lo apartaste o lo invertiste.', c1: '#2563EB', c2: '#60A5FA' });
+  const nRend = movs.filter(esRendimiento).length;
+  if (nRend >= 1) L.push({ k: 'rend', ico: 'coin', kick: 'Tu dinero trabajando', big: String(nRend), txt: nRend === 1 ? 'vez te ha pagado tu dinero: dividendos, intereses o cashback.' : 'veces te ha pagado tu dinero: dividendos, intereses o cashback.', c1: '#0F766E', c2: '#34D399' });
   const comp = movs.filter((m) => m.comp), gr = {}; comp.forEach((m) => { gr[m.comp.grupoId || '-'] = 1; });
   if (comp.length) L.push({ k: 'juntos', ico: 'users', kick: 'Juntos', big: String(comp.length), txt: (comp.length === 1 ? 'gasto compartido' : 'gastos compartidos') + ' en ' + Object.keys(gr).length + (Object.keys(gr).length === 1 ? ' grupo.' : ' grupos.'), c1: '#DB2777', c2: '#F472B6' });
   L.push({ k: 'fin', ico: 'heart', kick: 'Gracias por apuntar', big: y, txt: 'Un año más con las cuentas claras. Va por el siguiente.', c1: '#1E1B4B', c2: '#5B3DF5' });
@@ -2224,7 +2226,7 @@ function subFieldHtml(cat, actual) {
     (subs.length ? '<div class="chips" id="subChips">' + subs.map((s) => '<button type="button" class="chip ' + (normName(s) === normName(actual) ? 'active' : '') + '" ' + act('pickSub', s) + '>' + escapeHtml(s) + '</button>').join('') + '</div>' : '') +
     '<input id="fSub" type="text" placeholder="' + (fijo ? 'Nombre del recibo' : 'Sin detalle') + '" value="' + escapeHtml(actual || '') + '" ' + onInput('onSubInput') + '>';
 }
-function refrescarSub() { deQueRefrescar(); const f = $('#subField'); if (f) { const sub = ($('#fSub') || {}).value || ''; f.innerHTML = subFieldHtml(($('#fCategoria') || {}).value || '', sub); } }
+function refrescarSub() { deQueRefrescar(); retRefrescar(); const f = $('#subField'); if (f) { const sub = ($('#fSub') || {}).value || ''; f.innerHTML = subFieldHtml(($('#fCategoria') || {}).value || '', sub); } }
 // Aviso al usar una categoría personalizada: puede que los demás no la tengan
 function refrescarCatAviso() {
   const box = $('#catAviso'); if (!box) return;
@@ -2464,6 +2466,7 @@ function openMovForm(id, pre) {
     '<input id="fCategoria" type="text" placeholder="…o escribe otra" value="' + escapeHtml(ex ? ex.categoria : (pre.categoria || '')) + '" ' + onInput('onCatInput') + '><div id="catAviso"></div></div>' +
     '<div class="field" id="compField">' + compFieldHtml() + '</div>' +
     '<div class="field" id="subField">' + subFieldHtml(ex ? ex.categoria : (pre.categoria || ''), ex ? ex.subcategoria : (pre.subcategoria || '')) + '</div>' +
+    '<div id="retField">' + retFieldHtml(tipoIni, ex ? ex.categoria : (pre.categoria || '')) + '</div>' +
     '<div class="field"><label>Fecha</label><input id="fFecha" type="date" value="' + (ex ? ex.fecha : (pre.fecha || todayISO())) + '" ' + onChange('onFechaChange') + '></div>' +
     '<div id="cuentaField">' + cuentaFieldHtml() + '</div>' +
     (v2 ? '<div id="deQueSlot">' + (corta ? '' : deQueHtml(ex, pre)) + '</div>' : '<div class="field"><label>Descripción <span class="hint">· opcional</span></label><input id="fDesc" type="text" placeholder="Nota rápida (p. ej. Mercadona)" value="' + escapeHtml(ex ? ex.descripcion : (pre.descripcion || '')) + '" ' + onInput('onDescInput') + '><div id="reglaBox"></div></div>') +
@@ -2569,6 +2572,7 @@ async function saveMov() {
       // Calidad 08/11: si desligas la meta o editas la nota, lo que ya se movió se queda donde está (no se toca cuentaDestinoId)
     }
     else { if ('metaId' in data) data.metaId = null; if ('metaIds' in data) data.metaIds = null; }
+    const retTxt = FORM.tipo === 'Ingreso' && $('#fRetencion') ? $('#fRetencion').value : null;
     const reglaNueva = FORM.recordar && FORM.tipo !== 'Inversión' ? ((($('#fReglaTexto') || {}).value || '').trim()) : '';
     // 11/11 (auditoría A2, decisión del dueño): se guarda «al instante». El número del movimiento se pone aquí (así, si la red
     // corta la respuesta y se reintenta, no se duplica), sale ya en pantalla, la hoja se cierra y se guarda por detrás.
@@ -2581,11 +2585,44 @@ async function saveMov() {
     // Calidad 11/11: «Reintentar» vuelve a guardar exactamente lo mismo (todos los campos y el mismo número: nunca duplica)
     const ok = await guardarMovAlInstante(movId, data, previo, esNuevo);
     if (!ok) return;
+    if (retTxt != null) retGuardar(movId, retTxt);
     if (esNuevo && tipoForm === 'Ingreso' && (ingStd(categoria) || {}).n === 'Saveback') savebackAportar(data);
     if (reglaNueva && guardarRegla(reglaNueva, categoria, tipoForm)) toast('Guardado. Regla creada: «' + normDesc(reglaNueva) + '» → ' + categoria); // solo si se guardó
     if (data.metaId || (data.metaIds && data.metaIds.length) || (S.aportes || []).some((a) => a.movId === movId)) sincronizarAporte(Object.assign({ id: movId }, data));
     if (ponCuenta && categoria) { const pc = cfg().cuentaPorCat || {}, k = normName(categoria); if (pc[k] !== cuentaElegida) saveConfig({ cuentaPorCat: Object.assign({}, pc, { [k]: cuentaElegida }) }); }
   } finally { if (FORM) FORM.guardando = false; }
+}
+/* ---- Lo que te da tu dinero (4/12, docs/62 B5): dividendos, intereses, cashback y saveback. La retención (la que ya te descontó el banco o el bróker) se apunta
+   aparte, en cfg().retenciones[idDelMovimiento] = euros (privado, sin tocar la base de datos). Solo lo que tú apuntas; no se calcula ningún impuesto. ---- */
+const REND_CATS = ['Dividendos', 'Intereses', 'Intereses y dividendos', 'Cashback', 'Saveback'];
+function esRendimiento(m) { return !!m && m.tipo === 'Ingreso' && num(m.importe) > 0 && REND_CATS.indexOf((ingStd(m.categoria) || {}).n) >= 0; }
+function esCatRetencion(c) { return ['Dividendos', 'Intereses', 'Intereses y dividendos'].indexOf((ingStd(c) || {}).n) >= 0; }
+function retFieldHtml(tipoIni, catIni) {
+  if (!FORM || FORM.kind !== 'mov') return '';
+  const tipo = tipoIni != null ? tipoIni : FORM.tipo; if (tipo !== 'Ingreso') return '';
+  const cat = (catIni != null ? catIni : (($('#fCategoria') || {}).value || '')).trim(); if (!esCatRetencion(cat)) return '';
+  const viejo = $('#fRetencion'), v = viejo ? viejo.value : ((FORM.id && (cfg().retenciones || {})[FORM.id]) ? String((cfg().retenciones || {})[FORM.id]).replace('.', ',') : '');
+  return '<div class="field"><label>Retención que te han descontado (€) <span class="hint">· opcional</span> ' + infoI('Si tu banco o bróker ya te quitó la retención, apúntala y saldrá en tu informe. El importe de arriba es lo que te llegó. No calculo impuestos.') + '</label><input id="fRetencion" type="text" inputmode="decimal" placeholder="0,00" value="' + escapeHtml(v) + '"></div>';
+}
+function retRefrescar() { const f = $('#retField'); if (f) f.innerHTML = retFieldHtml(); }
+function retGuardar(movId, texto) {
+  if (texto == null) return;
+  const n = numCampo(texto), m = Object.assign({}, cfg().retenciones || {}), antes = m[movId];
+  if (isFinite(n) && n > 0) m[movId] = Math.round(n * 100) / 100; else delete m[movId];
+  if (m[movId] !== antes) saveConfig({ retenciones: m });
+}
+function rendimientosDe(movs) {
+  const por = {}, ret = (cfg().retenciones || {}); let total = 0, retenido = 0, n = 0;
+  (movs || []).filter(esRendimiento).forEach((m) => { const k = (ingStd(m.categoria) || {}).n === 'Intereses y dividendos' ? 'Intereses y dividendos' : ingStd(m.categoria).n; por[k] = (por[k] || 0) + num(m.importe); total += num(m.importe); retenido += num(ret[m.id]) || 0; n++; });
+  return { por, total, retenido, n };
+}
+function rendimientosCardHtml(movs) {
+  const r = rendimientosDe(movs); if (r.total <= 0.004) return '';
+  const fila = (t, v, extra) => '<div class="inf-cmp"><div class="inf-cmp-h"><span>' + t + (extra || '') + '</span><b class="tnum">' + escapeHtml(m0(v)) + '</b></div></div>';
+  return '<div class="card inf-h-c rend-card"><div class="inf-h-t">Lo que te ha dado tu dinero ' + infoI('Dividendos, intereses, cashback y saveback que has apuntado. La retención sale solo si la apuntaste tú; no es asesoramiento fiscal.') + '</div>' +
+    Object.keys(r.por).sort((a, b) => r.por[b] - r.por[a]).map((k) => fila(escapeHtml(k), r.por[k])).join('') +
+    (Object.keys(r.por).length > 1 ? fila('<b>Total recibido</b>', r.total) : '') +
+    (r.retenido > 0.004 ? fila('Retención ya descontada', r.retenido) + fila('Bruto, con la retención', r.total + r.retenido) : '') + '</div>';
 }
 /* ---- Saveback (4/12, docs/62 B5): llega como ingreso, pero no es dinero que tengas: se invierte solo. Se apunta también como aportación a la
    inversión elegida (la primera vez se pregunta cuál), así entra y sale a la vez y «Te queda» no sube. Con «Deshacer». ---- */
@@ -6764,7 +6801,7 @@ function infHojaHtml(clave, vista) {
   if (vista === 'ing') {
     const { partes, total } = infPartes(infCatMapa(k.movs, ['Ingreso']), colorCat);
     return cabeza + infHojaTitulo(P, 'Lo que entró', m0(k.ingresos), 'ing') + (total > 0 ? '<div class="card inf-h-c"><div class="inf-h-t">De dónde vino</div>' + infBarraApilada(partes, total) + infLeyenda(partes, total) + '</div>' : '<p class="inf-vacio">No apuntaste ingresos.</p>') +
-      (cmp.ok ? '<div class="card inf-h-c"><div class="inf-h-t">Frente a ' + escapeHtml(cmp.rot) + '</div>' + infFilaCmp('Entró', k.ingresos, cmp.ing, true, 'ing') + '</div>' : '') + ver('Ingreso', 'Ver los ingresos');
+      rendimientosCardHtml(k.movs) + (cmp.ok ? '<div class="card inf-h-c"><div class="inf-h-t">Frente a ' + escapeHtml(cmp.rot) + '</div>' + infFilaCmp('Entró', k.ingresos, cmp.ing, true, 'ing') + '</div>' : '') + ver('Ingreso', 'Ver los ingresos');
   }
   if (vista === 'gas') {
     const mapa = infCatMapa(k.movs), { partes, total } = infPartes(mapa, colorCat), pres = infPresupuesto(P);
@@ -17021,7 +17058,7 @@ async function main() {
   });
 }
 
-window.__APP__ = {  savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+window.__APP__ = {  rendimientosDe, esRendimiento, savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
 Object.assign(window.__APP__, { colorPersona, caraHtml, cargarPerfilesPub, perfilPubSync, perfilPubDatos, fotoPersona, degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
 if (!window.__NO_AUTOSTART__) main();
 })();

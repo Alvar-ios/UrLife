@@ -39,5 +39,23 @@ const hoy = new Date(), pad = (n) => String(n).padStart(2, '0'), f = hoy.getFull
   B.H.crearIr(['ingreso']); await sleep(60); ['7', ',', '5'].forEach((k) => B.tecPulsar(k)); B.H.tecCat(['Saveback']); B.tecPulsar('ok'); await sleep(250);
   const ms = Object.values(e2.store.movimientos);
   ok(ms.some((m) => m.tipo === 'Ingreso' && m.categoria === 'Saveback' && m.importe === 7.5) && ms.some((m) => m.tipo === 'Inversión' && m.descripcion === 'Saveback' && m.importe === 7.5), 'guardar un ingreso «Saveback» apunta también la aportación (dos movimientos del mismo importe)');
+  // 5) retención, informe y «Tu año»
+  const mes = f.slice(0, 7);
+  const e3 = makeEnv({ version: NUEVAS, cfg: { app: { nombre: 'Lucía', ingresos: ['Nómina', 'Dividendos', 'Intereses'], ingresosSerie: 3 }, meta: { onboarded: true } }, movs: [
+    { id: 'd1', tipo: 'Ingreso', categoria: 'Dividendos', importe: 81, fecha: mes + '-02', descripcion: 'Dividendo' }, { id: 'd2', tipo: 'Ingreso', categoria: 'Intereses', importe: 6, fecha: mes + '-03' }, { id: 'n1', tipo: 'Ingreso', categoria: 'Nómina', importe: 1500, fecha: mes + '-01' },
+    { id: 'g1', tipo: 'Gasto', categoria: 'Ocio', importe: 10, fecha: mes + '-04' }, { id: 'g2', tipo: 'Gasto', categoria: 'Ocio', importe: 10, fecha: mes + '-05' }] });
+  await sleep(250); const C = e3.w.__APP__;
+  C.H.openMovForm(['d1']); await sleep(450);
+  const rf = e3.doc.querySelector('#sheetHost #fRetencion');
+  ok(!!rf, 'un ingreso de Dividendos enseña el campo «Retención»');
+  rf.value = '19'; await C.H.saveMov(); await sleep(250);
+  ok(e3.store.cfg.app.retenciones && e3.store.cfg.app.retenciones.d1 === 19, 'la retención se guarda aparte (19 €)');
+  const r = C.rendimientosDe(C.S.movimientos);
+  ok(Math.abs(r.total - 87) < 0.01 && r.retenido === 19 && r.n === 2, 'rendimientos: 87 € recibidos, 19 € de retención, 2 pagos');
+  C.H.openMovForm(['n1']); await sleep(450);
+  ok(!e3.doc.querySelector('#sheetHost #fRetencion'), 'en una nómina no sale el campo');
+  C.H.closeSheet([]); await sleep(300);
+  const sl = C.taDatos(f.slice(0, 4)).find((x) => x.k === 'rend');
+  ok(!!sl && sl.big === '2' && !/€|\d+,\d\d/.test(sl.txt + sl.big), '«Tu año»: solo cuántas veces (2), sin importes');
   console.log(fails ? 'FALLOS: ' + fails : 'Todo bien'); process.exit(fails ? 1 : 0);
 })();
