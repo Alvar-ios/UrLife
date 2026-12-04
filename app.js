@@ -2563,11 +2563,12 @@ function gcResumenHtml(variante, cerrado) {
   if (!d.total && !d.presCero.length) return '<div class="section-title"><span>' + titG + '</span></div><div class="card dn-vacio">' + (cerrado ? 'Sin gastos apuntados en ' : 'Sin gastos registrados en ') + MESES[m - 1].toLowerCase() + '.</div>' + articulosTopHtml(d.gastos);
   if (S._gcAbierta && !d.filas.concat(d.presCero).some((f) => f.n === S._gcAbierta)) S._gcAbierta = '';
   const esc = gcEscala(d), pasado = d.gastoConPres > d.totPres;
-  const resumen = d.totPres ? '<div class="summary-line pres-sum">' + (cerrado ? 'Gastaste' : 'Llevas') + ' <b class="tnum">' + money(d.gastoConPres) + '</b> de ' + money(d.totPres) + ' presupuestados · ' + (pasado ? '<span class="neg">te ' + (cerrado ? 'pasaste ' : 'has pasado ') + money(d.gastoConPres - d.totPres) + '</span>' : (cerrado ? 'te sobraron ' : 'quedan ') + money(d.totPres - d.gastoConPres)) + '</div>' : '';
-  const cab = '<div class="gc-total"><b class="tnum">' + money(d.neto) + '</b><span>gastado</span>' + compGastoChip(y, m).replace('kpi-chip', 'kpi-chip gc-chip') + '</div>' + (d.devol < -0.004 ? '<div class="summary-line gc-devol">Ya resta ' + money(-d.devol) + ' de devoluciones (' + escapeHtml(d.devolCats.join(', ')) + ')</div>' : '') + resumen;
-  const lista = d.filas.concat(d.presCero).concat(S.presTodas ? d.vacias : []), filas = lista.map((f) => gcFilaHtml(f, esc, per, d)).join('');
+  const resumen_ = d.totPres ? '<div class="summary-line pres-sum">' + (cerrado ? 'Gastaste' : 'Llevas') + ' <b class="tnum">' + money(d.gastoConPres) + '</b> de ' + money(d.totPres) + ' presupuestados · ' + (pasado ? '<span class="neg">te ' + (cerrado ? 'pasaste ' : 'has pasado ') + money(d.gastoConPres - d.totPres) + '</span>' : (cerrado ? 'te sobraron ' : 'quedan ') + money(d.totPres - d.gastoConPres)) + '</div>' : '';
+  // 4/12 (docs/62 A3): sin el total repetido («gastado» + variación: ya está en la cifra de Gastos y en el centro del anillo) ni la frase «Llevas X de Y presupuestados»
+  const cab = (d.devol < -0.004 ? '<div class="summary-line gc-devol">Ya resta ' + money(-d.devol) + ' de devoluciones (' + escapeHtml(d.devolCats.join(', ')) + ')</div>' : '');
+  const sinGasto = d.presCero.concat(d.vacias), lista = d.filas.concat(S.presTodas ? sinGasto : []), filas = lista.map((f) => gcFilaHtml(f, esc, per, d)).join('');
   const subW = Math.max(0, ...lista.map((f) => gcSubHtml(f, d).replace(/<[^>]+>/g, '').length)); // todas las barras del mismo largo
-  const pie = d.vacias.length ? '<button class="link pres-mas" ' + act('presTodas') + '>' + (S.presTodas ? 'Ocultar las que están a 0' : 'Ver ' + d.vacias.length + ' categorías sin gasto') + '</button>' : '';
+  const pie = sinGasto.length ? '<button class="link pres-mas" ' + act('presTodas') + '>' + (S.presTodas ? 'Ocultar las que están a 0' : 'Ver ' + sinGasto.length + (sinGasto.length === 1 ? ' categoría sin gasto' : ' categorías sin gasto')) + '</button>' : '';
   const tit = '<div class="section-title"><span>' + titG + '</span><button class="link" ' + act('openListEditor', 'categoriasGasto') + '>Editar presupuestos</button></div>';
   if (variante === 'mosaico') {
     const sel = d.filas.find((f) => f.n === S._gcAbierta);

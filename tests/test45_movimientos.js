@@ -37,7 +37,7 @@ const MOVS = [
   /* 2. «En qué gastas» (18/10): una lista con gasto, % y presupuesto; arriba la tira de colores (versión Barras) */
   const filasGc = () => [...doc.querySelectorAll('.gc-fila')].map((x) => x.getAttribute('data-gc'));
   ok(filasGc().slice(0, 6).join('|') === 'Vivienda|Supermercado|Salud y cuidado personal|Restaurantes y bares|Transporte|__otras', 'las 5 mayores y «Otras» (' + filasGc().join(', ') + ')');
-  ok(doc.querySelectorAll('.gc-tira i').length === 6 && /925,00 €/.test(doc.querySelector('.gc-total').textContent), 'arriba la tira de 6 colores y lo gastado');
+  ok(doc.querySelectorAll('.gc-tira i').length === 6 && !doc.querySelector('.gc-total'), 'arriba la tira de 6 colores, sin el total repetido (4/12)');
   const colSuper = A.colorCat('Supermercado');
   ok(colSuper === A.colorCat('supermercado') && /--cc:\s*#1FA67A/i.test(doc.querySelector('.gc-fila[data-gc="Supermercado"]').getAttribute('style')), 'cada categoría tiene siempre su color');
   /* 3. Abrir una categoría: se abre en su fila y el resto sigue a la vista */
@@ -64,8 +64,8 @@ const MOVS = [
   ok(!doc.querySelector('.gc-fila.abierta'), 'tocar otra vez la cierra');
   /* 4. Frente al mes anterior; presupuesto en la misma lista */
   const chip = doc.querySelector('.kpi.expense .kpi-chip');
-  ok(!!chip && /[↑↓=]/.test(chip.textContent) && !!doc.querySelector('.gc-total .gc-chip'), 'Gastos lleva un chip frente al mes anterior (' + (chip ? chip.textContent : '—') + ')');
-  ok(/Llevas .* presupuestados/.test(doc.querySelector('.gc-card').textContent) && /de 300,00 €/.test(doc.querySelector('.gc-fila[data-gc="Supermercado"]').textContent) && !doc.querySelector('.donde'), 'el presupuesto va en la fila; «Dónde más gastas» va dentro de cada categoría');
+  ok(!!chip && /[↑↓=]/.test(chip.textContent) && !doc.querySelector('.gc-total'), 'Gastos lleva un chip frente al mes anterior (' + (chip ? chip.textContent : '—') + ') y no se repite dentro de «En qué gastas»');
+  ok(!/presupuestados/.test(doc.querySelector('.gc-card').textContent) && /de 300,00 €/.test(doc.querySelector('.gc-fila[data-gc="Supermercado"]').textContent) && !doc.querySelector('.donde'), 'el presupuesto va en la fila; «Dónde más gastas» va dentro de cada categoría');
   /* 4b. Las tres versiones para probar (botón de arriba) */
   ok(/Barras 1\/3/.test(doc.querySelector('#compararHost').textContent), 'arriba, el botón de versiones: «Barras 1/3»');
   click(e, 'compararCambiar', 'movResumen'); await sleep(10);
