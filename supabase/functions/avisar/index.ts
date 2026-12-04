@@ -1,14 +1,14 @@
 // Avisos de Juntos con la app cerrada (Firebase Cloud Messaging). supabase/migrations/2026-11-13_avisos_juntos.sql.
 // La llaman SOLO los disparadores de la base de datos (avisar_compartido, avisar_miembro) con pg_net y la cabecera x-avisar,
 // que se comprueba contra el secreto «avisar_secreto» de Vault (avisar_secreto_ok). Publicada SIN «Verify JWT».
-// Eventos: { evento: 'compartido', id }  ·  { evento: 'miembro', grupo_id, user_id, por }
+// Eventos: { evento: 'compartido', id }  ·  { evento: 'miembro', grupo_id, user_id, por }  ·  { evento: 'mensaje', id } (chat y comentarios; sin el texto)
 // Todo se vuelve a leer de la base de datos con service_role: del evento solo se fía el id (y «por» al entrar en un grupo).
 // Secreto necesario: FCM_SERVICE_ACCOUNT (JSON de la cuenta de servicio de Firebase). No registra datos personales.
 // iPhone (29/11, docs/60): los móviles con token de Apple (64 hex) reciben el aviso DIRECTO de APNs. Secretos (opcionales; sin ellos
 // no se avisa a iPhones y Android sigue igual): APNS_KEY_P8 (contenido del .p8), APNS_KEY_ID, APNS_TEAM_ID; APNS_BUNDLE (por defecto
 // es.palomapp.finanzas) y APNS_SANDBOX=1 solo para compilaciones de prueba directas desde Xcode (TestFlight y App Store usan producción).
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { MAX_DIA, apnsMalo, claveAviso, datosAviso, destinatariosCompartido, destinatariosMiembro, enSilencio, esTokenApns, firmarJwtApns, mensajeAPNs, mensajeFCM, prefsAvisos, textoAviso, tokenMalo } from './logica.js';
+import { MAX_DIA, apnsMalo, claveAviso, datosAviso, destinatariosCompartido, destinatariosMensaje, destinatariosMiembro, enSilencio, esTokenApns, firmarJwtApns, mensajeAPNs, mensajeFCM, prefsAvisos, textoAviso, tokenMalo } from './logica.js';
 
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
   let ev: any; try { ev = await req.json(); } catch { return json({ error: 'peticion' }, 400); }
 
   // 1. Datos del evento
-  let gid = '', dest: any[] = [], gasto: any = null;
+  let gid = '', dest: any[] = [], gasto: any = null, msg: any = null;
   if (ev?.evento === 'compartido' && UUID.test(String(ev.id || ''))) {
     const { data: c, error } = await sb.from('compartidos').select('id,grupo_id,tipo,descripcion,categoria,importe,pagado_por,reparto,creado_por,borrado').eq('id', ev.id).maybeSingle();
     if (error) { console.error('gasto', error.code); return json({ error: 'interno' }, 500); }
@@ -96,6 +96,11 @@ Deno.serve(async (req) => {
     gid = c.grupo_id; gasto = c;
   } else if (ev?.evento === 'miembro' && UUID.test(String(ev.grupo_id || '')) && UUID.test(String(ev.user_id || '')) && UUID.test(String(ev.por || ''))) {
     gid = ev.grupo_id;
+  } else if (ev?.evento === 'mensaje' && UUID.test(String(ev.id || ''))) {
+    const { data: ms, error } = await sb.from('mensajes_grupo').select('id,grupo_id,compartido_id,autor').eq('id', ev.id).maybeSingle();
+    if (error) { console.error('mensaje', error.code); return json({ error: 'interno' }, 500); }
+    if (!ms) return json({ ok: true, enviados: 0 });
+    gid = ms.grupo_id; msg = ms; ev.grupo_id = ms.grupo_id; ev.autor = ms.autor; ev.cubo = 'q' + Math.floor(Date.now() / 900000);
   } else return json({ error: 'evento' }, 400);
 
   const [{ data: g }, { data: miembros }, { data: invitados }] = await Promise.all([
@@ -104,7 +109,7 @@ Deno.serve(async (req) => {
     sb.from('grupo_invitados').select('id,reclamado_por').eq('grupo_id', gid).not('reclamado_por', 'is', null),
   ]);
   if (!g || g.cerrado) return json({ ok: true, enviados: 0 });
-  dest = gasto ? destinatariosCompartido(gasto, miembros, invitados) : destinatariosMiembro(ev, miembros);
+  dest = gasto ? destinatariosCompartido(gasto, miembros, invitados) : msg ? destinatariosMensaje(msg, miembros) : destinatariosMiembro(ev, miembros);
   if (!dest.length) return json({ ok: true, enviados: 0 });
 
   // 2. Preferencias (Tú → Avisos → Juntos) y móviles con token

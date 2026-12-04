@@ -59,6 +59,13 @@ export function destinatariosMiembro(ev, miembros) {
   return out;
 }
 
+// Mensaje de chat (4/12): avisa a los demás miembros activos. Sin el texto del mensaje (queda solo en la base de datos).
+export function destinatariosMensaje(m, miembros) {
+  const act = activos(miembros), autor = m && m.autor;
+  if (!autor || act[autor] == null) return [];
+  return Object.keys(act).filter((u) => u !== autor).map((u) => ({ uid: u, rol: m.compartido_id ? 'comentario' : 'mensaje', otro: autor }));
+}
+
 export function dinero(v, idioma) {
   const n = r2(v), en = idioma === 'en';
   const [e, d] = Math.abs(n).toFixed(2).split('.');
@@ -87,6 +94,8 @@ export function textoAviso(d, idioma, ctx) {
     case 'se_une': t = directo ? (en ? `${quien(d.otro)} now shares expenses with you` : `${quien(d.otro)} ya comparte gastos contigo`)
       : (en ? `${quien(d.otro)} joined ${grupo || 'your group'}` : `${quien(d.otro)} se ha unido a ${grupo || 'tu grupo'}`); break;
     case 'te_anaden': t = en ? `${quien(d.otro)} added you to ${grupo || 'a group'}` : `${quien(d.otro)} te ha añadido a ${grupo || 'un grupo'}`; break;
+    case 'mensaje': t = en ? `${quien(d.otro)} wrote in ${grupo || 'the chat'}` : `${quien(d.otro)} ha escrito${grupo && !directo ? ' en ' + grupo : ''}`; break;
+    case 'comentario': t = en ? `${quien(d.otro)} commented on an expense` : `${quien(d.otro)} ha comentado un gasto`; break;
     default: return null;
   }
   return { titulo, texto: t };
@@ -111,13 +120,14 @@ export function prefsAvisos(avisos, herramientas) {
 // Clave para no repetir el mismo aviso a la misma persona
 export function claveAviso(ev, d, dia) {
   if (ev.evento === 'compartido') return 'c:' + ev.id + ':' + d.rol;
+  if (ev.evento === 'mensaje') return 'ms:' + ev.grupo_id + ':' + ev.autor + ':' + (ev.cubo || dia);   // un aviso por persona y grupo cada 15 minutos
   return 'm:' + ev.grupo_id + ':' + ev.user_id + ':' + d.rol + ':' + dia;
 }
 
 // Qué abre el aviso al tocarlo: la persona (si es un gasto o pago) o el grupo
 export function datosAviso(ev, d) {
   const o = { tipo: 'juntos', grupo: String(ev.grupo_id || ''), rol: d.rol };
-  if (d.rol !== 'se_une' && d.rol !== 'te_anaden' && d.otro) o.persona = String(d.rol === 'apunto_pago' ? d.autor || d.otro : d.otro);
+  if (d.rol !== 'se_une' && d.rol !== 'te_anaden' && d.rol !== 'mensaje' && d.rol !== 'comentario' && d.otro) o.persona = String(d.rol === 'apunto_pago' ? d.autor || d.otro : d.otro);
   return o;
 }
 

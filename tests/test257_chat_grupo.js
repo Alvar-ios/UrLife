@@ -42,5 +42,14 @@ console.error = () => {};
   // sin las funciones en el servidor: no se enseña nada
   hay = false; S._msgs = {}; H.closeSheet([]); await sleep(300); H.grupoVer(['g1']); await sleep(60); H.grupoTab(['chat']); await sleep(150);
   const c2 = doc.querySelector('[data-msgbox="g1|chat"]'); ok(!c2 || (c2.textContent.trim() === ''), 'si el servidor aún no tiene las funciones, la caja queda vacía (sin errores)');
+  // avisos con la app cerrada (lógica del servidor)
+  const path = require('path'); const L = await import(path.join(__dirname, '..', 'supabase', 'functions', 'avisar', 'logica.js'));
+  const mi = [{ user_id: 'uA', nombre: 'Ana' }, { user_id: 'uB', nombre: 'Bea' }, { user_id: 'uC', nombre: 'Carlos', baja: '2026-10-01' }];
+  const dm = L.destinatariosMensaje({ autor: 'uA', compartido_id: null }, mi);
+  ok(dm.length === 1 && dm[0].uid === 'uB' && dm[0].rol === 'mensaje', 'un mensaje avisa a los demás miembros activos, no a quien lo escribe ni a quien se fue');
+  ok(L.destinatariosMensaje({ autor: 'uA', compartido_id: 'k1' }, mi)[0].rol === 'comentario', 'un comentario avisa como «comentario»');
+  const ctx = { grupo: { nombre: 'Piso', tipo: 'grupo' }, nombres: { uA: 'Ana' } };
+  ok(L.textoAviso(dm[0], 'es', ctx).texto === 'Ana ha escrito en Piso' && L.textoAviso({ rol: 'comentario', otro: 'uA' }, 'en', ctx).texto === 'Ana commented on an expense', 'los textos no llevan lo escrito (es y en)');
+  ok(L.claveAviso({ evento: 'mensaje', grupo_id: 'g1', autor: 'uA', cubo: 'q5' }, dm[0], '2026-12-04') === 'ms:g1:uA:q5' && !('persona' in L.datosAviso({ grupo_id: 'g1' }, dm[0])), 'un solo aviso cada 15 min por persona y grupo; al tocarlo se abre el grupo');
   console.log(fails ? fails + ' FALLOS' : 'OK'); process.exit(fails ? 1 : 0);
 })();

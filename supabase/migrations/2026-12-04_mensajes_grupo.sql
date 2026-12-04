@@ -77,3 +77,26 @@ language sql security definer set search_path to 'public', 'pg_temp' as $$
 revoke all on function public.mensajes_grupo(uuid, uuid, timestamptz, int), public.enviar_mensaje(uuid, uuid, text), public.borrar_mensaje(uuid), public.limpiar_mensajes_grupo() from public, anon;
 grant execute on function public.mensajes_grupo(uuid, uuid, timestamptz, int), public.enviar_mensaje(uuid, uuid, text), public.borrar_mensaje(uuid) to authenticated;
 -- limpiar_mensajes_grupo: solo service_role / pg_cron (no se da a authenticated)
+
+-- ======================================================================================
+-- Parte 2 (decidida el 04/12): avisos con la app cerrada y limpieza semanal. Va en el mismo paso que la tabla.
+-- ANTES: desplegar la función «avisar» con el evento «mensaje» (supabase/functions/avisar). Sin el texto del mensaje: «Ana ha escrito en Piso».
+-- Un aviso por persona y grupo cada 15 minutos (clave ms:), dentro del freno de 20 al día de siempre; respeta Tú → Avisos → Juntos.
+-- Deshacer: drop trigger if exists avisar_mensaje on public.mensajes_grupo; drop function if exists public.avisar_mensaje(); select cron.unschedule('limpiar-mensajes-grupo');
+-- ======================================================================================
+create function public.avisar_mensaje() returns trigger
+language plpgsql security definer set search_path to 'public', 'pg_temp' as $$
+begin
+  if auth.uid() is null then return null; end if;
+  perform public.avisar_llamar(jsonb_build_object('evento', 'mensaje', 'id', new.id));
+  return null;
+exception when others then
+  raise warning 'avisar_mensaje: %', sqlerrm;   -- el mensaje se guarda igual
+  return null;
+end $$;
+create trigger avisar_mensaje after insert on public.mensajes_grupo
+  for each row execute function public.avisar_mensaje();
+revoke all on function public.avisar_mensaje() from public, anon, authenticated;
+
+-- Limpieza: lunes 03:30 UTC (el historial usa el lunes 03:15). Borra de verdad lo de más de 12 meses.
+select cron.schedule('limpiar-mensajes-grupo', '30 3 * * 1', $c$select public.limpiar_mensajes_grupo()$c$);
