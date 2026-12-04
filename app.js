@@ -1112,7 +1112,7 @@ function renderShell() {
     '<button class="tab rail-tu" data-tab="tu" ' + act('goTab', 'tu') + '><span class="ic">' + ic('gear') + '</span><span>Tú y ajustes</span></button></nav>' +
     '<div class="page"><header class="topbar"><div class="tb-l"><button class="icon-btn tb-volver" id="tbVolver" aria-label="Volver" ' + act('tbVolver') + '>' + ic('chevL') + '</button>' +
     '<div><h1 id="pageTitle"></h1><div class="sub" id="pageSub"></div></div></div>' +
-    '<div class="tb-r"><span id="compararHost"></span><span id="ojoTb"></span><button class="icon-btn tb-btn tb-agenda" id="tbAgenda" aria-label="Agenda"' + (S.config && (!agendaOn() || agendaEnBarra()) ? ' hidden style="display:none"' : '') + ' ' + act('irAgenda', 'tareas') + '>' + ic('calendar') + '<span class="tb-n" id="tbAgendaN" hidden></span></button><button class="icon-btn tb-btn" aria-label="Buscar" ' + act('openBuscar') + '>' + ic('search') + '</button>' +
+    '<div class="tb-r"><span id="compararHost"></span><span id="ojoTb"></span><button class="icon-btn tb-btn tb-timbre" id="tbTimbre" aria-label="Avisos" hidden style="display:none" ' + act('timbreAbrir') + '>' + ic('bell') + '</button><button class="icon-btn tb-btn tb-agenda" id="tbAgenda" aria-label="Agenda"' + (S.config && (!agendaOn() || agendaEnBarra()) ? ' hidden style="display:none"' : '') + ' ' + act('irAgenda', 'tareas') + '>' + ic('calendar') + '<span class="tb-n" id="tbAgendaN" hidden></span></button><button class="icon-btn tb-btn" aria-label="Buscar" ' + act('openBuscar') + '>' + ic('search') + '</button>' +
     '<button class="tb-avatar" id="tbAvatar" aria-label="Tú y ajustes" ' + act('goTab', 'tu') + '>' + inicialUsuario() + '</button></div></header><main id="content"></main></div>' +
     '<nav class="tabbar" aria-label="Secciones">' + tabbarDentro() + '</nav>' +
     '<div id="sheetHost"></div><div class="toast" id="toast" role="status"></div><div class="sinc-bar" id="sincBar" hidden></div>' +
@@ -1301,6 +1301,7 @@ function render() {
   // fase14: la pestaña de la Agenda dice cuántas cosas hay hoy (como el botón de arriba al que sustituye)
   const agT = $('.tabbar [data-tab="agenda"]'); if (agT) { const n = allLoaded() ? agendaHoyN() : 0; agT.classList.toggle('con-cuenta', !!n); agT.setAttribute('aria-label', 'Agenda' + (n ? ', ' + n + (n === 1 ? ' cosa hoy' : ' cosas hoy') : '')); }
   const jT = $('.tabbar [data-tab="juntos"]'); if (jT) { const n = allLoaded() && juntosV5() ? juntosNuevo().total : 0; jT.classList.toggle('con-cuenta', !!n); jT.setAttribute('aria-label', 'Juntos' + (n ? ', con novedades' : '')); } // 28/11: punto si hay algo nuevo de otros
+  timbreIniciar(); timbrePintar();
   const ojo = $('#ojoTb'); if (ojo) ojo.innerHTML = cifrasOcultas() && S.tab !== 'inicio' ? ojoBtnHtml() : ''; // Calidad 10/11: volver a ver las cifras desde cualquier pestaña
   if (cifrasOcultas()) setTimeout(taparCifrasTexto, 0);
   const title = $('#pageTitle'); if (title) title.textContent = S.tab === 'inicio' && ['tareas', 'calendario'].indexOf(S.inicioVista) >= 0 ? 'Agenda' : S.tab === 'tu' && S.tuSub && versionDe('tu') === 'nueva' && TU_RAMAS_N[S.tuSub] ? TU_RAMAS_N[S.tuSub] : TITULOS[S.tab];
@@ -1607,6 +1608,49 @@ function grupoStatsHtml(g) {
     '<div class="section-title"><span>Por mes</span></div><div class="card st-card">' + mesH + '</div>' +
     '<div class="section-title"><span>Quién ha adelantado</span>' + infoI('Lo que cada uno ha pagado de su bolsillo al apuntar los gastos. No es lo que debe cada uno: eso está en Saldos.') + '</div><div class="card st-card">' + payH + '</div>' +
     '<div class="section-title"><span>En qué se va</span></div><div class="card st-card">' + catH + '</div>' + temaH;
+}
+/* ---- El timbre (4/12, docs/62 B2): una lista común de lo nuevo que hoy sale repartido por Inicio y Juntos. Quitar una tarjeta = marcarla como vista
+   (cfg().avisosVistos); no se borra ningún dato. En pruebas: solo sale con el botón «Antes» activado. La primera vez, lo que ya había se da por visto. ---- */
+function timbreOn() { return compararOn() && !!S.config; }
+function avisosTodos(conVistos) {
+  const out = [], vistos = cfg().avisosVistos || {}, push = (o) => { if (conVistos || !vistos[o.id]) out.push(o); };
+  try {
+    encargosNuevos().forEach((a) => push({ id: 'enc:' + a.id, ico: 'checkCircle', t: escapeHtml(nombreEnGrupo(a.grupoId, a.creadoPor) + ' te ha encargado «' + (a.titulo || 'una tarea') + '»'), d: escapeHtml(nombreDestino(grupoDe(a.grupoId))), a: act('irAgenda', 'tareas'), ts: String(a.createdAt || '') }));
+    avisosApuntados().slice(0, 5).forEach((m) => push({ id: 'ap:' + m.id, ico: 'bell', t: escapeHtml(m.descripcion || m.categoria || 'Movimiento') + ' · ' + (m.tipo === 'Ingreso' ? '+' : '−') + nbEur(money(m.importe)), d: escapeHtml('Apuntado de tus notificaciones · ' + fmtDateShort(m.fecha)), a: act('openMovForm', m.id), ts: new Date(Number(m.creadoEn) || 0).toISOString() }));
+    avisosInicioFilas().forEach((f) => push({ id: f.id, ico: f.icono || 'users', caras: f.caras, t: f.t, d: f.d, a: f.a, ts: '' }));
+    infPendientes().slice(0, 2).forEach((c) => push({ id: 'inf:' + c, ico: 'sparkle', t: 'Tienes un informe nuevo', d: 'Míralo cuando quieras', a: act('infVer', c), ts: '' }));
+    const tk = lsGet('unirse'), inv = S._invInfo; if (tk && inv && inv.valida) push({ id: 'inv:' + tk, ico: 'users', t: escapeHtml((inv.invita || 'Alguien') + (inv.tipo === 'directo' ? ' quiere compartir gastos contigo' : ' te ha invitado a un grupo')), d: 'Mira la invitación', a: act('invVer'), ts: '' });
+    const u = cfg().unidoA; if (u && u.gid && !u.visto && grupoDe(u.gid) && uAdd(u.fecha || todayISO(), 7) >= todayISO()) push({ id: 'un:' + u.gid, ico: 'users', t: 'Te has unido a ' + escapeHtml((grupoDe(u.gid) || {}).nombre || 'un grupo'), d: 'Apunta lo que pagues y la app hace las cuentas', a: act('grupoVer', u.gid), ts: '' });
+  } catch (e) { console.error(e); }
+  return out.sort((a, b) => String(b.ts || '').localeCompare(String(a.ts || '')));
+}
+function timbreMarcar(ids) {
+  const v = Object.assign({}, cfg().avisosVistos || {}); (ids || []).forEach((i) => { v[i] = todayISO(); });
+  const ks = Object.keys(v); if (ks.length > 120) ks.slice(0, ks.length - 120).forEach((k) => { delete v[k]; });
+  saveConfig({ avisosVistos: v });
+}
+// La primera vez que aparece el timbre, lo que ya estaba pendiente se da por visto: solo avisa de lo que llegue después
+function timbreIniciar() {
+  if (!timbreOn() || cfg().timbreInit || !allLoaded() || !(S.compartidos || S.movimientos)) return;
+  timbreMarcar(avisosTodos(true).map((a) => a.id)); saveConfig({ timbreInit: todayISO() });
+}
+function timbreHtml() {
+  const l = avisosTodos();
+  const tarj = (a) => '<div class="tm-card" data-tm="' + escapeHtml(a.id) + '"><span class="tm-ic">' + (a.caras || ic(a.ico || 'bell')) + '</span><span class="tm-tx"><b>' + a.t + '</b><span>' + a.d + '</span></span>' +
+    '<span class="tm-acc"><button type="button" class="btn sm accent" ' + act('timbreVer', a.id) + '>Ver</button><button type="button" class="icon-btn sm tm-x" aria-label="Quitar este aviso" ' + act('timbreQuitar', a.id) + '>' + ic('close') + '</button></span></div>';
+  return '<div class="handle"></div><h2>Avisos</h2>' + (l.length ? '<div class="tm-lista">' + l.map(tarj).join('') + '</div>' + (l.length > 1 ? '<button type="button" class="link tm-todos" ' + act('timbreQuitarTodos') + '>Quitar todos</button>' : '') +
+    '<div class="vt-sub">Desliza un aviso a la izquierda para quitarlo. No se borra nada.</div>' : '<div class="card dn-vacio">Nada nuevo por ahora.</div>');
+}
+function timbrePintar() {
+  const b = $('#sheetBackdrop .sheet'); if (b && FORM && FORM.ven === 'timbre') { updateSheet(timbreHtml()); timbreArrastre(); }
+  const t = $('#tbTimbre'); if (t) { const n = timbreOn() && allLoaded() ? avisosTodos().length : 0; t.hidden = !timbreOn(); t.style.display = timbreOn() ? '' : 'none'; t.classList.toggle('con-punto', n > 0); t.setAttribute('aria-label', 'Avisos' + (n ? ', ' + n + (n === 1 ? ' nuevo' : ' nuevos') : '')); }
+}
+function timbreArrastre() {
+  $$('#sheetBackdrop .tm-card').forEach((el) => { let x0 = null, y0 = 0;
+    el.addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+    el.addEventListener('touchmove', (e) => { if (x0 == null) return; const dx = e.touches[0].clientX - x0; if (dx < 0 && Math.abs(dx) > Math.abs(e.touches[0].clientY - y0)) el.style.transform = 'translateX(' + dx + 'px)'; }, { passive: true });
+    el.addEventListener('touchend', (e) => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null; el.style.transform = '';
+      if (dx < -70 && Math.abs(dx) > Math.abs(dy) * 1.5) H.timbreQuitar([el.getAttribute('data-tm')]); }, { passive: true }); });
 }
 /* ---- Ventanas (4/12, docs/62 B4): una tarjeta encima, con X, en lugar de saltar de pestaña. Las hojas de abajo se quedan para formularios.
    Se pueden quitar con el botón «Antes» (VERSIONES.ventanas); `irMovs(o)` sigue siendo el salto de siempre a Movimientos. ---- */
@@ -5352,24 +5396,25 @@ function histAvisosCargar() {
   if (!historialOn() || !(S.compartidos || []).length) return;
   const st = histEstado(null); if (st.cargando || (st.t && Date.now() - st.t < 180000) || (st.fallo && Date.now() - st.fallo < 180000)) return; // si falla, no se reintenta en cada repintado
   if (!cfg().historialAvisoDesde) { saveConfig({ historialAvisoDesde: new Date(Date.now() - 3 * 864e5).toISOString() }); }
-  setTimeout(async () => { await histCargar(null); if (S.tab === 'inicio' && !$('#sheetBackdrop')) render(); }, 0);
+  if (S._histCola) return; S._histCola = true; // el timbre y Inicio la piden a la vez: una sola petición
+  setTimeout(async () => { try { await histCargar(null); } finally { S._histCola = false; } if (S.tab === 'inicio' && !$('#sheetBackdrop')) render(); }, 0);
 }
 function avisosInicioFilas() {
   const filas = [], jOn = juntosOn(), nov = jOn ? juntosNovedades() : []; // fase14: con Juntos apagado, sin sus avisos
   if (jOn) histAvisosCargar();
   const ha = jOn ? histAvisos() : [];
   if (ha.length) { const f = ha[0], ef = histEfecto(f), g = grupoDe(f.gid);
-    filas.push({ cls: 'juntos-nov', caras: caraHtml(aliasDe(f.gid, f.por), histQuien(f), 'mini'), t: histFraseHtml(f),
+    filas.push({ id: 'h:' + f.gid + ':' + f.en, cls: 'juntos-nov', caras: caraHtml(aliasDe(f.gid, f.por), histQuien(f), 'mini'), t: histFraseHtml(f),
       d: escapeHtml((ef > 0 ? '+' : '−') + money(Math.abs(ef)) + ' a tu saldo' + (ha.length > 1 ? ' · y ' + (ha.length - 1) + (ha.length === 2 ? ' cambio más' : ' cambios más') : '') + ' · ' + nombreDestino(g)), a: act('histVer', f.gid) }); }
   if (nov.length) {
     const c = nov[0], quien = nombreEnGrupo(c.grupoId, c.creadoPor), liq = c.tipo === 'Liquidación', rec = Object.keys(c.reparto || {})[0];
     const que = liq ? (esMio(c.grupoId, c.pagadoPor) ? 'Pagaste ' + money(c.importe) + ' a ' + nombreEnGrupo(c.grupoId, rec) : nombreEnGrupo(c.grupoId, c.pagadoPor) + (esMio(c.grupoId, rec) ? ' te pagó ' + money(c.importe) : ' pagó a ' + nombreEnGrupo(c.grupoId, rec))) : quien + ' apuntó «' + (c.descripcion || c.categoria || 'un gasto') + '»', parteTxt = liq || miParte(c) < 0.005 ? '' : ' · tu parte ' + money(miParte(c));
-    filas.push({ cls: 'juntos-nov', caras: [...new Set(nov.map((x) => x.creadoPor))].slice(0, 2).map((u, i) => caraHtml(u, nombreEnGrupo(nov.find((x) => x.creadoPor === u).grupoId, u), i ? 'mini b' : 'mini')).join(''),
+    filas.push({ id: 'n:' + nov[0].id, cls: 'juntos-nov', caras: [...new Set(nov.map((x) => x.creadoPor))].slice(0, 2).map((u, i) => caraHtml(u, nombreEnGrupo(nov.find((x) => x.creadoPor === u).grupoId, u), i ? 'mini b' : 'mini')).join(''),
       t: escapeHtml(nov.length === 1 ? que : nov.length + ' novedades en Juntos'), d: escapeHtml(nov.length === 1 ? nombreDestino(grupoDe(c.grupoId)) + parteTxt : que + ' y ' + (nov.length - 1) + ' más'), a: act('goTab', 'juntos') });
   }
   const iv = invCambioSemana(), semana = isoSemana(todayISO());
   if (iv && herrOn('inversiones') && Math.abs(iv.pct) >= 3 && Math.abs(iv.dif) >= 50 && cfg().invAvisoVisto !== semana)
-    filas.push({ cls: iv.dif >= 0 ? 'bien' : 'mal', icono: 'chart', t: 'Tus inversiones: ' + (iv.pct >= 0 ? '+' : '−') + Math.abs(iv.pct).toLocaleString(LOC(), { maximumFractionDigits: 1 }) + ' % esta semana', d: (iv.dif >= 0 ? '+' : '−') + escapeHtml(money(Math.abs(iv.dif))) + ' · valen ' + escapeHtml(money(iv.valor)), a: act('invAvisoVer') });
+    filas.push({ id: 'iv:' + semana, cls: iv.dif >= 0 ? 'bien' : 'mal', icono: 'chart', t: 'Tus inversiones: ' + (iv.pct >= 0 ? '+' : '−') + Math.abs(iv.pct).toLocaleString(LOC(), { maximumFractionDigits: 1 }) + ' % esta semana', d: (iv.dif >= 0 ? '+' : '−') + escapeHtml(money(Math.abs(iv.dif))) + ' · valen ' + escapeHtml(money(iv.valor)), a: act('invAvisoVer') });
   return filas;
 }
 function isoSemana(iso) { const d = parseISO(iso), t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), dia = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dia); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return t.getUTCFullYear() + '-S' + pad2(Math.ceil(((t - y0) / 864e5 + 1) / 7)); }
@@ -14996,6 +15041,14 @@ const H = {
       const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); toast('Imagen descargada');
     } catch (e) { if (!/abort|cancel/i.test(String(e && (e.name + e.message)))) { console.error(e); toast('No he podido compartirla'); } }
   },
+  timbreAbrir: () => { sentir('tic'); abrirVentana(timbreHtml(), { ven: 'timbre' }); timbreArrastre(); },
+  timbreQuitar: ([id]) => { timbreMarcar([id]); sentir('tic'); timbrePintar(); },
+  timbreQuitarTodos: () => { timbreMarcar(avisosTodos().map((a) => a.id)); sentir('ok'); timbrePintar(); },
+  timbreVer: ([id]) => {
+    const a = avisosTodos().find((x) => x.id === id); timbreMarcar([id]); if (!a) { timbrePintar(); return; }
+    const m = /data-click="([^"]*)"/.exec(a.a || ''); closeSheet(); if (!m) return;
+    const p = m[1].split('|').map((x) => { try { return decodeURIComponent(x); } catch (e) { return x; } }), fn = H[p[0]]; if (fn) setTimeout(() => fn(p.slice(1)), 60);
+  },
   compararToggle: () => { const on = !compararOn(); saveConfig({ compararVersiones: on }); if (!on) S.verAnterior = {}; toast(on ? 'Verás un botón para comparar con la versión anterior' : 'Botón de comparar oculto'); render(); },
   compararCambiar: ([k]) => {
     if (k === 'inicioEd') { S.inicioEd = false; sentir('tic'); toast('Viendo la versión anterior de Editar Inicio'); render(); iwAbrirHoja(); return; } // no se recuerda: la hoja es solo para comparar
@@ -16852,7 +16905,7 @@ async function main() {
   });
 }
 
-window.__APP__ = {  taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+window.__APP__ = {  timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
 Object.assign(window.__APP__, { colorPersona, caraHtml, cargarPerfilesPub, perfilPubSync, perfilPubDatos, fotoPersona, degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
 if (!window.__NO_AUTOSTART__) main();
 })();

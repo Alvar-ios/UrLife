@@ -3550,3 +3550,17 @@ html[data-look="nuevo"] .st-bar i { display: block; height: 100%; border-radius:
 html[data-look="nuevo"] .st-v { flex: none; min-width: 84px; text-align: right; display: flex; flex-direction: column; line-height: 1.2; }
 html[data-look="nuevo"] .st-v small { color: var(--text-faint); font-size: var(--fs-s); }
 html[data-look="nuevo"] .st-nota { color: var(--text-faint); font-size: var(--fs-s); }
+
+/* 4/12 · docs/62 B2 «El timbre»: campana en la cabecera y la lista de avisos en una ventana */
+html[data-look="nuevo"] .tb-timbre { position: relative; }
+html[data-look="nuevo"] .tb-timbre.con-punto::after { content: ''; position: absolute; top: 8px; right: 9px; width: 10px; height: 10px; border-radius: 50%; background: var(--expense, #E5484D); box-shadow: 0 0 0 2px var(--paper); }
+html[data-look="nuevo"] .tm-lista { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-2); }
+html[data-look="nuevo"] .tm-card { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-l, 16px); background: var(--paper-raised); box-shadow: var(--shadow-1, 0 1px 3px rgba(0,0,0,.08)); touch-action: pan-y; transition: transform .2s ease; }
+html[data-look="nuevo"] .tm-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; }
+html[data-look="nuevo"] .tm-ic .i { width: 20px; height: 20px; }
+html[data-look="nuevo"] .tm-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html[data-look="nuevo"] .tm-tx b { font-weight: 600; font-size: var(--fs-m, 15px); overflow-wrap: anywhere; }
+html[data-look="nuevo"] .tm-tx > span { color: var(--text-faint); font-size: var(--fs-s); overflow-wrap: anywhere; }
+html[data-look="nuevo"] .tm-acc { flex: none; display: flex; align-items: center; gap: 2px; }
+html[data-look="nuevo"] .tm-x { color: var(--text-faint); }
+html[data-look="nuevo"] .tm-todos { display: flex; align-items: center; min-height: 44px; margin-top: var(--sp-1); }

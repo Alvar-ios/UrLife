@@ -1,0 +1,30 @@
+// 4/12/2026 · docs/62 B2: el timbre reúne lo nuevo en una lista; quitar una tarjeta solo la marca como vista.
+console.error = () => {};
+const { makeEnv, sleep } = require('./harness.js');
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+(async () => {
+  const hoy = new Date(), pad = (n) => String(n).padStart(2, '0'), f = hoy.getFullYear() + '-' + pad(hoy.getMonth() + 1) + '-' + pad(hoy.getDate());
+  const e = makeEnv({ abrirVersiones: true, cfg: { app: { nombre: 'Lucía', timbreInit: '2026-12-01' }, meta: { onboarded: true } }, movs: [{ id: 'm1', tipo: 'Gasto', categoria: 'Supermercado', importe: 10, fecha: f }, { id: 'av1', tipo: 'Gasto', categoria: 'Supermercado', descripcion: 'Mercadona', importe: 23.45, fecha: f, origen: 'aviso', creadoEn: Date.now() }], session: { user: { email: 'a@a.com', id: 'uYo' } } });
+  await sleep(150);
+  const A = e.w.__APP__, H = A.H, S = A.S, doc = e.doc;
+  const tb = () => doc.querySelector('#tbTimbre');
+  H.goTab(['inicio']); await sleep(30);
+  ok(!!tb() && !tb().hidden, 'con el botón «Antes» (pruebas) sale el timbre arriba');
+  A.render(); await sleep(30);
+  ok(tb().classList.contains('con-punto'), 'llega un gasto apuntado de una notificación: el timbre lleva punto');
+  H.timbreAbrir(); await sleep(450);
+  const bd = doc.querySelector('#sheetBackdrop');
+  ok(!!bd && bd.classList.contains('ventana') && /Mercadona/.test(bd.textContent) && /23,45/.test(bd.textContent), 'la ventana lista el aviso con su importe');
+  ok(!!doc.querySelector('.tm-card [data-click^="timbreVer"]') && !!doc.querySelector('.tm-card [data-click^="timbreQuitar"]'), 'cada tarjeta tiene «Ver» y quitar');
+  H.timbreQuitar(['ap:av1']); await sleep(30);
+  ok(/Nada nuevo/.test(doc.querySelector('#sheetBackdrop').textContent) && !tb().classList.contains('con-punto'), 'al quitarla, la lista queda vacía y el punto se apaga');
+  ok(S.movimientos.some((m) => m.id === 'av1'), 'quitar un aviso no borra el movimiento');
+  ok(!!A.cfg().avisosVistos && !!A.cfg().avisosVistos['ap:av1'], 'queda marcado como visto');
+  H.closeSheet(); await sleep(300);
+  const e2 = makeEnv({ cfg: { app: { nombre: 'Lucía', compararVersiones: false }, meta: { onboarded: true } }, movs: [] }); await sleep(100);
+  ok(!e2.doc.querySelector('#tbTimbre') || e2.doc.querySelector('#tbTimbre').hidden, 'sin el modo pruebas, el timbre no se ve');
+  const e3 = makeEnv({ abrirVersiones: true, cfg: { app: { nombre: 'Lucía' }, meta: { onboarded: true } }, movs: [{ id: 'av9', tipo: 'Gasto', categoria: 'Ocio', descripcion: 'Cine', importe: 9, fecha: f, origen: 'aviso', creadoEn: Date.now() }], session: { user: { email: 'a@a.com', id: 'uYo' } } });
+  await sleep(250); e3.w.__APP__.render(); await sleep(60);
+  ok(!!e3.w.__APP__.cfg().timbreInit && !e3.doc.querySelector('#tbTimbre').classList.contains('con-punto'), 'la primera vez, lo que ya había se da por visto (sin punto el primer día)');
+  console.log(fails ? 'FALLOS: ' + fails : 'Todo bien'); process.exit(fails ? 1 : 0);
+})();
