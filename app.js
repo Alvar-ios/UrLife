@@ -1457,8 +1457,8 @@ function movCabHtml(dir) {
     const mesTxt = modo === 'mes' ? MESES[mm - 1] : 'Año entero';
     return '<div class="mov-cab mov-sel ' + modo + '">' + flecha(-1, ant, 'chevL', modo === 'anio' ? 'Año anterior' : 'Mes anterior') +
       '<div class="mov-sel-txt">' +
-      '<button type="button" class="mov-sel-m' + (modo === 'mes' ? ' on' : '') + anim + '" aria-pressed="' + (modo === 'mes') + '" ' + (modo === 'mes' ? 'tabindex="-1"' : act('movModoCab', 'mes')) + '><b>' + mesTxt + '</b></button>' +
-      '<button type="button" class="mov-sel-a' + (modo === 'anio' ? ' on' : '') + anim + '" aria-pressed="' + (modo === 'anio') + '" ' + (modo === 'anio' || !conAnio ? 'tabindex="-1"' : act('movModoCab', 'anio')) + (conAnio ? '' : ' disabled') + '>' + yy + '</button>' +
+      '<button type="button" class="mov-sel-m' + (modo === 'mes' ? ' on' : '') + (S._movSube && modo === 'mes' && !reduceMotion() ? ' sube' : '') + anim + '" aria-pressed="' + (modo === 'mes') + '" ' + (modo === 'mes' ? 'tabindex="-1"' : act('movModoCab', 'mes')) + '><b>' + mesTxt + '</b></button>' +
+      '<button type="button" class="mov-sel-a' + (modo === 'anio' ? ' on' : '') + (S._movSube && modo === 'anio' && !reduceMotion() ? ' sube' : '') + anim + '" aria-pressed="' + (modo === 'anio') + '" ' + (modo === 'anio' || !conAnio ? 'tabindex="-1"' : act('movModoCab', 'anio')) + (conAnio ? '' : ' disabled') + '>' + yy + '</button>' +
       '</div>' + flecha(1, sig, 'chevR', modo === 'anio' ? 'Año siguiente' : 'Mes siguiente') +
       '<button type="button" class="mov-sel-cal" aria-label="Elegir mes en el calendario" ' + act('movMesAbrir') + '>' + ic('calendar') + '</button></div>';
   }
@@ -1671,7 +1671,7 @@ function msgInnerHtml(gid, cid) {
   if (E.noHay || !g || !S.db || !S.db.rpc) return '';
   const lista = E.lista.map((m) => {
     const mio = m.autor === yo, puede = mio || !!g.soyAdmin;
-    return '<div class="msg' + (mio ? ' mio' : '') + '">' + caraHtml(aliasDe(gid, m.autor), nombreDe(gid, m.autor), 'mini') + '<div class="msg-c"><div class="msg-t"><b>' + escapeHtml(mio ? 'Tú' : nombreDe(gid, m.autor)) + '</b> <span>' + escapeHtml(msgHora(m.creadoEn)) + '</span>' +
+    return '<div class="msg ' + (mio ? 'mio' : 'otro') + '">' + (mio ? '' : caraHtml(aliasDe(gid, m.autor), nombreDe(gid, m.autor), 'mini')) + '<div class="msg-burbuja"><div class="msg-t">' + (mio ? '' : '<b>' + escapeHtml(nombreDe(gid, m.autor)) + '</b> ') + '<span>' + escapeHtml(msgHora(m.creadoEn)) + '</span>' +
       (puede ? '<button type="button" class="icon-btn msg-x" aria-label="Borrar mensaje" ' + act('msgBorrar', msgKey(gid, cid), m.id) + '>' + ic('trash') + '</button>' : '') + '</div><div class="msg-x-t">' + escapeHtml(m.texto) + '</div></div></div>';
   }).join('');
   return '<div class="msg-lista" aria-live="polite">' + (lista || (E.cargado ? '<div class="rec-hint">' + (esChat ? 'Aún no hay mensajes. Escribe el primero.' : 'Aún no hay comentarios.') + '</div>' : '<div class="rec-hint">Cargando…</div>')) + '</div>' +
@@ -1733,12 +1733,14 @@ function calEnlaceHtml() {
   const err = F.error ? '<div class="alert" style="margin-top:12px;">' + ic('alert') + '<div>' + escapeHtml(F.error) + '</div></div>' : '';
   if (!F.token) return cab + '<div class="rec-hint">Ve tus tareas y planes en Google Calendar, Outlook o el calendario del iPhone. Se actualiza solo. ' + infoI('Solo va de PalomApp hacia fuera: lo que apuntes en el otro calendario no llega aquí. Se ven los títulos, fechas, lugares y notas, nunca importes ni movimientos. Cualquiera con el enlace puede verlos: no lo compartas. Si se te escapa, crea otro y el anterior deja de funcionar.') + '</div>' + err +
     '<div class="actions"><button class="btn ghost block" ' + act('closeSheet') + '>Cerrar</button><button class="btn accent block" ' + act('calEnlaceCrear') + '>Crear mi enlace</button></div>';
-  const u = calUrl(F.token), conf = F.confirmar;
-  return cab + '<div class="rec-hint">Este enlace es solo tuyo: quien lo tenga ve tus tareas y planes. ' + infoI('En Google Calendar: «Otros calendarios» → «Desde URL» y pega el enlace. En Outlook: «Agregar calendario» → «Suscribirse desde la web». En el iPhone, «Abrir en mi calendario». Se actualiza solo cada pocas horas (lo decide cada calendario). Lo que apuntes allí no llega a PalomApp.') + '</div>' +
-    '<div class="field"><label for="calUrl">Enlace</label><input type="text" id="calUrl" readonly value="' + escapeHtml(u) + '"></div>' + err +
-    '<div class="actions"><button class="btn ghost block" ' + act('calEnlaceCopiar') + '>Copiar enlace</button><a class="btn accent block" href="' + escapeHtml(u.replace(/^https:/, 'webcal:')) + '">Abrir en mi calendario</a></div>' +
+  const u = calUrl(F.token), conf = F.confirmar, wc = u.replace(/^https:/, 'webcal:');
+  const gUrl = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(wc), oUrl = 'https://outlook.live.com/calendar/0/addfromweb?name=PalomApp&url=' + encodeURIComponent(u);
+  const boton = (href, icono, txt) => '<a class="cal-op tappable" href="' + escapeHtml(href) + '" target="_blank" rel="noopener">' + ic(icono) + '<span>' + txt + '</span>' + ic('chevR') + '</a>';
+  return cab + '<div class="rec-hint">Elige tu calendario y se añade con un toque. Se actualiza solo. ' + infoI('Solo va de PalomApp hacia fuera: lo que apuntes en el otro calendario no llega aquí. Se ven los títulos, fechas, lugares y notas, nunca importes ni movimientos. El enlace es solo tuyo: quien lo tenga ve tus tareas y planes. Si se te escapa, crea otro y el anterior deja de funcionar. Cada calendario lo actualiza cada pocas horas.') + '</div>' +
+    '<div class="card cal-ops">' + boton(gUrl, 'calendar', 'Añadir a Google Calendar') + boton(oUrl, 'calendar', 'Añadir a Outlook') + boton(wc, 'calendar', 'Añadir al calendario del iPhone o Mac') + '</div>' + err +
+    '<button type="button" class="tema-menu-b" style="margin-top:6px;" ' + act('calEnlaceCopiar') + '>' + ic('copy') + '<span>Copiar el enlace (por si tu calendario es otro)</span></button><input type="text" id="calUrl" class="cal-url" readonly aria-label="Enlace" value="' + escapeHtml(u) + '">' +
     '<button type="button" class="tema-menu-b' + (conf === 'otro' ? ' peligro' : '') + '" style="margin-top:10px;" ' + act('calEnlaceRenovar') + '>' + ic('repeat') + '<span>' + (conf === 'otro' ? 'Seguro: el enlace anterior dejará de funcionar. Pulsa otra vez' : 'Crear otro enlace') + '</span></button>' +
-    '<button type="button" class="tema-menu-b peligro" ' + act('calEnlaceQuitar') + '>' + ic('trash') + '<span>' + (conf === 'quitar' ? 'Seguro: se deja de ver en tus calendarios. Pulsa otra vez' : 'Quitar el enlace') + '</span></button>';
+    '<button type="button" class="tema-menu-b peligro" ' + act('calEnlaceQuitar') + '>' + ic('trash') + '<span>' + (conf === 'quitar' ? 'Seguro: se deja de ver en tus calendarios. Pulsa otra vez' : 'Quitar el enlace') + '</span></button>' + pie;
 }
 function grupoStatsHtml(g) {
   const gs = (S.compartidos || []).filter((c) => c.grupoId === g.id && (c.tipo === 'Gasto' || c.tipo === 'Factura') && num(c.importe) > 0);
@@ -1947,6 +1949,14 @@ function movLimpiarFiltros() { S.movFiltroTipo = 'Todos'; S.movQuery = ''; S.mov
 // repinta y, si está abierta la hoja «Filtros», la pone al día (el botón cuenta en vivo)
 function movRefrescar() { render(); const b = $('#sheetBackdrop'); if (FORM && FORM.kind === 'movFiltros' && b && !b.dataset.cerrando) updateSheet(movFiltrosHtml()); }
 // Cambiar de vista o de mes: la cabecera se queda quieta y el cuerpo se desliza entero, sin transparencias (antes: «pantallazo negro»)
+// Mes ↔ año (4/12): lo de abajo sube al centro y lo que estaba en el centro se va hacia arriba
+function movCabSube(txt) {
+  const caja = $('.mov-sel-txt'); if (!caja || !txt || reduceMotion() || typeof caja.animate !== 'function') return;
+  const g = document.createElement('div'); g.className = 'mov-sel-fantasma'; g.setAttribute('aria-hidden', 'true'); g.textContent = txt; caja.appendChild(g);
+  const fin = () => { if (g.parentNode) g.remove(); };
+  try { g.animate([{ transform: 'translateY(0) scale(1)', opacity: 1 }, { transform: 'translateY(-34px) scale(.6)', opacity: 0 }], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }).onfinish = fin; } catch (e) { fin(); }
+  setTimeout(fin, 600);
+}
 function movDeslizar(cambio, dir) {
   const viejo = S.tab === 'movimientos' ? $('#movCuerpo') : null, html = viejo ? viejo.innerHTML : null;
   const cab = $('.mov-cab'); if (cab && cab.getBoundingClientRect().top < 56 && window.scrollY > 0) window.scrollTo(0, 0);
@@ -7764,7 +7774,9 @@ function grupoHtmlV4(g) {
   const sc = g.miembros.filter((m) => m.sinCuenta).length;
   let h = '<div class="handle"></div><div class="jv-gcab">' + grupoCabFotoHtml(g, o) +
     '<div class="jv-gcab-t"><h2>' + escapeHtml(nombreDestino(g)) + '</h2><span class="jv-caras">' + (o ? '<span class="jv-g-meta">solo vosotros dos</span>' : g.miembros.slice(0, 5).map((m) => caraHtml(aliasDe(g.id, m.user_id), m.nombre, 'mini')).join('') + '<span class="jv-g-meta">' + g.miembros.length + (g.miembros.length === 1 ? ' persona' : ' personas') + (sc ? ' · ' + sc + ' sin app' : '') + '</span>') + '</span></div>' +
+    (S.db && S.db.rpc && g.miembros.length > 1 ? '<button type="button" class="icon-btn jv-chat' + (tab === 'chat' ? ' on' : '') + '" aria-label="Chat del grupo" ' + act('grupoTab', tab === 'chat' ? 'gastos' : 'chat') + '>' + ic('chat') + '</button>' : '') +
     '<button type="button" class="icon-btn jv-ajustes" aria-label="Ajustes del grupo" ' + act('grupoAjustes', g.id) + '>' + ic('gear') + '</button></div>';
+  if (tab === 'chat' && S.db && S.db.rpc && g.miembros.length > 1) return h + '<div class="msg-pantalla">' + msgBoxHtml(g.id, null) + '</div>';
   h += introJuntosHtml(g.id);
   if (g.miembros.length < 2) return h + '<div class="jv-tuyo paz">' + ic('users') + '<span>Aún estás solo en este grupo. Añade a alguien para empezar a compartir.</span></div>' +
     '<div class="actions jv-gacc"><button class="btn ghost block" ' + act('closeSheet') + '>Cerrar</button><button class="btn accent block" ' + act('grupoAjustes', g.id) + '>' + ic('users') + ' Añadir gente</button></div>';
@@ -10401,7 +10413,7 @@ function cuentaEdHtml(i) {
     '<div class="field"><label>Nombre</label><input id="fCuentaNombre" value="' + escapeHtml(c.nombre || '') + '" placeholder="p. ej. Santander" ' + onChange('cuentaCampo', i, 'nombre') + '></div>' +
     '<div class="field"><label>Saldo de hoy</label><input class="amt importe-grande" type="number" step="0.01" inputmode="decimal" placeholder="0,00" aria-label="Saldo de hoy" value="' + (v == null ? '' : v) + '" ' + onChange('cuentaCampo', i, 'saldo') + '>' +
       '<div class="rec-hint" style="margin-top:6px;">' + (v == null ? 'Escribe lo que tienes hoy en esta cuenta. Desde ahí la app suma y resta sus movimientos.' : escapeHtml(cuentaFechaTxt(c)) + ' · <button type="button" class="link" ' + act('cuadrarAbrir', i, '', 'ed') + '>Cuadrar con el banco</button>') + '</div></div>' +
-    (tipoCuenta(c) === 'ahorro' || c.tae ? '<div class="field"><label>TAE, si te paga intereses (%)</label><input type="text" inputmode="decimal" aria-label="TAE" placeholder="p. ej. 2,5" value="' + (c.tae ? String(c.tae).replace('.', ',') : '') + '" ' + onChange('cuentaCampo', i, 'tae') + '></div>' : '') +
+    (tipoCuenta(c) !== 'efectivo' || c.tae ? '<div class="field"><label>TAE, si te paga intereses (%)</label><input type="text" inputmode="decimal" aria-label="TAE" placeholder="p. ej. 2,5" value="' + (c.tae ? String(c.tae).replace('.', ',') : '') + '" ' + onChange('cuentaCampo', i, 'tae') + '></div>' : '') +
     '<div class="field"><label>Tipo</label><select aria-label="Tipo de cuenta" ' + onChange('cuentaCampo', i, 'tipo') + '>' + TIPOS_CUENTA.map(([k, l]) => '<option value="' + k + '"' + (tipoCuenta(c) === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' +
     '<div class="field"><label>' + (bancoDe(c) ? 'Color en gráficos' : 'Color') + '</label><span class="cuenta-colores">' + COLORES_CUENTA.map((col) => '<button type="button" class="cuenta-color' + (colorCuenta(c) === col ? ' on' : '') + '" style="background:' + col + '" aria-label="Color" ' + act('cuentaColor', i, col) + '></button>').join('') + '</span></div>' +
     '<div class="card cuenta-ajustes">' +
@@ -15526,7 +15538,10 @@ const H = {
     const nuevo = k === 'anio' ? 'y:' + y : /^m:/.test(antes) ? antes : y === ya ? mesHoyClave() : mesClave(y, 12);
     if (nuevo === antes) return; sentir('tic');
     S.movLimit = MOV_FILAS; S.movCalDia = ''; S._gcAbierta = ''; _donutAnim = '';
-    movDeslizar(() => { S.movPeriodo = nuevo; }, k === 'anio' ? 1 : -1);
+    const viejo = $('.mov-sel-m.on, .mov-sel-a.on'), viejoTxt = viejo ? viejo.textContent : '';
+    S._movSube = true;
+    try { movDeslizar(() => { S.movPeriodo = nuevo; }, k === 'anio' ? 1 : -1); } finally { S._movSube = false; }
+    movCabSube(viejoTxt);
   },
   setMovModo: ([k]) => {
     const p = movPerNorm(S.movPeriodo), ya = mesActual().y, y = /^[my]:/.test(p) ? Number(p.slice(2, 6)) : ya;

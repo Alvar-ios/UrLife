@@ -3583,3 +3583,48 @@ html[data-look="nuevo"] .msg-in { flex: 1; min-width: 0; }
 html[data-look="nuevo"] .msg-env { width: 48px; min-width: 48px; padding: 0; display: grid; place-items: center; }
 html[data-look="nuevo"] .msg-env svg { width: 20px; height: 20px; }
 html[data-look="nuevo"] .msg-err { color: var(--expense); }
+
+/* 4/12 · Movimientos: mes centrado de verdad (el calendario va flotando a la derecha), flechas pegadas al mes, más aire arriba y abajo */
+html[data-look="nuevo"] .mov-cab.mov-sel { position: relative; justify-content: center; gap: var(--sp-1); margin: 22px 2px 26px; }
+html[data-look="nuevo"] .mov-cab.mov-sel .mov-sel-txt { flex: 0 1 auto; min-width: 150px; position: relative; }
+html[data-look="nuevo"] .mov-cab.mov-sel .mov-sel-cal { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+html[data-look="nuevo"] .mov-sel-m.sube b, html[data-look="nuevo"] .mov-sel-a.sube { animation: mov-sube .36s var(--ease-out) both; }
+@keyframes mov-sube { from { transform: translateY(30px) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+html[data-look="nuevo"] .mov-sel-fantasma { position: absolute; left: 0; right: 0; top: 0; text-align: center; pointer-events: none; font-family: var(--font-display); font-weight: var(--num-peso); font-size: var(--fs-2xl); letter-spacing: -.02em; line-height: 1.1; color: var(--text); }
+@media (prefers-reduced-motion: reduce) { html[data-look="nuevo"] .mov-sel-m.sube b, html[data-look="nuevo"] .mov-sel-a.sube { animation: none; } }
+
+/* 4/12 · «En qué gastas» sin tarjeta: integrado con el fondo */
+html[data-look="nuevo"] .gc-card { background: transparent; border: none; box-shadow: none; padding-left: 0; padding-right: 0; backdrop-filter: none; }
+
+/* 4/12 · «Mi agenda en tu calendario»: un toque por calendario */
+html[data-look="nuevo"] .cal-ops { padding: 4px; margin: 12px 0 8px; }
+html[data-look="nuevo"] .cal-op { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 12px; border-radius: var(--r-m, 14px); color: var(--text); text-decoration: none; font-weight: 600; }
+html[data-look="nuevo"] .cal-op + .cal-op { border-top: 1px solid var(--line); }
+html[data-look="nuevo"] .cal-op span { flex: 1; min-width: 0; }
+html[data-look="nuevo"] .cal-op .i:first-child { width: 22px; height: 22px; color: var(--accent); }
+html[data-look="nuevo"] .cal-op .i:last-child { width: 16px; height: 16px; color: var(--text-faint); }
+html[data-look="nuevo"] .cal-url { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+/* 4/12 · Chat del grupo con el aspecto de PalomApp: casi pantalla completa, burbujas y campo redondeado */
+html[data-look="nuevo"] .jv-chat { flex: none; margin-right: 2px; }
+html[data-look="nuevo"] .jv-chat.on { background: var(--accent-soft, rgba(106,160,255,.18)); color: var(--accent); }
+html[data-look="nuevo"] .msg-pantalla { margin-top: 12px; }
+html[data-look="nuevo"] .msg-pantalla .msg-lista { height: calc(100dvh - 330px); min-height: 280px; max-height: none; }
+html[data-look="nuevo"] .msg-lista { display: flex; flex-direction: column; gap: 8px; padding: 6px 2px; }
+html[data-look="nuevo"] .msg { display: flex; align-items: flex-end; gap: 8px; max-width: 86%; }
+html[data-look="nuevo"] .msg.mio { align-self: flex-end; flex-direction: row-reverse; }
+html[data-look="nuevo"] .msg.otro { align-self: flex-start; }
+html[data-look="nuevo"] .msg .avatar { flex: none; }
+html[data-look="nuevo"] .msg-burbuja { min-width: 0; padding: 8px 14px 10px; border-radius: 20px; background: var(--paper-raised); border: 1px solid var(--line); }
+html[data-look="nuevo"] .msg.mio .msg-burbuja { background: color-mix(in srgb, var(--accent) 22%, var(--paper-raised)); border-color: color-mix(in srgb, var(--accent) 40%, transparent); border-bottom-right-radius: 6px; }
+html[data-look="nuevo"] .msg.otro .msg-burbuja { border-bottom-left-radius: 6px; }
+html[data-look="nuevo"] .msg-t { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-faint); min-height: 18px; }
+html[data-look="nuevo"] .msg-t b { color: var(--text); font-weight: 600; }
+html[data-look="nuevo"] .msg-x { margin: -14px -10px -14px auto; width: 44px; height: 44px; background: none; border: none; box-shadow: none; opacity: .55; }
+html[data-look="nuevo"] .msg-x-t { font-size: 16px; line-height: 1.4; color: var(--text); }
+html[data-look="nuevo"] .msg-nuevo { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+html[data-look="nuevo"] .msg-in { flex: 1; min-width: 0; height: 48px; padding: 0 18px; border-radius: 24px; border: 1px solid var(--line); background: var(--paper-raised); color: var(--text); font: inherit; font-size: 16px; outline: none; }
+html[data-look="nuevo"] .msg-in:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+html[data-look="nuevo"] .msg-in::placeholder { color: var(--text-faint); }
+html[data-look="nuevo"] .msg-env { width: 48px; height: 48px; min-width: 48px; border-radius: 50%; padding: 0; display: grid; place-items: center; }
+html[data-look="nuevo"] .msg-gasto .msg-lista { max-height: 28vh; overflow-y: auto; }

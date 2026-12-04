@@ -26,7 +26,7 @@ console.error = () => {};
   ok(/Crear mi enlace/.test(sh().textContent), 'sin enlace, ofrece crearlo');
   await H.calEnlaceCrear([]); await sleep(60);
   ok(doc.querySelector('#calUrl') && doc.querySelector('#calUrl').value === 'https://abc.supabase.co/functions/v1/calendario?t=' + 'a'.repeat(64), 'enseña el enlace con el código');
-  ok(/webcal:\/\/abc\.supabase\.co/.test((doc.querySelector('#sheetHost a.btn') || {}).href || ''), '«Abrir en mi calendario» usa webcal://');
+  ok(Array.from(doc.querySelectorAll('#sheetHost a.cal-op')).some((x) => /^webcal:\/\/abc\.supabase\.co/.test(x.href)) && /calendar\.google\.com\/calendar\/r\?cid=/.test(doc.querySelector('#sheetHost a.cal-op').href) && /outlook\.live\.com/.test(doc.querySelectorAll('#sheetHost a.cal-op')[1].href), 'un toque por calendario: Google, Outlook y iPhone/Mac (webcal)');
   await H.calEnlaceRenovar([]); await sleep(30);
   ok(tok === 'a'.repeat(64) && /Seguro/.test(sh().textContent), 'crear otro pide confirmar antes');
   await H.calEnlaceRenovar([]); await sleep(60);
