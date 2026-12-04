@@ -26,7 +26,7 @@ console.error = () => {};
   ok(!!doc.querySelector('[data-msgbox="g1|chat"]') && /Aún no hay mensajes/.test(sh().textContent), 'el chat está vacío al principio');
   const inp = doc.querySelector('.msg-in'); inp.value = 'Hola, ¿pagamos la luz?'; await H.msgEnviar(['g1|chat']); await sleep(60);
   ok(/Hola, ¿pagamos la luz\?/.test(sh().textContent) && doc.querySelector('.msg-in').value === '', 'el mensaje sale en la lista y el campo se vacía');
-  const mx = doc.querySelector('.msg-x'); ok(!!mx, 'puedo borrar mi mensaje');
+  ok(!doc.querySelector('.msg-x'), 'ya no hay botón de borrar a la vista (evita toques sin querer)');
   await H.msgBorrar(['g1|chat', 'n1']); await sleep(40);
   ok(!/pagamos la luz/.test(sh().textContent) && llamadas.includes('borrar_mensaje'), 'al borrar, desaparece y se avisa al servidor');
   doc.querySelector('.msg-in').value = '   '; await H.msgEnviar(['g1|chat']); ok(llamadas.filter((x) => x === 'enviar_mensaje').length === 1, 'un mensaje en blanco no se envía');

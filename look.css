@@ -3478,8 +3478,9 @@ html[data-look="nuevo"] .mov-sel-m b { font-family: var(--font-display); font-we
 html[data-look="nuevo"] .mov-sel-a { font-size: var(--fs-s); font-variant-numeric: tabular-nums; position: relative; }
 html[data-look="nuevo"] .mov-sel.mes .mov-sel-a { color: var(--text-faint); }
 html[data-look="nuevo"] .mov-sel.anio .mov-sel-m { color: var(--text-faint); }
+html[data-look="nuevo"] .mov-sel.anio .mov-sel-m { order: -1; }
 html[data-look="nuevo"] .mov-sel.anio .mov-sel-m b { font-size: var(--fs-s); font-family: inherit; font-weight: 400; letter-spacing: 0; }
-html[data-look="nuevo"] .mov-sel.anio .mov-sel-a { color: var(--text); font-family: var(--font-display); font-weight: var(--num-peso); font-size: var(--fs-2xl); letter-spacing: -.02em; line-height: 1.1; order: -1; }
+html[data-look="nuevo"] .mov-sel.anio .mov-sel-a { color: var(--text); font-family: var(--font-display); font-weight: var(--num-peso); font-size: var(--fs-2xl); letter-spacing: -.02em; line-height: 1.1; }
 html[data-look="nuevo"] .mov-sel-a:disabled { cursor: default; }
 html[data-look="nuevo"] .mov-sel-m::after, html[data-look="nuevo"] .mov-sel-a::after { content: ''; position: absolute; inset: -8px 0; }
 html[data-look="nuevo"] .mov-sel-m { position: relative; }
@@ -3585,14 +3586,9 @@ html[data-look="nuevo"] .msg-env svg { width: 20px; height: 20px; }
 html[data-look="nuevo"] .msg-err { color: var(--expense); }
 
 /* 4/12 · Movimientos: mes centrado de verdad (el calendario va flotando a la derecha), flechas pegadas al mes, más aire arriba y abajo */
-html[data-look="nuevo"] .mov-cab.mov-sel { position: relative; justify-content: center; gap: var(--sp-1); margin: 22px 2px 26px; }
+html[data-look="nuevo"] .mov-cab.mov-sel { position: relative; justify-content: center; gap: var(--sp-1); margin: 38px 2px 40px; }
 html[data-look="nuevo"] .mov-cab.mov-sel .mov-sel-txt { flex: 0 1 auto; min-width: 150px; position: relative; }
 html[data-look="nuevo"] .mov-cab.mov-sel .mov-sel-cal { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
-html[data-look="nuevo"] .mov-sel-m.sube b, html[data-look="nuevo"] .mov-sel-a.sube { animation: mov-sube .36s var(--ease-out) both; }
-@keyframes mov-sube { from { transform: translateY(30px) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
-html[data-look="nuevo"] .mov-sel-fantasma { position: absolute; left: 0; right: 0; top: 0; text-align: center; pointer-events: none; font-family: var(--font-display); font-weight: var(--num-peso); font-size: var(--fs-2xl); letter-spacing: -.02em; line-height: 1.1; color: var(--text); }
-@media (prefers-reduced-motion: reduce) { html[data-look="nuevo"] .mov-sel-m.sube b, html[data-look="nuevo"] .mov-sel-a.sube { animation: none; } }
-
 /* 4/12 · «En qué gastas» sin tarjeta: integrado con el fondo */
 html[data-look="nuevo"] .gc-card { background: transparent; border: none; box-shadow: none; padding-left: 0; padding-right: 0; backdrop-filter: none; }
 
