@@ -53,6 +53,17 @@ const arrancar = async (tipo, ios, extra) => {
   ok(/Actualización de software/.test(e.hoja()) && /iOS 27/.test(e.hoja()), 'iOS 26: «Cómo actualizar» enseña Ajustes → General → Actualización de software');
   e.H.guiaIr(['applepay']); await sleep(120);
   ok(/Apple Pay/.test(e.hoja()) && /Apuntar pago de Apple Pay/.test(e.hoja()), 'iOS 26: queda el camino de Apple Pay');
+  e.H.guiaIr(['portada']); await sleep(120);
+  ok(!!e.q('[data-click="guiaIr|abrir"]'), 'iOS 26: hay salida «Mi iPhone ya tiene iOS 27: empezar» por si la versión se lee mal');
+  e.H.guiaIr(['abrir']); await sleep(120);
+  ok(/Abrir Atajos/.test(e.hoja()) || !!e.q('a[href="shortcuts://"]'), 'iOS 26: con esa salida se entra a los pasos');
+  e.w.close();
+
+  // 5/12 · iPhone con iOS 27 cuyo navegador dice «iOS 18» (Apple lo congela): manda la versión de la app, no la del navegador
+  e = await arrancar('ios', '27.2.1');
+  try { Object.defineProperty(e.w.navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148', configurable: true }); } catch (x) { /* */ }
+  e.H.guiaAbrirDesde(['']); await sleep(600);
+  ok(!/Tu iPhone tiene iOS 18/.test(e.hoja()) && !!e.q('[data-click="guiaIr|abrir"]'), 'iOS 27.2.1 con navegador «iOS 18»: no se le dice que tiene iOS 18 y puede empezar');
   e.w.close();
 
   // Android

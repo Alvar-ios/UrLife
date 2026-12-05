@@ -13515,11 +13515,11 @@ function guiaIosDibujo(k) {
     '<span class="gd-fila">' + guiaApp() + '<b>Apuntar pago de Apple Pay</b></span><span class="gd-fila"><small>Importe:</small> <b class="gd-var">Importe</b></span><span class="gd-fila"><small>Comercio:</small> <b class="gd-var">Comercio</b></span>') + '</div>';
   return guiaDibujo(k);
 }
-// 29/11 · versión de iOS: la que dice la app de iPhone; si no, la del navegador; si no se sabe, se da por buena (iOS 27 o más)
+// 29/11 · versión de iOS: SOLO la que dice la app de iPhone; si no se sabe, se da por buena (iOS 27 o más).
+// 5/12: ya no se mira el navegador: desde iOS 26 Safari y las pantallas web dicen siempre «iOS 18» (Apple lo congela), y la guía le decía a un iPhone con iOS 27 que tenía iOS 18.
 function guiaIosVersion(G) {
-  const i = (G && G.info) || {}; let v = parseInt(i.ios, 10) || 0;
-  if (!v) { const m = /OS (\d+)[_.]/.exec((typeof navigator !== 'undefined' && navigator.userAgent) || ''); v = m ? parseInt(m[1], 10) : 0; }
-  return v;
+  const i = (G && G.info) || {};
+  return parseInt(i.ios, 10) || 0;
 }
 const GUIA_IOS_PASOS = ['abrir', 'disparador', 'accion', 'inmediato'];
 function guiaIosCuerpo(G) {
@@ -13554,7 +13554,7 @@ function guiaIosBotones(G) {
   const p = G.paso, viejo = (guiaIosVersion(G) || 99) < 27, prim = (t, a) => '<button type="button" class="btn accent block" ' + a + '>' + t + '</button>', link = (t, a) => '<button type="button" class="link gd-link" ' + a + '>' + t + '</button>';
   const dos = (t, a, t2, a2) => '<div class="ob2-dos"><button class="btn ghost" ' + a2 + '>' + t2 + '</button>' + prim(t, a) + '</div>';
   const atras = guiaAtrasLink(G);
-  if (p === 'portada') return viejo ? dos('Cómo actualizar', act('guiaIr', 'actualizar'), 'Ahora no', act('guiaCerrar')) + link('Solo con Apple Pay', act('guiaIr', 'applepay')) : dos('Empezar', act('guiaIr', 'abrir'), 'Ahora no', act('guiaCerrar')) + link('También con Apple Pay', act('guiaIr', 'applepay'));
+  if (p === 'portada') return viejo ? dos('Cómo actualizar', act('guiaIr', 'actualizar'), 'Ahora no', act('guiaCerrar')) + link('Mi iPhone ya tiene iOS 27: empezar', act('guiaIr', 'abrir')) + link('Solo con Apple Pay', act('guiaIr', 'applepay')) : dos('Empezar', act('guiaIr', 'abrir'), 'Ahora no', act('guiaCerrar')) + link('También con Apple Pay', act('guiaIr', 'applepay'));
   if (p === 'actualizar') return prim('Entendido', act('guiaCerrar')) + link('Mientras tanto, Apple Pay', act('guiaIr', 'applepay')) + atras;
   if (p === 'abrir') return '<div class="ob2-dos"><button class="btn ghost" ' + act('guiaIr', 'disparador') + '>Siguiente</button><a class="btn accent block" href="shortcuts://">Abrir Atajos</a></div>' + atras;
   if (p === 'disparador') return prim('Siguiente', act('guiaIr', 'accion')) + atras;
