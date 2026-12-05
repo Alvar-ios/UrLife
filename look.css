@@ -3635,3 +3635,16 @@ html[data-look="nuevo"] .kpi .kpi-chip { top: auto; bottom: 14px; right: 12px; }
 /* 5/12 · el mes va arriba y debajo las vistas (Resumen | Lista | Calendario): aire parejo entre ambos y con lo de debajo */
 html[data-look="nuevo"] .mov-cab.mov-sel { margin: 22px 2px 36px; }
 html[data-look="nuevo"] .mov-vista { margin-bottom: 18px; }
+
+/* 5/12 · «Debes» y «Te deben» de Juntos son botones (abren la hoja de quién y cuánto) */
+html[data-look="nuevo"] button.jv-ficha { position: relative; font: inherit; color: var(--text); width: 100%; min-height: 44px; }
+html[data-look="nuevo"] button.jv-ficha > .i { position: absolute; top: 12px; right: 10px; width: 16px; height: 16px; color: var(--text-faint); }
+html[data-look="nuevo"] .jv-saldos { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 4px; }
+html[data-look="nuevo"] .jv-saldo { padding: 12px 14px; }
+html[data-look="nuevo"] .jv-saldo-cab { display: flex; align-items: center; gap: 12px; }
+html[data-look="nuevo"] .jv-saldo-cab .jv-p-n { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+html[data-look="nuevo"] .jv-saldo-cab .jv-p-n span { font-size: 12.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-look="nuevo"] .jv-saldo-v { font-family: var(--font-display); font-size: 20px; }
+html[data-look="nuevo"] .jv-saldo-bt { display: flex; gap: 8px; margin-top: 12px; }
+html[data-look="nuevo"] .jv-saldo-bt .btn { flex: 1; min-height: 44px; }
+html[data-look="nuevo"] .jv-saldo-q { margin-top: 12px; font-weight: 600; line-height: 1.35; }

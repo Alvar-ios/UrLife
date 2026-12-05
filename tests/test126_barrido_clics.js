@@ -40,7 +40,7 @@ async function barrer(nombre, e, tabs) {
       await cerrar(); await ir(t);
       const el = [...doc.querySelectorAll('#app [data-click]')].find((x) => x.getAttribute('data-click') === a); if (!el) continue;
       ctx = nombre + ' · ' + t.nombre + ' · ' + a; toques++;
-      try { el.click(); } catch (x) { errores.push([ctx, 'click: ' + x.message]); }
+      try { if (typeof el.click === 'function') el.click(); else el.dispatchEvent(new e.w.MouseEvent('click', { bubbles: true })); } catch (x) { errores.push([ctx, 'click: ' + x.message]); } // los dibujos SVG de jsdom no tienen .click()
       await sleep(25); mirarTexto(doc);
       // un nivel dentro de la hoja (o ventanita) que se haya abierto: cada acción nueva una vez
       const host = doc.querySelector('#sheetBackdrop') ? doc.querySelector('#sheetHost') || doc.querySelector('#sheetBackdrop') : null;

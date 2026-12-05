@@ -7357,7 +7357,7 @@ function juntosV5Html(ps, gs, debes, teDeben, hayComp) {
   const yo = miUid(), uso = juntosUso(), todos = S.juntosTodos || {}, nuevo = juntosNuevo();
   // 28/11: dos cajas «Debes» y «Te deben» (con cuántas personas), sin frase encima
   const nDe = ps.filter((x) => x.neto < 0).length, nTe = ps.filter((x) => x.neto > 0).length;
-  const caja = (cls, t, v, n) => '<div class="jv-ficha ' + cls + '"><span>' + t + '</span><b class="tnum">' + money(v) + '</b><i>' + (n ? n + (n === 1 ? ' persona' : ' personas') : 'nadie') + '</i></div>';
+  const caja = (cls, t, v, n) => '<button type="button" class="jv-ficha tappable ' + cls + '" ' + act('juntosSaldos', cls === 'de' ? 'de' : 'te') + '><span>' + t + '</span><b class="tnum">' + money(v) + '</b><i>' + (n ? n + (n === 1 ? ' persona' : ' personas') : 'nadie') + '</i>' + ic('chevR') + '</button>';
   const cifras = !hayComp ? '<div class="jv3-paz">Aún no habéis compartido gastos</div>' : (debes < 0.005 && teDeben < 0.005) ? '<div class="jv3-paz">' + ic('checkCircle') + ' Estás en paz con todos</div>' :
     '<div class="jv-fichas">' + caja('de', 'Debes', debes, nDe) + caja('te', 'Te deben', teDeben, nTe) + '</div>';
   let h = '<div class="card jv-cab jv3-cab jv5-cab">' + cifras + '<button class="btn accent block jv-compartir" ' + act('compRapido', '') + '>' + ic('plus') + ' Compartir un gasto</button></div>';
@@ -7594,6 +7594,39 @@ function personaVerHtml(uid, pedir) {
     (comps.length ? '<div class="section-title">Lo último que habéis compartido</div><div class="list">' + comps.map(compRowGrupo).join('') + '</div>' : '');
 }
 /* ---- saldar todo con una persona: un pago por grupo (como siempre), con su cuenta ---- */
+// Apunta el pago de todo lo pendiente con una persona (un pago por grupo, como siempre). Devuelve true si se hizo.
+async function saldarPersonaHacer(uid, cuenta, fecha) {
+  const yo = miUid(), x = juntosPersonas().find((p) => p.uid === uid); if (!x) return false;
+  const hechos = [];
+  try {
+    for (const d of x.deudas.filter((d) => d.de === yo || d.a === yo)) {
+      const c = await S.db.compartidos.crear({ grupoId: d.gid, fecha, tipo: 'Liquidación', categoria: 'Liquidación', descripcion: '', importe: r2(d.importe), pagadoPor: d.de, reparto: { [d.a]: r2(d.importe) }, modo: 'importe' });
+      compAplicarLocal(c); if (cuenta) guardarCuentaComp(c.id, cuenta); hechos.push(c.id);
+    }
+  } catch (e) { console.error(e); toast(hechos.length ? 'Solo se ha apuntado una parte: ' + errGrupo(e) : errGrupo(e)); render(); return false; }
+  render(); closeSheet(); sentir('ok');
+  const deshacer = async () => {
+    let fallo = null;
+    for (const id of hechos) { try { await S.db.compartidos.borrar(id); compQuitarLocal(id); olvidarCuentaComp(id); } catch (e) { console.error(e); fallo = e; break; } }
+    render(); toast(fallo ? 'Solo se ha deshecho una parte: ' + errGrupo(fallo) + '. Revisa los pagos en el grupo.' : 'Pago deshecho', fallo ? { ms: 6000 } : {});
+  };
+  toast('Pago registrado: ¡en paz con ' + String(x.nombre).split(' ')[0] + '!', { sens: 'paz', deshacer }); confeti(26, null);
+  return true;
+}
+/* ---- hoja de «Debes» / «Te deben»: quién y cuánto; ir al grupo o saldar con confirmación ---- */
+function juntosSaldosHtml() {
+  const F = FORM, yo = miUid(), de = F.dir === 'de', ps = juntosPersonas().filter((p) => de ? p.neto < -0.005 : p.neto > 0.005).sort((a, b) => Math.abs(b.neto) - Math.abs(a.neto));
+  const tot = ps.reduce((t, p) => t + Math.abs(p.neto), 0);
+  if (!ps.length) return '<div class="handle"></div><h2>' + (de ? 'Debes' : 'Te deben') + '</h2><div class="card jv-paz">' + ic('checkCircle') + '<span>' + (de ? 'No debes nada a nadie.' : 'Nadie te debe nada ahora.') + '</span></div><div class="actions"><button class="btn ghost block" ' + act('closeSheet') + '>Cerrar</button></div>';
+  return '<div class="handle"></div><h2>' + (de ? 'Debes' : 'Te deben') + '</h2><div class="jv-total ' + (de ? 'de' : 'te') + '"><span>' + (de ? 'En total debes' : 'En total te deben') + '</span><b class="tnum">' + money(tot) + '</b></div>' +
+    '<div class="jv-saldos">' + ps.map((x) => {
+      const nom = String(x.nombre).split(' ')[0], imp = Math.abs(x.neto), unico = x.deudas.length === 1 ? x.deudas[0].gid : '', conf = F.confirmar === x.uid;
+      return '<div class="card jv-saldo' + (conf ? ' conf' : '') + '"><div class="jv-saldo-cab">' + caraHtml(x.uid, x.nombre) + '<span class="jv-p-n"><b>' + escapeHtml(x.nombre) + '</b><span>' + escapeHtml(dondeTxt(x.deudas)) + '</span></span><b class="tnum jv-saldo-v">' + money(imp) + '</b></div>' +
+        (conf ? '<div class="jv-saldo-q">' + escapeHtml(de ? '¿Confirmas que le has pagado ' + money(imp) + ' a ' + nom + '?' : '¿Confirmas que ' + nom + ' te ha pagado ' + money(imp) + '?') + '</div>' +
+            '<div class="jv-saldo-bt"><button type="button" class="btn ghost" ' + act('jsConfirmar', '') + '>Cancelar</button><button type="button" class="btn accent" ' + act('jsSaldar', x.uid) + '>Sí, saldar</button></div>'
+          : '<div class="jv-saldo-bt"><button type="button" class="btn ghost" ' + act('jsIr', x.uid, unico) + '>' + (unico ? 'Ir al grupo' : 'Ver detalle') + '</button><button type="button" class="btn accent" ' + act('jsConfirmar', x.uid) + '>' + (de ? 'Le he pagado' : 'Me ha pagado') + '</button></div>') + '</div>';
+    }).join('') + '</div>';
+}
 function saldarTodoHtml() {
   const F = FORM, yo = miUid(), x = juntosPersonas().find((p) => p.uid === F.uid);
   if (!x) return personaVerHtml(F.uid);
@@ -7848,10 +7881,13 @@ function compRapidoHtml() {
   const ms = cp.dest ? miembrosComp() : [], imp = numCampo(F.importe || ''), r = cp.dest && imp > 0 ? calcReparto(cp, imp, ms) : null, rep = r && r.reparto ? r.reparto : {};
   const pago = cp.pagador === yo, res = crResTxt(ms, imp, r);
   const cats = catsGasto().map((c) => c.nombre); if (F.cat && !cats.includes(F.cat)) cats.push(F.cat);
+  const tec = tecladoOn(); // 5/12: el importe se escribe con el teclado de la app (cifra grande), como en un gasto normal
+  if (tec && !F.tec) F.tec = { on: !F.importe, txt: tecTxtDe(F.importe), neg: false, sinNeg: true, reemplazar: false, tecla: 'guardar', etiqueta: 'Guardar', pie: 'Escribe cuánto ha sido',
+    alCambiar: (T) => { F.importe = T.txt; crRefrescar(); }, alGuardar: () => H.crGuardar([]) };
   return '<div class="handle"></div><h2>Compartir un gasto</h2>' +
     '<div class="cr-lbl">Con</div>' + (apuntarV2() ? conCarasHtml(ds, cp.dest, 'crDest', 'r') : '<div class="cr-con">' + ds.map((d) => '<button type="button" class="chip ' + (cp.dest === d.k ? 'active' : '') + '" ' + act('crDest', d.k) + '>' + (d.grupo ? ic('users') + ' ' : '') + escapeHtml(d.label) + '</button>').join('') + otraPersonaChip('r') + '</div>') + invInlineHtml('r') +
     temaCajaHtml() +
-    '<label class="cr-imp"><input id="crImporte" class="cr-importe tnum" type="text" inputmode="decimal" placeholder="0" size="' + Math.max(1, String(F.importe || '').length) + '" aria-label="Importe total" value="' + escapeHtml(F.importe || '') + '" ' + onInput('crImporte') + '><span>' + sym() + '</span></label>' +
+    (tec ? tecCampoHtml(Object.assign(F.tec, { campo: 'crImporte' })) : '<label class="cr-imp"><input id="crImporte" class="cr-importe tnum" type="text" inputmode="decimal" placeholder="0" size="' + Math.max(1, String(F.importe || '').length) + '" aria-label="Importe total" value="' + escapeHtml(F.importe || '') + '" ' + onInput('crImporte') + '><span>' + sym() + '</span></label>') +
     '<div id="monBox" class="mon-box">' + monHtml() + '</div>' +
     '<div class="field cr-que"><input id="crDesc" type="text" maxlength="80" placeholder="¿Qué fue? Cena, súper…" aria-label="Qué fue" value="' + escapeHtml(F.desc || '') + '" ' + onInput('crDesc') + '>' +
       '<select id="crCat" aria-label="Categoría" ' + onChange('crCat') + '>' + cats.map((c) => '<option' + (c === F.cat ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('') + '</select></div>' +
@@ -7861,7 +7897,7 @@ function compRapidoHtml() {
     '<div class="cr-res' + (r && r.error ? ' error' : '') + '" id="crRes">' + escapeHtml(res) + '</div>' +
     '<div class="field cr-pie"><input id="crFecha" aria-label="Fecha" type="date" value="' + escapeHtml(F.fecha || todayISO()) + '" ' + onChange('crFecha') + '>' +
       (hayVariasCuentas() && pago ? '<div class="chips" id="cuentaChips">' + cuentasCfg().map((c) => '<button type="button" class="chip' + (c.id === F.cuenta ? ' active' : '') + '" ' + act('pickCuenta', c.id) + '><span class="dot" style="background:' + colorCuenta(c) + '"></span>' + escapeHtml(c.nombre) + '</button>').join('') + '</div>' : '') + '</div>' +
-    '<div class="actions"><button class="btn ghost block" ' + act('crMas') + '>Más opciones</button><button class="btn accent block" ' + act('crGuardar') + '>Guardar</button></div>';
+    '<div class="actions"><button class="btn ghost block" ' + act('crMas') + '>Más opciones</button><button class="btn accent block" ' + act('crGuardar') + '>Guardar</button></div>' + (tec ? tecladoHtml(F.tec) : '');
 }
 function crResTxt(ms, imp, r) {
   const cp = FORM.comp, yo = miUid(), rep = r && r.reparto ? r.reparto : {}, parte = num(rep[yo]);
@@ -8322,7 +8358,7 @@ function abrirCompRapido(dest, pre) {
   FORM.comp.pagador = FORM.comp.pagador || yo;
   temaAutoAplicar();
   if ($('#sheetBackdrop')) updateSheet(compRapidoHtml()); else openSheet(compRapidoHtml());
-  setTimeout(() => { const el = $('#crImporte'); if (el) el.focus(); }, 120);
+  setTimeout(() => { const el = $('#crImporte'); if (el && el.type !== 'hidden') el.focus(); }, 120);
 }
 /* ============================================================
    DINERO v2 (18/10/2026, docs/05-dinero.md y docs/06-dinero-diseno.md): una sola pantalla «de un vistazo»:
@@ -15881,24 +15917,19 @@ const H = {
   },
   saldarTodo: ([uid]) => { const pc = cuentaPrincipal(), dePersona = !!(FORM && FORM.kind === 'persona' && FORM.uid === uid && $('#sheetBackdrop')); FORM = { kind: 'saldarTodo', uid, cuenta: pc ? pc.id : null, dePersona }; if ($('#sheetBackdrop')) updateSheet(saldarTodoHtml()); else openSheet(saldarTodoHtml()); },
   saldarTodoGuardar: async () => {
-    const f = FORM, yo = miUid(), x = juntosPersonas().find((p) => p.uid === f.uid), fecha = ($('#sFecha') || {}).value || todayISO();
-    if (!x || f.guardando) return; f.guardando = true;
-    const hechos = [];
-    try {
-      // un pago por grupo, igual que si se saldara cada uno por separado
-      for (const d of x.deudas.filter((d) => d.de === yo || d.a === yo)) {
-        const c = await S.db.compartidos.crear({ grupoId: d.gid, fecha, tipo: 'Liquidación', categoria: 'Liquidación', descripcion: '', importe: r2(d.importe), pagadoPor: d.de, reparto: { [d.a]: r2(d.importe) }, modo: 'importe' });
-        compAplicarLocal(c); if (f.cuenta) guardarCuentaComp(c.id, f.cuenta); hechos.push(c.id);
-      }
-    } catch (e) { console.error(e); toast(hechos.length ? 'Solo se ha apuntado una parte: ' + errGrupo(e) : errGrupo(e)); render(); f.guardando = false; return; }
-    render(); closeSheet(); sentir('ok');
-    const deshacer = async () => {
-      let fallo = null;
-      for (const id of hechos) { try { await S.db.compartidos.borrar(id); compQuitarLocal(id); olvidarCuentaComp(id); } catch (e) { console.error(e); fallo = e; break; } }
-      render(); toast(fallo ? 'Solo se ha deshecho una parte: ' + errGrupo(fallo) + '. Revisa los pagos en el grupo.' : 'Pago deshecho', fallo ? { ms: 6000 } : {});
-    };
-    toast('Pago registrado: ¡en paz con ' + String(x.nombre).split(' ')[0] + '!', { sens: 'paz', deshacer }); confeti(26, null);
+    const f = FORM; if (!f || f.guardando) return; f.guardando = true;
+    const ok = await saldarPersonaHacer(f.uid, f.cuenta, ($('#sFecha') || {}).value || todayISO());
+    if (!ok) f.guardando = false;
   },
+  // 5/12: las dos tarjetas de Juntos («Debes» / «Te deben») abren una hoja con las personas; desde ahí se va al grupo o se salda con confirmación
+  juntosSaldos: ([dir]) => { FORM = { kind: 'juntosSaldos', dir: dir === 'de' ? 'de' : 'te', confirmar: null }; sentir('tic'); openSheet(juntosSaldosHtml()); },
+  jsConfirmar: ([uid]) => { if (!FORM || FORM.kind !== 'juntosSaldos') return; FORM.confirmar = uid || null; sentir('tic'); updateSheet(juntosSaldosHtml()); },
+  jsSaldar: async ([uid]) => {
+    const f = FORM; if (!f || f.kind !== 'juntosSaldos' || f.guardando) return; f.guardando = true;
+    const pc = cuentaPrincipal(); const ok = await saldarPersonaHacer(uid, pc ? pc.id : null, todayISO());
+    if (!ok && FORM === f) { f.guardando = false; f.confirmar = null; updateSheet(juntosSaldosHtml()); }
+  },
+  jsIr: ([uid, gid]) => { if (gid) { closeSheet(); setTimeout(() => abrirGrupo(gid), 60); } else H.personaVer([uid]); },
   grupoAjustes: ([id]) => { if (!FORM || FORM.kind !== 'grupo') FORM = { kind: 'grupo', id, invitaciones: [] }; FORM.ajustes = true; updateSheet(grupoHtml(id)); },
   grupoAjustesSalir: ([id]) => { if (FORM && FORM.kind === 'grupo') { FORM.ajustes = false; updateSheet(grupoHtml(id)); } else abrirGrupo(id); },
   grupoTray: ([gid]) => { verBadge('trayecto'); S._volverGrupo = null; S._trGrupo = gid; trAbrir(null); }, // desde «Más» de un grupo: «Compartir» lo lleva a ese grupo
@@ -16037,7 +16068,7 @@ const H = {
   crGuardar: () => {
     const F = FORM; if (!F || F.kind !== 'compRapido') return;
     const imp = r2(numCampo(F.importe || ''));
-    if (!(imp > 0)) { toast('Pon cuánto fue'); const el = $('#crImporte'); if (el) el.focus(); return; }
+    if (!(imp > 0)) { toast('Pon cuánto fue'); if (F.tec) { tecAbrirTeclado(); tecNo(); } else { const el = $('#crImporte'); if (el) el.focus(); } return; }
     return saveCompartido({ importe: imp, fecha: F.fecha || todayISO(), categoria: F.cat || 'Otros', subcategoria: null, descripcion: (F.desc || '').trim(), metodoPago: '' });
   },
   saldarAbrir: ([gid, de, a, imp]) => { FORM = { kind: 'saldar', gid, de, a, max: r2(Number(imp)), grupoTab: FORM && FORM.kind === 'grupo' ? FORM.grupoTab : '' }; updateSheet(saldarHtml(FORM)); },

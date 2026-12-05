@@ -57,7 +57,7 @@ const activos = (e) => e.srv.comp.filter((c) => !c.borrado);
   await tocar(e, 'compRapido', null, 'app', 150);
   ok(/Compartir un gasto/.test(hoja(e)), 'se abre «Compartir un gasto»');
   const dest = buscar(e, 'crDest', /Piso inventado/, 'hoja'); if (dest && !dest.classList.contains('active')) { dest.click(); await sleep(40); }
-  await escribir(e, '#crImporte', '30');
+  await teclearImporte(e, '30');
   await escribir(e, '#crDesc', 'Cena inventada');
   ok(/Tu parte 15,00/.test(hoja(e)) && /te deben 15,00/.test(hoja(e)), 'mientras escribes dice «Tu parte 15,00 € · te deben 15,00 €»');
   const gu = buscar(e, 'crGuardar', null, 'hoja'); gu.click(); gu.click(); await sleep(200);
