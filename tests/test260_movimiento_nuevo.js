@@ -83,6 +83,24 @@ console.error = () => {};
   await abrir(); teclear('5'); H.tecCat(['Supermercado']); await sleep(60); await rep('s'); sh('#fDesc').value = ''; sh('#fSub').value = '';
   const nR = guardados().length; H.tecK(['ok']); await sleep(300);
   ok(guardados().length === nR, 'si repites algo sin decir qué es, no se guarda');
+  // 10b) tanda 2: un saveback son dos apuntes; editar o borrar toca los dos si hay pareja exacta
+  const sem = [
+    { id: 's1', fecha: '2026-11-10', tipo: 'Ingreso', categoria: 'Saveback', importe: 3, descripcion: 'Saveback' },
+    { id: 's2', fecha: '2026-11-10', tipo: 'Inversión', categoria: 'Fondo prueba', importe: 3, descripcion: 'Saveback', tipoActivo: 'ETF' },
+    { id: 's3', fecha: '2026-11-12', tipo: 'Ingreso', categoria: 'Saveback', importe: 7, descripcion: 'Saveback' }];
+  S._movsRaw = (S._movsRaw || S.movimientos).concat(sem); S.movimientos = S.movimientos.concat(sem);
+  await abrir('s1'); sh('#fImporte').value = '35'; H.saveMov([]); await sleep(600);
+  const g = (id) => (e.store.movimientos || {})[id];
+  ok(g('s1') && g('s2') && g('s1').importe === 35 && g('s2').importe === 35, 'al editar un saveback cambia también su inversión: ' + (g('s1') || {}).importe + ' / ' + (g('s2') || {}).importe);
+  await abrir('s3'); sh('#fImporte').value = '71'; H.saveMov([]); await sleep(600);
+  ok(g('s3') && g('s3').importe === 71 && Object.keys(e.store.movimientos).filter((k) => /^s/.test(k)).length === 3, 'sin pareja exacta, solo cambia ese');
+  H.closeSheet([]); await sleep(450);
+  H.movBorrar(['s1']); await sleep(500);
+  ok(/Quito también la inversión/.test((doc.querySelector('#sheetHost') || {}).textContent || ''), 'al borrar el ingreso de un saveback pregunta por la inversión');
+  H.sbDelDos([]); await sleep(600);
+  ok(!(e.store.movimientos || {}).s1 && !(e.store.movimientos || {}).s2, '«Quitar los dos» borra las dos mitades');
+  H.closeSheet([]); await sleep(450); H.movBorrar(['s3']); await sleep(500);
+  ok(!/Quito también/.test((doc.querySelector('#sheetHost') || {}).textContent || ''), 'sin pareja, borra sin preguntar');
   // 11) la versión de antes sigue ahí
   S.verAnterior = Object.assign({}, S.verAnterior, { movNuevo: 1 }); await abrir();
   ok(!!sh('#tipoToggle') || !!sh('.type-toggle') || /Tipo/.test(sh('#mfMas').textContent), 'con «Antes» sale la pantalla de siempre');

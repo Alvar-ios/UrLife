@@ -2866,6 +2866,13 @@ async function saveMov() {
       guardarMovAlInstante(nuevoIdMov(), ing, false, true);
     }
     if (retTxt != null) retGuardar(movId, retTxt);
+    if (previo && (esSbIng(previo) || esSbInv(previo)) && (esSbIng(data) || esSbInv(data))) { // tanda 2: editar un saveback cambia también su otra mitad
+      const par = savebackPar(previo);
+      if (par && (data.importe !== previo.importe || data.fecha !== previo.fecha || (data.cuentaId || null) !== (previo.cuentaId || null))) {
+        const nuevo = Object.assign(stripId(par), { importe: data.importe, fecha: data.fecha }); if (data.cuentaId) nuevo.cuentaId = data.cuentaId; else delete nuevo.cuentaId;
+        guardarMovAlInstante(par.id, nuevo, Object.assign({}, par), false).then((ok2) => { if (ok2) toast('Cambiado también en ' + (esSbIng(data) ? 'la inversión' : 'el ingreso')); });
+      }
+    }
     if (repite && repetirCrear(repite, data, repNombre)) toast('Añadido a «Cobros y pagos fijos»');
     if (esNuevo && tipoForm === 'Ingreso' && (ingStd(categoria) || {}).n === 'Saveback') { if (sbAct) { saveConfig({ savebackInversion: sbAct }); savebackCrear(sbAct, data); } else savebackAportar(data); }
     if (reglaNueva && guardarRegla(reglaNueva, categoria, tipoForm)) toast('Guardado. Regla creada: «' + normDesc(reglaNueva) + '» → ' + categoria); // solo si se guardó
@@ -2921,6 +2928,23 @@ function savebackHtml() {
     '<div class="list">' + invs.slice(0, 12).map((n, i) => '<button type="button" class="row tappable" ' + act('savebackElegir', i) + '><span class="grow">' + escapeHtml(n) + '</span><span class="chev">' + ic('chevR') + '</span></button>').join('') + '</div>' +
     '<div class="actions"><button class="btn ghost block" ' + act('closeSheet') + '>Solo el ingreso</button></div>';
 }
+/* Tanda 2 (5/12): un saveback son dos apuntes (ingreso «Saveback» + inversión con la misma fecha e importe). Se buscan SOLO si hay una pareja exacta y única. */
+function esSbIng(m) { return !!m && m.tipo === 'Ingreso' && (ingStd(m.categoria) || {}).n === 'Saveback'; }
+function esSbInv(m) { return !!m && m.tipo === 'Inversión' && normName(m.descripcion || '') === 'saveback'; }
+function savebackPar(m) {
+  if (!esSbIng(m) && !esSbInv(m)) return null;
+  const c = S.movimientos.filter((x) => x.id !== m.id && x.fecha === m.fecha && Math.abs((Number(x.importe) || 0) - (Number(m.importe) || 0)) < 0.005 && (esSbIng(m) ? esSbInv(x) : esSbIng(x)));
+  return c.length === 1 ? c[0] : null;
+}
+function borrarMovPreguntando(id) {
+  const m = S.movimientos.find((x) => x.id === id), par = m && savebackPar(m);
+  if (!par) return borrarMovConDeshacer(id);
+  FORM = { kind: 'savebackDel', id, parId: par.id, esIng: esSbIng(m) };
+  openSheet('<div class="handle"></div><h2>' + (FORM.esIng ? '¿Quito también la inversión?' : '¿Quito también el ingreso?') + '</h2>' +
+    '<div class="rec-hint">' + (FORM.esIng ? 'Este saveback tiene su aportación a la inversión del mismo día y por el mismo importe.' : 'Este saveback tiene su ingreso del mismo día y por el mismo importe.') + '</div>' +
+    '<div class="actions"><button class="btn danger block" ' + act('sbDelDos') + '>Quitar los dos</button><button class="btn ghost block" ' + act('sbDelUno') + '>Solo este</button></div>');
+  return Promise.resolve();
+}
 function savebackCrear(inv, ing) {
   const ult = S.movimientos.filter((m) => m.tipo === 'Inversión' && normName(m.categoria) === normName(inv)).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))[0] || {};
   const d = { tipo: 'Inversión', importe: ing.importe, categoria: inv, fecha: ing.fecha, descripcion: 'Saveback', metodoPago: '', creadoEn: Date.now(), tipoActivo: ult.tipoActivo || '' };
@@ -2971,7 +2995,7 @@ function conMovsPendientes(filas) {
 }
 async function doDeleteMov() {
   const id = FORM.id; closeSheet();
-  await borrarMovConDeshacer(id);
+  await borrarMovPreguntando(id);
 }
 
 /* ============================================================
@@ -15713,7 +15737,9 @@ const H = {
   movMore: () => { movTraerMas(); },
   openMovForm: ([id], el) => { if (el && el.parentNode && el.parentNode.classList && el.parentNode.classList.contains('abierta')) { cerrarSwipe(el.parentNode); return; } S._volverGrupo = null; openMovForm(id || null); },
   movDuplicar: ([id]) => { const m = S.movimientos.find((x) => x.id === id); $$('.swipe.abierta').forEach(cerrarSwipe); if (!m) return; S._volverGrupo = null; openMovForm(null, { tipo: m.tipo, importe: m.importe, categoria: m.categoria, fecha: todayISO(), descripcion: m.descripcion, cuentaId: m.cuentaId }); toast('Copia lista: revisa y guarda'); },
-  movBorrar: ([id]) => { borrarMovConDeshacer(id); },
+  movBorrar: ([id]) => { borrarMovPreguntando(id); },
+  sbDelDos: async () => { const f = FORM; if (!f || f.kind !== 'savebackDel') return; closeSheet(); await borrarMovConDeshacer(f.parId); await borrarMovConDeshacer(f.id); },
+  sbDelUno: async () => { const f = FORM; if (!f || f.kind !== 'savebackDel') return; closeSheet(); await borrarMovConDeshacer(f.id); },
   pickFijo: ([v]) => {
     if (!esGastoForm()) return;
     FORM.tipo = v === '1' ? 'Factura' : 'Gasto'; if (v === '1') verBadge('fijo');
