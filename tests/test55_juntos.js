@@ -56,7 +56,7 @@ function env(uid, opts) {
   opts = opts || {};
   const cfgApp = { categoriasGasto: [{ nombre: 'Restaurantes' }] };
   if (opts.cuentas) cfgApp.cuentas = opts.cuentas;
-  const e = makeEnv({ version: { juntos: 3 }, url: opts.url || 'https://urlife-zeta.vercel.app/', cfg: { app: cfgApp, meta: { onboarded: true } }, session: { user: { email: uid + '@ejemplo.com', id: uid } }, pre: (w) => {
+  const e = makeEnv({ version: { juntos: 3, importe: 1 }, url: opts.url || 'https://urlife-zeta.vercel.app/', cfg: { app: cfgApp, meta: { onboarded: true } }, session: { user: { email: uid + '@ejemplo.com', id: uid } }, pre: (w) => {
     w.history.replaceState = () => {};
     const ls = {}; Object.defineProperty(w, 'localStorage', { value: { getItem: (k) => (ls[k] == null ? null : ls[k]), setItem: (k, v) => { ls[k] = String(v); }, removeItem: (k) => { delete ls[k]; } }, configurable: true });
   } });
@@ -126,14 +126,14 @@ const clicks = (e, pre) => [...e.doc.querySelectorAll('[data-click^="' + pre + '
   /* 4. Compartir un gasto en una pantalla */
   A.H.compRapido(['g:g1']); await sleep(40);
   ok(/Compartir un gasto/.test(sh(a)) && /Pagó/.test(sh(a)) && /Para quién/.test(sh(a)), 'la hoja rápida tiene «Con», importe, «Pagó» y «Para quién»');
-  const imp = a.doc.querySelector('#crImporte'); imp.value = '24'; imp.dispatchEvent(new a.w.Event('input', { bubbles: true })); await sleep(10);
+  for (const c of '24') { a.doc.querySelector('#sheetHost [data-click="tecK|' + c + '"]').click(); await sleep(10); }
   ok(/Tu parte 12,00\s*€? · te deben 12,00/.test(sh(a)), 'al poner 24 €: «Tu parte 12 € · te deben 12 €»');
   const de = a.doc.querySelector('#crDesc'); de.value = 'Pizza'; de.dispatchEvent(new a.w.Event('input', { bubbles: true }));
   A.H.crIncl(['uB']); await sleep(10);
   ok(/Tu parte 24,00/.test(sh(a)), 'quitar a Bea de «Para quién»: tu parte 24 €');
   A.H.crIncl(['uB']); await sleep(10);
   A.H.crPagador(['uB']); await sleep(10);
-  ok(/le debes 12,00\s*€? a Bea/.test(sh(a)) && a.doc.querySelector('#crImporte').value === '24', 'si pagó Bea: «le debes 12 € a Bea» (el importe se mantiene)');
+  ok(/le debes 12,00\s*€? a Bea/.test(sh(a)) && A.form().importe === '24', 'si pagó Bea: «le debes 12 € a Bea» (el importe se mantiene)');
   await A.H.crGuardar([]); await sleep(80);
   const nuevo = DB.comp.find((c) => c.descripcion === 'Pizza');
   ok(nuevo && nuevo.grupoId === 'g1' && nuevo.pagadoPor === 'uB' && nuevo.reparto.uA === 12 && nuevo.reparto.uB === 12, 'se guarda el gasto compartido (24 €, pagó Bea, 12 y 12)');

@@ -7848,10 +7848,13 @@ function compRapidoHtml() {
   const ms = cp.dest ? miembrosComp() : [], imp = numCampo(F.importe || ''), r = cp.dest && imp > 0 ? calcReparto(cp, imp, ms) : null, rep = r && r.reparto ? r.reparto : {};
   const pago = cp.pagador === yo, res = crResTxt(ms, imp, r);
   const cats = catsGasto().map((c) => c.nombre); if (F.cat && !cats.includes(F.cat)) cats.push(F.cat);
+  const tec = tecladoOn(); // 5/12: el importe se escribe con el teclado de la app (cifra grande), como en un gasto normal
+  if (tec && !F.tec) F.tec = { on: !F.importe, txt: tecTxtDe(F.importe), neg: false, sinNeg: true, reemplazar: false, tecla: 'guardar', etiqueta: 'Guardar', pie: 'Escribe cuánto ha sido',
+    alCambiar: (T) => { F.importe = T.txt; crRefrescar(); }, alGuardar: () => H.crGuardar([]) };
   return '<div class="handle"></div><h2>Compartir un gasto</h2>' +
     '<div class="cr-lbl">Con</div>' + (apuntarV2() ? conCarasHtml(ds, cp.dest, 'crDest', 'r') : '<div class="cr-con">' + ds.map((d) => '<button type="button" class="chip ' + (cp.dest === d.k ? 'active' : '') + '" ' + act('crDest', d.k) + '>' + (d.grupo ? ic('users') + ' ' : '') + escapeHtml(d.label) + '</button>').join('') + otraPersonaChip('r') + '</div>') + invInlineHtml('r') +
     temaCajaHtml() +
-    '<label class="cr-imp"><input id="crImporte" class="cr-importe tnum" type="text" inputmode="decimal" placeholder="0" size="' + Math.max(1, String(F.importe || '').length) + '" aria-label="Importe total" value="' + escapeHtml(F.importe || '') + '" ' + onInput('crImporte') + '><span>' + sym() + '</span></label>' +
+    (tec ? tecCampoHtml(Object.assign(F.tec, { campo: 'crImporte' })) : '<label class="cr-imp"><input id="crImporte" class="cr-importe tnum" type="text" inputmode="decimal" placeholder="0" size="' + Math.max(1, String(F.importe || '').length) + '" aria-label="Importe total" value="' + escapeHtml(F.importe || '') + '" ' + onInput('crImporte') + '><span>' + sym() + '</span></label>') +
     '<div id="monBox" class="mon-box">' + monHtml() + '</div>' +
     '<div class="field cr-que"><input id="crDesc" type="text" maxlength="80" placeholder="¿Qué fue? Cena, súper…" aria-label="Qué fue" value="' + escapeHtml(F.desc || '') + '" ' + onInput('crDesc') + '>' +
       '<select id="crCat" aria-label="Categoría" ' + onChange('crCat') + '>' + cats.map((c) => '<option' + (c === F.cat ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('') + '</select></div>' +
@@ -7861,7 +7864,7 @@ function compRapidoHtml() {
     '<div class="cr-res' + (r && r.error ? ' error' : '') + '" id="crRes">' + escapeHtml(res) + '</div>' +
     '<div class="field cr-pie"><input id="crFecha" aria-label="Fecha" type="date" value="' + escapeHtml(F.fecha || todayISO()) + '" ' + onChange('crFecha') + '>' +
       (hayVariasCuentas() && pago ? '<div class="chips" id="cuentaChips">' + cuentasCfg().map((c) => '<button type="button" class="chip' + (c.id === F.cuenta ? ' active' : '') + '" ' + act('pickCuenta', c.id) + '><span class="dot" style="background:' + colorCuenta(c) + '"></span>' + escapeHtml(c.nombre) + '</button>').join('') + '</div>' : '') + '</div>' +
-    '<div class="actions"><button class="btn ghost block" ' + act('crMas') + '>Más opciones</button><button class="btn accent block" ' + act('crGuardar') + '>Guardar</button></div>';
+    '<div class="actions"><button class="btn ghost block" ' + act('crMas') + '>Más opciones</button><button class="btn accent block" ' + act('crGuardar') + '>Guardar</button></div>' + (tec ? tecladoHtml(F.tec) : '');
 }
 function crResTxt(ms, imp, r) {
   const cp = FORM.comp, yo = miUid(), rep = r && r.reparto ? r.reparto : {}, parte = num(rep[yo]);
@@ -8322,7 +8325,7 @@ function abrirCompRapido(dest, pre) {
   FORM.comp.pagador = FORM.comp.pagador || yo;
   temaAutoAplicar();
   if ($('#sheetBackdrop')) updateSheet(compRapidoHtml()); else openSheet(compRapidoHtml());
-  setTimeout(() => { const el = $('#crImporte'); if (el) el.focus(); }, 120);
+  setTimeout(() => { const el = $('#crImporte'); if (el && el.type !== 'hidden') el.focus(); }, 120);
 }
 /* ============================================================
    DINERO v2 (18/10/2026, docs/05-dinero.md y docs/06-dinero-diseno.md): una sola pantalla «de un vistazo»:
@@ -16037,7 +16040,7 @@ const H = {
   crGuardar: () => {
     const F = FORM; if (!F || F.kind !== 'compRapido') return;
     const imp = r2(numCampo(F.importe || ''));
-    if (!(imp > 0)) { toast('Pon cuánto fue'); const el = $('#crImporte'); if (el) el.focus(); return; }
+    if (!(imp > 0)) { toast('Pon cuánto fue'); if (F.tec) { tecAbrirTeclado(); tecNo(); } else { const el = $('#crImporte'); if (el) el.focus(); } return; }
     return saveCompartido({ importe: imp, fecha: F.fecha || todayISO(), categoria: F.cat || 'Otros', subcategoria: null, descripcion: (F.desc || '').trim(), metodoPago: '' });
   },
   saldarAbrir: ([gid, de, a, imp]) => { FORM = { kind: 'saldar', gid, de, a, max: r2(Number(imp)), grupoTab: FORM && FORM.kind === 'grupo' ? FORM.grupoTab : '' }; updateSheet(saldarHtml(FORM)); },
