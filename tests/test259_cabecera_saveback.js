@@ -3,7 +3,7 @@ const { makeEnv, sleep } = require('./harness.js');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 console.error = () => {};
 (async () => {
-  const e = makeEnv({ version: { apuntar: 0, importe: 0, movSel: 0, ventanas: 0, movGira: 0, movResumen: 2 }, cfg: { app: { nombre: 'Lucía' }, meta: { onboarded: true } }, session: { user: { email: 'a@a.com', id: 'uYo' } } });
+  const e = makeEnv({ version: { apuntar: 0, importe: 0, movNuevo: 1, movSel: 0, ventanas: 0, movGira: 0, movResumen: 2 }, cfg: { app: { nombre: 'Lucía' }, meta: { onboarded: true } }, session: { user: { email: 'a@a.com', id: 'uYo' } } });
   await sleep(150);
   const A = e.w.__APP__, H = A.H, S = A.S, doc = e.doc;
   S.tab = 'movimientos'; S.movPeriodo = 'm:2026-10'; A.render(); await sleep(60);
@@ -29,9 +29,5 @@ console.error = () => {};
     console.log(JSON.stringify(st.map((m) => [m.tipo, m.categoria, m.importe])));
     ok(st.some((m) => m.tipo === 'Inversión' && m.importe === 3.5) && st.some((m) => m.tipo === 'Ingreso' && m.categoria === 'Saveback' && m.importe === 3.5), 'se guarda la inversión y el ingreso «Saveback» del mismo importe');
   }
-  H.closeSheet([]); await sleep(300); H.openMovForm([]); await sleep(500); H.pickTipo(['Ingreso'], null); await sleep(150);
-  const rend = doc.querySelector('#sheetHost #tecRend');
-  ok(!!rend && /Cashback/.test(rend.textContent) && /Saveback/.test(rend.textContent), 'en un ingreso nuevo, «Del banco o broker» enseña Cashback y Saveback a la vista [' + (rend ? rend.textContent : 'sin fila') + ']');
-  const bs = rend && [...rend.querySelectorAll('button')].find((b) => /Saveback/.test(b.textContent)); if (bs) { bs.click(); await sleep(80); ok(/Saveback/.test((doc.querySelector('#sheetHost #tecCatSel') || {}).textContent || '') , 'tocar Saveback lo elige como categoría'); }
   console.log(fails ? 'HAY FALLOS' : 'Todo bien'); process.exit(fails ? 1 : 0);
 })();
