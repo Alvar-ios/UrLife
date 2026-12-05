@@ -2336,7 +2336,7 @@ function activosPropios() {
 function invFieldsHtml(tipo, actual) {
   if (tipo === 'Ahorro') return metaSelHtml();
   if (tipo !== 'Inversión') return '';
-  return invFieldsBaseHtml(tipo, actual) + metaSelHtml() + (!FORM.id ? '<label class="regla-box sb-box"><input type="checkbox" id="fSaveback" ' + (FORM.saveback ? 'checked' : '') + ' ' + onChange('savebackCheck') + '> <span>Es un saveback: me lo han invertido gratis ' + infoI('Se apunta como inversión y también como ingreso «Saveback» del mismo importe, así no te resta de «Te queda». Es lo que hace, por ejemplo, Trade Republic con lo que gastas con la tarjeta.') + '</span></label>' : '') ;
+  return invFieldsBaseHtml(tipo, actual) + metaSelHtml() + (!FORM.id && !FORM.mv3 ? '<label class="regla-box sb-box"><input type="checkbox" id="fSaveback" ' + (FORM.saveback ? 'checked' : '') + ' ' + onChange('savebackCheck') + '> <span>Es un saveback: me lo han invertido gratis ' + infoI('Se apunta como inversión y también como ingreso «Saveback» del mismo importe, así no te resta de «Te queda». Es lo que hace, por ejemplo, Trade Republic con lo que gastas con la tarjeta.') + '</span></label>' : '') ;
 }
 function invFieldsBaseHtml(tipo, actual) {
   if (!(FORM.invModo === 'auto' && activosDisponible())) {
@@ -2467,7 +2467,82 @@ function tecCatsInner(tipo, cat) {
     '<button type="button" class="tec-cat mas" ' + act('tecMas') + '><span class="chip-cat-ic" aria-hidden="true">' + ic('more') + '</span><span class="tec-cat-n">Más</span></button>';
 }
 function tecCatsTodasHtml(cat, tipo) { const ci = categoriasPorTipo('Ingreso'), todas = tipo === 'Ingreso' ? (ci.length ? ci : OB_INGRESOS_SERIE) : catsPorUso(); return todas.map((c) => '<button type="button" class="tec-cat' + (c === cat ? ' on' : '') + '" ' + act('tecCat', c) + '>' + tecCatIcHtml(tipo, c) + '<span class="tec-cat-n">' + escapeHtml(c) + '</span></button>').join(''); }
+/* ---- 5/12 (docs/57): pantalla de movimiento nueva. 4 tipos a la vista; por dentro se guardan los de siempre (sin migración):
+   Gasto = Gasto/Factura · Ingreso = Ingreso · Rendimiento = Ingreso de Intereses/Dividendos/Cashback/Saveback · Ahorro e inversión = Ahorro/Inversión/Deuda ---- */
+function movV3() { return apuntarV2() && tecladoOn() && versionDe('movNuevo') === 'nuevo'; }
+const REND4 = ['Intereses', 'Dividendos', 'Cashback', 'Saveback'];
+const VISTAS = [['g', 'Gasto', 'arrowDown'], ['i', 'Ingreso', 'arrowUp'], ['r', 'Rendimiento', 'trendUp'], ['a', 'Ahorro e inversión', 'piggy2']];
+function esCatRend(c) { const n = (ingStd(c) || {}).n; return REND4.indexOf(n) >= 0 || n === 'Intereses y dividendos'; }
+function vistaDe(tipo, cat) { return tipo === 'Gasto' || tipo === 'Factura' ? 'g' : tipo === 'Ingreso' ? (cat && esCatRend(cat) ? 'r' : 'i') : 'a'; }
+function vistasHtml() {
+  return '<div class="mv-vistas" id="mvVistas" role="group" aria-label="Tipo de movimiento">' + VISTAS.map(([v, n, i]) => '<button type="button" class="mv-v v-' + v + (FORM.vista === v ? ' on' : '') + '" aria-pressed="' + (FORM.vista === v) + '" ' + act('v3Vista', v) + '>' + ic(i) + '<span>' + n + '</span></button>').join('') + '</div>' +
+    '<div class="mv-sub" id="mvSub"' + (FORM.vista === 'a' ? '' : ' hidden') + ' role="group" aria-label="Qué haces con ese dinero">' + [['Ahorro', 'Apartar'], ['Inversión', 'Invertir'], ['Deuda', 'Pagar deuda']].map(([t, n]) => '<button type="button" class="chip' + (FORM.tipo === t ? ' active' : '') + '" aria-pressed="' + (FORM.tipo === t) + '" ' + act('v3Sub', t) + '>' + n + '</button>').join('') + '</div>';
+}
+function tecCatBtnV3(tipo, c, cat) { const on = normName(c) === normName(cat || ''); return '<button type="button" class="tec-cat v3' + (on ? ' on' : '') + '" aria-pressed="' + on + '" ' + act('tecCat', c) + '>' + tecCatIcHtml(tipo, c) + '<span class="tec-cat-n">' + escapeHtml(c) + '</span></button>'; }
+function tecCatsV3(vista, cat) {
+  const mas = '<button type="button" class="tec-cat v3 mas" aria-expanded="false" ' + act('tecCatTodas') + '><span class="chip-cat-ic" aria-hidden="true">' + ic('more') + '</span><span class="tec-cat-n">Todas</span></button>';
+  if (vista === 'r') { const l = REND4.slice(); if (cat && !l.some((x) => normName(x) === normName(cat))) l.push(cat); return l.map((c) => tecCatBtnV3('Ingreso', c, cat)).join(''); }
+  if (vista === 'i') { const l = v3CatsIngreso(); if (cat && !esCatRend(cat) && !l.some((x) => normName(x) === normName(cat))) l.unshift(cat); return l.slice(0, 7).map((c) => tecCatBtnV3('Ingreso', c, cat)).join('') + mas; }
+  if (vista === 'g') return tecCatsLista('Gasto', cat, 7).map((c) => tecCatBtnV3('Gasto', c, cat)).join('') + mas;
+  return '';
+}
+function v3CatsIngreso() { const hay = categoriasPorTipo('Ingreso'); return (hay.length ? hay : OB_INGRESOS_SERIE).filter((c) => !esCatRend(c)); }
+function v3Activos() { const p = cfg().savebackInversion, l = categoriasPorTipo('Inversión'), i = l.findIndex((x) => normName(x) === normName(p || '')); if (i > 0) l.unshift(l.splice(i, 1)[0]); return l; }
+function v3ActivosHtml(etq, opc, info) {
+  const l = v3Activos(), sel = FORM.v3Act || '';
+  return '<div class="mv-campo"><label>' + etq + (opc ? ' <span class="hint">· opcional</span>' : '') + (info ? ' ' + infoI(info) : '') + '</label><div class="chips" id="v3Activos">' +
+    l.slice(0, 8).map((n) => '<button type="button" class="chip' + (normName(n) === normName(sel) ? ' active' : '') + '" aria-pressed="' + (normName(n) === normName(sel)) + '" ' + act('v3Activo', n) + '>' + escapeHtml(n) + '</button>').join('') +
+    '<button type="button" class="chip' + (sel && !l.some((n) => normName(n) === normName(sel)) ? ' active' : '') + '" ' + act('v3ActivoOtro') + '>' + ic('search') + ' Otra</button></div>' +
+    (FORM.v3Otro ? '<input id="v3ActOtro" type="text" autocomplete="off" placeholder="Nombre de la inversión" value="' + escapeHtml(sel) + '" ' + onInput('v3ActOtroInput') + '>' : '') + '</div>';
+}
+function v3CampoHtml(vista, cat) {
+  if (vista !== 'r') return '';
+  const n = (ingStd(cat) || {}).n;
+  if (n === 'Saveback' && FORM.id) return '<div class="mv-nota aviso">' + ic('alert') + '<span>Cambia también la inversión de este saveback</span></div>';
+  if (n === 'Saveback') return v3ActivosHtml('¿En qué te lo invierten?', false, '') + '<div class="mv-nota">' + ic('trendUp') + '<span>«Te queda» no cambia</span>' + infoI('Lo apunto dos veces, con el mismo importe: como ingreso «Saveback» y como aportación a esa inversión. Así no lo cuento como dinero para gastar.') + '</div>';
+  if (n === 'Dividendos') return v3ActivosHtml('¿De qué inversión?', true, '');
+  return '';
+}
+const REPITE_OPC = [['', 'No'], ['s', 'Cada semana'], ['m', 'Cada mes'], ['3', 'Cada 3 meses'], ['6', 'Cada 6 meses'], ['12', 'Cada año']];
+function repiteHtml() { return '<div class="field" id="repiteBox"' + (FORM.id || (FORM.vista !== 'g' && FORM.vista !== 'i') ? ' hidden' : '') + '><label for="fRepite">Se repite ' + infoI('Lo añado a «Cobros y pagos fijos»: te aviso cuando toque y los informes lo cuentan como fijo.') + '</label><select id="fRepite" ' + onChange('v3Repite') + '>' + REPITE_OPC.map(([v, n]) => '<option value="' + v + '">' + n + '</option>').join('') + '</select></div>'; }
+// la regla de «Cobros y pagos fijos» que corresponde a lo que se eligió; la primera vez cuenta el apunte que acabas de guardar
+function reglaDeRepite(v, fecha) {
+  if (v === 's') return { t: 'semanas', cada: 1, ancla: fecha };
+  if (v === 'm') return { t: 'dia', dia: Math.min(31, Number(String(fecha).slice(8, 10)) || 1), ajuste: '' };
+  return { t: 'meses', cada: Number(v) || 1, ancla: fecha };
+}
+function repetirCrear(v, d, nombre) { // d = lo guardado; sin duplicados: si ya hay uno con ese nombre y de ese tipo, no se crea otro
+  if (!v || !nombre) return false;
+  const c = cfg(), ing = d.tipo === 'Ingreso', k = ing ? 'cobros' : 'facturas', arr = (c[k] || []).slice();
+  if (arr.some((x) => x && normName(x.nombre) === normName(nombre))) return false;
+  const it = { nombre, importe: Math.abs(num(d.importe)), regla: reglaDeRepite(v, d.fecha), desde: d.fecha };
+  if (it.regla.t === 'dia') it.diaDelMes = it.regla.dia; if (d.cuentaId) it.cuentaId = d.cuentaId;
+  if (ing) it.extras = []; else it.categoria = d.categoria || catDeRecibo(nombre);
+  arr.push(it); const patch = { [k]: arr }; if (ing && !(c.ingresos || []).some((x) => normName(x) === normName(nombre))) patch.ingresos = (c.ingresos || []).concat([nombre]);
+  saveConfig(patch); return true;
+}
+function v3Falta() { // lo que falta para guardar, según el tipo (lo dice la tecla verde)
+  const T = FORM && FORM.tec, cat = (($('#fCategoria') || {}).value || '').trim(); if (!FORM || !FORM.mv3) return '';
+  if (FORM.vista === 'g' || FORM.vista === 'i') return cat ? '' : 'Elige categoría';
+  if (FORM.vista === 'r') return !cat ? 'Elige categoría' : ((ingStd(cat) || {}).n === 'Saveback' && !FORM.id && !FORM.v3Act ? 'Elige en qué' : '');
+  return '';
+}
+function v3Aplicar() { // repinta lo que depende del tipo elegido (sin tocar la cifra ni lo escrito)
+  if (!FORM || !FORM.mv3) return;
+  const v = FORM.vista, cat = (($('#fCategoria') || {}).value || '').trim(), T = FORM.tec;
+  $$('#mvVistas .mv-v').forEach((b) => { const on = b.classList.contains('v-' + v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  const sub = $('#mvSub'); if (sub) { sub.hidden = v !== 'a'; $$('#mvSub .chip').forEach((b) => { const on = decodeURIComponent((b.getAttribute('data-click') || '').split('|')[1] || '') === FORM.tipo; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); }); }
+  const rap = $('#tecRapido'); if (rap) rap.hidden = v === 'a';
+  const rb = $('#repiteBox'); if (rb) rb.hidden = !!FORM.id || (v !== 'g' && v !== 'i');
+  const mas = $('#mfMas'); if (mas) { mas.classList.remove('v-g', 'v-i', 'v-r', 'v-a'); mas.classList.add('v-' + v); mas.classList.toggle('det', !!FORM.mfDet); }
+  const box = $('#tecCats'); if (box) box.innerHTML = tecCatsV3(v, cat);
+  const cm = $('#v3Campo'); if (cm) cm.innerHTML = v3CampoHtml(v, cat);
+  const td = $('#tecCatTodas'); if (td) { td.hidden = true; td.innerHTML = ''; }
+  const q = $('#deQueField'); if (q) { const dest = v === 'a' ? null : $('#v3Dq'); if (dest && !dest.contains(q)) dest.appendChild(q); else if (!dest) { const sl = $(DESC_EN_DET.indexOf(FORM.tipo) >= 0 ? '#deQueDet' : '#deQueSlot'); if (sl && !sl.contains(q)) sl.appendChild(q); } }
+  if (T) { const corta = !FORM.id && v !== 'a' && !FORM.v3Largo; T.corta = corta; T.tecla = corta ? 'guardar' : 'hecho'; T.sinNeg = v === 'r'; if (T.sinNeg && T.neg) T.neg = false; const ng = $('#tec .tec-neg'); if (ng) { ng.style.visibility = T.sinNeg ? 'hidden' : ''; ng.disabled = !!T.sinNeg; } const a = $('#sheetHost .sheet .actions'); if (a) a.hidden = corta; tecSync(); }
+}
 function tecCatsPintar(c) {
+  if (FORM && FORM.mv3) { const b3 = $('#tecCats'); if (b3) b3.innerHTML = tecCatsV3(FORM.vista, c); const c3 = $('#v3Campo'); if (c3) c3.innerHTML = v3CampoHtml(FORM.vista, c); const t3 = $('#tecCatTodas'); if (t3) { t3.hidden = true; t3.innerHTML = ''; } return; }
   const box = $('#tecCats'); if (!box || !tecCatsSolo(FORM && FORM.tipo)) return;
   box.innerHTML = tecCatsInner(FORM.tipo, c); const n = $('#tecCatSel'); if (n) n.textContent = c || 'Elige una categoría';
   const t = $('#tecCatTodas'); if (t) { t.hidden = true; t.innerHTML = ''; }
@@ -2480,6 +2555,13 @@ function tecRapidoHtml(tipo, cat, fecha, dq) {
       (cu ? '<button type="button" class="chip tec-cuenta" id="tecCuenta" aria-label="Cuenta: ' + escapeHtml(cu.nombre) + '. Toca para cambiarla" ' + act('tecCuenta') + '><span class="dot" style="background:' + colorCuenta(cu) + '"></span>' + escapeHtml(cu.nombre) + '</button>' : '') +
       (!v2 && tipo === 'Gasto' && compartidosDisponible() ? '<button type="button" class="chip tec-comp" ' + act('tecCompartir') + '>' + ic('users') + 'Compartir</button>' : '') +
       '<button type="button" class="link tec-masdet" ' + act('tecMas') + '>Más detalles ' + ic('chevD') + '</button></div></div>';
+}
+function tecRapidoV3(vista, cat, fecha, dq) {
+  const cu = hayVariasCuentas() ? cuentaPorId(FORM.cuenta) || cuentasCfg()[0] : null;
+  return '<div id="tecRapido" class="v3-rap"' + (vista === 'a' ? ' hidden' : '') + '><div class="tec-cats v3" id="tecCats" role="group" aria-label="Categoría">' + tecCatsV3(vista, cat) + '</div><div class="tec-todas" id="tecCatTodas" hidden></div>' +
+    '<div id="v3Campo">' + v3CampoHtml(vista, cat) + '</div><div id="v3Dq">' + (dq || '') + '</div>' +
+    '<div class="tec-linea"><label class="chip tec-fecha">' + ic('calendar') + '<span id="tecFechaTxt">' + escapeHtml(tecFechaTxt(fecha)) + '</span><input type="date" id="tecFecha" aria-label="Fecha" value="' + escapeHtml(fecha) + '" ' + onChange('tecFecha') + '></label>' +
+    (cu ? '<button type="button" class="chip tec-cuenta" id="tecCuenta" aria-label="Cuenta: ' + escapeHtml(cu.nombre) + '. Toca para cambiarla" ' + act('tecCuenta') + '><span class="dot" style="background:' + colorCuenta(cu) + '"></span>' + escapeHtml(cu.nombre) + '</button>' : '') + '</div></div>';
 }
 /* 28/11 (docs/53 B1): un solo campo «¿De qué?». Elegir una sugerencia de la categoría guarda detalle (subcategoría) y descripción; escribir algo nuevo, solo descripción */
 function deQueSugs(cat, texto) {
@@ -2524,8 +2606,8 @@ function tecSync(anunciar) {
   const p = $('#tecPie'); if (p) { p.textContent = tecPieTxt(T); p.classList.toggle('neg', !!T.neg); }
   const n = $('#tec .tec-neg'); if (n) { n.classList.toggle('on', !!T.neg); n.setAttribute('aria-pressed', String(!!T.neg)); n.setAttribute('aria-label', tecNegLbl(F.tipo) + ': cambiar a negativo'); const sm = n.querySelector('small'); if (sm) sm.textContent = tecNegLbl(F.tipo); }
   const an = $('#sheetHost .tec-antes'); if (an) an.hidden = !!(F.articulos || (F.comp && F.comp.on));
-  const ok = $('#tec .tec-ok'); if (ok) { const falta = !T.txt || !tecNum(T.txt) || !!(T.corta && !(($('#fCategoria') || {}).value || '').trim()); ok.classList.toggle('apagada', T.tecla === 'guardar' && falta); ok.setAttribute('aria-disabled', String(T.tecla === 'guardar' && falta)); }
-  const t = $('#tecOkTxt'); if (t) t.textContent = T.tecla === 'guardar' && T.corta && T.txt && tecNum(T.txt) && !(($('#fCategoria') || {}).value || '').trim() ? 'Elige categoría' : tecOkLbl(T); // 11/11 (B2): dice qué falta
+  const ok = $('#tec .tec-ok'); if (ok) { const falta = !T.txt || !tecNum(T.txt) || !!(T.corta && (F.mv3 ? v3Falta() : !(($('#fCategoria') || {}).value || '').trim())); ok.classList.toggle('apagada', T.tecla === 'guardar' && falta); ok.setAttribute('aria-disabled', String(T.tecla === 'guardar' && falta)); }
+  const t = $('#tecOkTxt'); if (t) t.textContent = T.tecla === 'guardar' && T.corta && T.txt && tecNum(T.txt) && (F.mv3 ? v3Falta() : !(($('#fCategoria') || {}).value || '').trim() ? 'Elige categoría' : '') ? (F.mv3 ? v3Falta() : 'Elige categoría') : tecOkLbl(T); // 11/11 (B2): dice qué falta
   const sh = $('#sheetHost .sheet'); if (sh) sh.classList.toggle('tec-abierto', !!T.on);
   if (anunciar) { const v = $('#tecVoz'); if (v) v.textContent = tecTxtLeido(T); }
   if (T.alCambiar) { try { T.alCambiar(T); } catch (e) { console.error(e); } }
@@ -2553,13 +2635,15 @@ function tecOk() {
   const T = FORM.tec; if (!tecHojaAbierta() || FORM.guardando) return;
   if (T.tecla !== 'guardar') { tecCerrar(); return; }
   if (!T.txt || !tecNum(T.txt)) { tecNo(); return toast('Pon un importe'); }
-  if (T.corta && !(($('#fCategoria') || {}).value || '').trim()) { sentir('aviso'); tecTiembla('#tecCats'); return toast('Elige una categoría'); }
+  if (FORM.mv3) { const f = v3Falta(); if (f) { sentir('aviso'); tecTiembla('#tecCats'); return toast(f === 'Elige en qué' ? 'Elige en qué te lo invierten' : 'Elige una categoría'); } }
+  else if (T.corta && !(($('#fCategoria') || {}).value || '').trim()) { sentir('aviso'); tecTiembla('#tecCats'); return toast('Elige una categoría'); }
   return T.alGuardar ? T.alGuardar() : saveMov();
 }
 function tecAbrirTeclado() { const T = FORM && FORM.tec; if (!T) return; T.on = true; const t = $('#tec'); if (t) t.hidden = false; tecSync(); }
 function tecCerrar() { const T = FORM && FORM.tec; if (!T) return; T.on = false; T.reemplazar = false; const t = $('#tec'); if (t) t.hidden = true; tecSync(); }
 function tecMasDetalles(sinDet) { // sinDet: se abre el cuerpo (compartir, ticket, otra moneda) pero no «Más detalles»
   const T = FORM && FORM.tec; if (!T) return;
+  if (FORM.mv3) { FORM.v3Largo = true; if (!sinDet && FORM.kind === 'mov') { FORM.mfDet = true; const d = $('#mfDet'); if (d) d.hidden = false; const b = $('#mfDetBtn'); if (b) b.setAttribute('aria-expanded', 'true'); } v3Aplicar(); tecCerrar(); sentir('tic'); return; }
   T.corta = false; T.tecla = 'hecho';
   const m = $('#mfMas'); if (m) m.hidden = false;
   const q = $('#deQueField'), sl = $('#deQueSlot'); if (q && sl && !sl.contains(q)) sl.appendChild(q);
@@ -2574,7 +2658,7 @@ function tecVolverAVersion(n) {
   if (F.articulos || (F.comp && F.comp.on)) return toast('Con artículos o un reparto no se puede cambiar de versión aquí');
   const v = (s) => (($(s) || {}).value || ''), id = F.id, imp = v('#fImporte'), tipo = F.tipo;
   const pre = { tipo, importe: imp, categoria: v('#fCategoria'), subcategoria: v('#fSub'), fecha: v('#fFecha'), descripcion: v('#fDesc'), cuentaId: F.cuenta, metaSel: F.metaSel };
-  S.verAnterior = Object.assign({}, S.verAnterior, { importe: Number(n) || 0 }); sentir('tic');
+  const esMov = /^mov/.test(String(n)); S.verAnterior = Object.assign({}, S.verAnterior, esMov ? { movNuevo: Number(String(n).slice(3)) || 0 } : { importe: Number(n) || 0 }); sentir('tic');
   if (!id) return openMovForm(null, pre);
   openMovForm(id);
   // al editar: lo que habías cambiado se mantiene
@@ -2626,36 +2710,38 @@ function openMovForm(id, pre) {
   if (ex && ex.activoId) { FORM.activo = { activo_id: ex.activoId, nombre: ex.categoria, tipo: ex.tipoActivo || '', simbolo: '', moneda: '' }; FORM.partOrig = ex.participaciones == null ? null : Number(ex.participaciones); }
   else if (!ex && pre.activoId && tipoIni === 'Inversión') FORM.activo = { activo_id: pre.activoId, nombre: pre.categoria || '', tipo: pre.tipoActivo || '', simbolo: '', moneda: '' }; // «Invertir más» desde la hoja del activo
   const metodos = cfg().metodosPago || [];
-  const tec = tecladoOn(), impIni = ex ? ex.importe : pre.importe, corta = tec && !ex && !comp && !compDest && (tipoIni === 'Gasto' || tipoIni === 'Ingreso');
-  if (tec) FORM.tec = { on: !ex, txt: tecTxtDe(impIni), neg: tecNum(impIni) < 0, reemplazar: !!tecTxtDe(impIni), corta, tecla: corta ? 'guardar' : 'hecho' };
+  const mv3 = movV3() && !comp && !compDest; FORM.mv3 = mv3; if (mv3) { FORM.vista = vistaDe(tipoIni, ex ? ex.categoria : pre.categoria); FORM.v3Act = ''; }
+  const tec = tecladoOn(), impIni = ex ? ex.importe : pre.importe, corta = tec && !ex && !comp && !compDest && (mv3 ? FORM.vista !== 'a' : (tipoIni === 'Gasto' || tipoIni === 'Ingreso'));
+  if (tec) FORM.tec = { on: !ex, txt: tecTxtDe(impIni), neg: tecNum(impIni) < 0, reemplazar: !!tecTxtDe(impIni), corta, tecla: corta ? 'guardar' : 'hecho', sinNeg: mv3 && FORM.vista === 'r' };
   const v2 = apuntarV2(), fechaIni = ex ? ex.fecha : (pre.fecha || todayISO()), catIni = ex ? ex.categoria : (pre.categoria || '');
   // 28/11 (docs/53 tanda 10): lo de menos va en «Más detalles»: el tipo (al crear), la nota de ahorros, inversiones, deudas y pagos fijos, y el método de pago
-  const tipoEnDet = v2 && !ex && !comp;
+  const tipoEnDet = v2 && !ex && !comp && !mv3;
   const tipoHtml = '<label>Tipo</label><div class="type-toggle" id="tipoToggle">' +
     TIPOS_FORM.map((t) => '<button type="button" data-t="' + t + '" class="' + (t === tipoIni || (t === 'Gasto' && tipoIni === 'Factura') ? 'active' : '') + '" ' + act('pickTipo', t) + '>' + tipoTxt(t) + '</button>').join('') + '</div>';
   const metodoHtml = '<div class="field"><label>Método de pago <span class="hint">· opcional</span></label><select id="fMetodo"><option value="">—</option>' +
     metodos.concat(ex && ex.metodoPago && metodos.indexOf(ex.metodoPago) < 0 ? [ex.metodoPago] : []).map((mm) => '<option ' + (ex && ex.metodoPago === mm ? 'selected' : '') + '>' + escapeHtml(mm) + '</option>').join('') + '</select></div>'; // barrido 08/11: no se pierde la que ya no está en tu lista
-  FORM.mfDet = v2 && !!(ex && (ex.metodoPago || (DESC_EN_DET.indexOf(tipoIni) >= 0 && ex.descripcion)));
+  FORM.mfDet = v2 && !!(ex && (ex.metodoPago || (DESC_EN_DET.indexOf(tipoIni) >= 0 && ex.descripcion) || (mv3 && ex.tipo === 'Factura')));
   const antesChip = compararOn() && !VERSIONES.importe.cerrada && !comp && !compDest ? '<button type="button" class="tec-antes" ' + act('tecVersion', tec ? 1 : 0) + '>' + ic('swap') + (tec ? 'Antes' : 'Teclado nuevo') + '</button>' : '';
+  const antesMov = (compararOn() || versionIdx('movNuevo') > 0) && apuntarV2() && tecladoOn() && !comp && !compDest ? '<button type="button" class="tec-antes mv-antes" ' + act('tecVersion', mv3 ? 'mov1' : 'mov0') + '>' + ic('swap') + (mv3 ? 'Antes' : 'Pantalla nueva') + '</button>' : '';
   openSheet(
-    '<div class="handle"></div><div class="tec-cab"><h2 id="movFormTit">' + (comp ? 'Gasto compartido' : ex ? 'Editar movimiento' : tituloNuevoMov(tipoIni)) + '</h2>' + antesChip + '</div>' +
+    '<div class="handle"></div><div class="tec-cab"><h2 id="movFormTit">' + (comp ? 'Gasto compartido' : ex ? 'Editar movimiento' : tituloNuevoMov(tipoIni)) + '</h2>' + antesChip + antesMov + '</div>' +
     (!ex && !compDest && ticketsDisponible() && ticketsUso().quedan !== 0 ? '<button type="button" class="comp-toggle tk-btn" ' + act('ticketFoto') + '>' + ic('camera') + '<span>Leer un ticket con una foto' + (ticketsPocos() ? ' · quedan ' + ticketsUso().quedan : '') + '</span>' + badge('ticket') + '</button>' : '') +
-    (ex && !comp ? '<div class="edit-aviso">Estás cambiando un movimiento que ya existe. <button type="button" class="link" ' + act('movDuplicar', ex.id) + '>Apuntar uno nuevo igual</button></div>' : '') +
+    (ex && !comp && !mv3 ? '<div class="edit-aviso">Estás cambiando un movimiento que ya existe. <button type="button" class="link" ' + act('movDuplicar', ex.id) + '>Apuntar uno nuevo igual</button></div>' : '') +
     (!comp && compartidosDisponible() && (ex || (apuntarV2() && !compDest)) ? '<button type="button" class="btn sm ghost comp-arriba' + (apuntarV2() ? ' block-v2' : '') + '" id="compArriba"' + (TIPOS_COMPARTIBLES.indexOf(tipoIni) >= 0 ? '' : ' hidden') + ' ' + act('compOnTop') + '>' + ic('users') + ' <span id="compArribaTxt">' + compArribaTxt(tipoIni) + '</span></button>' : '') +
-    (tec ? tecCampoHtml(FORM.tec) + monBoxMov(ex, comp, tipoIni) + (corta ? tecRapidoHtml(tipoIni, catIni, fechaIni, v2 ? deQueHtml(ex, pre) : '') : '') + '<div id="mfMas"' + (corta ? ' hidden' : '') + '>'
+    (tec ? tecCampoHtml(FORM.tec) + monBoxMov(ex, comp, tipoIni) + (mv3 ? vistasHtml() + tecRapidoV3(FORM.vista, catIni, fechaIni, deQueHtml(ex, pre)) + (!ex && cuentasCfg().length >= 2 ? '<button type="button" class="link mv-entre" ' + act('v3Traspaso') + '>' + ic('swap') + ' Entre mis cuentas</button>' : '') : corta ? tecRapidoHtml(tipoIni, catIni, fechaIni, v2 ? deQueHtml(ex, pre) : '') : '') + '<div id="mfMas"' + (mv3 ? ' class="mv3 v-' + FORM.vista + (FORM.mfDet ? ' det' : '') + '"' : corta ? ' hidden' : '') + '>'
       : '<div class="field"><label>Importe (' + sym() + ') <span class="hint">· en negativo si es una devolución</span></label><input id="fImporte" class="importe-grande" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="' + importeCampo(ex ? ex.importe : pre.importe) + '" ' + onInput('onImporteInput') + '></div>' + monBoxMov(ex, comp, tipoIni) + '<div>') +
-    (v2 ? (tipoEnDet ? '' : '<div class="field">' + tipoHtml + '</div>') + '<div id="fijoBox" class="fijo-box">' + fijoHtml() + '</div>' : '<div class="field">' + tipoHtml + '<div id="fijoBox">' + fijoHtml() + '</div></div>') +
+    (v2 ? ((tipoEnDet || mv3) ? '' : '<div class="field">' + tipoHtml + '</div>') + (mv3 ? '' : '<div id="fijoBox" class="fijo-box">' + fijoHtml() + '</div>') : '<div class="field">' + tipoHtml + '<div id="fijoBox">' + fijoHtml() + '</div></div>') +
     '<div id="invFields">' + invFieldsHtml(tipoIni, ex ? ex.tipoActivo : '') + '</div>' +
     '<div class="field" id="catField"><label id="catLabel">' + catLabel(tipoIni) + '</label><div id="catChips">' + chipsHtml(tipoIni, ex ? ex.categoria : (pre.categoria || '')) + '</div>' +
     '<input id="fCategoria" type="text" placeholder="…o escribe otra" value="' + escapeHtml(ex ? ex.categoria : (pre.categoria || '')) + '" ' + onInput('onCatInput') + '><div id="catAviso"></div></div>' +
     '<div class="field" id="compField">' + compFieldHtml() + '</div>' +
     '<div class="field" id="subField">' + subFieldHtml(ex ? ex.categoria : (pre.categoria || ''), ex ? ex.subcategoria : (pre.subcategoria || '')) + '</div>' +
     '<div id="retField">' + retFieldHtml(tipoIni, ex ? ex.categoria : (pre.categoria || '')) + '</div>' +
-    '<div class="field"><label>Fecha</label><input id="fFecha" type="date" value="' + (ex ? ex.fecha : (pre.fecha || todayISO())) + '" ' + onChange('onFechaChange') + '></div>' +
+    '<div class="field f-fecha"><label>Fecha</label><input id="fFecha" type="date" value="' + (ex ? ex.fecha : (pre.fecha || todayISO())) + '" ' + onChange('onFechaChange') + '></div>' +
     '<div id="cuentaField">' + cuentaFieldHtml() + '</div>' +
     (v2 ? '<div id="deQueSlot">' + (corta ? '' : deQueHtml(ex, pre)) + '</div>' : '<div class="field"><label>Descripción <span class="hint">· opcional</span></label><input id="fDesc" type="text" placeholder="Nota rápida (p. ej. Mercadona)" value="' + escapeHtml(ex ? ex.descripcion : (pre.descripcion || '')) + '" ' + onInput('onDescInput') + '><div id="reglaBox"></div></div>') +
     (v2 ? '<button type="button" class="link mf-det-btn" id="mfDetBtn" aria-expanded="' + FORM.mfDet + '" aria-controls="mfDet" ' + act('mfDetToggle') + '>' + (FORM.mfDet ? 'Menos detalles' : 'Más detalles') + ' ' + ic('chevD') + '</button>' +
-      '<div id="mfDet" class="mf-det"' + (FORM.mfDet ? '' : ' hidden') + '>' + (tipoEnDet ? '<div class="field">' + tipoHtml + '</div>' : '') + '<div id="deQueDet"></div>' + metodoHtml + '</div>' : metodoHtml) +
+      '<div id="mfDet" class="mf-det"' + (FORM.mfDet ? '' : ' hidden') + '>' + (mv3 ? '<div id="fijoBox" class="fijo-box">' + fijoHtml() + '</div>' + repiteHtml() : '') + (tipoEnDet ? '<div class="field">' + tipoHtml + '</div>' : '') + '<div id="deQueDet"></div>' + metodoHtml + '</div>' : metodoHtml) +
     '<div id="artField">' + artFieldHtml(comp || ex) + '</div></div>' +
     // 26/11: «Convertir en traspaso» y «Eliminar» van antes de la barra fija «Cancelar · Guardar» (debajo quedaban medio tapados)
     (comp ? (puedeEditarComp(comp) ? '<button class="btn danger block" style="margin-top:10px;" ' + act('deleteComp') + '>' + ic('trash') + ' Eliminar gasto compartido</button>' : '<div class="rec-hint" style="margin-top:10px;">' + AVISO_PERMISO + '</div>')
@@ -2665,6 +2751,7 @@ function openMovForm(id, pre) {
     (tec ? tecladoHtml(FORM.tec) : '')
   );
   syncCatField(); refrescarCatAviso(); if (v2) { deQueRefrescar(); deQueSitio(); }
+  if (mv3) v3Aplicar();
   if (tec) tecSync();
   if (FORM.activo && FORM.activo.activo_id) cargarPreview();
   if (!ex && !tec) setTimeout(() => { const el = $('#fImporte'); if (el) el.focus(); }, 80);
@@ -2686,6 +2773,11 @@ async function saveMov() {
   const subcategoria = esG ? ((($('#fSub') || {}).value || '').trim() || null) : null;
   if (!isFinite(importe) || importe === 0) { marcarCampo('#fImporte'); return toast('Pon un importe válido'); }
   if (!categoria) { marcarCampo('#catField'); return toast(FORM.tipo === 'Inversión' ? 'Escribe o elige el activo' : 'Elige o escribe una categoría'); }
+  const repite = FORM.mv3 && !FORM.id && (FORM.vista === 'g' || FORM.vista === 'i') ? (($('#fRepite') || {}).value || '') : '';
+  const repNombre = repite ? (FORM.tipo === 'Ingreso' ? categoria : (subcategoria || ($('#fDesc') || {}).value || '').trim()) : '';
+  if (repite && !repNombre) return toast('Dime qué recibo es en «¿De qué?»');
+  const sbAct = FORM.mv3 && !FORM.id && FORM.tipo === 'Ingreso' && (ingStd(categoria) || {}).n === 'Saveback' ? (FORM.v3Act || '') : '';
+  if (FORM.mv3 && !FORM.id && FORM.tipo === 'Ingreso' && (ingStd(categoria) || {}).n === 'Saveback' && !sbAct) return toast('Elige en qué te lo invierten');
   const tipoActivo = FORM.tipo === 'Inversión' ? (auto ? tipoActivoDe(FORM.activo) : (($('#fTipoActivo') || {}).value || '')) : '';
   if (FORM.tipo === 'Inversión' && !tipoActivo) return toast('Elige el tipo de activo');
   if (!fecha) return toast('Elige una fecha');
@@ -2774,7 +2866,15 @@ async function saveMov() {
       guardarMovAlInstante(nuevoIdMov(), ing, false, true);
     }
     if (retTxt != null) retGuardar(movId, retTxt);
-    if (esNuevo && tipoForm === 'Ingreso' && (ingStd(categoria) || {}).n === 'Saveback') savebackAportar(data);
+    if (previo && (esSbIng(previo) || esSbInv(previo)) && (esSbIng(data) || esSbInv(data))) { // tanda 2: editar un saveback cambia también su otra mitad
+      const par = savebackPar(previo);
+      if (par && (data.importe !== previo.importe || data.fecha !== previo.fecha || (data.cuentaId || null) !== (previo.cuentaId || null))) {
+        const nuevo = Object.assign(stripId(par), { importe: data.importe, fecha: data.fecha }); if (data.cuentaId) nuevo.cuentaId = data.cuentaId; else delete nuevo.cuentaId;
+        guardarMovAlInstante(par.id, nuevo, Object.assign({}, par), false).then((ok2) => { if (ok2) toast('Cambiado también en ' + (esSbIng(data) ? 'la inversión' : 'el ingreso')); });
+      }
+    }
+    if (repite && repetirCrear(repite, data, repNombre)) toast('Añadido a «Cobros y pagos fijos»');
+    if (esNuevo && tipoForm === 'Ingreso' && (ingStd(categoria) || {}).n === 'Saveback') { if (sbAct) { saveConfig({ savebackInversion: sbAct }); savebackCrear(sbAct, data); } else savebackAportar(data); }
     if (reglaNueva && guardarRegla(reglaNueva, categoria, tipoForm)) toast('Guardado. Regla creada: «' + normDesc(reglaNueva) + '» → ' + categoria); // solo si se guardó
     if (data.metaId || (data.metaIds && data.metaIds.length) || (S.aportes || []).some((a) => a.movId === movId)) sincronizarAporte(Object.assign({ id: movId }, data));
     if (ponCuenta && categoria) { const pc = cfg().cuentaPorCat || {}, k = normName(categoria); if (pc[k] !== cuentaElegida) saveConfig({ cuentaPorCat: Object.assign({}, pc, { [k]: cuentaElegida }) }); }
@@ -2828,6 +2928,23 @@ function savebackHtml() {
     '<div class="list">' + invs.slice(0, 12).map((n, i) => '<button type="button" class="row tappable" ' + act('savebackElegir', i) + '><span class="grow">' + escapeHtml(n) + '</span><span class="chev">' + ic('chevR') + '</span></button>').join('') + '</div>' +
     '<div class="actions"><button class="btn ghost block" ' + act('closeSheet') + '>Solo el ingreso</button></div>';
 }
+/* Tanda 2 (5/12): un saveback son dos apuntes (ingreso «Saveback» + inversión con la misma fecha e importe). Se buscan SOLO si hay una pareja exacta y única. */
+function esSbIng(m) { return !!m && m.tipo === 'Ingreso' && (ingStd(m.categoria) || {}).n === 'Saveback'; }
+function esSbInv(m) { return !!m && m.tipo === 'Inversión' && normName(m.descripcion || '') === 'saveback'; }
+function savebackPar(m) {
+  if (!esSbIng(m) && !esSbInv(m)) return null;
+  const c = S.movimientos.filter((x) => x.id !== m.id && x.fecha === m.fecha && Math.abs((Number(x.importe) || 0) - (Number(m.importe) || 0)) < 0.005 && (esSbIng(m) ? esSbInv(x) : esSbIng(x)));
+  return c.length === 1 ? c[0] : null;
+}
+function borrarMovPreguntando(id) {
+  const m = S.movimientos.find((x) => x.id === id), par = m && savebackPar(m);
+  if (!par) return borrarMovConDeshacer(id);
+  FORM = { kind: 'savebackDel', id, parId: par.id, esIng: esSbIng(m) };
+  openSheet('<div class="handle"></div><h2>' + (FORM.esIng ? '¿Quito también la inversión?' : '¿Quito también el ingreso?') + '</h2>' +
+    '<div class="rec-hint">' + (FORM.esIng ? 'Este saveback tiene su aportación a la inversión del mismo día y por el mismo importe.' : 'Este saveback tiene su ingreso del mismo día y por el mismo importe.') + '</div>' +
+    '<div class="actions"><button class="btn danger block" ' + act('sbDelDos') + '>Quitar los dos</button><button class="btn ghost block" ' + act('sbDelUno') + '>Solo este</button></div>');
+  return Promise.resolve();
+}
 function savebackCrear(inv, ing) {
   const ult = S.movimientos.filter((m) => m.tipo === 'Inversión' && normName(m.categoria) === normName(inv)).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))[0] || {};
   const d = { tipo: 'Inversión', importe: ing.importe, categoria: inv, fecha: ing.fecha, descripcion: 'Saveback', metodoPago: '', creadoEn: Date.now(), tipoActivo: ult.tipoActivo || '' };
@@ -2878,7 +2995,7 @@ function conMovsPendientes(filas) {
 }
 async function doDeleteMov() {
   const id = FORM.id; closeSheet();
-  await borrarMovConDeshacer(id);
+  await borrarMovPreguntando(id);
 }
 
 /* ============================================================
@@ -5417,6 +5534,7 @@ function insightsHtml() {
    un botón flotante deja ver cómo era antes y volver. Se registra aquí; se quita de la lista cuando ya no haga falta. ---- */
 const VERSIONES = {
   inicio: { txt: 'Inicio', desde: '2026-10-23', cerrada: '2026-10-29', def: 0, variantes: [['nueva', 'Nueva'], ['v2', '22 oct'], ['antes', 'Primera']] }, // «22 oct»: Inicio tal cual estaba antes de la v3
+  movNuevo: { txt: 'Apuntar un movimiento', desde: '2026-12-05', pin: true, variantes: [['nuevo', 'Nueva'], ['antes', 'Antes']] }, // 5/12 (docs/57): 4 tipos (Gasto · Ingreso · Rendimiento · Ahorro e inversión), la misma pantalla para crear y editar
   ventanas: { txt: 'Ventanas', desde: '2026-12-04', variantes: [['nueva', 'Nueva'], ['antes', 'Antes']] }, // 4/12 (docs/62 B4): las cifras y los saltos desde otras pestañas abren una ventana encima
   movGira: { txt: 'Anillo', desde: '2026-12-04', variantes: [['gira', 'Nuevo'], ['antes', 'Antes']] }, // 4/12 (docs/62 A3): el anillo que gira hasta la categoría elegida; «Antes» = el que ya había (movResumen)
   movSel: { txt: 'Selector, anillo y ventanas', desde: '2026-12-04', variantes: [['nuevo', 'Nueva'], ['antes', 'Antes']] }, // 4/12 (docs/62 A1): mes centrado con flechas, el año debajo y el botón del calendario
@@ -5451,6 +5569,7 @@ function versionIdx(k) {
   const v = VERSIONES[k]; if (!v) return 0;
   const sv = (S.verAnterior || {})[k], i = Number(sv) || 0;
   if (v.cerrada) return sv != null && i >= 0 && i < v.variantes.length ? i : (v.def || 0);
+  if (v.pin) return i > 0 && i < v.variantes.length ? i : 0; // 5/12: solo cambia si se pulsó «Antes» (o lo fijan las pruebas), aunque el botón «Antes» de Tú esté apagado
   return compararOn() && i > 0 && i < v.variantes.length ? i : 0;
 }
 function apuntarV2() { return versionDe('apuntar') === 'v2'; }
@@ -15618,7 +15737,9 @@ const H = {
   movMore: () => { movTraerMas(); },
   openMovForm: ([id], el) => { if (el && el.parentNode && el.parentNode.classList && el.parentNode.classList.contains('abierta')) { cerrarSwipe(el.parentNode); return; } S._volverGrupo = null; openMovForm(id || null); },
   movDuplicar: ([id]) => { const m = S.movimientos.find((x) => x.id === id); $$('.swipe.abierta').forEach(cerrarSwipe); if (!m) return; S._volverGrupo = null; openMovForm(null, { tipo: m.tipo, importe: m.importe, categoria: m.categoria, fecha: todayISO(), descripcion: m.descripcion, cuentaId: m.cuentaId }); toast('Copia lista: revisa y guarda'); },
-  movBorrar: ([id]) => { borrarMovConDeshacer(id); },
+  movBorrar: ([id]) => { borrarMovPreguntando(id); },
+  sbDelDos: async () => { const f = FORM; if (!f || f.kind !== 'savebackDel') return; closeSheet(); await borrarMovConDeshacer(f.parId); await borrarMovConDeshacer(f.id); },
+  sbDelUno: async () => { const f = FORM; if (!f || f.kind !== 'savebackDel') return; closeSheet(); await borrarMovConDeshacer(f.id); },
   pickFijo: ([v]) => {
     if (!esGastoForm()) return;
     FORM.tipo = v === '1' ? 'Factura' : 'Gasto'; if (v === '1') verBadge('fijo');
@@ -15631,7 +15752,7 @@ const H = {
   pickTipo: ([t], el) => { { const mb = $('#monBox'); if (mb) mb.hidden = !(t === 'Gasto' || t === 'Factura'); }
     if (t === 'Gasto' && FORM.tipo === 'Factura') return; // ya es un gasto (fijo)
     FORM.tipo = t;
-    if (FORM.tec) setTimeout(() => tecSync(), 0);
+    if (FORM.tec) setTimeout(() => { tecSync(); if (tecCatsSolo(FORM.tipo) || $('#tecRendBox')) tecCatsPintar((($('#fCategoria') || {}).value) || ''); }, 0);
     const tit = $('#movFormTit'); if (tit && !FORM.id && !FORM.compId && /^Nuev|^Apartar|^Pago de deuda/.test(tit.textContent)) tit.textContent = tituloNuevoMov(t);
     $$('#tipoToggle button').forEach((b) => b.classList.toggle('active', b.getAttribute('data-t') === t));
     const fb = $('#fijoBox'); if (fb) { fb.innerHTML = fijoHtml(); animarSegmentados(fb); }
@@ -15678,7 +15799,22 @@ const H = {
   tecK: ([k]) => { const largo = H.tecK._largo; H.tecK._largo = false; if (largo && k === 'del') return; tecPulsar(k); }, // tras mantener «Borrar», su propio toque no cuenta
   tecAbrir: () => { if (!FORM || !FORM.tec) return; if (!FORM.tec.on) { tecAbrirTeclado(); sentir('tic'); } },
   tecMas: () => tecMasDetalles(),
-  mfDetToggle: () => { if (!FORM || (FORM.kind !== 'mov' && FORM.kind !== 'traspaso')) return; FORM.mfDet = !FORM.mfDet; const d = $('#mfDet'), b = $('#mfDetBtn'); if (d) d.hidden = !FORM.mfDet; if (b) { b.setAttribute('aria-expanded', String(FORM.mfDet)); b.firstChild.nodeValue = (FORM.mfDet ? 'Menos detalles' : 'Más detalles') + ' '; } sentir('tic'); },
+  v3Vista: ([v]) => {
+    if (!FORM || !FORM.mv3 || FORM.vista === v) return;
+    const inp = $('#fCategoria'), cat = (inp ? inp.value : '').trim(), antes = FORM.tipo;
+    const tipo = v === 'g' ? 'Gasto' : v === 'a' ? (['Ahorro', 'Inversión', 'Deuda'].indexOf(antes) >= 0 ? antes : 'Ahorro') : 'Ingreso';
+    const vale = !!cat && (v === 'r' ? antes === 'Ingreso' && esCatRend(cat) : v === 'i' ? antes === 'Ingreso' && !esCatRend(cat) : v === 'g' && (antes === 'Gasto' || antes === 'Factura'));
+    FORM.vista = v; sentir('tic');
+    if (!vale) { if (inp) inp.value = ''; FORM.v3Act = ''; FORM.v3Otro = false; }
+    H.pickTipo([tipo], null); v3Aplicar();
+  },
+  v3Traspaso: () => { if (!FORM || !FORM.mv3) return; const imp = Math.abs(numCampo((($('#fImporte') || {}).value) || '')) || 0, desde = FORM.cuenta; S._volverGrupo = null; openTraspasoForm(null, { importe: imp || undefined, desde: desde || undefined }); },
+  v3Repite: (_a, el) => { if (!FORM || !FORM.mv3) return; if (FORM.vista === 'g') { FORM.tipo = el.value ? 'Factura' : 'Gasto'; const fb = $('#fijoBox'); if (fb) { fb.innerHTML = fijoHtml(); animarSegmentados(fb); } refrescarSub(); } sentir('tic'); },
+  v3Sub: ([t]) => { if (!FORM || !FORM.mv3 || FORM.tipo === t) return; sentir('tic'); H.pickTipo([t], null); v3Aplicar(); },
+  v3Activo: ([n]) => { if (!FORM || !FORM.mv3) return; const div = ((ingStd((($('#fCategoria') || {}).value) || '') || {}).n) === 'Dividendos'; FORM.v3Act = div && FORM.v3Act === n ? '' : n; FORM.v3Otro = false; if (div) { const d = $('#fDesc'); if (d) d.value = FORM.v3Act; } const c = $('#v3Campo'); if (c) c.innerHTML = v3CampoHtml(FORM.vista, (($('#fCategoria') || {}).value) || ''); sentir('tic'); tecSync(); },
+  v3ActivoOtro: () => { if (!FORM || !FORM.mv3) return; FORM.v3Otro = true; FORM.v3Act = ''; const c = $('#v3Campo'); if (c) c.innerHTML = v3CampoHtml(FORM.vista, (($('#fCategoria') || {}).value) || ''); const i = $('#v3ActOtro'); if (i) i.focus(); tecSync(); },
+  v3ActOtroInput: (_a, el) => { if (FORM) { FORM.v3Act = el.value.trim(); tecSync(); } },
+  mfDetToggle: () => { if (!FORM || (FORM.kind !== 'mov' && FORM.kind !== 'traspaso')) return; FORM.mfDet = !FORM.mfDet; { const mm = $('#mfMas'); if (mm) mm.classList.toggle('det', !!FORM.mfDet); } if (FORM.mv3 && FORM.mfDet && FORM.tec && FORM.tec.on) { FORM.v3Largo = true; v3Aplicar(); tecCerrar(); } const d = $('#mfDet'), b = $('#mfDetBtn'); if (d) d.hidden = !FORM.mfDet; if (b) { b.setAttribute('aria-expanded', String(FORM.mfDet)); b.firstChild.nodeValue = (FORM.mfDet ? 'Menos detalles' : 'Más detalles') + ' '; } sentir('tic'); },
   // «Compartir» en el teclado corto: abre los detalles con lo de compartir ya activado
   tecCompartir: () => { tecMasDetalles(true); H.compOn(); setTimeout(() => { const f = $('#compField'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); },
   // «Compartir este gasto» arriba de un gasto ya apuntado

@@ -68,6 +68,18 @@ let malos = 0; const mal = (m) => { malos++; console.log('  MAL ' + m); };
   await p.evaluate(() => { const b = document.querySelector('#sheetHost [data-click^="jsConfirmar|u"]'); if (b) b.click(); }); await p.waitForTimeout(400);
   await p.screenshot({ path: path.join(OUT, 'juntos-saldos-confirmar.png') });
   const js = await p.evaluate(() => ({ filas: document.querySelectorAll('#sheetHost .jv-saldo').length, conf: /Confirmas/.test((document.querySelector('#sheetHost') || {}).textContent || '') })); console.log('saldos', JSON.stringify(js)); if (!js.filas) mal('la hoja de «Te deben» no sale');
+  // 2d) Ingreso nuevo: ¿dónde se marca Saveback / Cashback?
+  if (ARG.ingreso) {
+    await p.evaluate(() => { const A = window.__APP__; A.H.closeSheet([]); A.S.tab = 'movimientos'; A.render(); }); await p.waitForTimeout(500);
+    await p.evaluate(() => { const A = window.__APP__; A.H.openMovForm([]); }); await p.waitForTimeout(800);
+    await p.evaluate(() => { try { window.__APP__.H.pickTipo(['Ingreso'], null); } catch (e) {} }); await p.waitForTimeout(500);
+    await p.screenshot({ path: path.join(OUT, 'ingreso.png') });
+    console.log('chips', JSON.stringify(await p.evaluate(() => [...document.querySelectorAll('#sheetHost .chip, #sheetHost .tec-cat, #sheetHost button')].map((b) => b.textContent.trim()).filter(Boolean).slice(0, 40))));
+  }
+  if (ARG.ingreso) {
+    await p.evaluate(() => { const A = window.__APP__; A.H.closeSheet([]); A.S.movimientos = A.S.movimientos.concat([{ id: 'mEd1', fecha: '2026-12-02', tipo: 'Ingreso', categoria: 'Saveback', descripcion: 'Trade Republic', importe: 15 }]); A.H.openMovForm(['mEd1']); }); await p.waitForTimeout(900);
+    await p.screenshot({ path: path.join(OUT, 'editar-ingreso.png') });
+  }
   // 3) Calendario
   await p.evaluate(() => { const A = window.__APP__; A.S.db.rpc = async (n) => (n === 'calendario_enlace' ? 'a'.repeat(64) : null); window.SUPABASE_CONFIG = Object.assign({}, window.SUPABASE_CONFIG, { url: 'https://abc.supabase.co' }); A.H.closeSheet([]); }); await p.waitForTimeout(500);
   await p.evaluate(() => window.__APP__.H.calEnlaceAbrir([])); await p.waitForTimeout(900);

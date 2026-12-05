@@ -3,7 +3,7 @@ const { makeEnv, sleep } = require('./harness.js');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 console.error = () => {};
 (async () => {
-  const e = makeEnv({ version: { movSel: 0, ventanas: 0, movGira: 0, movResumen: 2 }, cfg: { app: { nombre: 'Lucía' }, meta: { onboarded: true } }, session: { user: { email: 'a@a.com', id: 'uYo' } } });
+  const e = makeEnv({ version: { apuntar: 0, importe: 0, movNuevo: 1, movSel: 0, ventanas: 0, movGira: 0, movResumen: 2 }, cfg: { app: { nombre: 'Lucía' }, meta: { onboarded: true } }, session: { user: { email: 'a@a.com', id: 'uYo' } } });
   await sleep(150);
   const A = e.w.__APP__, H = A.H, S = A.S, doc = e.doc;
   S.tab = 'movimientos'; S.movPeriodo = 'm:2026-10'; A.render(); await sleep(60);
