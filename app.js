@@ -2467,7 +2467,19 @@ function tecCatsInner(tipo, cat) {
     '<button type="button" class="tec-cat mas" ' + act('tecMas') + '><span class="chip-cat-ic" aria-hidden="true">' + ic('more') + '</span><span class="tec-cat-n">Más</span></button>';
 }
 function tecCatsTodasHtml(cat, tipo) { const ci = categoriasPorTipo('Ingreso'), todas = tipo === 'Ingreso' ? (ci.length ? ci : OB_INGRESOS_SERIE) : catsPorUso(); return todas.map((c) => '<button type="button" class="tec-cat' + (c === cat ? ' on' : '') + '" ' + act('tecCat', c) + '>' + tecCatIcHtml(tipo, c) + '<span class="tec-cat-n">' + escapeHtml(c) + '</span></button>').join(''); }
+// 5/12: en un ingreso nuevo, fila a la vista «Del banco o broker» con Cashback, Saveback, Intereses y Dividendos (antes solo salían al abrir «···» o «Más detalles»)
+function tecRendInner(cat) {
+  const hay = categoriasPorTipo('Ingreso'), lista = hay.length ? hay : OB_INGRESOS_SERIE;
+  return ['Cashback', 'Saveback', 'Intereses', 'Dividendos'].filter((n) => lista.some((x) => normName(x) === normName(n))).map((n) => '<button type="button" class="chip tec-rend-c' + (normName(cat) === normName(n) ? ' active' : '') + '" aria-pressed="' + (normName(cat) === normName(n)) + '" ' + act('tecCat', n) + '>' + escapeHtml(n) + '</button>').join('');
+}
+function tecRendDentro(tipo, cat) {
+  if (!tecCatsSolo(tipo) || tipo !== 'Ingreso') return '';
+  const dentro = tecRendInner(cat); if (!dentro) return '';
+  return '<span class="tec-rend-t">Del banco o broker ' + infoI('Cashback: te devuelven dinero de lo que gastas. Saveback: te invierten un trozo de lo que gastas (como Trade Republic). Intereses y dividendos: lo que te paga tu dinero.') + '</span><div class="tec-rend-f" id="tecRend">' + dentro + '</div>';
+}
+function tecRendHtml(tipo, cat) { const d = tecRendDentro(tipo, cat); return '<div class="tec-rend" id="tecRendBox"' + (d ? '' : ' hidden') + '>' + d + '</div>'; }
 function tecCatsPintar(c) {
+  const rb = $('#tecRendBox'); if (rb) { const d = tecRendDentro(FORM && FORM.tipo, c); rb.innerHTML = d; rb.hidden = !d; }
   const box = $('#tecCats'); if (!box || !tecCatsSolo(FORM && FORM.tipo)) return;
   box.innerHTML = tecCatsInner(FORM.tipo, c); const n = $('#tecCatSel'); if (n) n.textContent = c || 'Elige una categoría';
   const t = $('#tecCatTodas'); if (t) { t.hidden = true; t.innerHTML = ''; }
@@ -2475,7 +2487,7 @@ function tecCatsPintar(c) {
 function tecRapidoHtml(tipo, cat, fecha, dq) {
   const cu = hayVariasCuentas() ? cuentaPorId(FORM.cuenta) || cuentasCfg()[0] : null, solo = tecCatsSolo(tipo), v2 = apuntarV2();
   return '<div id="tecRapido"><div class="tec-cats' + (solo ? ' solo' : '') + '" id="tecCats" role="group" aria-label="Categoría">' + tecCatsInner(tipo, cat) + '</div>' +
-    (solo ? '<div class="tec-cat-sel" id="tecCatSel" aria-live="polite">' + escapeHtml(cat || 'Elige una categoría') + '</div><div class="tec-todas" id="tecCatTodas" hidden></div>' : '') + (dq || '') +
+    (solo ? '<div class="tec-cat-sel" id="tecCatSel" aria-live="polite">' + escapeHtml(cat || 'Elige una categoría') + '</div><div class="tec-todas" id="tecCatTodas" hidden></div>' : '') + tecRendHtml(tipo, cat) + (dq || '') +
     '<div class="tec-linea"><label class="chip tec-fecha">' + ic('calendar') + '<span id="tecFechaTxt">' + escapeHtml(tecFechaTxt(fecha)) + '</span><input type="date" id="tecFecha" aria-label="Fecha" value="' + escapeHtml(fecha) + '" ' + onChange('tecFecha') + '></label>' +
       (cu ? '<button type="button" class="chip tec-cuenta" id="tecCuenta" aria-label="Cuenta: ' + escapeHtml(cu.nombre) + '. Toca para cambiarla" ' + act('tecCuenta') + '><span class="dot" style="background:' + colorCuenta(cu) + '"></span>' + escapeHtml(cu.nombre) + '</button>' : '') +
       (!v2 && tipo === 'Gasto' && compartidosDisponible() ? '<button type="button" class="chip tec-comp" ' + act('tecCompartir') + '>' + ic('users') + 'Compartir</button>' : '') +
@@ -15631,7 +15643,7 @@ const H = {
   pickTipo: ([t], el) => { { const mb = $('#monBox'); if (mb) mb.hidden = !(t === 'Gasto' || t === 'Factura'); }
     if (t === 'Gasto' && FORM.tipo === 'Factura') return; // ya es un gasto (fijo)
     FORM.tipo = t;
-    if (FORM.tec) setTimeout(() => tecSync(), 0);
+    if (FORM.tec) setTimeout(() => { tecSync(); if (tecCatsSolo(FORM.tipo) || $('#tecRendBox')) tecCatsPintar((($('#fCategoria') || {}).value) || ''); }, 0);
     const tit = $('#movFormTit'); if (tit && !FORM.id && !FORM.compId && /^Nuev|^Apartar|^Pago de deuda/.test(tit.textContent)) tit.textContent = tituloNuevoMov(t);
     $$('#tipoToggle button').forEach((b) => b.classList.toggle('active', b.getAttribute('data-t') === t));
     const fb = $('#fijoBox'); if (fb) { fb.innerHTML = fijoHtml(); animarSegmentados(fb); }

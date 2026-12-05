@@ -3648,3 +3648,9 @@ html[data-look="nuevo"] .jv-saldo-v { font-family: var(--font-display); font-siz
 html[data-look="nuevo"] .jv-saldo-bt { display: flex; gap: 8px; margin-top: 12px; }
 html[data-look="nuevo"] .jv-saldo-bt .btn { flex: 1; min-height: 44px; }
 html[data-look="nuevo"] .jv-saldo-q { margin-top: 12px; font-weight: 600; line-height: 1.35; }
+
+/* 5/12 · «Del banco o broker» en un ingreso nuevo: Cashback, Saveback, Intereses y Dividendos a la vista */
+html[data-look="nuevo"] .tec-rend { margin: 10px 0 4px; }
+html[data-look="nuevo"] .tec-rend-t { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+html[data-look="nuevo"] .tec-rend-f { display: flex; flex-wrap: wrap; gap: 8px; }
+html[data-look="nuevo"] .tec-rend-c { min-height: 40px; }
