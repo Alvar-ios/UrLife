@@ -60,6 +60,14 @@ let malos = 0; const mal = (m) => { malos++; console.log('  MAL ' + m); };
   await p.screenshot({ path: path.join(OUT, 'compartir-teclado.png') });
   const ct = await p.evaluate(() => { const n = document.querySelector('#sheetHost .tec-num'); return n ? { fs: parseFloat(getComputedStyle(n).fontSize), txt: n.textContent, tec: !!document.querySelector('#sheetHost #tec:not([hidden])') } : null; });
   console.log('compartir', JSON.stringify(ct)); if (!ct || ct.fs < 30 || !ct.tec) mal('la cifra de compartir es pequeña o falta el teclado de la app');
+  // 2c) Debes / Te deben
+  await p.evaluate(() => { const A = window.__APP__, S = A.S; A.H.closeSheet([]); S.compartidos = [{ id: 'c1', grupoId: 'g1', fecha: '2026-12-01', tipo: 'Gasto', categoria: 'Otros', descripcion: 'Cena', importe: 60, pagadoPor: 'uA', reparto: { uYo: 30, uA: 30 }, modo: 'igual', creadoPor: 'uA', createdAt: '2026-12-01T10:00:00Z' }, { id: 'c2', grupoId: 'g1', fecha: '2026-12-02', tipo: 'Gasto', categoria: 'Otros', descripcion: 'Gasolina', importe: 90, pagadoPor: 'uYo', reparto: { uYo: 30, uB: 30, uC: 30 }, modo: 'igual', creadoPor: 'uYo', createdAt: '2026-12-02T10:00:00Z' }]; S.tab = 'juntos'; S.juntosVer = ''; A.render(); }); await p.waitForTimeout(700);
+  await p.screenshot({ path: path.join(OUT, 'juntos-cajas.png'), clip: { x: 0, y: 0, width: 390, height: 420 } });
+  await p.evaluate(() => { const b = document.querySelector('button.jv-ficha.te'); if (b) b.click(); }); await p.waitForTimeout(700);
+  await p.screenshot({ path: path.join(OUT, 'juntos-saldos.png') });
+  await p.evaluate(() => { const b = document.querySelector('#sheetHost [data-click^="jsConfirmar|u"]'); if (b) b.click(); }); await p.waitForTimeout(400);
+  await p.screenshot({ path: path.join(OUT, 'juntos-saldos-confirmar.png') });
+  const js = await p.evaluate(() => ({ filas: document.querySelectorAll('#sheetHost .jv-saldo').length, conf: /Confirmas/.test((document.querySelector('#sheetHost') || {}).textContent || '') })); console.log('saldos', JSON.stringify(js)); if (!js.filas) mal('la hoja de «Te deben» no sale');
   // 3) Calendario
   await p.evaluate(() => { const A = window.__APP__; A.S.db.rpc = async (n) => (n === 'calendario_enlace' ? 'a'.repeat(64) : null); window.SUPABASE_CONFIG = Object.assign({}, window.SUPABASE_CONFIG, { url: 'https://abc.supabase.co' }); A.H.closeSheet([]); }); await p.waitForTimeout(500);
   await p.evaluate(() => window.__APP__.H.calEnlaceAbrir([])); await p.waitForTimeout(900);

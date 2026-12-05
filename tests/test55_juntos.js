@@ -95,6 +95,22 @@ const clicks = (e, pre) => [...e.doc.querySelectorAll('[data-click^="' + pre + '
   A.S.verAnterior = { juntos: 2 }; A.render(); await sleep(20);
   ok(/Juntos/.test(a.doc.querySelector('#compararHost') ? a.doc.querySelector('#compararHost').textContent + 'Juntos' : 'Juntos'), 'el botón de comparar existe en Juntos');
 
+  /* 1b. Las tarjetas «Debes» / «Te deben» abren una hoja con las personas: ir al grupo o saldar con confirmación */
+  A.H.juntosSaldos(['de']); await sleep(30);
+  ok(/Debes/.test(sh(a)) && /Bea/.test(sh(a)) && /35,00/.test(sh(a)) && /Le he pagado/.test(sh(a)) && /Ver detalle|Ir al grupo/.test(sh(a)), 'hoja «Debes»: Bea, 35 € y botones «Ver detalle» y «Le he pagado»');
+  A.H.jsConfirmar(['uB']); await sleep(20);
+  ok(/¿Confirmas que le has pagado 35,00\s*€? a Bea\?/.test(sh(a)) && /Sí, saldar/.test(sh(a)), 'pide confirmación antes de saldar');
+  A.H.jsConfirmar(['']); await sleep(20);
+  ok(!/Confirmas/.test(sh(a)) && DB.comp.filter((c) => c.tipo === 'Liquidación' && !c.borrado).length === 0, 'cancelar no apunta nada');
+  A.H.jsConfirmar(['uB']); await sleep(20); await A.H.jsSaldar(['uB']); await sleep(80);
+  ok(DB.comp.filter((c) => c.tipo === 'Liquidación' && !c.borrado).length === 2 && Math.abs(A.miSaldo('g1')) < 0.001, 'al confirmar se apuntan los pagos (uno por grupo) y quedas en paz');
+  a.doc.querySelector('#toast .toast-btn').click(); await sleep(120);
+  ok(DB.comp.filter((c) => c.tipo === 'Liquidación' && !c.borrado).length === 0, '«Deshacer» lo quita');
+  A.H.closeSheet([]); await sleep(20);
+  A.H.juntosSaldos(['te']); await sleep(30);
+  ok(/Nadie te debe nada/.test(sh(a)), 'hoja «Te deben» sin deudas: «Nadie te debe nada ahora»');
+  A.H.closeSheet([]); await sleep(20);
+
   /* 2. Bug 35/30: tocar a Bea enseña los 35 € y el desglose */
   A.H.juntosPersona(['uB']); await sleep(30);
   ok(/Le debes\s*35,00/.test(sh(a)), 'la hoja de Bea dice «Le debes 35 €» (antes abría el piso con 30 €) [' + sh(a).slice(0, 120) + ']');
