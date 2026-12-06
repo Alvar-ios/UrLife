@@ -1420,3 +1420,7 @@ Voy a añadir # y quitar # movimientos. Se puede deshacer.	I'm going to add # an
 . Coincide con el banco: no añado nada.	. It matches the bank: I'm not adding anything.
 . Corregiré «Pan» al importe y fecha del banco.	. I'll fix «Pan» to the bank's amount and date.
 # – # · # ya coinciden.	# – # · # already match.
+Saldo total	Total balance
+Solo este periodo	This period only
+Según el archivo	According to the file
+Lo que se movió del # al #	What moved from # to #
