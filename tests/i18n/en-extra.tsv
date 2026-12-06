@@ -1342,3 +1342,36 @@ Cambiado también en el ingreso	Also changed in the income
 Este saveback tiene su aportación a la inversión del mismo día y por el mismo importe.	This saveback has its investment contribution on the same day for the same amount.
 Este saveback tiene su ingreso del mismo día y por el mismo importe.	This saveback has its income on the same day for the same amount.
 Mi iPhone ya tiene iOS 27: empezar	My iPhone already has iOS 27: start
+Comparar con el extracto del banco	Compare with the bank statement
+Comparar con el banco	Compare with the bank
+Comparación con el banco	Comparison with the bank
+Elige el extracto de	Pick the statement for
+y te enseño solo lo que no coincide. No se guarda nada hasta que lo confirmes.	and I'll show you only what doesn't match. Nothing is saved until you confirm.
+Coinciden	Match
+Solo en el banco	Only at the bank
+Solo en PalomApp	Only in PalomApp
+# movimientos están en PalomApp y no en el extracto	# entries are in PalomApp but not on the statement
+# movimiento está en PalomApp y no en el extracto	# entry is in PalomApp but not on the statement
+Mira entre las fechas del extracto. Pueden estar repetidos, ser de otra cuenta o no haberse cobrado todavía. Quitar se puede deshacer; Mantener lo deja como está.	Looks within the statement's dates. They may be duplicated, belong to another account or not have been charged yet. Removing can be undone; Keep leaves it as it is.
+el banco tiene # el #	the bank has # on #
+Corregir con el banco	Fix to match the bank
+Corregido con el banco	Fixed to match the bank
+Puede ser esto	It could be this
+No veo ningún movimiento que lo explique	I can't see any entry that explains it
+Gasto de # del #:	Expense of # on #:
+Ingreso de # del #:	Income of # on #:
+¿Ya ha llegado al banco?	Has it reached the bank yet?
+¿Se ha cobrado ya, o está repetido?	Has it been charged yet, or is it a duplicate?
+¿Es correcto?	Is it right?
+¿Es de esta?	Is it from this one?
+está en	is in
+otra cuenta	another account
+. ¿Es de esta?	. Is it from this one?
+veces el mismo gasto de # el #. ¿Está repetido?	times the same expense of # on #. Is it a duplicate?
+veces el mismo ingreso de # el #. ¿Está repetido?	times the same income of # on #. Is it a duplicate?
+# veces el mismo gasto de # el #. ¿Está repetido?	# times the same expense of # on #. Is it a duplicate?
+# veces el mismo ingreso de # el #. ¿Está repetido?	# times the same income of # on #. Is it a duplicate?
+# movimiento es de la fecha del saldo de partida (#) o anteriores, y por eso no cuentan.	# entry is from the starting-balance date (#) or earlier, so it doesn't count.
+# movimientos son de la fecha del saldo de partida (#) o anteriores, y por eso no cuentan.	# entries are from the starting-balance date (#) or earlier, so they don't count.
+: # veces el mismo gasto de # el # ¿Está repetido?	: # times the same expense of # on #. Is it a duplicate?
+: # veces el mismo ingreso de # el # ¿Está repetido?	: # times the same income of # on #. Is it a duplicate?

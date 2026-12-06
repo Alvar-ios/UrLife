@@ -3690,3 +3690,13 @@ html[data-look="nuevo"] .tec-cat.v3 .tec-cat-n { font-size: 10.5px; }
 @media (max-width: 375px) { html[data-look="nuevo"] .tec-cat.v3 .tec-cat-n { font-size: 10px; } }
 html[data-look="nuevo"] .mv-entre { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 10px; font-weight: 600; }
 html[data-look="nuevo"] .mv-entre svg { width: 18px; height: 18px; }
+
+/* 7/12 · «Cuadrar» con pistas y «Comparar con el banco» */
+html[data-look="nuevo"] .cuadra-pistas { margin: 12px 0 4px; padding: 12px 14px; border-radius: 16px; background: var(--surface-2, rgba(127,127,127,.1)); }
+html[data-look="nuevo"] .cuadra-pistas-t { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+html[data-look="nuevo"] .cuadra-pista { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; font-size: 13.5px; line-height: 1.4; border-top: 1px solid var(--border, rgba(127,127,127,.18)); }
+html[data-look="nuevo"] .cuadra-pista:first-of-type { border-top: 0; }
+html[data-look="nuevo"] .cuadra-pista .link { flex: none; min-height: 40px; }
+html[data-look="nuevo"] .cuadra-comp { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; }
+html[data-look="nuevo"] .cuadra-comp svg { width: 16px; height: 16px; }
+html[data-look="nuevo"] .imp-sobra { margin-top: 14px; }
