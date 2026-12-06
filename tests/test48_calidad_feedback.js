@@ -54,7 +54,7 @@ const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   e = await env({ cuentas: [{ id: 'c2', nombre: 'Efectivo', tipo: 'efectivo', saldo: 100, fecha: '2026-10-10', ts: T0 }], comps: [C('k', '2026-10-12', 'yo', 60, { yo: 30, ot: 30 })] });
   ok(igual(saldos(e), [[40, 70]]), 'con una sola cuenta (sin marcar principal) el compartido cuenta en ella');
   e.w.__APP__.H.cuentaVer(['c2']); await sleep(15);
-  ok(/Saldo real · lo que dice tu banco/.test(sh(e)) && /Saldo virtual/.test(sh(e)) && /te deben 30,00 €/.test(sh(e)) && /70,00/.test(sh(e)), 'la ficha con una sola cuenta: real 40, virtual 70 y «te deben 30»');
+  ok(/Saldo real/.test(sh(e)) && /Saldo virtual/.test(sh(e)) && /te deben 30,00 €/.test(sh(e)) && /70,00/.test(sh(e)), 'la ficha con una sola cuenta: real 40, virtual 70 y «te deben 30»');
   e = await env({ comps: [C('k', '2026-10-12', 'ot', 60, { yo: 30, ot: 30 })] });
   e.w.__APP__.H.cuentaVer(['c1']); await sleep(15);
   ok(/debes 30,00 €/.test(sh(e)) && /970,00/.test(sh(e)), 'la ficha cuando debes: «debes 30» y virtual 970');
@@ -62,7 +62,7 @@ const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   ok(!/Saldo virtual/.test(sh(e)), 'la cuenta que no es la principal no enseña saldo virtual (los compartidos van a la principal)');
   e = await env({ cuentas: [{ id: 'c1', nombre: 'Banco', principal: true }], comps: [C('k', '2026-10-12', 'yo', 60, { yo: 30, ot: 30 })] });
   e.w.__APP__.H.cuentaVer(['c1']); await sleep(15);
-  ok(!/Saldo real/.test(sh(e)) && !/Saldo virtual/.test(sh(e)) && /Poner el saldo/.test(sh(e)), 'sin saldo puesto: ni «Saldo real» ni virtual, solo «Poner el saldo»');
+  ok(!/Saldo real/.test(sh(e)) && !/Saldo virtual/.test(sh(e)) && /Añadir tu banco/.test(sh(e)), 'sin saldo puesto: ni «Saldo real» ni virtual, solo «Añadir tu banco»');
   e = await env({ cuentas: [], comps: [C('k', '2026-10-12', 'yo', 60, { yo: 30, ot: 30 })] });
   ok(!!e.doc.querySelector('.hero2'), 'sin ninguna cuenta y con compartidos, Inicio se pinta sin errores');
 

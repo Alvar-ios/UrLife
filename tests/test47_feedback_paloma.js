@@ -29,7 +29,7 @@ const sh = (e) => e.doc.querySelector('#sheetHost').textContent.replace(/\s+/g, 
   ok(Math.abs(real - (1000 + 2000 - 95 - 60 - 40 - 22.5)) < 0.001, 'saldo real: el compartido que pagaste baja entero (22,50), como en el banco (' + real + ')');
   ok(Math.abs(virt - real - 11.25) < 0.001, 'saldo virtual: suma lo que te debe la otra persona (11,25)');
   H.cuentaVer(['c1']); await sleep(20);
-  ok(/Saldo real · lo que dice tu banco/.test(sh(e)) && /Saldo virtual/.test(sh(e)) && /te deben 11,25 €/.test(sh(e)), 'la ficha: saldo real arriba y el virtual aparte, explicado');
+  ok(/Saldo real/.test(sh(e)) && /Saldo virtual/.test(sh(e)) && /te deben 11,25 €/.test(sh(e)), 'la ficha: saldo real arriba y el virtual aparte, explicado');
   H.closeSheet([]); await sleep(260);
   // al saldar, entra el Bizum: el real sube y el virtual no cambia
   S.compartidos.push({ id: 'k2', grupoId: 'g1', tipo: 'Liquidación', importe: 11.25, fecha: ym + '-01', pagadoPor: ella, reparto: { [yo]: 11.25 }, createdAt: new Date().toISOString() });

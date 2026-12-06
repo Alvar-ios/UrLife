@@ -1426,3 +1426,62 @@ Según el archivo	According to the file
 Lo que se movió del # al #	What moved from # to #
 PalomApp tras los cambios	PalomApp after the changes
 Ahora: #	Now: #
+Calculado desde el saldo del #. Es lo que debería decir tu banco.	Calculated from the balance on #. It's what your bank should say.
+Cuadrado el #. Es lo que debería decir tu banco.	Matched on #. It's what your bank should say.
+Sin fecha de partida: toca «Cuadrar» para que empiece a calcular. Es lo que debería decir tu banco.	No starting date: tap «Match» so it starts calculating. It's what your bank should say.
+Aún no está puesto	Not set yet
+Añadir tu banco	Add your bank
+¿Cuánto tienes hoy en esta cuenta?	How much do you have in this account today?
+Y el extracto	And the statement
+Desde hoy sumo y resto lo que apuntes. El extracto es opcional: trae tu historial para ver en qué gastabas.	From today I add and subtract what you log. The statement is optional: it brings your history so you can see what you spent on.
+Guardar y subir extracto	Save and upload statement
+¿Qué saldo pone tu banco hoy?	What balance does your bank show today?
+Tu banco tiene más que PalomApp: falta algún ingreso o sobra algún gasto en PalomApp.	Your bank has more than PalomApp: an income is missing or an expense is extra in PalomApp.
+Tu banco tiene menos que PalomApp: falta algún gasto o sobra algún ingreso en PalomApp.	Your bank has less than PalomApp: an expense is missing or an income is extra in PalomApp.
+Revisión sencilla	Quick check
+Busco yo el error en tus movimientos	I look for the mistake in your transactions
+Con extracto	With statement
+Subes el extracto del banco y lo comparo	Upload your bank statement and I'll compare it
+Ajustar el saldo sin revisar	Adjust the balance without checking
+La diferencia se queda como ajuste: no cuenta como gasto ni como ingreso, y desde hoy la app parte del saldo del banco.	The difference stays as an adjustment: it doesn't count as an expense or income, and from today the app starts from the bank's balance.
+Está apuntado # veces el mismo día. Quitando uno, cuadra.	It's logged # times on the same day. Removing one, it matches.
+Es justo la diferencia. ¿No se ha cobrado, o está repetido? Quitándolo, cuadra.	It's exactly the difference. Hasn't it been charged, or is it duplicated? Removing it, it matches.
+Es justo la diferencia. ¿Aún no ha llegado al banco, o está repetido? Quitándolo, cuadra.	It's exactly the difference. Hasn't it reached the bank yet, or is it duplicated? Removing it, it matches.
+Juntos suman la diferencia. ¿Sobran los dos?	Together they add up to the difference. Are both extra?
+Está apuntado en	It's logged in
+otra cuenta	another account
+. Pasándolo a esta, cuadra.	. Moving it to this one, it matches.
+Pasarlo a esta cuenta	Move it to this account
+Quitarlo	Remove it
+Quitar los dos	Remove both
+He encontrado esto	I found this
+También puede ser	It could also be
+Pistas	Clues
+¿Salir de cuadrar?	Leave matching?
+Se pierde la revisión. Lo que ya has arreglado se queda guardado.	The review will be lost. What you've already fixed stays saved.
+¡Cuadra!	It matches!
+# arreglos hechos.	# fixes made.
+1 arreglo hecho.	1 fix made.
+PalomApp y tu banco dicen lo mismo.	PalomApp and your bank say the same.
+No he encontrado el error	I didn't find the mistake
+No hay ningún movimiento que lo explique solo. Con el extracto de tu banco puedo ver qué falta o sobra.	No single transaction explains it. With your bank statement I can see what's missing or extra.
+He encontrado el error	I found the mistake
+He encontrado lo que falla	I found what's wrong
+Falta en PalomApp · #	Missing in PalomApp · #
+Sobra en PalomApp · #	Extra in PalomApp · #
+Importe distinto · #	Different amount · #
+Arreglando solo esto, tu saldo cuadra con el del banco.	Fixing only this, your balance matches the bank's.
+Arreglándolo, tu saldo cuadra con el del banco.	Fixing it, your balance matches the bank's.
+Arreglar solo esto	Fix only this
+Arreglarlo	Fix it
+Comprobar el saldo	Check the balance
+Cuadrado: todo coincide	Matched: everything agrees
+Saldo guardado	Balance saved
+Escribe cuánto tienes hoy	Type how much you have today
+¿Volver atrás?	Go back?
+Se pierde lo que has marcado en la comparación.	What you ticked in the comparison will be lost.
+Seguir	Keep going
+Salir	Leave
+añadidos #	added #
+Voy a añadir # movimiento. Se puede deshacer.	I'm going to add # transaction. This can be undone.
+Deshecho	Undone
