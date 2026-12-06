@@ -1485,3 +1485,12 @@ Salir	Leave
 añadidos #	added #
 Voy a añadir # movimiento. Se puede deshacer.	I'm going to add # transaction. This can be undone.
 Deshecho	Undone
+Subir el extracto	Upload the statement
+No tengo extracto: pongo el saldo a mano	I don't have a statement: I'll enter the balance by hand
+Desde hoy sumo y resto lo que apuntes. Con el extracto traigo también tu historial: lo puedes subir cuando quieras.	From today I add and subtract what you log. With the statement I also bring in your history: you can upload it whenever you like.
+He leído las columnas yo solo.	I read the columns on my own.
+¿De qué cuenta es?	Which account is it?
+Tu extracto no trae el saldo. Con él, la cuenta queda cuadrada desde hoy.	Your statement has no balance. With it, the account is balanced from today.
+Guardar saldo	Save balance
+Más tarde	Later
+Seguir	Continue
