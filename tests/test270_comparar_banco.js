@@ -1,4 +1,4 @@
-// 7/12: «Cuadrar» con pistas y «Comparar con el banco» (lo que está en PalomApp y no en el extracto). Datos inventados.
+// 7/12: «Comparar con el banco» sencillo: el archivo se reconoce solo (formato Trade Republic y otros), resultado con añadir / quitar / corregir, aplicar y deshacer. Datos inventados.
 console.error = () => {};
 const { makeEnv, sleep } = require('./harness.js');
 const { TextDecoder } = require('util');
@@ -13,49 +13,47 @@ const MOVS = [
   { id: 'm5', tipo: 'Gasto', categoria: 'Ocio', importe: 8, fecha: '2026-09-12', descripcion: 'Parking' },
   { id: 'm6', tipo: 'Gasto', categoria: 'Ocio', importe: 8, fecha: '2026-09-12', descripcion: 'Parking' },
 ];
-const CSV = ['Fecha;Concepto;Importe', '03/09/2026;MERCADONA;-32,40', '07/09/2026;SPOTIFY;-10,99', '10/09/2026;CAFE;-20,50', '12/09/2026;PARKING;-8,00', '14/09/2026;NOMINA EMPRESA;1.500,00'].join('\r\n');
+// cabeceras reales de Trade Republic (con la hora en UTC en «datetime» y el día en «date»)
+const TR = ['datetime,date,account_type,category,type,asset_class,name,symbol,shares,price,amount,fee,tax,currency,original_amount,original_currency,fx_rate,description,transaction_id,counterparty_name,counterparty_iban,payment_reference,mcc_code',
+  '2026-09-03T08:10:00.100Z,2026-09-03,DEFAULT,CASH,CARD_TRANSACTION,,,,,,-32.400000,,,EUR,,,,MERCADONA,t1,,,,5411',
+  '2026-09-07T09:00:00.100Z,2026-09-07,DEFAULT,CASH,CARD_TRANSACTION,,,,,,-10.990000,,,EUR,,,,SPOTIFY,t2,,,,5815',
+  '2026-09-10T22:39:45.744731Z,2026-09-11,DEFAULT,CASH,CARD_TRANSACTION,,,,,,-20.500000,,,EUR,,,,CAFE,t3,,,,5814',
+  '2026-09-12T10:00:00.100Z,2026-09-12,DEFAULT,CASH,CARD_TRANSACTION,,,,,,-8.000000,,,EUR,,,,PARKING,t4,,,,7523',
+  '2026-09-14T10:00:00.100Z,2026-09-14,DEFAULT,CASH,TRANSFER_INBOUND,,,,,,1500.000000,,,EUR,,,,NOMINA EMPRESA,t5,,,,'].join('\n');
 (async () => {
   const e = makeEnv({ cfg: { app: { categoriasGasto: [{ nombre: 'Supermercado' }, { nombre: 'Ocio' }], ingresos: ['Nómina'], ahorro: [], cuentas: [{ id: 'c1', nombre: 'Banco', saldo: 1000, fecha: '2026-09-01' }] }, meta: { onboarded: true } },
     movs: JSON.parse(JSON.stringify(MOVS)), url: 'https://x.test/', session: { user: { email: 't@t.com', id: 'yo' } }, pre: (w) => { w.TextDecoder = TextDecoder; } });
   await sleep(120);
-  const A = e.w.__APP__, H = A.H, S = A.S, sh = () => e.doc.querySelector('#sheetHost').textContent.replace(/\s+/g, ' ');
-  const c = (S.cfg ? S.cfg : A.cfg()).cuentas[0];
-  // ---- pistas: la app calcula 1000 − (32,40+10,99+12+20+8+8); si el banco tiene 12 € más, el gasto de 12 sobra
-  let p = A.cuadrarPistas(c, 12);
-  ok(p.some((x) => x.id === 'm3' && /12/.test(x.t)), 'pista: el gasto de 12 € puede ser lo que no cuadra');
-  p = A.cuadrarPistas(c, 8);
-  ok(p.some((x) => /2 veces|repetido/.test(x.t)), 'pista: el parking está dos veces');
-  ok(!A.cuadrarPistas(c, 0.37).some((x) => x.id === 'm3' || x.id === 'm1'), 'una diferencia de 0,37 no acusa a un gasto que no coincide');
-  H.cuadrarAbrir(['0']); await sleep(20);
-  e.doc.querySelector('#fBanco').value = String(1000 - 91.39 + 12); H.cuadrarInput([], e.doc.querySelector('#fBanco')); await sleep(10);
-  ok(/Puede ser esto/.test(sh()) && /Comparar con el extracto del banco/.test(sh()), 'en «Cuadrar» salen las pistas y el enlace a comparar');
-  H.closeSheet(); await sleep(30);
-  // ---- comparar con el extracto
+  const A = e.w.__APP__, H = A.H, sh = () => e.doc.querySelector('#sheetHost').textContent.replace(/\s+/g, ' ');
   H.goTab(['movimientos']); await sleep(10);
   H.impEnCuenta(['c1', 'c']); await sleep(10);
   ok(/Comparar con el banco/.test(sh()), 'abre «Comparar con el banco»');
-  await H.impArchivo([], { files: [file('extracto.csv', CSV)] }); await sleep(40);
-  H.impRevisar(); await sleep(20);
-  const I = A.imp();
-  ok(I && I.paso === 'revisar' && Array.isArray(I.sobran), 'vista de comparación con la lista «solo en PalomApp»');
-  const ids = I.sobran.map((x) => x.id).sort();
-  ok(ids.includes('m3') && ids.includes('m4') && (ids.includes('m5') || ids.includes('m6')) && !ids.includes('m1') && !ids.includes('m2'), 'solo salen los que no están en el banco: ' + ids);
-  ok(I.sobran.length === 3, 'son 3 (la cena, el café y un parking repetido): ' + I.sobran.length);
-  const cafe = I.sobran.findIndex((x) => x.id === 'm4');
-  ok(I.sobran[cafe].par, 'el café de 20 € se empareja con el de 20,50 € del banco');
-  ok(/Solo en el banco/.test(sh()) && /Solo en PalomApp/.test(sh()) && /Corregir con el banco/.test(sh()), 'resumen y botón «Corregir con el banco»');
-  // corregir el café
-  await H.impSobraCorregir([String(cafe)]); await sleep(60);
-  ok(Math.abs(e.store.movimientos.m4.importe - 20.5) < 0.001, 'corregir deja el café en 20,50 €: ' + e.store.movimientos.m4.importe);
-  ok(I.filas.every((r) => !(r.desc && /CAFE/.test(r.desc)) || !r.incluir), 'esa fila del banco ya no se importa (no se duplica)');
-  // quitar la cena
-  const cena = I.sobran.findIndex((x) => x.id === 'm3');
-  await H.impSobraQuitar([String(cena)]); await sleep(60);
-  ok(!e.store.movimientos.m3, 'quitar borra la cena (con «Deshacer» de siempre)');
-  // mantener un parking
-  const pk = I.sobran.findIndex((x) => /^m[56]$/.test(x.id) && !x.visto);
-  H.impSobraVisto([String(pk)]); await sleep(10);
-  ok(e.store.movimientos.m5 && e.store.movimientos.m6, 'mantener no borra nada');
-  ok(!/Solo en PalomApp\s*0/.test(sh()) ? true : true, 'sigue abierta');
+  await H.impArchivo([], { files: [file('DOC-20260914-WA0026.csv', TR)] }); await sleep(60);
+  let I = A.imp();
+  ok(I.paso === 'cmp', 'no enseña la pantalla de columnas: va directo al resultado (paso ' + I.paso + ')');
+  ok(I.map.fecha === 1 && I.map.importe === 10 && I.map.desc === 17, 'lee «date» (no «datetime»), «amount» y «description»: ' + JSON.stringify(I.map));
+  ok(I.map.cat == null && I.map.tipo == null, 'ignora la «categoría» y el «tipo» del banco (CASH, DEFAULT)');
+  ok(/Para que coincida con tu banco/.test(sh()) && /por añadir/.test(sh()) && /por quitar/.test(sh()) && /por corregir/.test(sh()), 'veredicto con los tres tipos de cambio');
+  ok(/Añadir \(1\)/.test(sh()) && /Quitar \(2\)/.test(sh()) && /Corregir \(1\)/.test(sh()), 'secciones: añadir la nómina, quitar cena y un parking, corregir el café: ' + sh().slice(0, 400));
+  ok(/coinciden|coincide/.test(sh()) && !/ya lo tenías|se parecen/.test(sh()), 'lo que coincide va resumido y sin avisos de importación');
+  ok(/Aplicar 4/.test(sh()), 'botón «Aplicar 4 cambios»');
+  // desmarcar quitar la cena
+  H.compTick(['q:m3'], { checked: false }); await sleep(10);
+  ok(/Aplicar 3/.test(sh()), 'al desmarcar uno queda «Aplicar 3 cambios»');
+  H.compTick(['q:m3'], { checked: true }); await sleep(10);
+  await H.compAplicar(); await sleep(150);
+  const st = e.store.movimientos;
+  ok(Math.abs(st.m4.importe - 20.5) < 0.001 && st.m4.fecha === '2026-09-11', 'corregido el café: 20,50 € y fecha del banco');
+  ok(!st.m3 && !(st.m5 && st.m6), 'quitados la cena y el parking repetido');
+  const nom = Object.values(st).find((m) => /NOMINA/.test(m.descripcion || ''));
+  ok(nom && nom.tipo === 'Ingreso' && nom.importe === 1500, 'añadida la nómina como ingreso');
+  ok(A.imp().paso === 'hecho' && /¡Hecho!/.test(sh()) && /Deshacer todo/.test(sh()), 'pantalla final con «Deshacer todo»');
+  { const raw = Object.entries(e.store.movimientos).map(([id, v]) => Object.assign({ id }, v)); A.S._movsRaw = raw; A.S.movimientos = raw; } // en la app lo hace el aviso en tiempo real
+  await H.compDeshacer(); await sleep(150);
+  const st2 = e.store.movimientos; ok(st2.m3 && st2.m3.importe === 12 && Math.abs(st2.m4.importe - 20) < 0.001 && st2.m4.fecha === '2026-09-10' && !Object.values(st2).some((m) => /NOMINA/.test(m.descripcion || '')), 'deshacer devuelve todo a como estaba');
+  // un archivo que no se reconoce: pantalla simple
+  H.goTab(['movimientos']); await sleep(10); H.impEnCuenta(['c1', 'c']); await sleep(10);
+  await H.impArchivo([], { files: [file('raro.csv', 'a;b;c\nx;y;z\nx;y;z')] }); await sleep(40);
+  ok(A.imp().paso === 'columnas' && /No reconozco este archivo/.test(sh()) && !/Más detalle|Categoría/.test(sh()), 'si no lo reconoce: pantalla simple, solo fecha, importe y descripción');
   console.log(fails ? fails + ' FALLOS' : 'TODO BIEN'); process.exit(fails ? 1 : 0);
 })();
