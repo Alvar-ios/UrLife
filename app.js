@@ -1528,7 +1528,17 @@ function periodoTxt(p) {
 // Atajo: abre Movimientos con un filtro (tipo o grupo, periodo y categoría) y recuerda de dónde vienes para poder volver
 /* ---- «Tu año» (4/12, docs/62 A6): historias que se pasan tocando, para compartir como imagen. SOLO porcentajes, posiciones y cuentas de veces:
    nunca importes, saldos ni nombres de personas. En pruebas: la fila sale en Tú → Más ajustes mientras esté el botón «Antes». ---- */
-function taDatos(y) {
+// 6/12 · la tarjeta de Inicio: en diciembre (y hasta el 15 de enero) con los apuntes del año que se cierra; se quita con la X o al abrirla
+function taAnioQueToca() { const d = new Date(); return String(d.getMonth() === 0 && d.getDate() <= 15 ? d.getFullYear() - 1 : d.getFullYear()); }
+function taInicioHtml() {
+  if (basico()) return '';
+  const d = new Date(); if (!(d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 15))) return '';
+  const y = taAnioQueToca(); if ((cfg().taVisto || {})[y]) return '';
+  if (!taDatos(y).length) return '';
+  return '<div class="card ta-ini"><button type="button" class="ta-ini-x tappable" ' + act('tuAnioAbrir') + '><span class="ta-ini-ic">' + ic('sparkle') + '</span><span class="ta-ini-t"><b>Tu ' + y + ' en PalomApp</b><small>Quiz, retos y tu personalidad financiera</small></span></button>' +
+    '<button type="button" class="icon-btn sm" aria-label="Cerrar el aviso" ' + act('taDescartar') + '>' + ic('close') + '</button></div>';
+}
+function taDatosV1(y) {
   y = String(y);
   const movs = movsEfectivos().filter((m) => m.fecha && mesDe(m.fecha).slice(0, 4) === y);
   if (movs.length < 5) return [];
@@ -1561,17 +1571,153 @@ function taDatos(y) {
   L.push({ k: 'fin', ico: 'heart', kick: 'Gracias por apuntar', big: y, txt: 'Un año más con las cuentas claras. Va por el siguiente.', c1: '#1E1B4B', c2: '#5B3DF5' });
   return L;
 }
+/* ---- «Tu año» nuevo (6/12, docs/64): historias con juegos (quiz, adivina el %, rasca y descubre, reto) y una personalidad para compartir.
+   Misma regla de siempre: lo que se comparte NO lleva importes, saldos ni nombres de personas: solo porcentajes, posiciones y veces.
+   Las bromas nunca tocan deudas ni meses malos: si gastaste más de lo que ingresaste, los textos son neutros. ---- */
+const TA_DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const TA_DIA_BROMA = { 5: 'Los viernes alguien debería esconderte la tarjeta.', 6: 'El sábado es tu día de gastar sin remordimientos.', 0: 'Domingo de capricho: se nota.', 1: 'Empiezas la semana con ganas de comprar.', 2: 'Un martes cualquiera y tú, de compras.', 3: 'A mitad de semana te entra el antojo.', 4: 'El jueves ya huele a fin de semana.' };
+function taBromaCat(c) {
+  const t = normName(c);
+  if (/restaur|bar|cafe|comida fuera/.test(t)) return 'Tu cocina está de adorno.';
+  if (/supermerc|aliment/.test(t)) return 'La nevera siempre llena. Bien por ti.';
+  if (/transp|coche|gasol|combust/.test(t)) return 'Has hecho más kilómetros que un camionero.';
+  if (/ocio|fiesta|cine|deport/.test(t)) return 'Se nota que a ti la vida va de disfrutar.';
+  if (/compra|ropa|regalo/.test(t)) return 'Tu armario te da las gracias.';
+  if (/viaj/.test(t)) return 'Una maleta siempre a medio hacer.';
+  return '';
+}
+const TA_PERS = {
+  hormiga: { n: 'La Hormiguita', f: 'Aparta sin que nadie se lo pida. Cuando llegue el invierno, tú ya habrás ahorrado.', ico: 'piggy', c1: '#0F766E', c2: '#34D399' },
+  canas: { n: 'Alma de cañas', f: 'Tu mejor inversión son las terrazas. Y no te arrepientes de ninguna.', ico: 'coin', c1: '#B45309', c2: '#FBBF24' },
+  banco: { n: 'El banco de tus amigos', f: 'Pagas tú y ya te lo devolverán. Siempre adelantas, siempre cobras tarde.', ico: 'users', c1: '#1D4ED8', c2: '#60A5FA' },
+  sofa: { n: 'Inversor de sofá', f: 'Tu dinero trabaja mientras tú descansas. Qué buena vida.', ico: 'trendUp', c1: '#047857', c2: '#6EE7B7' },
+  bizum: { n: 'Rey del Bizum', f: 'Tu móvil es tu cartera, tu banco y tu cobrador de deudas.', ico: 'send', c1: '#7C3AED', c2: '#C4B5FD' },
+  delivery: { n: 'Fan del delivery', f: 'Cocinar, lo justo. Tu repartidor ya te conoce por el nombre.', ico: 'tag', c1: '#DC2626', c2: '#FB923C' },
+  racha: { n: 'Ni un día sin apuntar', f: 'Constancia de campeón. Lo tuyo no es apuntar: es una religión.', ico: 'check', c1: '#6D28D9', c2: '#E879F9' },
+  libre: { n: 'Espíritu libre', f: 'No cabes en ninguna casilla, y así es más divertido.', ico: 'sparkle', c1: '#BE185D', c2: '#F9A8D4' }
+};
+function taDatosV2(y) {
+  y = String(y);
+  const movs = movsEfectivos().filter((m) => m.fecha && mesDe(m.fecha).slice(0, 4) === y);
+  if (movs.length < 5) return [];
+  const yo = miUid(), num0 = (m) => num(m.importe);
+  const gas = movs.filter((m) => (m.tipo === 'Gasto' || m.tipo === 'Factura') && num0(m) > 0), totG = gas.reduce((a, m) => a + num0(m), 0);
+  const ingT = movs.filter((m) => m.tipo === 'Ingreso').reduce((a, m) => a + num0(m), 0), ap = movs.filter((m) => m.tipo === 'Ahorro' || m.tipo === 'Inversión').reduce((a, m) => a + num0(m), 0);
+  const pic = !(ingT > 0 && totG > ingT); // el año apretado lleva textos neutros
+  const L = [{ k: 'intro', ico: 'calendar', kick: 'Tu ' + y + ' en PalomApp', big: String(movs.length), txt: pic ? 'apuntes. O eres muy constante o tienes mucho que contar. Vamos a verlo.' : 'movimientos apuntados. Vamos a ver cómo ha ido el año.', c1: '#5B3DF5', c2: '#9B6BFF' }];
+  const datos = []; // para la tarjeta final
+  let top = [], mx = '', mi = 0, pcts = 0;
+  if (totG > 0) {
+    const pm = {}; gas.forEach((m) => { const k = mesDe(m.fecha); pm[k] = (pm[k] || 0) + num0(m); });
+    const ms = Object.keys(pm).sort((a, b) => pm[b] - pm[a]); mx = ms[0]; mi = Number(mx.slice(5, 7)); pcts = Math.round(pm[mx] / totG * 100);
+    const pc = {}; gas.forEach((m) => { const c = m.categoria || 'Sin categoría'; pc[c] = (pc[c] || 0) + num0(m); });
+    top = Object.keys(pc).sort((a, b) => pc[b] - pc[a]); const p0 = Math.round(pc[top[0]] / totG * 100);
+    // 1) Quiz: ¿cuál fue tu categoría número 1?
+    if (top.length >= 2) {
+      const base = top.slice(0, Math.min(3, top.length)), n = base.length, rot = movs.length % n, ops = base.map((_, j) => base[(j + rot) % n]);
+      L.push({ k: 'quiz', tipo: 'quiz', ico: iconoCat('Gasto', top[0]), kick: '¿Cuál fue tu categoría número 1?', ops, ok: ops.indexOf(top[0]), c1: '#0E9F6E', c2: '#4ADE80',
+        rev: (e) => ({ kick: e.resp === ops.indexOf(top[0]) ? '¡Exacto!' : 'Casi. La número 1 fue…', big: top[0], txt: 'Se llevó el ' + p0 + ' % de tus gastos.' + (pic && taBromaCat(top[0]) ? ' ' + taBromaCat(top[0]) : '') + (top[1] ? ' Después, ' + top[1] + (top[2] ? ' y ' + top[2] : '') + '.' : '') }) });
+    } else L.push({ k: 'cat', ico: iconoCat('Gasto', top[0]), kick: 'Tu categoría número 1', big: top[0], txt: 'Se llevó el ' + p0 + ' % de tus gastos.', c1: '#0E9F6E', c2: '#4ADE80' });
+    datos.push('Tu número 1: ' + top[0]);
+    // 2) Adivina el %: ¿qué parte de tus gastos se fue en tu peor mes?
+    if (ms.length >= 2) {
+      L.push({ k: 'mes', tipo: 'mm', ico: 'calendar', kick: '¿Qué % de tus gastos del año se fue en tu mes más caro?', def: 20, c1: '#E5484D', c2: '#FF8A5B',
+        rev: (e) => { const d = Math.abs(Number(e.val) - pcts); return { kick: 'Tu mes más caro: ' + MESES[mi - 1], big: pcts + ' %', txt: 'Tu apuesta: ' + e.val + ' %. ' + (d <= 2 ? 'Clavado: conoces tus números.' : d <= 8 ? 'Nada mal, andabas cerca.' : 'Lejos. Quizá toque mirar más tus Movimientos.') }; } });
+    }
+    datos.push('Mes más caro: ' + MESES[mi - 1]);
+    // 3) Tu sitio de siempre
+    const rep = {}; gas.filter((m) => !m.comp && m.descripcion && !/bizum|transfer|traspaso/i.test(m.descripcion) && String(m.descripcion).trim().split(/\s+/).length <= 2).forEach((m) => { const k = normDesc(m.descripcion); if (!k) return; (rep[k] = rep[k] || { n: 0, t: String(m.descripcion).trim() }).n++; });
+    const rk = Object.keys(rep).sort((a, b) => rep[b].n - rep[a].n)[0];
+    if (rk && rep[rk].n >= 3) { const nom = rep[rk].t.charAt(0).toUpperCase() + rep[rk].t.slice(1); L.push({ k: 'comercio', ico: 'tag', kick: 'Tu sitio de siempre', big: nom, txt: pic ? 'Lo tuyo con ' + nom + ' ya es una relación seria: ' + rep[rk].n + ' visitas.' : 'Lo apuntaste ' + rep[rk].n + ' veces este año.', c1: '#F59E0B', c2: '#FDBA4D' }); }
+    // 4) Tu día peligroso
+    if (gas.length >= 10) {
+      const pd = [0, 0, 0, 0, 0, 0, 0]; gas.forEach((m) => { pd[parseISO(m.fecha).getDay()] += num0(m); });
+      const d = pd.indexOf(Math.max.apply(null, pd)), pdp = Math.round(pd[d] / totG * 100);
+      L.push({ k: 'dia', ico: 'calendar', kick: 'Tu día peligroso', big: TA_DIAS[d].charAt(0).toUpperCase() + TA_DIAS[d].slice(1), txt: 'El ' + pdp + ' % de lo que gastas cae en ese día.' + (pic ? ' ' + TA_DIA_BROMA[d] : ''), c1: '#9333EA', c2: '#F0ABFC' });
+    }
+    // 5) Gasto hormiga: muchos gastos pequeños
+    const hor = gas.filter((m) => !m.comp && num0(m) <= 6).length;
+    if (hor >= 15) L.push({ k: 'hormiga', ico: 'coin', kick: 'Tus gastos hormiga', big: String(hor), txt: pic ? 'gastos de menos de 6 euros. No es un vicio, es un estilo de vida.' : 'gastos pequeños, de menos de 6 euros. Se notan al final del mes.', c1: '#C2410C', c2: '#FDBA74' });
+    // 6) Días sin gastar
+    const ds = {}; gas.forEach((m) => { ds[m.fecha] = 1; });
+    const ini = parseISO(y + '-01-01'), hoy = parseISO(todayISO()), fin = parseISO(y + '-12-31'), ult = hoy < fin ? hoy : fin;
+    const dias = Math.round((ult - ini) / 86400000) + 1, sin = dias - Object.keys(ds).length;
+    if (dias >= 30 && sin > 0) { L.push({ k: 'sin', ico: 'checkCircle', kick: 'Días sin gastar', big: String(sin), txt: 'días en los que no gastaste nada: el ' + Math.round(sin / dias * 100) + ' % del año.', c1: '#0EA5E9', c2: '#67E8F9' }); datos.push(sin + ' días sin gastar'); }
+  }
+  const fechas = Object.keys(movs.reduce((a, m) => { a[m.fecha] = 1; return a; }, {})).sort();
+  let racha = 1, mejor = 1; for (let i = 1; i < fechas.length; i++) { racha = Math.round((parseISO(fechas[i]) - parseISO(fechas[i - 1])) / 86400000) === 1 ? racha + 1 : 1; if (racha > mejor) mejor = racha; }
+  if (mejor >= 3) { L.push({ k: 'racha', ico: 'check', kick: 'Tu mejor racha', big: mejor + ' días', txt: 'apuntando algo cada día, seguidos. Eso es constancia.', c1: '#7C3AED', c2: '#C084FC' }); datos.push('Racha de ' + mejor + ' días'); }
+  const pctAp = ingT > 0 && ap > 0 ? Math.round(ap / ingT * 100) : 0;
+  if (pctAp) L.push({ k: 'apartado', ico: 'piggy', kick: 'Lo que apartaste', big: pctAp + ' %', txt: 'de lo que te entró lo apartaste o lo invertiste.' + (pic && pctAp >= 20 ? ' Tu yo del futuro te manda un abrazo.' : ''), c1: '#2563EB', c2: '#60A5FA' });
+  const nRend = movs.filter(esRendimiento).length;
+  if (nRend >= 1) L.push({ k: 'rend', ico: 'coin', kick: 'Tu dinero trabajando', big: String(nRend), txt: nRend === 1 ? 'vez te ha pagado tu dinero: dividendos, intereses o cashback.' : 'veces te ha pagado tu dinero: dividendos, intereses o cashback.', c1: '#0F766E', c2: '#34D399' });
+  const comp = movs.filter((m) => m.comp), gr = {}; comp.forEach((m) => { gr[m.comp.grupoId || '-'] = 1; });
+  let adel = 0;
+  if (comp.length) {
+    const pag = comp.filter((m) => m.comp.pagadoPor === yo).length; adel = comp.length >= 5 ? Math.round(pag / comp.length * 100) : 0;
+    L.push({ k: 'juntos', ico: 'users', kick: 'Juntos', big: adel ? adel + ' %' : String(comp.length), txt: adel ? 'de los gastos compartidos los adelantaste tú.' + (pic ? (adel >= 60 ? ' Eres el banco del grupo.' : adel <= 30 ? ' Te invitan mucho: vives bien.' : ' Un reparto muy justo.') : '') : (comp.length === 1 ? 'gasto compartido' : 'gastos compartidos') + ' en ' + Object.keys(gr).length + (Object.keys(gr).length === 1 ? ' grupo.' : ' grupos.'), c1: '#DB2777', c2: '#F472B6' });
+  }
+  // Personalidad: rasca y descubre (la primera que encaja, en este orden)
+  const nBz = movs.filter((m) => /bizum/i.test(m.descripcion || '')).length, nDel = gas.filter((m) => /glovo|uber ?eats|just ?eat|deliveroo/i.test(m.descripcion || '')).length;
+  const kp = pctAp >= 20 ? 'hormiga' : (adel >= 60 && comp.length >= 5) ? 'banco' : nRend >= 5 ? 'sofa' : nBz >= Math.max(10, movs.length * 0.15) ? 'bizum' : nDel >= 8 ? 'delivery' : (top[0] && /restaur|bar|cafe/.test(normName(top[0]))) ? 'canas' : mejor >= 14 ? 'racha' : 'libre', P = TA_PERS[kp];
+  L.push({ k: 'pers', tipo: 'rasca', ico: P.ico, kick: 'Tu personalidad financiera', big: P.n, txt: P.f, c1: P.c1, c2: P.c2 });
+  // Reto para el año que viene
+  const ops = []; if (top[0]) ops.push({ k: 'cat', cat: top[0], t: 'Gastar un 10 % menos en ' + top[0] });
+  ops.push({ k: 'ahorro', t: 'Apartar algo cada mes' }); ops.push({ k: 'racha', n: mejor >= 3 ? mejor + 7 : 7, t: 'Apuntar ' + (mejor >= 3 ? mejor + 7 : 7) + ' días seguidos' });
+  L.push({ k: 'reto', tipo: 'reto', ico: 'target', kick: 'Tu reto para ' + (Number(y) + 1), ops, c1: '#1D4ED8', c2: '#22D3EE',
+    rev: (e) => ({ kick: 'Reto aceptado', big: String(Number(y) + 1), txt: ops[e.resp] ? ops[e.resp].t + '. Lo guardo y en enero te cuento qué tal vas.' : '' }) });
+  L.push({ k: 'fin', ico: P.ico, kick: 'Tu ' + y + ' en PalomApp', big: P.n, txt: P.f, lineas: datos.slice(0, 3), c1: P.c1, c2: P.c2 });
+  return L;
+}
+// Lo que se ve (y se comparte) de una historia, según si ya se ha jugado
+function taVista(sl, T) {
+  const e = (T && T.est && T.est[sl.k]) || {};
+  if (sl.tipo === 'rasca') return Object.assign({}, sl, { hecho: !!e.hecho });
+  if (sl.rev) { if (!e.hecho) return Object.assign({}, sl, { hecho: false }); return Object.assign({}, sl, sl.rev(e), { hecho: true }); }
+  return Object.assign({}, sl, { hecho: true });
+}
+function taCuerpoHtml(sl, v, T) {
+  const e = (T.est && T.est[sl.k]) || {};
+  const std = (x) => '<div class="ta-ico">' + ic(x.ico) + '</div><div class="ta-kick">' + escapeHtml(x.kick) + '</div><div class="ta-big' + (String(x.big).length >= 8 ? ' largo' : '') + '">' + escapeHtml(x.big) + '</div><div class="ta-txt">' + escapeHtml(x.txt) + '</div>' +
+    (x.lineas && x.lineas.length ? '<ul class="ta-lin">' + x.lineas.map((l) => '<li>' + escapeHtml(l) + '</li>').join('') + '</ul>' : '');
+  if (sl.tipo === 'rasca') {
+    if (e.hecho) return std(v);
+    return '<div class="ta-kick">' + escapeHtml(sl.kick) + '</div><div class="ta-rasca ta-ctl"><div class="ta-rasca-in">' + std(sl).replace('<div class="ta-kick">' + escapeHtml(sl.kick) + '</div>', '') + '</div><canvas class="ta-cv" aria-hidden="true"></canvas><span class="ta-rasca-t">Rasca con el dedo</span></div>' +
+      '<button type="button" class="ta-link ta-ctl" ' + act('taRasca') + '>Destapar</button>';
+  }
+  if (v.hecho) return std(v);
+  if (sl.tipo === 'quiz') return '<div class="ta-ico">' + ic(sl.ico) + '</div><div class="ta-kick">' + escapeHtml(sl.kick) + '</div><div class="ta-ops ta-ctl">' + sl.ops.map((o, i) => '<button type="button" class="ta-op" ' + act('taQuiz', i) + '>' + escapeHtml(o) + '</button>').join('') + '</div>';
+  if (sl.tipo === 'mm') { const val = e.val == null ? sl.def : e.val; return '<div class="ta-ico">' + ic(sl.ico) + '</div><div class="ta-kick">' + escapeHtml(sl.kick) + '</div><div class="ta-big" id="taMmV">' + val + ' %</div><input class="ta-rango ta-ctl" type="range" min="5" max="60" step="1" value="' + val + '" aria-label="Porcentaje" ' + onInput('taMm') + '><button type="button" class="ta-op ta-ctl" ' + act('taMmOk') + '>Comprobar</button>'; }
+  if (sl.tipo === 'reto') return '<div class="ta-ico">' + ic(sl.ico) + '</div><div class="ta-kick">' + escapeHtml(sl.kick) + '</div><div class="ta-ops ta-ctl">' + sl.ops.map((o, i) => '<button type="button" class="ta-op" ' + act('taReto', i) + '>' + escapeHtml(o.t) + '</button>').join('') + '</div>';
+  return std(v);
+}
+function taRascaIni() {
+  const cv = document.querySelector('#tuAnio .ta-cv'); if (!cv) return;
+  let g = null; try { g = cv.getContext && cv.getContext('2d'); } catch (x) { g = null; }
+  const T = S._ta; if (!g || !T) return;
+  const w = cv.parentNode.clientWidth || 300, h = cv.parentNode.clientHeight || 260, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = w * dpr; cv.height = h * dpr; g.scale(dpr, dpr);
+  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#C9CED8'); gr.addColorStop(.5, '#F1F3F7'); gr.addColorStop(1, '#AEB4C0'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'destination-out'; let abajo = false;
+  const punto = (ev) => { const r = cv.getBoundingClientRect(); g.beginPath(); g.arc(ev.clientX - r.left, ev.clientY - r.top, 26, 0, 7); g.fill(); };
+  const medir = () => { try { const d = g.getImageData(0, 0, cv.width, cv.height).data; let c = 0, t = 0; for (let i = 3; i < d.length; i += 160) { t++; if (d[i] === 0) c++; } if (t && c / t > .45) H.taRasca(); } catch (x) { /* */ } };
+  cv.addEventListener('pointerdown', (ev) => { abajo = true; try { cv.setPointerCapture(ev.pointerId); } catch (x) { /* */ } punto(ev); ev.preventDefault(); });
+  cv.addEventListener('pointermove', (ev) => { if (abajo) { punto(ev); ev.preventDefault(); } });
+  const fin = () => { if (abajo) { abajo = false; medir(); } };
+  cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
+}
+function taDatos(y) { return versionDe('tuAnio') === 'antes' ? taDatosV1(y) : taDatosV2(y); }
 function taHtml() {
   const T = S._ta; if (!T) return '';
-  const sl = T.slides[T.i];
+  const sl = T.slides[T.i], v = taVista(sl, T), inter = !!sl.tipo;
   return '<div class="ta" id="tuAnio" role="dialog" aria-modal="true" aria-label="Tu ' + T.y + '" style="--c1:' + sl.c1 + ';--c2:' + sl.c2 + '">' +
     '<div class="ta-prog">' + T.slides.map((x, j) => '<i class="' + (j < T.i ? 'hecho' : j === T.i ? 'ahora' : '') + '"></i>').join('') + '</div>' +
     '<button type="button" class="ta-x" aria-label="Cerrar" ' + act('taCerrar') + '>' + ic('close') + '</button>' +
     '<button type="button" class="ta-zona ant" aria-label="Anterior" ' + act('taIr', -1) + '></button><button type="button" class="ta-zona sig" aria-label="Siguiente" ' + act('taIr', 1) + '></button>' +
-    '<div class="ta-cuerpo" key="' + T.i + '"><div class="ta-ico">' + ic(sl.ico) + '</div><div class="ta-kick">' + escapeHtml(sl.kick) + '</div><div class="ta-big' + (String(sl.big).length >= 8 ? ' largo' : '') + '">' + escapeHtml(sl.big) + '</div><div class="ta-txt">' + escapeHtml(sl.txt) + '</div></div>' +
-    '<div class="ta-pie"><button type="button" class="btn ta-comp" ' + act('taCompartir') + '>' + ic('share') + ' Compartir esta</button></div></div>';
+    '<div class="ta-cuerpo' + (inter ? ' int' : '') + '" key="' + T.i + (v.hecho ? 'h' : '') + '">' + taCuerpoHtml(sl, v, T) + '</div>' +
+    '<div class="ta-pie"><button type="button" class="btn ta-comp" ' + act('taCompartir') + (v.hecho ? '' : ' disabled') + '>' + ic('share') + ' Compartir esta</button></div></div>';
 }
-function taPintar() { const antes = $('#tuAnio'); if (antes) antes.remove(); if (!S._ta) return; document.body.insertAdjacentHTML('beforeend', taHtml()); }
+function taPintar() { const antes = $('#tuAnio'); if (antes) antes.remove(); if (!S._ta) return; document.body.insertAdjacentHTML('beforeend', taHtml()); taRascaIni(); }
 // La imagen para compartir (1080×1920): solo lo que ya se ve en la historia, que no lleva importes ni nombres de personas
 function taImagen(sl, y) {
   const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920; const g = cv.getContext && cv.getContext('2d'); if (!g) return null;
@@ -1580,7 +1726,8 @@ function taImagen(sl, y) {
   const envolver = (t, x, y0, w, lh) => { const pal = String(t).split(' '); let lin = '', yy = y0; pal.forEach((p) => { const pr = lin ? lin + ' ' + p : p; if (g.measureText(pr).width > w && lin) { g.fillText(lin, x, yy); yy += lh; lin = p; } else lin = pr; }); g.fillText(lin, x, yy); return yy; };
   g.globalAlpha = .85; g.font = '600 54px ' + fam; envolver(sl.kick, 540, 520, 900, 66); g.globalAlpha = 1;
   const grande = String(sl.big).length >= 8 ? 120 : String(sl.big).length > 5 ? 170 : 260; g.font = '800 ' + grande + 'px ' + fam; const yb = envolver(sl.big, 540, 900, 940, grande * 1.05);
-  g.globalAlpha = .92; g.font = '500 56px ' + fam; envolver(sl.txt, 540, yb + 130, 860, 74); g.globalAlpha = 1;
+  g.globalAlpha = .92; g.font = '500 56px ' + fam; let yt = envolver(sl.txt, 540, yb + 130, 860, 74); g.globalAlpha = 1;
+  if (sl.lineas) { g.font = '700 54px ' + fam; sl.lineas.forEach((l) => { yt += 110; yt = envolver(l, 540, yt, 900, 66); }); }
   g.font = '700 48px ' + fam; g.fillText('PalomApp · Tu ' + y, 540, 1780);
   return cv;
 }
@@ -5308,7 +5455,8 @@ function tuRamaFilas(id) {
     return [['', [contactoHay() ? it('escrAbrir', [], 'send', 'Escríbenos', tuExtra('¿Algo falla o una idea?'), 'escribenos contacto ayuda fallo idea sugerencia') : '',
       it('verNovedades', ['1'], 'megafono', 'Qué hay de nuevo', tuExtra(escapeHtml(parche)), 'novedades parche'),
       it('startOnboardingManually', [], 'replay', 'Volver a ver la bienvenida', '', 'empezar asistente bienvenida'),
-      (compararOn() ? it('tuAnioAbrir', [], 'estrella', 'Tu año (prueba)', '', 'resumen anual wrapped historias compartir') : ''),
+      (basico() ? '' : it('tuAnioAbrir', [], 'estrella', 'Tu año', '', 'resumen anual wrapped historias compartir personalidad')),
+      (compararOn() && !basico() ? it('tuAnioAntes', [], 'estrella', 'Tu año (antes)', '', 'resumen anual versión anterior') : ''),
       basico() || Object.keys(VERSIONES).every((k) => VERSIONES[k].cerrada) ? '' : it('compararToggle', [], 'comparar', 'Botón «Antes» (pruebas)', tuExtra(compararOn() ? 'sí' : 'no'), 'comparar version anterior pruebas antes nueva')]]];
   }
   return [];
@@ -5458,7 +5606,7 @@ function renderInicioNuevo() {
     const ayuda = avisoB || (pp === 'tarjeta' || pp === 'hecho' ? ppTarjetaHtml() : (pp === 'linea' ? ppLineaHtml() : '') + sugerenciaHtml());
     return heroMesHtmlV2() + avisosInicioHtml() + ayuda + (pp === 'tarjeta' && !S.inicioEd ? '' : piezas()) + descLineaHtml();
   }
-  return heroMesHtmlV2() + avisosInicioHtml() + (inv || avisosPromoHtml() || guiaInicioHtml() || tuMesSugHtml() || aviso30Html() || infAvisoHtml()) + (S.movimientos.length ? '' : empiezaHtml()) + piezas() + herrPistaHtml('inicio');
+  return heroMesHtmlV2() + avisosInicioHtml() + (inv || taInicioHtml() || avisosPromoHtml() || guiaInicioHtml() || tuMesSugHtml() || aviso30Html() || infAvisoHtml()) + (S.movimientos.length ? '' : empiezaHtml()) + piezas() + herrPistaHtml('inicio');
 }
 // la cifra grande, con los céntimos más pequeños
 function cifraHtml(v) { const t = money(v), i = t.lastIndexOf(','); return i < 0 ? escapeHtml(t) : escapeHtml(t.slice(0, i)) + '<small>' + escapeHtml(t.slice(i)) + '</small>'; }
@@ -5534,6 +5682,7 @@ function insightsHtml() {
    un botón flotante deja ver cómo era antes y volver. Se registra aquí; se quita de la lista cuando ya no haga falta. ---- */
 const VERSIONES = {
   inicio: { txt: 'Inicio', desde: '2026-10-23', cerrada: '2026-10-29', def: 0, variantes: [['nueva', 'Nueva'], ['v2', '22 oct'], ['antes', 'Primera']] }, // «22 oct»: Inicio tal cual estaba antes de la v3
+  tuAnio: { txt: 'Tu año', desde: '2026-12-06', pin: true, variantes: [['nuevo', 'Nueva'], ['antes', 'Antes']] }, // 6/12 (docs/64): historias con juegos y personalidad; «Antes» = las historias de 4/12
   movNuevo: { txt: 'Apuntar un movimiento', desde: '2026-12-05', pin: true, variantes: [['nuevo', 'Nueva'], ['antes', 'Antes']] }, // 5/12 (docs/57): 4 tipos (Gasto · Ingreso · Rendimiento · Ahorro e inversión), la misma pantalla para crear y editar
   ventanas: { txt: 'Ventanas', desde: '2026-12-04', variantes: [['nueva', 'Nueva'], ['antes', 'Antes']] }, // 4/12 (docs/62 B4): las cifras y los saltos desde otras pestañas abren una ventana encima
   movGira: { txt: 'Anillo', desde: '2026-12-04', variantes: [['gira', 'Nuevo'], ['antes', 'Antes']] }, // 4/12 (docs/62 A3): el anillo que gira hasta la categoría elegida; «Antes» = el que ya había (movResumen)
@@ -15530,9 +15679,16 @@ const H = {
   heroResumen: () => { const im = inicioYM(); S.tab = 'movimientos'; S.movVista = 'resumen'; S.movPeriodo = mesClave(im.y, im.m); S.volverA = null; movLimpiarFiltros(); S.movCat = ''; S.movCuenta = ''; S._donutSel = ''; S._gcAbierta = ''; S._infoTeQueda = im.actual; S._entrando = true; render(); window.scrollTo(0, 0); },
   inicioMes: ([d]) => { const im = inicioYM(); let y = im.y, m = im.m + (Number(d) || 0); if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } const a = mesActual(); S.inicioMes = y === a.y && m === a.m ? '' : mesClave(y, m); S._inicioDir = Number(d) || 0; sentir('tic'); render(); },
   // las tarjetas de «Así vas» llevan delante insIr: quitan su etiqueta y hacen lo de siempre
-  tuAnioAbrir: () => { const y = String(mesActual().y), slides = taDatos(y); if (!slides.length) { toast('Aún hay pocos apuntes de ' + y + ' para armar tu año'); return; } S._ta = { y, i: 0, slides }; taPintar(); sentir('ok'); },
+  tuAnioAbrir: () => { let y = String(mesActual().y), slides = taDatos(y); if (!slides.length && taDatos(String(Number(y) - 1)).length) { y = String(Number(y) - 1); slides = taDatos(y); } if (!slides.length) { toast('Aún hay pocos apuntes de ' + y + ' para armar tu año'); return; } S._ta = { y, i: 0, slides, est: {} }; saveConfig({ taVisto: Object.assign({}, cfg().taVisto || {}, { [y]: todayISO() }) }); taPintar(); sentir('ok'); },
   taIr: ([d]) => { const T = S._ta; if (!T) return; const i = T.i + (Number(d) || 0); if (i < 0) return; if (i >= T.slides.length) { H.taCerrar(); return; } T.i = i; sentir('tic'); taPintar(); },
-  taCerrar: () => { S._ta = null; taPintar(); },
+  taCerrar: () => { S._ta = null; if (S.verAnterior && S.verAnterior.tuAnio) S.verAnterior = Object.assign({}, S.verAnterior, { tuAnio: 0 }); taPintar(); },
+  taQuiz: ([i]) => { const T = S._ta, sl = T && T.slides[T.i]; if (!sl || sl.tipo !== 'quiz') return; T.est = T.est || {}; if ((T.est[sl.k] || {}).hecho) return; T.est[sl.k] = { hecho: true, resp: Number(i) }; sentir(Number(i) === sl.ok ? 'ok' : 'tic'); taPintar(); },
+  taMm: (a, el) => { const T = S._ta, sl = T && T.slides[T.i]; if (!sl || sl.tipo !== 'mm') return; T.est = T.est || {}; const val = Number(el.value) || sl.def; T.est[sl.k] = Object.assign({}, T.est[sl.k], { val }); const o = $('#taMmV'); if (o) o.textContent = val + ' %'; },
+  taMmOk: () => { const T = S._ta, sl = T && T.slides[T.i]; if (!sl || sl.tipo !== 'mm') return; T.est = T.est || {}; const e = T.est[sl.k] || {}; T.est[sl.k] = { hecho: true, val: e.val == null ? sl.def : e.val }; sentir('ok'); taPintar(); },
+  taRasca: () => { const T = S._ta, sl = T && T.slides[T.i]; if (!sl || sl.tipo !== 'rasca') return; T.est = T.est || {}; if ((T.est[sl.k] || {}).hecho) return; T.est[sl.k] = { hecho: true }; sentir('ok'); taPintar(); },
+  taReto: ([i]) => { const T = S._ta, sl = T && T.slides[T.i]; if (!sl || sl.tipo !== 'reto') return; T.est = T.est || {}; if ((T.est[sl.k] || {}).hecho) return; const o = sl.ops[Number(i)]; if (!o) return; T.est[sl.k] = { hecho: true, resp: Number(i) }; saveConfig({ retoAnio: { para: Number(T.y) + 1, k: o.k, cat: o.cat || '', n: o.n || 0, texto: o.t } }); sentir('ok'); taPintar(); },
+  taDescartar: () => { const y = taAnioQueToca(); saveConfig({ taVisto: Object.assign({}, cfg().taVisto || {}, { [y]: todayISO() }) }); sentir('tic'); render(); },
+  tuAnioAntes: () => { S.verAnterior = Object.assign({}, S.verAnterior, { tuAnio: 1 }); H.tuAnioAbrir([]); },
   taCompartir: async () => {
     const T = S._ta; if (!T) return; const sl = T.slides[T.i], cv = taImagen(sl, T.y); if (!cv) { toast('No he podido hacer la imagen'); return; }
     const nombre = 'palomapp-tu-' + T.y + '-' + sl.k + '.png', N = window.__nativo;
@@ -17519,7 +17675,7 @@ async function main() {
   });
 }
 
-window.__APP__ = {  msgCargar, msgEst, msgKey, swLeer, swPlan, swCat, rendimientosDe, esRendimiento, savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+window.__APP__ = {  taInicioHtml, taAnioQueToca, msgCargar, msgEst, msgKey, swLeer, swPlan, swCat, rendimientosDe, esRendimiento, savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
 Object.assign(window.__APP__, { colorPersona, caraHtml, cargarPerfilesPub, perfilPubSync, perfilPubDatos, fotoPersona, degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
 if (!window.__NO_AUTOSTART__) main();
 })();
