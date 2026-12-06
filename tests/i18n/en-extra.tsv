@@ -1375,3 +1375,22 @@ veces el mismo ingreso de # el #. ¿Está repetido?	times the same income of # o
 # movimientos son de la fecha del saldo de partida (#) o anteriores, y por eso no cuentan.	# entries are from the starting-balance date (#) or earlier, so they don't count.
 : # veces el mismo gasto de # el # ¿Está repetido?	: # times the same expense of # on #. Is it a duplicate?
 : # veces el mismo ingreso de # el # ¿Está repetido?	: # times the same income of # on #. Is it a duplicate?
+Para que coincida con tu banco	To match your bank
+# por añadir	# to add
+# por quitar	# to remove
+# por corregir	# to fix
+# – # · # ya coinciden.	# – # · # already match.
+Añadir (#)	Add (#)
+Están en tu banco y no en PalomApp. Los añadiré.	They're in your bank but not in PalomApp. I'll add them.
+Están en PalomApp pero no en tu banco: no se han cobrado o están repetidos. Los quitaré.	They're in PalomApp but not in your bank: not charged yet or duplicated. I'll remove them.
+Es el mismo movimiento con otro importe o fecha. Lo dejaré como dice el banco.	Same transaction with a different amount or date. I'll set it as the bank says.
+Voy a añadir #, quitar # y corregir # movimientos. Se puede deshacer.	I'm going to add #, remove # and fix # transactions. This can be undone.
+¡Hecho!	Done!
+añadidos # · quitados # · corregidos #	added # · removed # · fixed #
+PalomApp ya coincide con tu banco en esas fechas.	PalomApp now matches your bank for those dates.
+Deshacer todo	Undo everything
+Dime solo dónde están la fecha, el importe y la descripción. Abajo ves la primera fila como ejemplo.	Just tell me where the date, amount and description are. The first row is shown below as an example.
+Saldo (si lo trae)	Balance (if it has one)
+Aplicar #	Apply #
+# ya coincide.	# already matches.
+Nada marcado	Nothing selected

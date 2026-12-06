@@ -3700,3 +3700,32 @@ html[data-look="nuevo"] .cuadra-pista .link { flex: none; min-height: 40px; }
 html[data-look="nuevo"] .cuadra-comp { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; }
 html[data-look="nuevo"] .cuadra-comp svg { width: 16px; height: 16px; }
 html[data-look="nuevo"] .imp-sobra { margin-top: 14px; }
+
+/* 7/12 · Comparar con el banco, versión sencilla */
+html[data-look="nuevo"] .cmp-file { font-size: 13px; color: var(--text-muted); margin: -4px 0 12px; }
+html[data-look="nuevo"] .cmp-ver { padding: 16px; border-radius: 20px; background: var(--surface-2, rgba(127,127,127,.12)); margin-bottom: 14px; display: flex; gap: 12px; align-items: flex-start; flex-direction: column; }
+html[data-look="nuevo"] .cmp-ver.ok { flex-direction: row; }
+html[data-look="nuevo"] .cmp-ver .ic-ok svg, html[data-look="nuevo"] .cmp-ver .ic-warn svg { width: 28px; height: 28px; }
+html[data-look="nuevo"] .cmp-ver-t { font-weight: 800; font-size: 18px; line-height: 1.25; }
+html[data-look="nuevo"] .cmp-ver-s { font-size: 13.5px; color: var(--text-muted); line-height: 1.45; }
+html[data-look="nuevo"] .cmp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+html[data-look="nuevo"] .cmp-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 700; background: rgba(127,127,127,.14); }
+html[data-look="nuevo"] .cmp-chip svg, html[data-look="nuevo"] .cmp-ico svg { width: 15px; height: 15px; }
+html[data-look="nuevo"] .cmp-chip.add, html[data-look="nuevo"] .cmp-sec.add .cmp-ico { color: var(--income); }
+html[data-look="nuevo"] .cmp-chip.del, html[data-look="nuevo"] .cmp-sec.del .cmp-ico { color: var(--expense); }
+html[data-look="nuevo"] .cmp-chip.fix, html[data-look="nuevo"] .cmp-sec.fix .cmp-ico { color: var(--warn); }
+html[data-look="nuevo"] .cmp-sec { margin: 0 0 16px; }
+html[data-look="nuevo"] .cmp-sec-h { display: flex; align-items: center; gap: 8px; font-size: 15.5px; }
+html[data-look="nuevo"] .cmp-ico { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 9px; background: rgba(127,127,127,.14); }
+html[data-look="nuevo"] .cmp-sec-s { font-size: 13px; color: var(--text-muted); margin: 3px 0 8px; line-height: 1.4; }
+html[data-look="nuevo"] .cmp-it { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 14px; background: var(--surface-2, rgba(127,127,127,.1)); margin-bottom: 6px; min-height: 52px; }
+html[data-look="nuevo"] .cmp-it.off { opacity: .5; }
+html[data-look="nuevo"] .cmp-it input[type=checkbox] { flex: none; width: 22px; height: 22px; }
+html[data-look="nuevo"] .cmp-it-m { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+html[data-look="nuevo"] .cmp-it-d { font-weight: 600; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-look="nuevo"] .cmp-it-s { font-size: 12.5px; color: var(--text-muted); }
+html[data-look="nuevo"] .cmp-it-a { flex: none; font-weight: 800; font-size: 15px; text-align: right; }
+html[data-look="nuevo"] .cmp-it-a small { display: block; font-size: 11.5px; font-weight: 500; color: var(--text-muted); }
+html[data-look="nuevo"] .cmp-coinc { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text-muted); margin: 4px 0 12px; }
+html[data-look="nuevo"] .cmp-coinc svg { width: 16px; height: 16px; color: var(--income); }
+html[data-look="nuevo"] .cmp-res { font-size: 13.5px; margin: 6px 0 10px; line-height: 1.45; }
