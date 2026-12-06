@@ -36,6 +36,8 @@ let malos = 0; const mal = (m) => { malos++; console.log('  MAL ' + m); };
   const abierto = await ev(() => !!document.querySelector('.ta-rasca')); console.log('  rasca: ' + (b ? (abierto ? 'NO se destapó rascando' : 'se destapó rascando') : 'sin canvas'));
   await ir('reto'); await p.waitForTimeout(500); await foto('8-reto'); await p.locator('.ta-op').first().click(); await p.waitForTimeout(500); await foto('9-reto-ok');
   await ir('fin'); await p.waitForTimeout(500); await foto('10-tarjeta');
+  const png = await ev(async () => { const A = window.__APP__, T = A.S._ta, sl = T.slides[T.slides.length - 1]; const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sl.art); }); return A.taImagen(sl, T.y, im).toDataURL('image/png'); });
+  fs.writeFileSync(path.join(OUT, '11-imagen-compartir.png'), Buffer.from(png.split(',')[1], 'base64'));
   const sobre = await ev(() => { const c = document.querySelector('.ta-cuerpo'), r = c.getBoundingClientRect(), bad = []; c.querySelectorAll('*').forEach((x) => { const q = x.getBoundingClientRect(); if (q.width && (q.right > innerWidth + 1 || q.left < -1)) bad.push(x.className); }); return bad; });
   if (sobre.length) mal('se sale de la pantalla: ' + sobre.join(',')); if (err.length) mal('errores: ' + err.join(' | '));
   console.log(malos ? malos + ' avisos' : 'Todo bien'); await browser.close();

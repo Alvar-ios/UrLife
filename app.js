@@ -1557,11 +1557,11 @@ function taDatosV1(y) {
     const ds = {}; gas.forEach((m) => { ds[m.fecha] = 1; });
     const ini = parseISO(y + '-01-01'), hoy = parseISO(todayISO()), fin = parseISO(y + '-12-31'), ult = hoy < fin ? hoy : fin;
     const dias = Math.round((ult - ini) / 86400000) + 1, sin = dias - Object.keys(ds).length;
-    if (dias >= 30 && sin > 0) L.push({ k: 'sin', ico: 'checkCircle', kick: 'Días sin gastar', big: String(sin), txt: 'días en los que no gastaste nada: el ' + Math.round(sin / dias * 100) + ' % del año.', c1: '#0EA5E9', c2: '#67E8F9' });
+    if (dias >= 30 && sin > 0) L.push({ k: 'sin', ico: 'checkCircle', art: taArtAnillo(Math.round(sin / dias * 100), '#22D3EE', '#A5F3FC'), kick: 'Días sin gastar', big: String(sin), txt: 'días en los que no gastaste nada: el ' + Math.round(sin / dias * 100) + ' % del año.', c1: '#0EA5E9', c2: '#67E8F9' });
   }
   const fechas = Object.keys(movs.reduce((a, m) => { a[m.fecha] = 1; return a; }, {})).sort();
   let racha = 1, mejor = 1; for (let i = 1; i < fechas.length; i++) { racha = Math.round((parseISO(fechas[i]) - parseISO(fechas[i - 1])) / 86400000) === 1 ? racha + 1 : 1; if (racha > mejor) mejor = racha; }
-  if (mejor >= 3) L.push({ k: 'racha', ico: 'check', kick: 'Tu mejor racha', big: mejor + ' días', txt: 'apuntando algo cada día, seguidos. Eso es constancia.', c1: '#7C3AED', c2: '#C084FC' });
+  if (mejor >= 3) L.push({ k: 'racha', ico: 'check', art: taArtPuntos(Math.min(mejor, 28), '#E879F9', '#C084FC', 14), kick: 'Tu mejor racha', big: mejor + ' días', txt: 'apuntando algo cada día, seguidos. Eso es constancia.', c1: '#7C3AED', c2: '#C084FC' });
   const ing = movs.filter((m) => m.tipo === 'Ingreso').reduce((a, m) => a + num(m.importe), 0), ap = movs.filter((m) => m.tipo === 'Ahorro' || m.tipo === 'Inversión').reduce((a, m) => a + num(m.importe), 0);
   if (ing > 0 && ap > 0) L.push({ k: 'apartado', ico: 'piggy', kick: 'Lo que apartaste', big: Math.round(ap / ing * 100) + ' %', txt: 'de lo que te entró lo apartaste o lo invertiste.', c1: '#2563EB', c2: '#60A5FA' });
   const nRend = movs.filter(esRendimiento).length;
@@ -1596,6 +1596,42 @@ const TA_PERS = {
   racha: { n: 'Ni un día sin apuntar', f: 'Constancia de campeón. Lo tuyo no es apuntar: es una religión.', ico: 'check', c1: '#6D28D9', c2: '#E879F9' },
   libre: { n: 'Espíritu libre', f: 'No cabes en ninguna casilla, y así es más divertido.', ico: 'sparkle', c1: '#BE185D', c2: '#F9A8D4' }
 };
+/* ---- Ilustraciones de «Tu año» (6/12): SVG sueltos con colores fijos (valen en pantalla y para la imagen que se comparte). Solo dibujan porcentajes y cuentas. ---- */
+function taSvg(w, h, c1, c2, cuerpo, defs) { const id = 'g' + Math.abs(hash53(c1 + c2 + w + h)) % 99999; return '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient><filter id="' + id + 'b" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>' + (defs || '') + '</defs>' + cuerpo.replace(/@G/g, id) + '</svg>'; }
+function taArtBarras(vals, hi, c1, c2, etiq) {
+  const n = vals.length, W = 280, H = 150, bw = Math.min(30, (W - 16) / n - 6), gap = (W - n * bw) / (n + 1), mx = Math.max.apply(null, vals) || 1; let o = '';
+  vals.forEach((v, i) => { const h = Math.max(6, Math.round(v / mx * 96)), x = gap + i * (bw + gap), y = 112 - h;
+    if (i === hi) o += '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="' + Math.min(10, bw / 2) + '" fill="url(#@G)" filter="url(#@Gb)" opacity=".7"/>';
+    o += '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="' + Math.min(10, bw / 2) + '" fill="' + (i === hi ? 'url(#@G)' : '#fff') + '" opacity="' + (i === hi ? 1 : .22) + '"/>';
+    if (etiq) o += '<text x="' + (x + bw / 2) + '" y="136" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#fff" opacity="' + (i === hi ? .95 : .5) + '">' + etiq[i] + '</text>'; });
+  return taSvg(W, H, c1, c2, o);
+}
+function taArtAnillo(pct, c1, c2) {
+  const p = Math.max(0, Math.min(100, pct)), r = 62, L = 2 * Math.PI * r;
+  return taSvg(170, 170, c1, c2, '<circle cx="85" cy="85" r="' + r + '" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="16"/><circle cx="85" cy="85" r="' + r + '" fill="none" stroke="url(#@G)" stroke-width="16" stroke-linecap="round" stroke-dasharray="' + (L * p / 100).toFixed(1) + ' ' + L.toFixed(1) + '" transform="rotate(-90 85 85)" filter="url(#@Gb)" opacity=".6"/><circle cx="85" cy="85" r="' + r + '" fill="none" stroke="url(#@G)" stroke-width="16" stroke-linecap="round" stroke-dasharray="' + (L * p / 100).toFixed(1) + ' ' + L.toFixed(1) + '" transform="rotate(-90 85 85)"/>');
+}
+function taArtPuntos(n, c1, c2, cols) {
+  cols = cols || 12; n = Math.max(1, Math.min(n, cols * 5)); const rows = Math.ceil(n / cols), s = 22, W = cols * s + 8, H = rows * s + 8; let o = '';
+  for (let i = 0; i < n; i++) { const cx = 4 + s / 2 + (i % cols) * s, cy = 4 + s / 2 + Math.floor(i / cols) * s; o += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (i === n - 1 ? 8 : 6.5) + '" fill="' + (i % 3 === 0 ? 'url(#@G)' : '#fff') + '" opacity="' + (i % 3 === 0 ? 1 : .35) + '"/>'; }
+  return taSvg(W, H, c1, c2, o);
+}
+// Un bichito para cada personalidad: el mismo cuerpo, con un detalle distinto
+const TA_BICHO = {
+  hormiga: '<path d="M70 44 Q62 22 50 16 M110 44 Q118 22 130 16" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="50" cy="15" r="6" fill="#fff"/><circle cx="130" cy="15" r="6" fill="#fff"/><circle cx="90" cy="136" r="13" fill="#FBBF24"/><text x="90" y="141" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="800" fill="#7A4A00">€</text>',
+  canas: '<rect x="128" y="96" width="30" height="44" rx="6" fill="#FBBF24"/><path d="M158 106 q16 2 12 22 q-3 10 -12 8" fill="none" stroke="#FBBF24" stroke-width="6"/><path d="M126 96 q4 -14 16 -8 q10 -10 16 4 z" fill="#fff"/>',
+  banco: '<path d="M54 52 L90 24 L126 52 Z" fill="#fff"/><rect x="58" y="52" width="64" height="7" rx="3" fill="#fff" opacity=".8"/><circle cx="144" cy="132" r="14" fill="#FBBF24"/><circle cx="36" cy="132" r="14" fill="#FBBF24"/>',
+  sofa: '<rect x="52" y="80" width="34" height="22" rx="9" fill="#0B0B14"/><rect x="94" y="80" width="34" height="22" rx="9" fill="#0B0B14"/><rect x="84" y="86" width="12" height="5" fill="#0B0B14"/><path d="M142 118 l16 0 l0 22 l-16 0 z" fill="#fff" opacity=".85"/>',
+  bizum: '<rect x="128" y="86" width="34" height="58" rx="9" fill="#0B0B14" stroke="#fff" stroke-width="3"/><rect x="133" y="94" width="24" height="34" rx="4" fill="#C4B5FD"/><circle cx="145" cy="136" r="3" fill="#fff"/>',
+  delivery: '<rect x="118" y="100" width="46" height="40" rx="7" fill="#FB923C"/><rect x="118" y="100" width="46" height="12" rx="6" fill="#fff" opacity=".85"/><path d="M60 44 q30 -26 60 0 z" fill="#DC2626"/>',
+  racha: '<path d="M90 8 C108 28 120 38 112 54 C108 64 98 64 98 64 C102 52 92 46 90 38 C86 50 70 54 72 66 C60 56 66 38 78 28 C84 22 88 16 90 8 Z" fill="#FBBF24"/><path d="M90 30 C98 40 102 46 98 54 C94 60 86 58 86 52 C86 44 90 38 90 30 Z" fill="#fff" opacity=".85"/>',
+  libre: '<path d="M150 30 l5 12 l12 5 l-12 5 l-5 12 l-5 -12 l-12 -5 l12 -5 z" fill="#fff"/><path d="M28 116 l4 9 l9 4 l-9 4 l-4 9 l-4 -9 l-9 -4 l9 -4 z" fill="#fff" opacity=".85"/><path d="M142 118 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 z" fill="#FBBF24"/>'
+};
+function taArtBicho(k, c1, c2) {
+  const sin = k === 'sofa'; // con gafas no se ven los ojos
+  return taSvg(180, 170, c1, c2, '<ellipse cx="90" cy="162" rx="46" ry="6" fill="#000" opacity=".25"/><circle cx="90" cy="92" r="62" fill="url(#@G)" filter="url(#@Gb)" opacity=".5"/><circle cx="90" cy="92" r="58" fill="url(#@G)"/><ellipse cx="72" cy="66" rx="20" ry="11" fill="#fff" opacity=".28" transform="rotate(-25 72 66)"/>' +
+    (sin ? '' : '<circle cx="70" cy="92" r="10" fill="#fff"/><circle cx="110" cy="92" r="10" fill="#fff"/><circle cx="72" cy="94" r="5" fill="#0B0B14"/><circle cx="112" cy="94" r="5" fill="#0B0B14"/>') +
+    '<path d="M72 118 Q90 134 108 118" stroke="#0B0B14" stroke-width="5" fill="none" stroke-linecap="round"/>' + (TA_BICHO[k] || ''));
+}
 function taDatosV2(y) {
   y = String(y);
   const movs = movsEfectivos().filter((m) => m.fecha && mesDe(m.fecha).slice(0, 4) === y);
@@ -1604,7 +1640,8 @@ function taDatosV2(y) {
   const gas = movs.filter((m) => (m.tipo === 'Gasto' || m.tipo === 'Factura') && num0(m) > 0), totG = gas.reduce((a, m) => a + num0(m), 0);
   const ingT = movs.filter((m) => m.tipo === 'Ingreso').reduce((a, m) => a + num0(m), 0), ap = movs.filter((m) => m.tipo === 'Ahorro' || m.tipo === 'Inversión').reduce((a, m) => a + num0(m), 0);
   const pic = !(ingT > 0 && totG > ingT); // el año apretado lleva textos neutros
-  const L = [{ k: 'intro', ico: 'calendar', kick: 'Tu ' + y + ' en PalomApp', big: String(movs.length), txt: pic ? 'apuntes. O eres muy constante o tienes mucho que contar. Vamos a verlo.' : 'movimientos apuntados. Vamos a ver cómo ha ido el año.', c1: '#5B3DF5', c2: '#9B6BFF' }];
+  const porMes = Array.from({ length: 12 }, () => 0); movs.forEach((m) => { porMes[Number(mesDe(m.fecha).slice(5, 7)) - 1]++; });
+  const L = [{ k: 'intro', ico: 'calendar', art: taArtBarras(porMes, porMes.indexOf(Math.max.apply(null, porMes)), '#C4B5FD', '#7C5CFF', ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']), kick: 'Tu ' + y + ' en PalomApp', big: String(movs.length), txt: pic ? 'apuntes. O eres muy constante o tienes mucho que contar. Vamos a verlo.' : 'movimientos apuntados. Vamos a ver cómo ha ido el año.', c1: '#5B3DF5', c2: '#9B6BFF' }];
   const datos = []; // para la tarjeta final
   let top = [], mx = '', mi = 0, pcts = 0;
   if (totG > 0) {
@@ -1616,13 +1653,13 @@ function taDatosV2(y) {
     if (top.length >= 2) {
       const base = top.slice(0, Math.min(3, top.length)), n = base.length, rot = movs.length % n, ops = base.map((_, j) => base[(j + rot) % n]);
       L.push({ k: 'quiz', tipo: 'quiz', ico: iconoCat('Gasto', top[0]), kick: '¿Cuál fue tu categoría número 1?', ops, ok: ops.indexOf(top[0]), c1: '#0E9F6E', c2: '#4ADE80',
-        rev: (e) => ({ kick: e.resp === ops.indexOf(top[0]) ? '¡Exacto!' : 'Casi. La número 1 fue…', big: top[0], txt: 'Se llevó el ' + p0 + ' % de tus gastos.' + (pic && taBromaCat(top[0]) ? ' ' + taBromaCat(top[0]) : '') + (top[1] ? ' Después, ' + top[1] + (top[2] ? ' y ' + top[2] : '') + '.' : '') }) });
-    } else L.push({ k: 'cat', ico: iconoCat('Gasto', top[0]), kick: 'Tu categoría número 1', big: top[0], txt: 'Se llevó el ' + p0 + ' % de tus gastos.', c1: '#0E9F6E', c2: '#4ADE80' });
+        rev: (e) => ({ art: taArtAnillo(p0, '#34D399', '#A7F3D0'), kick: e.resp === ops.indexOf(top[0]) ? '¡Exacto!' : 'Casi. La número 1 fue…', big: top[0], txt: 'Se llevó el ' + p0 + ' % de tus gastos.' + (pic && taBromaCat(top[0]) ? ' ' + taBromaCat(top[0]) : '') + (top[1] ? ' Después, ' + top[1] + (top[2] ? ' y ' + top[2] : '') + '.' : '') }) });
+    } else L.push({ k: 'cat', ico: iconoCat('Gasto', top[0]), art: taArtAnillo(p0, '#34D399', '#A7F3D0'), kick: 'Tu categoría número 1', big: top[0], txt: 'Se llevó el ' + p0 + ' % de tus gastos.', c1: '#0E9F6E', c2: '#4ADE80' });
     datos.push('Tu número 1: ' + top[0]);
     // 2) Adivina el %: ¿qué parte de tus gastos se fue en tu peor mes?
     if (ms.length >= 2) {
       L.push({ k: 'mes', tipo: 'mm', ico: 'calendar', kick: '¿Qué % de tus gastos del año se fue en tu mes más caro?', def: 20, c1: '#E5484D', c2: '#FF8A5B',
-        rev: (e) => { const d = Math.abs(Number(e.val) - pcts); return { kick: 'Tu mes más caro: ' + MESES[mi - 1], big: pcts + ' %', txt: 'Tu apuesta: ' + e.val + ' %. ' + (d <= 2 ? 'Clavado: conoces tus números.' : d <= 8 ? 'Nada mal, andabas cerca.' : 'Lejos. Quizá toque mirar más tus Movimientos.') }; } });
+        rev: (e) => { const d = Math.abs(Number(e.val) - pcts); return { art: taArtBarras(Array.from({ length: 12 }, (_, i) => pm['' + y + '-' + String(i + 1).padStart(2, '0')] || 0), mi - 1, '#FF8A5B', '#FFC2A3', ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']), kick: 'Tu mes más caro: ' + MESES[mi - 1], big: pcts + ' %', txt: 'Tu apuesta: ' + e.val + ' %. ' + (d <= 2 ? 'Clavado: conoces tus números.' : d <= 8 ? 'Nada mal, andabas cerca.' : 'Lejos. Quizá toque mirar más tus Movimientos.') }; } });
     }
     datos.push('Mes más caro: ' + MESES[mi - 1]);
     // 3) Tu sitio de siempre
@@ -1633,11 +1670,11 @@ function taDatosV2(y) {
     if (gas.length >= 10) {
       const pd = [0, 0, 0, 0, 0, 0, 0]; gas.forEach((m) => { pd[parseISO(m.fecha).getDay()] += num0(m); });
       const d = pd.indexOf(Math.max.apply(null, pd)), pdp = Math.round(pd[d] / totG * 100);
-      L.push({ k: 'dia', ico: 'calendar', kick: 'Tu día peligroso', big: TA_DIAS[d].charAt(0).toUpperCase() + TA_DIAS[d].slice(1), txt: 'El ' + pdp + ' % de lo que gastas cae en ese día.' + (pic ? ' ' + TA_DIA_BROMA[d] : ''), c1: '#9333EA', c2: '#F0ABFC' });
+      L.push({ k: 'dia', ico: 'calendar', art: taArtBarras([1, 2, 3, 4, 5, 6, 0].map((i) => pd[i]), [1, 2, 3, 4, 5, 6, 0].indexOf(d), '#E879F9', '#F5D0FE', ['L', 'M', 'X', 'J', 'V', 'S', 'D']), kick: 'Tu día peligroso', big: TA_DIAS[d].charAt(0).toUpperCase() + TA_DIAS[d].slice(1), txt: 'El ' + pdp + ' % de lo que gastas cae en ese día.' + (pic ? ' ' + TA_DIA_BROMA[d] : ''), c1: '#9333EA', c2: '#F0ABFC' });
     }
     // 5) Gasto hormiga: muchos gastos pequeños
     const hor = gas.filter((m) => !m.comp && num0(m) <= 6).length;
-    if (hor >= 15) L.push({ k: 'hormiga', ico: 'coin', kick: 'Tus gastos hormiga', big: String(hor), txt: pic ? 'gastos de menos de 6 euros. No es un vicio, es un estilo de vida.' : 'gastos pequeños, de menos de 6 euros. Se notan al final del mes.', c1: '#C2410C', c2: '#FDBA74' });
+    if (hor >= 15) L.push({ k: 'hormiga', ico: 'coin', art: taArtPuntos(hor, '#FDBA74', '#FB923C', 12), kick: 'Tus gastos hormiga', big: String(hor), txt: pic ? 'gastos de menos de 6 euros. No es un vicio, es un estilo de vida.' : 'gastos pequeños, de menos de 6 euros. Se notan al final del mes.', c1: '#C2410C', c2: '#FDBA74' });
     // 6) Días sin gastar
     const ds = {}; gas.forEach((m) => { ds[m.fecha] = 1; });
     const ini = parseISO(y + '-01-01'), hoy = parseISO(todayISO()), fin = parseISO(y + '-12-31'), ult = hoy < fin ? hoy : fin;
@@ -1648,25 +1685,25 @@ function taDatosV2(y) {
   let racha = 1, mejor = 1; for (let i = 1; i < fechas.length; i++) { racha = Math.round((parseISO(fechas[i]) - parseISO(fechas[i - 1])) / 86400000) === 1 ? racha + 1 : 1; if (racha > mejor) mejor = racha; }
   if (mejor >= 3) { L.push({ k: 'racha', ico: 'check', kick: 'Tu mejor racha', big: mejor + ' días', txt: 'apuntando algo cada día, seguidos. Eso es constancia.', c1: '#7C3AED', c2: '#C084FC' }); datos.push('Racha de ' + mejor + ' días'); }
   const pctAp = ingT > 0 && ap > 0 ? Math.round(ap / ingT * 100) : 0;
-  if (pctAp) L.push({ k: 'apartado', ico: 'piggy', kick: 'Lo que apartaste', big: pctAp + ' %', txt: 'de lo que te entró lo apartaste o lo invertiste.' + (pic && pctAp >= 20 ? ' Tu yo del futuro te manda un abrazo.' : ''), c1: '#2563EB', c2: '#60A5FA' });
+  if (pctAp) L.push({ k: 'apartado', ico: 'piggy', art: taArtAnillo(pctAp, '#60A5FA', '#BFDBFE'), kick: 'Lo que apartaste', big: pctAp + ' %', txt: 'de lo que te entró lo apartaste o lo invertiste.' + (pic && pctAp >= 20 ? ' Tu yo del futuro te manda un abrazo.' : ''), c1: '#2563EB', c2: '#60A5FA' });
   const nRend = movs.filter(esRendimiento).length;
   if (nRend >= 1) L.push({ k: 'rend', ico: 'coin', kick: 'Tu dinero trabajando', big: String(nRend), txt: nRend === 1 ? 'vez te ha pagado tu dinero: dividendos, intereses o cashback.' : 'veces te ha pagado tu dinero: dividendos, intereses o cashback.', c1: '#0F766E', c2: '#34D399' });
   const comp = movs.filter((m) => m.comp), gr = {}; comp.forEach((m) => { gr[m.comp.grupoId || '-'] = 1; });
   let adel = 0;
   if (comp.length) {
     const pag = comp.filter((m) => m.comp.pagadoPor === yo).length; adel = comp.length >= 5 ? Math.round(pag / comp.length * 100) : 0;
-    L.push({ k: 'juntos', ico: 'users', kick: 'Juntos', big: adel ? adel + ' %' : String(comp.length), txt: adel ? 'de los gastos compartidos los adelantaste tú.' + (pic ? (adel >= 60 ? ' Eres el banco del grupo.' : adel <= 30 ? ' Te invitan mucho: vives bien.' : ' Un reparto muy justo.') : '') : (comp.length === 1 ? 'gasto compartido' : 'gastos compartidos') + ' en ' + Object.keys(gr).length + (Object.keys(gr).length === 1 ? ' grupo.' : ' grupos.'), c1: '#DB2777', c2: '#F472B6' });
+    L.push({ k: 'juntos', ico: 'users', art: adel ? taArtAnillo(adel, '#F472B6', '#FBCFE8') : '', kick: 'Juntos', big: adel ? adel + ' %' : String(comp.length), txt: adel ? 'de los gastos compartidos los adelantaste tú.' + (pic ? (adel >= 60 ? ' Eres el banco del grupo.' : adel <= 30 ? ' Te invitan mucho: vives bien.' : ' Un reparto muy justo.') : '') : (comp.length === 1 ? 'gasto compartido' : 'gastos compartidos') + ' en ' + Object.keys(gr).length + (Object.keys(gr).length === 1 ? ' grupo.' : ' grupos.'), c1: '#DB2777', c2: '#F472B6' });
   }
   // Personalidad: rasca y descubre (la primera que encaja, en este orden)
   const nBz = movs.filter((m) => /bizum/i.test(m.descripcion || '')).length, nDel = gas.filter((m) => /glovo|uber ?eats|just ?eat|deliveroo/i.test(m.descripcion || '')).length;
   const kp = pctAp >= 20 ? 'hormiga' : (adel >= 60 && comp.length >= 5) ? 'banco' : nRend >= 5 ? 'sofa' : nBz >= Math.max(10, movs.length * 0.15) ? 'bizum' : nDel >= 8 ? 'delivery' : (top[0] && /restaur|bar|cafe/.test(normName(top[0]))) ? 'canas' : mejor >= 14 ? 'racha' : 'libre', P = TA_PERS[kp];
-  L.push({ k: 'pers', tipo: 'rasca', ico: P.ico, kick: 'Tu personalidad financiera', big: P.n, txt: P.f, c1: P.c1, c2: P.c2 });
+  L.push({ k: 'pers', tipo: 'rasca', ico: P.ico, art: taArtBicho(kp, P.c1, P.c2), kick: 'Tu personalidad financiera', big: P.n, txt: P.f, c1: P.c1, c2: P.c2 });
   // Reto para el año que viene
   const ops = []; if (top[0]) ops.push({ k: 'cat', cat: top[0], t: 'Gastar un 10 % menos en ' + top[0] });
   ops.push({ k: 'ahorro', t: 'Apartar algo cada mes' }); ops.push({ k: 'racha', n: mejor >= 3 ? mejor + 7 : 7, t: 'Apuntar ' + (mejor >= 3 ? mejor + 7 : 7) + ' días seguidos' });
   L.push({ k: 'reto', tipo: 'reto', ico: 'target', kick: 'Tu reto para ' + (Number(y) + 1), ops, c1: '#1D4ED8', c2: '#22D3EE',
     rev: (e) => ({ kick: 'Reto aceptado', big: String(Number(y) + 1), txt: ops[e.resp] ? ops[e.resp].t + '. Lo guardo y en enero te cuento qué tal vas.' : '' }) });
-  L.push({ k: 'fin', ico: P.ico, kick: 'Tu ' + y + ' en PalomApp', big: P.n, txt: P.f, lineas: datos.slice(0, 3), c1: P.c1, c2: P.c2 });
+  L.push({ k: 'fin', ico: P.ico, art: taArtBicho(kp, P.c1, P.c2), kick: 'Tu ' + y + ' en PalomApp', big: P.n, txt: P.f, lineas: datos.slice(0, 3), c1: P.c1, c2: P.c2 });
   return L;
 }
 // Lo que se ve (y se comparte) de una historia, según si ya se ha jugado
@@ -1678,7 +1715,7 @@ function taVista(sl, T) {
 }
 function taCuerpoHtml(sl, v, T) {
   const e = (T.est && T.est[sl.k]) || {};
-  const std = (x) => '<div class="ta-ico">' + ic(x.ico) + '</div><div class="ta-kick">' + escapeHtml(x.kick) + '</div><div class="ta-big' + (String(x.big).length >= 8 ? ' largo' : '') + '">' + escapeHtml(x.big) + '</div><div class="ta-txt">' + escapeHtml(x.txt) + '</div>' +
+  const std = (x) => (x.art ? '<div class="ta-art">' + x.art + '</div>' : '<div class="ta-ico">' + ic(x.ico) + '</div>') + '<div class="ta-kick">' + escapeHtml(x.kick) + '</div><div class="ta-big' + (String(x.big).length >= 8 ? ' largo' : '') + '"' + (/^\d+( %)?$/.test(String(x.big)) ? ' data-n="' + parseInt(x.big, 10) + '" data-suf="' + (/%/.test(x.big) ? ' %' : '') + '"' : '') + '>' + escapeHtml(x.big) + '</div><div class="ta-txt">' + escapeHtml(x.txt) + '</div>' +
     (x.lineas && x.lineas.length ? '<ul class="ta-lin">' + x.lineas.map((l) => '<li>' + escapeHtml(l) + '</li>').join('') + '</ul>' : '');
   if (sl.tipo === 'rasca') {
     if (e.hecho) return std(v);
@@ -1690,6 +1727,11 @@ function taCuerpoHtml(sl, v, T) {
   if (sl.tipo === 'mm') { const val = e.val == null ? sl.def : e.val; return '<div class="ta-ico">' + ic(sl.ico) + '</div><div class="ta-kick">' + escapeHtml(sl.kick) + '</div><div class="ta-big" id="taMmV">' + val + ' %</div><input class="ta-rango ta-ctl" type="range" min="5" max="60" step="1" value="' + val + '" aria-label="Porcentaje" ' + onInput('taMm') + '><button type="button" class="ta-op ta-ctl" ' + act('taMmOk') + '>Comprobar</button>'; }
   if (sl.tipo === 'reto') return '<div class="ta-ico">' + ic(sl.ico) + '</div><div class="ta-kick">' + escapeHtml(sl.kick) + '</div><div class="ta-ops ta-ctl">' + sl.ops.map((o, i) => '<button type="button" class="ta-op" ' + act('taReto', i) + '>' + escapeHtml(o.t) + '</button>').join('') + '</div>';
   return std(v);
+}
+function taContar() { // los números grandes suben desde 0
+  if (reduceMotion() || !window.requestAnimationFrame) return;
+  document.querySelectorAll('#tuAnio .ta-big[data-n]').forEach((el) => { const n = Number(el.dataset.n), suf = el.dataset.suf || '', t0 = performance.now(), dur = Math.min(900, 300 + n * 3);
+    const paso = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(n * e) + suf; if (k < 1 && document.body.contains(el)) requestAnimationFrame(paso); else el.textContent = n + suf; }; requestAnimationFrame(paso); });
 }
 function taRascaIni() {
   const cv = document.querySelector('#tuAnio .ta-cv'); if (!cv) return;
@@ -1710,25 +1752,32 @@ function taDatos(y) { return versionDe('tuAnio') === 'antes' ? taDatosV1(y) : ta
 function taHtml() {
   const T = S._ta; if (!T) return '';
   const sl = T.slides[T.i], v = taVista(sl, T), inter = !!sl.tipo;
-  return '<div class="ta" id="tuAnio" role="dialog" aria-modal="true" aria-label="Tu ' + T.y + '" style="--c1:' + sl.c1 + ';--c2:' + sl.c2 + '">' +
+  return '<div class="ta" id="tuAnio" role="dialog" aria-modal="true" aria-label="Tu ' + T.y + '" style="--c1:' + sl.c1 + ';--c2:' + sl.c2 + '"><div class="ta-orbs" aria-hidden="true"><i></i><i></i><i></i></div>' +
     '<div class="ta-prog">' + T.slides.map((x, j) => '<i class="' + (j < T.i ? 'hecho' : j === T.i ? 'ahora' : '') + '"></i>').join('') + '</div>' +
     '<button type="button" class="ta-x" aria-label="Cerrar" ' + act('taCerrar') + '>' + ic('close') + '</button>' +
     '<button type="button" class="ta-zona ant" aria-label="Anterior" ' + act('taIr', -1) + '></button><button type="button" class="ta-zona sig" aria-label="Siguiente" ' + act('taIr', 1) + '></button>' +
-    '<div class="ta-cuerpo' + (inter ? ' int' : '') + '" key="' + T.i + (v.hecho ? 'h' : '') + '">' + taCuerpoHtml(sl, v, T) + '</div>' +
+    '<div class="ta-cuerpo' + (inter ? ' int' : '') + '" key="' + T.i + (v.hecho ? 'h' : '') + '"><div class="ta-vidrio">' + taCuerpoHtml(sl, v, T) + '</div></div>' +
     '<div class="ta-pie"><button type="button" class="btn ta-comp" ' + act('taCompartir') + (v.hecho ? '' : ' disabled') + '>' + ic('share') + ' Compartir esta</button></div></div>';
 }
-function taPintar() { const antes = $('#tuAnio'); if (antes) antes.remove(); if (!S._ta) return; document.body.insertAdjacentHTML('beforeend', taHtml()); taRascaIni(); }
-// La imagen para compartir (1080×1920): solo lo que ya se ve en la historia, que no lleva importes ni nombres de personas
-function taImagen(sl, y) {
+function taPintar() { const antes = $('#tuAnio'); if (antes) antes.remove(); if (!S._ta) return; document.body.insertAdjacentHTML('beforeend', taHtml()); taRascaIni(); taContar(); }
+// La imagen para compartir (1080×1920): fondo oscuro con luces de color y una tarjeta de cristal con lo mismo que se ve en la historia (sin importes ni nombres de personas)
+function taImagen(sl, y, artImg) {
   const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920; const g = cv.getContext && cv.getContext('2d'); if (!g) return null;
-  const gr = g.createLinearGradient(0, 0, 1080, 1920); gr.addColorStop(0, sl.c1); gr.addColorStop(1, sl.c2); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920);
+  g.fillStyle = '#0A0A12'; g.fillRect(0, 0, 1080, 1920);
+  const luz = (x, yy, r, c, a) => { const gr = g.createRadialGradient(x, yy, 0, x, yy, r); gr.addColorStop(0, c + a); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920); };
+  const hex = (c) => /^#[0-9a-f]{6}$/i.test(c) ? c : '#5B3DF5'; luz(150, 260, 760, hex(sl.c1), '99'); luz(960, 1000, 700, hex(sl.c2), '80'); luz(260, 1760, 620, hex(sl.c1), '66');
+  const rr = (x, yy, w, h, r) => { g.beginPath(); g.moveTo(x + r, yy); g.arcTo(x + w, yy, x + w, yy + h, r); g.arcTo(x + w, yy + h, x, yy + h, r); g.arcTo(x, yy + h, x, yy, r); g.arcTo(x, yy, x + w, yy, r); g.closePath(); };
+  rr(90, 250, 900, 1320, 70); g.fillStyle = 'rgba(255,255,255,0.08)'; g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.22)'; g.stroke();
   const fam = (getComputedStyle(document.body).fontFamily || 'sans-serif'); g.fillStyle = '#fff'; g.textAlign = 'center';
   const envolver = (t, x, y0, w, lh) => { const pal = String(t).split(' '); let lin = '', yy = y0; pal.forEach((p) => { const pr = lin ? lin + ' ' + p : p; if (g.measureText(pr).width > w && lin) { g.fillText(lin, x, yy); yy += lh; lin = p; } else lin = pr; }); g.fillText(lin, x, yy); return yy; };
-  g.globalAlpha = .85; g.font = '600 54px ' + fam; envolver(sl.kick, 540, 520, 900, 66); g.globalAlpha = 1;
-  const grande = String(sl.big).length >= 8 ? 120 : String(sl.big).length > 5 ? 170 : 260; g.font = '800 ' + grande + 'px ' + fam; const yb = envolver(sl.big, 540, 900, 940, grande * 1.05);
-  g.globalAlpha = .92; g.font = '500 56px ' + fam; let yt = envolver(sl.txt, 540, yb + 130, 860, 74); g.globalAlpha = 1;
-  if (sl.lineas) { g.font = '700 54px ' + fam; sl.lineas.forEach((l) => { yt += 110; yt = envolver(l, 540, yt, 900, 66); }); }
-  g.font = '700 48px ' + fam; g.fillText('PalomApp · Tu ' + y, 540, 1780);
+  let yy = 420;
+  if (artImg && artImg.width) { const w = Math.min(560, artImg.width * 2.2), h = w * artImg.height / artImg.width; g.drawImage(artImg, 540 - w / 2, yy, w, h); yy += h + 60; } else yy = 640;
+  g.globalAlpha = .85; g.font = '600 52px ' + fam; yy = envolver(sl.kick, 540, yy + 40, 800, 64); g.globalAlpha = 1;
+  const grande = String(sl.big).length >= 8 ? 110 : String(sl.big).length > 5 ? 150 : 210; g.font = '800 ' + grande + 'px ' + fam;
+  const gr = g.createLinearGradient(0, yy, 0, yy + grande * 1.4); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(1, hex(sl.c2)); g.fillStyle = gr; yy = envolver(sl.big, 540, yy + grande * 1.05, 820, grande * 1.05);
+  g.fillStyle = '#fff'; g.globalAlpha = .92; g.font = '500 50px ' + fam; yy = envolver(sl.txt, 540, yy + 100, 780, 66); g.globalAlpha = 1;
+  if (sl.lineas) { g.font = '700 46px ' + fam; sl.lineas.forEach((l) => { yy += 92; rr(180, yy - 56, 720, 76, 38); g.fillStyle = 'rgba(255,255,255,0.14)'; g.fill(); g.fillStyle = '#fff'; g.fillText(l, 540, yy); }); }
+  g.font = '700 44px ' + fam; g.globalAlpha = .9; g.fillText('PalomApp · Tu ' + y, 540, 1740); g.globalAlpha = 1;
   return cv;
 }
 /* ---- Estadísticas del grupo (4/12, docs/62 A5): todo sale de los gastos compartidos que ya hay, no se guarda nada. «Quién ha adelantado más» en tono neutro, sin coronas. ---- */
@@ -15690,7 +15739,9 @@ const H = {
   taDescartar: () => { const y = taAnioQueToca(); saveConfig({ taVisto: Object.assign({}, cfg().taVisto || {}, { [y]: todayISO() }) }); sentir('tic'); render(); },
   tuAnioAntes: () => { S.verAnterior = Object.assign({}, S.verAnterior, { tuAnio: 1 }); H.tuAnioAbrir([]); },
   taCompartir: async () => {
-    const T = S._ta; if (!T) return; const sl = T.slides[T.i], cv = taImagen(sl, T.y); if (!cv) { toast('No he podido hacer la imagen'); return; }
+    const T = S._ta; if (!T) return; const sl = taVista(T.slides[T.i], T); if (!sl.hecho) return; let artImg = null;
+    if (sl.art) { try { artImg = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; setTimeout(no, 2500); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sl.art); }); } catch (x) { artImg = null; } }
+    const cv = taImagen(sl, T.y, artImg); if (!cv) { toast('No he podido hacer la imagen'); return; }
     const nombre = 'palomapp-tu-' + T.y + '-' + sl.k + '.png', N = window.__nativo;
     try {
       if (N && N.guardarArchivo) { await N.guardarArchivo(nombre, cv.toDataURL('image/png').split(',')[1], 'image/png', true); return; }
