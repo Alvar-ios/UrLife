@@ -66,9 +66,9 @@ const txt=e=>e.doc.querySelector('#content').textContent,sh=e=>e.doc.querySelect
  click(e,'cuentaEditar','0');await sleep(5);ok([...e.doc.querySelectorAll('#sheetHost .cuenta-ed input.amt')].some((i)=>Number(i.value)===900)&&/Calculado desde el saldo del/.test(sh(e))&&!!e.doc.querySelector('[data-click^="cuadrarAbrir|0"]'),'el editor enseña el saldo calculado (ahora en una casilla que se puede escribir) y «Cuadrar»');
  click(e,'cuadrarAbrir','0','','ed');await sleep(10);
  const inp=e.doc.querySelector('#fBanco');inp.value='950';inp.dispatchEvent(new e.w.Event('input',{bubbles:true}));await sleep(5);
- ok(/Diferencia: \+50,00/.test(sh(e)),'escribe lo que dice el banco y enseña la diferencia');
+ ok(/Diferencia\s*\+50,00/.test(sh(e)),'escribe lo que dice el banco y enseña la diferencia');
  inp.value='900';inp.dispatchEvent(new e.w.Event('input',{bubbles:true}));await sleep(5);ok(/Cuadra/.test(sh(e)),'si coincide, lo dice');
- inp.value='950';click(e,'cuadrarOk');await sleep(20);
+ inp.value='950';inp.dispatchEvent(new e.w.Event('input',{bubbles:true}));await sleep(5);click(e,'cuadrarOk');await sleep(20);
  const c0=e.store.cfg.app.cuentas[0];
  ok(c0.saldo===950&&c0.fecha===hoy&&c0.cuadre&&c0.cuadre.dif===50&&B.saldoCuenta(c0)===950,'al guardar, la diferencia queda como ajuste y el saldo cuenta desde hoy');
  ok(/Cuadrado el/.test(sh(e)),'el editor dice cuándo se cuadró');

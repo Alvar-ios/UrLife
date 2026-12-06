@@ -10384,13 +10384,131 @@ function cuadrarPistasHtml(c, dif) {
     ps.map((x) => '<div class="cuadra-pista"><span>' + x.t + '</span>' + (x.id ? '<button type="button" class="link" ' + act('openMovForm', x.id) + '>Ver</button>' : '') + '</div>').join('') +
     (c.id ? '<button type="button" class="link cuadra-comp" ' + act('impEnCuenta', c.id, 'c') + '>' + ic('fileIn') + ' Comparar con el extracto del banco</button>' : '') + '</div>';
 }
-function cuadrarHtml(i) {
-  const c = (cfg().cuentas || [])[i] || {}, atras = FORM && FORM.volver ? act('cuentaVer', FORM.volver) : FORM && FORM.volverEd ? act('cuentaEditar', i) : act('openCuentas');
-  return '<div class="handle"></div><h2>Cuadrar ' + escapeHtml(c.nombre || 'cuenta') + '</h2>' +
-    '<div class="field"><label>¿Cuánto dice el banco hoy?</label><input id="fBanco" class="importe-grande" type="number" step="0.01" inputmode="decimal" placeholder="0,00" ' + onInput('cuadrarInput') + '></div>' +
-    '<div id="cuadrarDif" class="cuadrar-dif">' + cuadrarDifHtml(c, NaN) + '</div>' +
-    '<div class="actions"><button class="btn ghost block" ' + atras + '>Cancelar</button><button class="btn accent block" ' + act('cuadrarOk') + '>Guardar</button></div>';
+/* ---- 7/12 · Flujo «Cuadrar»: saldo del banco → revisión sencilla o con extracto. Lo arreglado se puede deshacer ---- */
+const cqCuenta = () => (FORM && FORM.kind === 'cuadrar' ? (cfg().cuentas || [])[FORM.i] || null : null);
+function cqBanco() { const t = FORM && FORM.banco != null ? String(FORM.banco).trim() : ''; return t === '' ? null : numCampo(t); }
+function cqCalc(c) { const rec = IMP && IMP.recien && IMP.recien.length ? IMP.recien : null; return rec ? saldoCuentaEn(c, todayISO(), rec) : saldoCuenta(c); } // lo recién importado puede no haber llegado aún
+function cqDif(c) { const b = cqBanco(), a = cqCalc(c); return b == null || a == null ? null : Math.round((b - a) * 100) / 100; }
+function cqResumenHtml(c) {
+  const b = cqBanco(), a = cqCalc(c), d = cqDif(c);
+  return '<div class="cmp-sv-g"><div class="cmp-sv-b"><span>Tu banco</span><b class="tnum">' + (b == null ? '—' : money(b)) + '</b></div><div class="cmp-sv-b"><span>PalomApp</span><b class="tnum">' + (a == null ? '—' : money(a)) + '</b></div></div>' +
+    (d == null ? '' : Math.abs(d) < 0.005 ? '<div class="cmp-dif ok"><span class="ic-ok">' + ic('checkCircle') + '</span><b>Cuadra</b></div>'
+      : '<div class="cmp-dif mal"><span>Diferencia</span><b class="tnum">' + (d > 0 ? '+' : '−') + money(Math.abs(d)) + '</b>' + infoI(d > 0 ? 'Tu banco tiene más que PalomApp: falta algún ingreso o sobra algún gasto en PalomApp.' : 'Tu banco tiene menos que PalomApp: falta algún gasto o sobra algún ingreso en PalomApp.') + '</div>');
 }
+function cqAccHtml(c) {
+  const d = cqDif(c);
+  if (d == null) return '';
+  if (Math.abs(d) < 0.005) return '<button class="btn accent block" ' + act('cuadrarListo') + '>Listo</button>';
+  return '<div class="cq-ops"><button type="button" class="cq-op" ' + act('cuadrarIr', 'sencilla') + '><span class="cq-op-ic">' + ic('search') + '</span><span><b>Revisión sencilla</b><small>Busco yo el error en tus movimientos</small></span></button>' +
+    '<button type="button" class="cq-op" ' + act('cuadrarIr', 'extracto') + '><span class="cq-op-ic">' + ic('fileIn') + '</span><span><b>Con extracto</b><small>Subes el extracto del banco y lo comparo</small></span></button></div>' +
+    '<button type="button" class="link cq-ajustar" ' + act('cuadrarOk') + '>Ajustar el saldo sin revisar</button>' + infoI('La diferencia se queda como ajuste: no cuenta como gasto ni como ingreso, y desde hoy la app parte del saldo del banco.');
+}
+// lo que puede explicar la diferencia (banco − app = dif), con su arreglo. «seguro» = arreglo claro
+function cuadrarBuscar(c, dif) {
+  const igual = (a, b) => Math.abs(a - b) < 0.005, hoy = todayISO(), out = [], vistos = new Set();
+  const vivos = new Set((S.compartidos || []).map((x) => x.id)), ef = (m) => Math.round(num(m.importe) * (SIGNO_CUENTA[m.tipo] || 0) * 100) / 100;
+  const base = S.movimientos.filter((m) => tocaCuenta(m) && !esTraspaso(m) && !(m.compartidoId && vivos.has(m.compartidoId)) && impDias(m.fecha, hoy) <= 180);
+  const propios = base.filter((m) => cuentaIdDe(m) === c.id && posteriorA(m, c, hoy)).sort(cmpMov);
+  const add = (o) => { const k = o.ids.join(','); if (vistos.has(k)) return; vistos.add(k); out.push(o); };
+  // 1) repetidos (mismo día, importe y descripción) cuyo importe es justo lo que sobra
+  const grupos = {}; propios.forEach((m) => { const k = m.fecha + '|' + m.tipo + '|' + num(m.importe).toFixed(2) + '|' + normDesc(m.descripcion || ''); (grupos[k] = grupos[k] || []).push(m); });
+  const enRep = new Set(); Object.keys(grupos).map((k) => grupos[k]).filter((g) => g.length > 1 && igual(ef(g[0]), -dif)).forEach((g) => g.forEach((m) => enRep.add(m.id)));
+  Object.keys(grupos).map((k) => grupos[k]).filter((g) => g.length > 1 && igual(ef(g[0]), -dif)).forEach((g) => add({ tipo: 'quitar', ids: [g[1].id], seguro: true, t: 'Está apuntado ' + g.length + ' veces el mismo día. Quitando uno, cuadra.' }));
+  // 2) está en otra cuenta (o sin cuenta) con justo la diferencia
+  base.filter((m) => cuentaIdDe(m) !== c.id && igual(ef(m), dif) && posteriorA(m, c, hoy)).forEach((m) => add({ tipo: 'mover', ids: [m.id], seguro: true, t: 'Está apuntado en ' + (m.cuentaId && cuentaPorId(m.cuentaId) ? '<b>' + escapeHtml(nombreCuenta(m.cuentaId)) + '</b>' : 'otra cuenta') + '. Pasándolo a esta, cuadra.' }));
+  // 3) un movimiento de esta cuenta que es justo lo que sobra
+  propios.filter((m) => igual(ef(m), -dif) && !enRep.has(m.id)).slice(0, 3).forEach((m) => add({ tipo: 'quitar', ids: [m.id], seguro: true, t: m.tipo === 'Ingreso' ? 'Es justo la diferencia. ¿Aún no ha llegado al banco, o está repetido? Quitándolo, cuadra.' : 'Es justo la diferencia. ¿No se ha cobrado, o está repetido? Quitándolo, cuadra.' }));
+  // 4) dos movimientos que juntos son lo que sobra (menos claro)
+  const rec = propios.slice(0, 80);
+  for (let a = 0; a < rec.length && out.filter((o) => o.ids.length === 2).length < 2; a++) for (let b = a + 1; b < rec.length; b++) if (igual(ef(rec[a]) + ef(rec[b]), -dif)) { add({ tipo: 'quitar', ids: [rec[a].id, rec[b].id], seguro: false, t: 'Juntos suman la diferencia. ¿Sobran los dos?' }); break; }
+  // 5) movimientos que no cuentan por ser de la fecha del saldo de partida o de antes
+  const antes = S.movimientos.filter((m) => tocaCuenta(m) && cuentaIdDe(m) === c.id && c.fecha && (m.fecha || '') <= c.fecha && impDias(m.fecha, c.fecha) <= 7 && !(m.fecha === c.fecha && posteriorA(m, c, hoy)));
+  if (antes.length) out.push({ tipo: 'info', ids: [], t: antes.length + (antes.length === 1 ? ' movimiento es' : ' movimientos son') + ' de la fecha del saldo de partida (' + fmtDateShort(c.fecha) + ') o de antes, y por eso no cuentan.' });
+  return out.slice(0, 6);
+}
+function cqMovHtml(id) {
+  const m = S.movimientos.find((x) => x.id === id); if (!m) return '';
+  return '<div class="cmp-it"><span class="cmp-it-m"><span class="cmp-it-d">' + escapeHtml(m.descripcion || m.categoria || m.tipo) + '</span><span class="cmp-it-s">' + fechaCortaU(m.fecha) + (hayVariasCuentas() ? ' · ' + escapeHtml(nombreCuenta(cuentaIdDe(m)) || '') : '') + '</span></span><span class="cmp-it-a tnum" style="color:' + (m.tipo === 'Ingreso' ? 'var(--income)' : 'var(--expense)') + '">' + (m.tipo === 'Ingreso' ? '+' : '−') + fmt2(Math.abs(num(m.importe))) + '</span></div>';
+}
+const cqBtnTxt = (o) => (o.tipo === 'mover' ? 'Pasarlo a esta cuenta' : o.ids.length > 1 ? 'Quitar los dos' : 'Quitarlo');
+function cuadrarSencillaHtml(c) {
+  const d = cqDif(c), hechos = (FORM.arr || []).length;
+  const cab = '<div class="handle"></div><h2>Revisión sencilla</h2><div class="cmp-sv">' + cqResumenHtml(c) + '</div>';
+  const pie = (extra) => '<div class="actions"><button class="btn ghost block" ' + act('cuadrarAtras') + '>Atrás</button>' + (extra || '') + '</div>';
+  if (d != null && Math.abs(d) < 0.005) return cab + '<div class="cmp-ver ok"><span class="ic-ok">' + ic('checkCircle') + '</span><div><div class="cmp-ver-t">¡Cuadra!</div><div class="cmp-ver-s">' + (hechos ? (hechos === 1 ? '1 arreglo hecho.' : hechos + ' arreglos hechos.') : 'PalomApp y tu banco dicen lo mismo.') + '</div></div></div>' +
+    pie((hechos ? '<button class="btn ghost block" ' + act('cuadrarDeshacer') + '>Deshacer</button>' : '') + '<button class="btn accent block" ' + act('cuadrarListo') + '>Listo</button>');
+  const L = cuadrarBuscar(c, d || 0), top = L.find((o) => o.seguro), resto = L.filter((o) => o !== top);
+  FORM.lista = L;
+  const fila = (o) => '<div class="cq-pista">' + (o.ids.length ? o.ids.map(cqMovHtml).join('') : '') + '<div class="cq-pista-t">' + o.t + '</div>' + (o.tipo !== 'info' ? '<button type="button" class="btn ghost sm" ' + act('cuadrarArreglar', L.indexOf(o)) + '>' + cqBtnTxt(o) + '</button>' : '') + '</div>';
+  return cab +
+    (top ? '<div class="cq-top"><div class="cq-top-t">' + ic('checkCircle') + ' He encontrado esto</div>' + top.ids.map(cqMovHtml).join('') + '<div class="cq-pista-t">' + top.t + '</div><button class="btn accent block" ' + act('cuadrarArreglar', L.indexOf(top)) + '>' + cqBtnTxt(top) + '</button></div>'
+      : '<div class="cmp-ver"><div class="cmp-ver-t">No he encontrado el error</div><div class="cmp-ver-s">No hay ningún movimiento que lo explique solo. Con el extracto de tu banco puedo ver qué falta o sobra.</div></div>') +
+    (resto.length ? '<div class="section-title">' + (top ? 'También puede ser' : 'Pistas') + '</div>' + resto.map(fila).join('') : '') +
+    (hechos ? '<div class="cmp-res">' + (hechos === 1 ? '1 arreglo hecho.' : hechos + ' arreglos hechos.') + ' <button type="button" class="link" ' + act('cuadrarDeshacer') + '>Deshacer</button></div>' : '') +
+    '<button type="button" class="link cq-ajustar" ' + act('cuadrarOk') + '>Ajustar el saldo sin revisar</button>' +
+    pie('<button class="btn ' + (top ? 'ghost' : 'accent') + ' block" ' + act('cuadrarIr', 'extracto') + '>Con extracto</button>');
+}
+function cuadrarNuevoHtml(c) {
+  return '<div class="handle"></div><h2>Añadir tu banco</h2>' +
+    '<div class="field"><label for="fBanco">¿Cuánto tienes hoy en esta cuenta?</label><input id="fBanco" class="importe-grande" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off" value="' + escapeHtml(FORM.banco || '') + '" ' + onInput('cuadrarInput') + '></div>' +
+    infoSola('Y el extracto', 'Desde hoy sumo y resto lo que apuntes. El extracto es opcional: trae tu historial para ver en qué gastabas.') +
+    '<div class="actions"><button class="btn ghost block" ' + act('cuadrarNuevoOk', '') + '>Guardar</button><button class="btn accent block" ' + act('cuadrarNuevoOk', 'ext') + '>Guardar y subir extracto</button></div>';
+}
+function cuadrarHtml() {
+  const c = cqCuenta() || {};
+  if (FORM.paso === 'nuevo') return cuadrarNuevoHtml(c);
+  if (FORM.paso === 'sencilla') return cuadrarSencillaHtml(c);
+  return '<div class="handle"></div><h2>Cuadrar ' + escapeHtml(c.nombre || 'cuenta') + '</h2>' +
+    '<div class="field"><label for="fBanco">¿Qué saldo pone tu banco hoy?</label><input id="fBanco" class="importe-grande" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off" value="' + escapeHtml(FORM.banco || '') + '" ' + onInput('cuadrarInput') + '></div>' +
+    '<div id="cuadrarDif" class="cmp-sv">' + cqResumenHtml(c) + '</div><div id="cuadrarAcc">' + cqAccHtml(c) + '</div>' +
+    '<div class="actions"><button class="btn ghost block" ' + act('cuadrarAtras') + '>Atrás</button></div>';
+}
+function cqPintar() { if (FORM && FORM.kind === 'cuadrar') updateSheet(FORM.paso === 'extracto' ? impHtml() : cuadrarHtml()); }
+function cqQuitarLocal(id) { if (!S._movsRaw) return; S._movsRaw = S._movsRaw.filter((m) => m.id !== id); aplicarMovs(); }
+async function cuadrarArreglar(o, c) {
+  for (const id of o.ids) {
+    if (o.tipo === 'quitar') {
+      const m = S.movimientos.find((x) => x.id === id); if (!m) continue; const copia = stripId(m);
+      if (await write(() => S.db.collection('movimientos').doc(id).delete())) { papeleraAnadir('mov', id, copia); if ((S.aportes || []).some((a) => a.movId === id)) sincronizarAporte({ id, tipo: m.tipo, metaId: null }); cqQuitarLocal(id); FORM.arr.push({ tipo: 'quitar', id, copia }); }
+    } else if (o.tipo === 'mover') {
+      const raw = (S._movsRaw || []).find((m) => m.id === id) || S.movimientos.find((m) => m.id === id); if (!raw) continue;
+      const antes = stripId(raw), nuevo = Object.assign(stripId(raw), { cuentaId: c.id });
+      if (await guardarMovAlInstante(id, nuevo, Object.assign({}, raw), false)) FORM.arr.push({ tipo: 'mover', id, antes, nuevo });
+    }
+  }
+}
+async function cuadrarDeshacer() {
+  const arr = (FORM.arr || []).slice().reverse(); FORM.arr = [];
+  for (const a of arr) {
+    if (a.tipo === 'quitar') { if (await write(() => S.db.collection('movimientos').doc(a.id).set(a.copia))) { papeleraQuitar('mov', a.id); movPendiente(a.id, a.copia); movPendienteFin(a.id, null); } }
+    else await guardarMovAlInstante(a.id, a.antes, Object.assign({ id: a.id }, a.nuevo), false);
+  }
+}
+function cuadrarGuardar(banco) { // el saldo del banco pasa a ser el punto de partida desde hoy
+  const cs = (cfg().cuentas || []).slice(), c = Object.assign({}, cs[FORM.i] || {}), calc = saldoCuenta(c), hoy = todayISO();
+  const dif = calc == null ? 0 : Math.round((banco - calc) * 100) / 100;
+  Object.assign(c, { saldo: banco, fecha: hoy, ts: Date.now(), cuadre: { fecha: hoy, dif } }); cs[FORM.i] = c; saveConfig({ cuentas: cs }); sentir('ok');
+  return dif;
+}
+function cuadrarSalirA() { const F = FORM; if (F.volver && cuentaPorId(F.volver)) H.cuentaVer([F.volver]); else if (F.volverEd) H.cuentaEditar([F.i]); else H.openCuentas([]); }
+// ¿Hay un «Cuadrar» a medias en la hoja abierta? Entonces cerrar pregunta antes
+function flujoEnCurso() {
+  const b = $('#sheetBackdrop'); if (!b || b.dataset.cerrando || !FORM || FORM.kind !== 'cuadrar' || FORM.paso === 'nuevo') return false;
+  if (FORM.paso === 'extracto') return !!(IMP && ['cmp', 'columnas'].indexOf(IMP.paso) >= 0);
+  return FORM.paso === 'sencilla' || cqBanco() != null;
+}
+function pedirCerrar() {
+  if (!flujoEnCurso()) { closeSheet(); return; }
+  abrirPopup('<h3>¿Salir de cuadrar?</h3><p>Se pierde la revisión. Lo que ya has arreglado se queda guardado.</p><div class="popup-btns"><button class="btn ghost block" ' + act('popupCerrar') + '>Seguir</button><button class="btn accent block" ' + act('cuadrarSalirSi') + '>Salir</button></div>');
+}
+// En la web, el gesto de atrás del navegador vuelve un paso dentro de «Cuadrar» (en las apps ya lo hace __atras)
+function cqHistEntrar() { if (window.__nativo || S._cqHist) return; try { history.pushState({ cq: 1 }, ''); S._cqHist = true; } catch (e) { /* file:// u otros */ } }
+function cqHistSalir() { if (!S._cqHist) return; S._cqHist = false; try { history.back(); } catch (e) { /* */ } }
+window.addEventListener('popstate', () => {
+  if (!S._cqHist) return; S._cqHist = false;
+  atrasAndroid();
+  if (FORM && FORM.kind === 'cuadrar' && $('#sheetBackdrop') && !$('#sheetBackdrop').dataset.cerrando) cqHistEntrar();
+});
 /* ---- «En tus cuentas»: Inicio, Dinero → Cuentas y la vista de cada cuenta ---- */
 function sinSaldoAvisoHtml() {
   const ns = cuentasCfg().filter((c) => cuentaEnTengo(c) && saldoCuenta(c) == null).map((c) => c.nombre);
@@ -10450,13 +10568,14 @@ function taePrevHtml(c, v) {
 function cuentaVerHtml(id) {
   const c = cuentaPorId(id); if (!c) return '';
   const i = (cfg().cuentas || []).findIndex((x) => x && x.id === id), v = saldoCuenta(c), ult = movsDeCuenta(id).slice(0, 5), sin = movsSinCuenta().length;
+  const k = v != null && compartidosCuenta(c).n ? saldoVirtual(c, v) : null;
+  const tarjetas = v == null ? '<div class="cv-saldos"><div class="cv-s real"><span>Saldo</span><b class="tnum">—</b><small>Aún no está puesto</small></div></div>'
+    : '<div class="cv-saldos' + (k ? '' : ' uno') + '"><div class="cv-s real"><span>Saldo real ' + infoI(cuentaFechaTxt(c) + '. Es lo que debería decir tu banco.') + '</span><b class="tnum">' + money(v) + '</b></div>' +
+      (k ? '<div class="cv-s virt"><span>Saldo virtual ' + infoI('Un gasto compartido que pagas tú baja entero y sube cuando te lo devuelven. El virtual es lo que tendrías si saldarais ahora.') + '</span><b class="tnum">' + money(k.v) + '</b><small>' + (k.neto ? (k.neto > 0 ? 'te deben ' + money(k.neto) : 'debes ' + money(-k.neto)) : 'estáis en paz') + '</small></div>' : '') + '</div>';
   return '<div class="handle"></div><h2 class="bco-h2">' + (bancoFichaHtml(bancoDe(c), 'h') || '<span class="dot" style="background:' + colorCuenta(c) + ';width:12px;height:12px;margin-right:8px;"></span>') + escapeHtml(c.nombre) + '</h2>' +
-    (v == null ? '' : '<div class="sv-real-l">Saldo real · lo que dice tu banco</div>') + '<div class="cuentas-total tnum">' + (v == null ? '—' : money(v)) + '</div>' +
-    '<div class="rec-hint" style="margin:-4px 0 12px;">' + escapeHtml(tipoCuentaTxt(c)) + (v == null ? ' · aún no has puesto su saldo' : ' · ' + cuentaFechaTxt(c)) + '</div>' +
-    (v != null && compartidosCuenta(c).n ? cuentaDosSaldosHtml(c, v) : '') + taePrevHtml(c, v) +
-    '<div class="cuenta-acc">' + (v == null ? '<button class="btn accent block" ' + act('cuentaEditar', i) + '>Poner el saldo</button>' : '<button class="btn accent block" ' + act('cuadrarAbrir', i, id) + '>Cuadrar</button>') +
+    tarjetas + taePrevHtml(c, v) +
+    '<div class="cuenta-acc">' + (v == null ? '<button class="btn accent block" ' + act('cuadrarAbrir', i, id) + '>Añadir tu banco</button>' : '<button class="btn accent block" ' + act('cuadrarAbrir', i, id) + '>Cuadrar</button>') +
     '<button class="btn ghost block" ' + act('irMovsCuenta', id) + '>Ver movimientos</button></div>' +
-    '<button type="button" class="link cuenta-imp" ' + act('impEnCuenta', id) + '>' + ic('fileIn') + ' Importar extracto en esta cuenta</button>' + '<button type="button" class="link cuenta-imp" ' + act('impEnCuenta', id, 'c') + '>' + ic('check') + ' Comparar con el extracto del banco</button>' +
     (ult.length ? '<div class="section-title">Últimos movimientos</div><div class="list">' + filasDeCuentaHtml(ult, id) + '</div>' : '') +
     (sin && hayVariasCuentas() ? '<div class="card asignar-aviso"><b>' + sin + (sin === 1 ? ' movimiento sin cuenta' : ' movimientos sin cuenta') + '</b>' + infoSola('Qué significa', 'Ahora cuentan como de la principal. Puedes pasar a «' + escapeHtml(c.nombre) + '» los que sean suyos.') + '' +
       '<button class="btn ghost block" style="margin-top:8px;" ' + act('asigCuentaAbrir', id) + '>Asignar movimientos</button></div>' : '');
@@ -12075,7 +12194,7 @@ function impHtml() {
       '<label class="imp-drop"><input type="file" id="impFile" accept="' + IMP_ACCEPT + '" ' + onChange('impArchivo') + '><span>' + ic('fileIn') + ' Elegir archivo</span></label>' +
       (I.error ? '<div class="alert" style="margin-top:12px;">' + ic('alert') + '<div>' + escapeHtml(I.error) + '</div></div>' : '') +
       (I.cargando ? '<div style="margin-top:12px;color:var(--text-faint);font-size:13.5px;">Leyendo el archivo…</div>' : '') +
-      '<div class="actions"><button class="btn ghost block" ' + act('closeSheet') + '>Cancelar</button></div>';
+      '<div class="actions"><button class="btn ghost block" ' + (I.cuadrar ? act('cmpAtras') + '>Atrás' : act('closeSheet') + '>Cancelar') + '</button></div>';
   }
   if (I.paso === 'columnas') {
     const cabs = cabecerasDe(I);
@@ -12328,42 +12447,37 @@ function compElegidos(I, P) {
   return { anadir: P.anadir.filter((r) => cmpOn(I, 'a:' + r.id)), quitar: P.quitar.filter((x) => cmpOn(I, 'q:' + x.id)), corregir: P.corregir.filter((c) => cmpOn(I, 'c:' + c.x.id)) };
 }
 // Saldo del banco (el del archivo, si lo trae; si no, el que escribe la persona) frente al de PalomApp con los cambios marcados.
+// lo que cambia el saldo de hoy de la cuenta un cambio de la comparación (a: añadir, q: quitar, c: corregir)
+function cmpDelta(c, fecha, it) {
+  const ahora = Date.now(), en = (m) => posteriorA(m, c, fecha), real = (x) => S.movimientos.find((m) => m.id === x.id) || { fecha: x.fecha };
+  const quitar = (x) => (en(real(x)) ? -cmpEf(x.tipo, x.importe) : 0);
+  if (it.k === 'a') { const r = it.o; if (r.comoTras) { const t = impTrasDir(r, c.id), v = Math.abs(r.importe); return r.fecha <= fecha ? (t.a === c.id ? v : 0) - (t.de === c.id ? v : 0) : 0; } return en({ fecha: r.fecha, creadoEn: ahora }) ? cmpEf(r.tipo, r.importe) : 0; }
+  if (it.k === 'q') return quitar(it.o);
+  const cc = it.o; let d = quitar(cc.x); if (en({ fecha: cc.r.fecha, creadoEn: ahora })) d += cmpEf(cc.x.tipo, Math.abs(cc.r.importe)); (cc.extra || []).forEach((x) => { d += quitar(x); }); return d;
+}
+const cmpItems = (X) => X.anadir.map((o) => ({ k: 'a', key: 'a:' + o.id, o })).concat(X.quitar.map((o) => ({ k: 'q', key: 'q:' + o.id, o })), X.corregir.map((o) => ({ k: 'c', key: 'c:' + o.x.id, o })));
+// Saldo de hoy: el que escribes (o el del archivo, si lo trae y no escribes nada) frente al de PalomApp con los cambios marcados
 function compSaldoVivo(I, E) {
   const c = impSaldoCuenta(I); if (!c) return null;
-  const periodo = I.cmpVista === 'periodo', filas = (I.filas || []).filter((r) => r.id), fs = filas.map((r) => r.fecha).sort(), d0 = fs[0], d1 = fs[fs.length - 1];
-  const fin = I.saldoFin && impSaldoOk(I) ? I.saldoFin : null, fecha = periodo ? d1 : (fin ? fin.fecha : todayISO());
-  const ahora = Date.now(), en = (m) => periodo ? (m.fecha >= d0 && m.fecha <= d1) : posteriorA(m, c, fecha), real = (x) => S.movimientos.find((m) => m.id === x.id) || { fecha: x.fecha };
-  let d = 0;
-  E.anadir.forEach((r) => { if (r.comoTras) { const t = impTrasDir(r, c.id); if (en({ fecha: r.fecha })) d += (t.a === c.id ? 1 : 0) * Math.abs(r.importe) - (t.de === c.id ? 1 : 0) * Math.abs(r.importe); } else if (en({ fecha: r.fecha, creadoEn: ahora })) d += cmpEf(r.tipo, r.importe); });
-  const quitar = (x) => { if (en(real(x))) d -= cmpEf(x.tipo, x.importe); };
-  E.quitar.forEach(quitar);
-  E.corregir.forEach((cc) => { if (en(real(cc.x))) d -= cmpEf(cc.x.tipo, cc.x.importe); if (en({ fecha: cc.r.fecha, creadoEn: ahora })) d += cmpEf(cc.x.tipo, Math.abs(cc.r.importe)); (cc.extra || []).forEach(quitar); });
-  let banco, app, base;
-  if (periodo) { // lo que se movió en esas fechas: según el archivo (se calcula solo) y según PalomApp
-    banco = Math.round(filas.reduce((a, r) => a + efectoFila(r, c.id), 0) * 100) / 100;
-    base = netoCuentaEntre(c, d0, d1); app = Math.round((base + d) * 100) / 100;
-  } else {
-    const txt = I.cmpBanco == null ? '' : String(I.cmpBanco).trim(); banco = fin ? fin.valor : (txt === '' ? null : numCampo(txt));
-    base = saldoCuentaEn(c, fecha); app = base == null ? null : Math.round((base + d) * 100) / 100;
-  }
-  return { fecha, periodo, d0, d1, banco, app, base, dif: banco == null || app == null ? null : Math.round((banco - app) * 100) / 100, delArchivo: periodo || !!fin, sinBase: base == null };
+  const txt = I.cmpBanco == null ? '' : String(I.cmpBanco).trim(), fin = !txt && I.saldoFin && impSaldoOk(I) ? I.saldoFin : null;
+  const fecha = fin ? fin.fecha : todayISO(), banco = fin ? fin.valor : (txt === '' ? null : numCampo(txt));
+  const base = saldoCuentaEn(c, fecha), d = cmpItems(E).reduce((a, it) => a + cmpDelta(c, fecha, it), 0);
+  const app = base == null ? null : Math.round((base + d) * 100) / 100;
+  return { fecha, banco, app, base, dif: banco == null || app == null ? null : Math.round((banco - app) * 100) / 100, delArchivo: !!fin, sinBase: base == null };
 }
-// lo que una fila del archivo hace a esta cuenta (gasto resta, ingreso suma, traspaso según el sentido)
-function efectoFila(r, cid) { if (r.comoTras) { const t = impTrasDir(r, cid), v = Math.abs(r.importe); return (t.a === cid ? v : 0) - (t.de === cid ? v : 0); } return cmpEf(r.tipo, r.importe); }
-// lo que PalomApp tiene apuntado en esa cuenta entre dos fechas (sin mirar el saldo de partida)
-function netoCuentaEntre(c, d0, d1) {
-  const vivos = new Set((S.compartidos || []).map((x) => x.id)), en = (x) => (x.fecha || '') >= d0 && (x.fecha || '') <= d1; let s = 0;
-  S.movimientos.forEach((m) => { if (m.compartidoId && vivos.has(m.compartidoId)) return;
-    if (esAporteLigado(m)) { if (!en(m)) return; if (cuentaIdDe(m) === c.id) s -= num(m.importe); if (m.cuentaDestinoId === c.id) s += num(m.importe); return; }
-    if (cuentaIdDe(m) === c.id && en(m)) s += num(m.importe) * (SIGNO_CUENTA[m.tipo] || 0); });
-  flujosCompartidos().forEach((f) => { if (f.cuentaId === c.id && en(f)) s += f.v; });
-  (S.traspasos || []).forEach((t) => { if (!en(t)) return; if (t.cuentaId === c.id) s -= num(t.importe); if (t.cuentaDestinoId === c.id) s += num(t.importe); });
-  return Math.round(s * 100) / 100;
+// ¿Hay un arreglo claro? Un solo cambio que deja la diferencia en cero, o todos juntos
+function compEncontrado(I, P) {
+  const sv = compSaldoVivo(I, { anadir: [], quitar: [], corregir: [] }); if (!sv || sv.dif == null || Math.abs(sv.dif) < 0.005) return null;
+  const c = impSaldoCuenta(I), items = cmpItems(P), igual = (a, b) => Math.abs(a - b) < 0.005;
+  const uno = items.filter((it) => igual(cmpDelta(c, sv.fecha, it), sv.dif));
+  if (uno.length === 1) return { solo: uno[0] };
+  if (items.length && igual(items.reduce((a, it) => a + cmpDelta(c, sv.fecha, it), 0), sv.dif)) return { todos: items.length };
+  return null;
 }
 const cmpSigno = (r) => (r.importe >= 0 ? (r.tipo === 'Ingreso' ? '+' : '−') : (r.tipo === 'Ingreso' ? '−' : '+'));
 const cmpColor = (r) => (cmpSigno(r) === '+' ? 'var(--income)' : 'var(--expense)');
 function compCalc(I) { const P = compPlan(I); return { P, E: compElegidos(I, P) }; }
-function compAppHtml(sv) { const hay = sv && sv.app != null && sv.base != null && Math.abs(sv.app - sv.base) >= 0.005; return '<span>' + (hay ? 'PalomApp tras los cambios' : 'PalomApp') + '</span><b class="tnum">' + (sv && sv.app != null ? (sv.periodo && sv.app > 0 ? '+' : '') + money(sv.app) : '—') + '</b>' + (hay ? '<small>Ahora: ' + (sv.periodo && sv.base > 0 ? '+' : '') + money(sv.base) + '</small>' : ''); }
+function compAppHtml(sv) { const hay = sv && sv.app != null && sv.base != null && Math.abs(sv.app - sv.base) >= 0.005; return '<span>' + (hay ? 'PalomApp tras los cambios' : 'PalomApp') + '</span><b class="tnum">' + (sv && sv.app != null ? money(sv.app) : '—') + '</b>' + (hay ? '<small>Ahora: ' + money(sv.base) + '</small>' : ''); }
 function compDifHtml(sv) {
   if (!sv) return '';
   if (sv.sinBase) return '<div class="cmp-dif">Esta cuenta no tiene saldo de partida: ponlo en Dinero y podré compararlo.</div>';
@@ -12373,10 +12487,9 @@ function compDifHtml(sv) {
 }
 function compSaldosHtml(I, E) {
   const sv = compSaldoVivo(I, E); if (!sv) return '';
-  const vistas = '<div class="seg-mini cmp-vistas">' + [['total', 'Saldo total'], ['periodo', 'Solo este periodo']].map(([k, l]) => '<button type="button" class="chip' + ((I.cmpVista || 'total') === k ? ' active' : '') + '" ' + act('compVista', k) + '>' + l + '</button>').join('') + '</div>';
-  const banco = sv.delArchivo ? '<div class="cmp-sv-b"><span>' + (sv.periodo ? 'Según el archivo' : 'Tu banco') + '</span><b class="tnum">' + (sv.periodo && sv.banco > 0 ? '+' : '') + money(sv.banco) + '</b></div>'
+  const banco = sv.delArchivo ? '<div class="cmp-sv-b"><span>Tu banco</span><b class="tnum">' + money(sv.banco) + '</b></div>'
     : '<label class="cmp-sv-b"><span>Tu banco</span><input type="text" inputmode="decimal" id="cmpBancoIn" placeholder="Saldo actual" aria-label="Saldo de tu banco" autocomplete="off" value="' + escapeHtml(I.cmpBanco == null ? '' : String(I.cmpBanco)) + '" ' + onInput('compBanco') + '></label>';
-  return '<div class="cmp-sv">' + vistas + '<div class="cmp-sv-t">' + (sv.periodo ? 'Lo que se movió del ' + fmtDateShort(sv.d0) + ' al ' + fmtDateShort(sv.d1) : 'Saldos a ' + (sv.fecha === todayISO() ? 'hoy' : fmtDateShort(sv.fecha))) + '</div><div class="cmp-sv-g">' + banco + '<div class="cmp-sv-b" id="cmpApp">' + compAppHtml(sv) + '</div></div><div id="cmpDifBox">' + compDifHtml(sv) + '</div></div>';
+  return '<div class="cmp-sv"><div class="cmp-sv-t">Saldos a ' + (sv.fecha === todayISO() ? 'hoy' : fmtDateShort(sv.fecha)) + '</div><div class="cmp-sv-g">' + banco + '<div class="cmp-sv-b" id="cmpApp">' + compAppHtml(sv) + '</div></div><div id="cmpDifBox">' + compDifHtml(sv) + '</div></div>';
 }
 function compSaldosVivo() { // al escribir el saldo del banco solo se cambian estas dos cajas (el campo no se repinta)
   const I = IMP; if (!I || I.paso !== 'cmp') return; const { E } = compCalc(I), sv = compSaldoVivo(I, E), a = document.getElementById('cmpApp'), d = document.getElementById('cmpDifBox');
@@ -12420,20 +12533,25 @@ function compHtml(I) {
   const filaDel = (x) => { const k = 'q:' + x.id; return '<label class="cmp-it' + (cmpOn(I, k) ? '' : ' off') + '">' + tick(k, cmpOn(I, k)) + '<span class="cmp-it-m"><span class="cmp-it-d">' + escapeHtml(x.desc) + '</span><span class="cmp-it-s">' + fechaCortaU(x.fecha) + '</span></span><span class="cmp-it-a tnum" style="color:' + (x.tipo === 'Ingreso' ? 'var(--income)' : 'var(--expense)') + '">' + (x.tipo === 'Ingreso' ? '+' : '−') + fmt2(Math.abs(x.importe)) + '</span></label>'; };
   const filaFix = (c) => { const k = 'c:' + c.x.id, igualF = c.x.fecha === c.r.fecha; return '<label class="cmp-it' + (cmpOn(I, k) ? '' : ' off') + '">' + tick(k, cmpOn(I, k)) + '<span class="cmp-it-m"><span class="cmp-it-d">' + escapeHtml(c.x.desc) + '</span><span class="cmp-it-s">PalomApp: ' + fmt2(Math.abs(c.x.importe)) + ' € · ' + fechaCortaU(c.x.fecha) + ((c.extra || []).length ? ' · y quitar ' + c.extra.length + ' más' : '') + '</span></span><span class="cmp-it-a tnum">→ ' + fmt2(Math.abs(c.r.importe)) + ' €' + (igualF ? '' : '<small>' + fechaCortaU(c.r.fecha) + '</small>') + '</span></label>'; };
   const resumen = n ? 'Voy a ' + [E.anadir.length ? 'añadir ' + E.anadir.length : '', E.quitar.length ? 'quitar ' + E.quitar.length : '', E.corregir.length ? 'corregir ' + E.corregir.length : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' y $1') + ' ' + (n === 1 ? 'movimiento' : 'movimientos') + '. Se puede deshacer.' : '';
-  return cab + compSaldosHtml(I, E) + veredicto +
+  const enc = total ? compEncontrado(I, P) : null, itemHtml = (it) => it.k === 'a' ? '<div class="cmp-it"><span class="cmp-it-m"><span class="cmp-it-d">' + escapeHtml(it.o.desc || '') + '</span><span class="cmp-it-s">Falta en PalomApp · ' + fechaCortaU(it.o.fecha) + '</span></span>' + cmpImp(it.o) + '</div>'
+    : it.k === 'q' ? '<div class="cmp-it"><span class="cmp-it-m"><span class="cmp-it-d">' + escapeHtml(it.o.desc) + '</span><span class="cmp-it-s">Sobra en PalomApp · ' + fechaCortaU(it.o.fecha) + '</span></span><span class="cmp-it-a tnum">' + fmt2(Math.abs(it.o.importe)) + '</span></div>'
+    : '<div class="cmp-it"><span class="cmp-it-m"><span class="cmp-it-d">' + escapeHtml(it.o.x.desc) + '</span><span class="cmp-it-s">Importe distinto · ' + fechaCortaU(it.o.x.fecha) + '</span></span><span class="cmp-it-a tnum">' + fmt2(Math.abs(it.o.x.importe)) + ' → ' + fmt2(Math.abs(it.o.r.importe)) + '</span></div>';
+  const encHtml = !enc ? '' : enc.solo ? '<div class="cq-top"><div class="cq-top-t">' + ic('checkCircle') + ' He encontrado el error</div>' + itemHtml(enc.solo) + '<div class="cq-pista-t">Arreglando solo esto, tu saldo cuadra con el del banco.</div><button class="btn accent block" ' + act('compSolo', enc.solo.key) + '>' + (total > 1 ? 'Arreglar solo esto' : 'Arreglarlo') + '</button></div>'
+    : '<div class="cq-top"><div class="cq-top-t">' + ic('checkCircle') + ' He encontrado lo que falla</div><div class="cq-pista-t">Con ' + (enc.todos === 1 ? 'el cambio de abajo' : 'los ' + enc.todos + ' cambios de abajo') + ', tu saldo cuadra con el del banco.</div></div>';
+  return cab + encHtml + compSaldosHtml(I, E) + veredicto +
     seccion('add', 'plus', 'Añadir', 'Están en tu banco y no en PalomApp. Los añadiré. Con «Revisar» ves si ya los tienes apuntados de otra forma.', P.anadir.map(filaAdd)) +
     seccion('del', 'trash', 'Quitar', 'Están en PalomApp pero no en tu banco: no se han cobrado o están repetidos. Los quitaré.', P.quitar.map(filaDel)) +
     seccion('fix', 'edit', 'Corregir', 'Es el mismo movimiento con otro importe o fecha. Lo dejaré como dice el banco.', P.corregir.map(filaFix)) +
     (total && P.coinciden ? '<div class="cmp-coinc">' + ic('check') + ' ' + P.coinciden + (P.coinciden === 1 ? ' movimiento coincide' : ' movimientos coinciden') + '</div>' : '') +
     (resumen ? '<div class="cmp-res">' + resumen + '</div>' : '') +
-    '<div class="actions"><button class="btn ghost block" ' + act('closeSheet') + '>' + (total ? 'Cancelar' : 'Cerrar') + '</button>' + (total ? '<button class="btn accent block" ' + act('compAplicar') + (n ? '' : ' disabled') + '>' + (n ? 'Aplicar ' + n : 'Nada marcado') + '</button>' : '') + '</div>';
+    '<div class="actions"><button class="btn ghost block" ' + (I.cuadrar ? act('cmpAtras') + '>Atrás' : act('closeSheet') + '>' + (total ? 'Cancelar' : 'Cerrar')) + '</button>' + (total ? '<button class="btn accent block" ' + act('compAplicar') + (n ? '' : ' disabled') + '>' + (n ? 'Aplicar ' + n : 'Nada marcado') + '</button>' : '') + '</div>';
 }
 function compHechoHtml(I) {
   const a = I.hechos || 0, q = (I.cmpQuitados || []).length, c = (I.cmpCorr || []).length;
   const partes = [a ? 'añadidos ' + a : '', q ? 'quitados ' + q : '', c ? 'corregidos ' + c : ''].filter(Boolean);
   return '<div class="handle"></div><h2>' + (I.fallo ? 'Quedó a medias' : '¡Hecho!') + '</h2>' +
     '<div class="cmp-ver ' + (I.fallo ? '' : 'ok') + '"><span class="' + (I.fallo ? 'ic-warn' : 'ic-ok') + '">' + ic(I.fallo ? 'alert' : 'checkCircle') + '</span><div><div class="cmp-ver-t">' + (partes.length ? partes.join(' · ') : 'No se cambió nada') + '</div>' + (I.fallo ? '<div class="cmp-ver-s">No se pudo guardar todo (' + escapeHtml(I.fallo) + '). Lo que sí se guardó se puede deshacer.</div>' : '<div class="cmp-ver-s">PalomApp ya coincide con tu banco en esas fechas.</div>') + '</div></div>' +
-    '<div class="actions">' + (partes.length ? '<button class="btn ghost block" ' + act('compDeshacer') + '>Deshacer todo</button>' : '') + '<button class="btn accent block" ' + act('closeSheet') + '>Listo</button></div>';
+    '<div class="actions">' + (partes.length ? '<button class="btn ghost block" ' + act('compDeshacer') + '>Deshacer todo</button>' : '') + (I.cuadrar ? '<button class="btn accent block" ' + act('cmpAtras') + '>Comprobar el saldo</button>' : '<button class="btn accent block" ' + act('closeSheet') + '>Listo</button>') + '</div>';
 }
 async function compAplicar() {
   const I = IMP; if (!I || I.paso !== 'cmp' || I.aplicando) return;
@@ -12448,7 +12566,7 @@ async function compAplicar() {
   }
   for (const x of E.quitar.concat(E.corregir.reduce((a, c) => a.concat(c.extra || []), []))) { // 2) quitar: a la papelera (15 días)
     const m = S.movimientos.find((y) => y.id === x.id); if (!m) continue; const copia = stripId(m);
-    if (await write(() => S.db.collection('movimientos').doc(x.id).delete())) { papeleraAnadir('mov', x.id, copia); if ((S.aportes || []).some((a) => a.movId === x.id)) sincronizarAporte({ id: x.id, tipo: m.tipo, metaId: null }); I.cmpQuitados.push({ id: x.id, copia }); } else fallos.push('no pude quitar «' + x.desc + '»');
+    if (await write(() => S.db.collection('movimientos').doc(x.id).delete())) { papeleraAnadir('mov', x.id, copia); if ((S.aportes || []).some((a) => a.movId === x.id)) sincronizarAporte({ id: x.id, tipo: m.tipo, metaId: null }); cqQuitarLocal(x.id); I.cmpQuitados.push({ id: x.id, copia }); } else fallos.push('no pude quitar «' + x.desc + '»');
   }
   const ids = new Set(E.anadir.map((r) => r.id)); // 3) añadir: con la importación de siempre, solo lo marcado
   I.filas.forEach((r) => { r.incluir = ids.has(r.id); r.asignar = false; r.convertir = false; });
@@ -12459,10 +12577,10 @@ async function compAplicar() {
 }
 async function compDeshacer() {
   const I = IMP; if (!I || I.deshaciendo) return; I.deshaciendo = true;
-  for (const q of (I.cmpQuitados || [])) { if (await write(() => S.db.collection('movimientos').doc(q.id).set(q.copia))) papeleraQuitar('mov', q.id); }
+  for (const q of (I.cmpQuitados || [])) { if (await write(() => S.db.collection('movimientos').doc(q.id).set(q.copia))) { papeleraQuitar('mov', q.id); movPendiente(q.id, q.copia); movPendienteFin(q.id, null); } }
   for (const c of (I.cmpCorr || [])) await guardarMovAlInstante(c.id, c.antes, Object.assign({}, c.nuevo), false);
   if (I.lote && I.hechos) await deshacerLote(I.lote);
-  I.deshaciendo = false; closeSheet(); toast('Todo vuelve a como estaba');
+  I.deshaciendo = false; if (I.cuadrar && FORM && FORM.kind === 'cuadrar') { FORM.paso = 'saldo'; cqPintar(); } else closeSheet(); toast('Todo vuelve a como estaba');
 }
 function impSaldoComprobar(I, filas) {
   I.saldoChk = null; I.saldoFin = null;
@@ -15322,7 +15440,8 @@ function activarArrastreSheet(sheet) {
     if (y0 == null) return; y0 = null;
     if (!activo) return; activo = false;
     sheet.style.transition = '';
-    if (dy > 100) { sheet.style.transform = 'translateY(110%)'; closeSheet(); }
+    if (dy > 100 && flujoEnCurso()) { sheet.style.transform = ''; pedirCerrar(); }
+    else if (dy > 100) { sheet.style.transform = 'translateY(110%)'; closeSheet(); }
     else sheet.style.transform = '';
   };
   sheet.addEventListener('touchend', fin); sheet.addEventListener('touchcancel', fin);
@@ -15390,6 +15509,7 @@ const ATRAS_VOLVER = [
   '[data-click="recCuandoVolver"]', // Cobro o pago fijo → «Cuándo»
   '[data-click="festivosCerrar"]',
   '.volver[data-click="cuentasVolver"]', '[data-click="bancoVolver"]', // Cuentas → una cuenta / su banco
+  '[data-click="cuadrarAtras"]', '[data-click="compRevVolver"]', '[data-click="cmpAtras"]', // Cuadrar → sus pasos y el extracto
   '.av-volver', // Inicio a tu gusto, «Así vas», compartir mi agenda
 ];
 // Estos solo cuentan si el botón dice «Volver» (los mismos nombres se usan para otras cosas)
@@ -15456,6 +15576,7 @@ window.__avisosVolver = () => { avisosRecoger(); if (guiaVolver()) return; if (F
   if (ob && !bienvV2(ob) && obPasos(ob)[ob.step] === 'avbanco' && avNat()) avNat().estado().then((e) => { if (S.onboarding === ob) { ob.avEst = e; render(); } }).catch(() => {}); }; // 13/11: al volver de los ajustes de Android en la bienvenida // al volver de los ajustes de Android o de segundo plano
 window.__irA = (tab) => { try { closeSheet(); } catch (e) { /* */ } H.goTab([tab]); };
 function closeSheet() {
+  if (S._cqHist) cqHistSalir();
   document.body.classList.remove('crear-abierto');
   if (FORM && FORM.tec) FORM.tec.on = false; // el teclado de la app deja de escuchar
   const b = $('#sheetBackdrop'); if (!b) return;
@@ -15726,7 +15847,7 @@ const H = {
     if (enAnalisis() && PROYECTOS_VISIBLE && subAnalisis() === 'proyectos') return openGolfForm();
     return openMovForm();
   },
-  closeSheet: () => closeSheet(),
+  closeSheet: () => pedirCerrar(),
   verPendiente: () => { S.pendTodos = !S.pendTodos; render(); },
   tuMesSugSi: ([d]) => { const dia = Math.round(Number(d)); if (!(dia >= 2 && dia <= 31)) return; saveConfig({ mesInicio: { modo: 'cobro', dia }, tuMesSug: 'si' }); _cortes = null; sincronizarMes(); sentir('ok'); toast('Tu mes empieza el día ' + dia + '. Lo cambias en Tú → Tu mes'); render(); },
   tuMesSugNo: () => { saveConfig({ tuMesSug: 'no' }); render(); },
@@ -16553,7 +16674,13 @@ const H = {
   impSinCuentaTodas: () => { const fs = IMP.filas.filter((r) => r.estado === 'sinCuenta'); fs.forEach((r) => { r.incluir = true; }); toast(fs.length + (fs.length === 1 ? ' fila marcada' : ' filas marcadas') + ': se pondrán en ' + nombreCuenta(IMP.cuenta)); updateSheet(impHtml()); },
   impMismo: ([k, v]) => { const r = IMP && IMP.filas[Number(k)]; if (!r) return; r.incluir = v !== '1'; r.asignar = v === '1' && !!(r.con && r.con.sinCuentaId); r.respondido = true; sentir('tic'); updateSheet(impHtml()); },
   compTick: ([k], el) => { if (!IMP) return; IMP.cmpOff = IMP.cmpOff || {}; if (el.checked) delete IMP.cmpOff[k]; else IMP.cmpOff[k] = 1; updateSheet(impHtml()); },
-  compVista: ([k]) => { if (!IMP) return; IMP.cmpVista = k === 'periodo' ? 'periodo' : 'total'; updateSheet(impHtml()); },
+  compSolo: ([k]) => { const I = IMP; if (!I) return; const P = compPlan(I); I.cmpOff = {}; cmpItems(P).forEach((it) => { if (it.key !== k) I.cmpOff[it.key] = 1; }); compAplicar(); },
+  cmpAtras: () => {
+    const I = IMP; if (!I) return;
+    if (I.paso === 'cmp' && (Object.keys(I.cmpOff || {}).length || Object.keys(I.cmpVinc || {}).length) && !$('#popupBackdrop')) return abrirPopup('<h3>¿Volver atrás?</h3><p>Se pierde lo que has marcado en la comparación.</p><div class="popup-btns"><button class="btn ghost block" ' + act('popupCerrar') + '>Seguir</button><button class="btn accent block" ' + act('cmpAtrasSi') + '>Volver</button></div>');
+    cerrarPopup(); if (FORM && FORM.kind === 'cuadrar') { if (I.cmpBanco != null && String(I.cmpBanco).trim() !== '') FORM.banco = I.cmpBanco; FORM.paso = 'saldo'; cqPintar(); } else closeSheet();
+  },
+  cmpAtrasSi: () => { const I = IMP; if (I) { I.cmpOff = {}; I.cmpVinc = {}; } cerrarPopup(); H.cmpAtras([]); },
   compBanco: ([], el) => { if (!IMP) return; IMP.cmpBanco = el.value; compSaldosVivo(); },
   compRevisar: ([id]) => { const I = IMP; if (!I) return; I.cmpRev = id; I.cmpSel = ((I.cmpVinc || {})[id] || []).slice(); updateSheet(impHtml()); },
   compRevTick: ([id], el) => { const I = IMP; if (!I) return; const s = new Set(I.cmpSel || []); if (el.checked) s.add(id); else s.delete(id); I.cmpSel = Array.from(s); updateSheet(impHtml()); },
@@ -16960,18 +17087,43 @@ const H = {
   cuentaPrincipalNo: () => cerrarPopup(),
   cuentaPrincipalSi: ([i]) => { const cs = (cfg().cuentas || []).map((c, j) => Object.assign({}, c, { principal: j === Number(i) })); cerrarPopup(); saveConfig({ cuentas: cs }); sentir('ok'); cuentasRefrescar(); render(); },
   cuentaTengo: ([i]) => { const cs = (cfg().cuentas || []).slice(), c = Object.assign({}, cs[Number(i)] || {}); c.enTengo = !cuentaEnTengo(c); cs[Number(i)] = c; saveConfig({ cuentas: cs }); cuentasRefrescar(); render(); },
-  cuadrarAbrir: ([i, volver, ed]) => { FORM = { kind: 'cuadrar', i: Number(i), volver: volver || null, volverEd: ed === 'ed' }; updateSheet(cuadrarHtml(Number(i))); setTimeout(() => { const el = $('#fBanco'); if (el) el.focus(); }, 60); },
-  cuadrarInput: (_a, el) => { const box = $('#cuadrarDif'); if (box && FORM) box.innerHTML = cuadrarDifHtml((cfg().cuentas || [])[FORM.i] || {}, el.value === '' ? NaN : parseFloat(el.value)); },
+  cuadrarAbrir: ([i, volver, ed]) => {
+    const c = (cfg().cuentas || [])[Number(i)] || {};
+    FORM = { kind: 'cuadrar', i: Number(i), volver: volver || null, volverEd: ed === 'ed', paso: saldoCuenta(c) == null ? 'nuevo' : 'saldo', banco: '', arr: [] };
+    if ($('#sheetBackdrop')) updateSheet(cuadrarHtml()); else openSheet(cuadrarHtml()); cqHistEntrar(); setTimeout(() => { const el = $('#fBanco'); if (el) el.focus(); }, 60);
+  },
+  cuadrarInput: (_a, el) => { if (!FORM || FORM.kind !== 'cuadrar') return; FORM.banco = el.value; const c = cqCuenta() || {}, d = $('#cuadrarDif'), a = $('#cuadrarAcc'); if (d) d.innerHTML = cqResumenHtml(c); if (a) a.innerHTML = cqAccHtml(c); },
+  cuadrarIr: ([p]) => {
+    if (!FORM || FORM.kind !== 'cuadrar') return; const c = cqCuenta(); if (!c) return;
+    if (p === 'extracto') { const F = FORM; H.impEnCuenta([c.id, 'c']); FORM = F; FORM.paso = 'extracto'; IMP.cuadrar = true; IMP.cmpBanco = F.banco; cqPintar(); cqHistEntrar(); return; }
+    FORM.paso = p; cqPintar();
+  },
+  cuadrarAtras: () => {
+    if (!FORM || FORM.kind !== 'cuadrar') return;
+    if (FORM.paso === 'sencilla' || FORM.paso === 'extracto') { FORM.paso = 'saldo'; cqPintar(); return; }
+    cuadrarSalirA();
+  },
+  cuadrarArreglar: async ([k]) => {
+    if (!FORM || FORM.kind !== 'cuadrar' || FORM.ocupado) return; const o = (FORM.lista || [])[Number(k)], c = cqCuenta(); if (!o || !c) return;
+    FORM.ocupado = true; try { await cuadrarArreglar(o, c); } finally { FORM.ocupado = false; } sentir('ok'); cqPintar();
+  },
+  cuadrarDeshacer: async () => { if (!FORM || FORM.kind !== 'cuadrar' || FORM.ocupado) return; FORM.ocupado = true; try { await cuadrarDeshacer(); } finally { FORM.ocupado = false; } toast('Deshecho'); cqPintar(); },
+  cuadrarListo: () => { if (!FORM || FORM.kind !== 'cuadrar') return; const b = cqBanco(); if (b != null) cuadrarGuardar(b); toast('Cuadrado: todo coincide'); cqHistSalir(); cuadrarSalirA(); render(); },
+  cuadrarSalirSi: () => { cerrarPopup(); cqHistSalir(); closeSheet(); },
+  cuadrarNuevoOk: ([ext]) => {
+    if (!FORM || FORM.kind !== 'cuadrar') return; const el = $('#fBanco'); if (el) FORM.banco = el.value; const b = cqBanco();
+    if (b == null) { marcarCampo('#fBanco'); return toast('Escribe cuánto tienes hoy'); }
+    const c = cqCuenta(); cuadrarGuardar(b); cqHistSalir(); render();
+    if (ext && c) { H.impEnCuenta([c.id]); return; }
+    toast('Saldo guardado'); cuadrarSalirA();
+  },
   cuadrarOk: () => {
     if (!FORM || FORM.kind !== 'cuadrar') return;
-    const banco = parseFloat(($('#fBanco') || {}).value);
-    if (!isFinite(banco)) { marcarCampo('#fBanco'); return toast('Escribe lo que dice el banco'); }
-    const cs = (cfg().cuentas || []).slice(), c = Object.assign({}, cs[FORM.i] || {}), calc = saldoCuenta(c), hoy = todayISO();
-    const dif = calc == null ? 0 : Math.round((banco - calc) * 100) / 100;
-    Object.assign(c, { saldo: banco, fecha: hoy, ts: Date.now(), cuadre: { fecha: hoy, dif } });
-    cs[FORM.i] = c; saveConfig({ cuentas: cs }); sentir('ok');
+    const el = $('#fBanco'); if (el) FORM.banco = el.value; const banco = cqBanco();
+    if (banco == null || !isFinite(banco)) { marcarCampo('#fBanco'); return toast('Escribe lo que dice el banco'); }
+    const dif = cuadrarGuardar(banco);
     toast(dif ? 'Cuadrado. Ajuste de ' + (dif > 0 ? '+' : '−') + money(Math.abs(dif)) : 'Cuadrado: todo coincide');
-    if (FORM.volver) H.cuentaVer([FORM.volver]); else if (FORM.volverEd) H.cuentaEditar([FORM.i]); else H.openCuentas([]); render();
+    cqHistSalir(); cuadrarSalirA(); render();
   },
   cuentasHoja: () => { FORM = { kind: 'cuentasHoja' }; if ($('#sheetBackdrop')) updateSheet(cuentasHojaHtml()); else openSheet(cuentasHojaHtml()); },
   cuentaVer: ([id]) => { if (!cuentaPorId(id)) return; FORM = { kind: 'cuentaVer', id }; if ($('#sheetBackdrop')) updateSheet(cuentaVerHtml(id)); else openSheet(cuentaVerHtml(id)); },
@@ -17453,7 +17605,7 @@ function dispatch(kind, e) {
 }
 document.addEventListener('click', (e) => {
   if (toqueFrenado(e)) { e.preventDefault(); e.stopPropagation(); return; } // 26/11: doble toque al abrir o cerrar una hoja
-  if (e.target && e.target.classList && e.target.classList.contains('sheet-backdrop')) { closeSheet(); return; }
+  if (e.target && e.target.classList && e.target.classList.contains('sheet-backdrop')) { pedirCerrar(); return; }
   dispatch('click', e);
 });
 document.addEventListener('input', (e) => dispatch('input', e));
