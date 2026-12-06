@@ -47,6 +47,12 @@ const TR = ['datetime,date,account_type,category,type,asset_class,name,symbol,sh
   H.compBanco([], { value: '1000' }); H.compTick(['q:m3'], { checked: false }); await sleep(10);
   const app2 = e.doc.querySelector('#cmpApp b').textContent; H.compTick(['q:m3'], { checked: true }); await sleep(10);
   ok(app2 !== e.doc.querySelector('#cmpApp b').textContent && e.doc.querySelector('#cmpBancoIn').value === '1000', 'el saldo de PalomApp cambia al marcar o desmarcar y el campo conserva lo escrito');
+  H.compVista(['periodo']); await sleep(10);
+  ok(/Según el archivo/.test(sh()) && /Lo que se movió del/.test(sh()) && /Cuadra/.test(e.doc.querySelector('#cmpDifBox').textContent), 'vista «Solo este periodo»: lo del archivo se calcula solo y con los cambios marcados cuadra con PalomApp');
+  H.compTick(['q:m3'], { checked: false }); await sleep(10);
+  ok(/Diferencia/.test(e.doc.querySelector('#cmpDifBox').textContent) && /12,00/.test(e.doc.querySelector('#cmpDifBox').textContent), 'en esa vista, no quitar la cena deja 12,00 € de diferencia');
+  H.compTick(['q:m3'], { checked: true }); H.compVista(['total']); await sleep(10);
+  ok(/Saldos a hoy/.test(sh()) && !!e.doc.querySelector('#cmpBancoIn'), 'se puede volver a «Saldo total»');
   const e2 = makeEnv({ cfg: { app: { categoriasGasto: [{ nombre: 'Compras' }], ingresos: ['Nómina'], ahorro: [], cuentas: [{ id: 'c1', nombre: 'Banco', saldo: 500, fecha: '2026-09-01' }] }, meta: { onboarded: true } },
     movs: [{ id: 'a1', tipo: 'Gasto', categoria: 'Compras', importe: 5, fecha: '2026-09-13', descripcion: 'Pan' }, { id: 'a2', tipo: 'Gasto', categoria: 'Compras', importe: 7, fecha: '2026-09-14', descripcion: 'Fruta' }, { id: 'a3', tipo: 'Gasto', categoria: 'Compras', importe: 3, fecha: '2026-09-25', descripcion: 'Lejos' }],
     url: 'https://x.test/', session: { user: { email: 't@t.com', id: 'yo' } }, pre: (w) => { w.TextDecoder = TextDecoder; } });

@@ -12330,21 +12330,40 @@ function compElegidos(I, P) {
 // Saldo del banco (el del archivo, si lo trae; si no, el que escribe la persona) frente al de PalomApp con los cambios marcados.
 function compSaldoVivo(I, E) {
   const c = impSaldoCuenta(I); if (!c) return null;
-  const fin = I.saldoFin && impSaldoOk(I) ? I.saldoFin : null, fecha = fin ? fin.fecha : todayISO();
-  const txt = I.cmpBanco == null ? '' : String(I.cmpBanco).trim(), banco = fin ? fin.valor : (txt === '' ? null : numCampo(txt));
-  const base = saldoCuentaEn(c, fecha), ahora = Date.now(), en = (m) => posteriorA(m, c, fecha), real = (x) => S.movimientos.find((m) => m.id === x.id) || { fecha: x.fecha };
+  const periodo = I.cmpVista === 'periodo', filas = (I.filas || []).filter((r) => r.id), fs = filas.map((r) => r.fecha).sort(), d0 = fs[0], d1 = fs[fs.length - 1];
+  const fin = I.saldoFin && impSaldoOk(I) ? I.saldoFin : null, fecha = periodo ? d1 : (fin ? fin.fecha : todayISO());
+  const ahora = Date.now(), en = (m) => periodo ? (m.fecha >= d0 && m.fecha <= d1) : posteriorA(m, c, fecha), real = (x) => S.movimientos.find((m) => m.id === x.id) || { fecha: x.fecha };
   let d = 0;
-  E.anadir.forEach((r) => { if (r.comoTras) { const t = impTrasDir(r, c.id); if (r.fecha <= fecha) d += (t.a === c.id ? 1 : 0) * Math.abs(r.importe) - (t.de === c.id ? 1 : 0) * Math.abs(r.importe); } else if (en({ fecha: r.fecha, creadoEn: ahora })) d += cmpEf(r.tipo, r.importe); });
+  E.anadir.forEach((r) => { if (r.comoTras) { const t = impTrasDir(r, c.id); if (en({ fecha: r.fecha })) d += (t.a === c.id ? 1 : 0) * Math.abs(r.importe) - (t.de === c.id ? 1 : 0) * Math.abs(r.importe); } else if (en({ fecha: r.fecha, creadoEn: ahora })) d += cmpEf(r.tipo, r.importe); });
   const quitar = (x) => { if (en(real(x))) d -= cmpEf(x.tipo, x.importe); };
   E.quitar.forEach(quitar);
   E.corregir.forEach((cc) => { if (en(real(cc.x))) d -= cmpEf(cc.x.tipo, cc.x.importe); if (en({ fecha: cc.r.fecha, creadoEn: ahora })) d += cmpEf(cc.x.tipo, Math.abs(cc.r.importe)); (cc.extra || []).forEach(quitar); });
-  const app = base == null ? null : Math.round((base + d) * 100) / 100;
-  return { fecha, banco, app, dif: banco == null || app == null ? null : Math.round((banco - app) * 100) / 100, delArchivo: !!fin, sinBase: base == null };
+  let banco, app, base;
+  if (periodo) { // lo que se movió en esas fechas: según el archivo (se calcula solo) y según PalomApp
+    banco = Math.round(filas.reduce((a, r) => a + efectoFila(r, c.id), 0) * 100) / 100;
+    base = netoCuentaEntre(c, d0, d1); app = Math.round((base + d) * 100) / 100;
+  } else {
+    const txt = I.cmpBanco == null ? '' : String(I.cmpBanco).trim(); banco = fin ? fin.valor : (txt === '' ? null : numCampo(txt));
+    base = saldoCuentaEn(c, fecha); app = base == null ? null : Math.round((base + d) * 100) / 100;
+  }
+  return { fecha, periodo, d0, d1, banco, app, base, dif: banco == null || app == null ? null : Math.round((banco - app) * 100) / 100, delArchivo: periodo || !!fin, sinBase: base == null };
+}
+// lo que una fila del archivo hace a esta cuenta (gasto resta, ingreso suma, traspaso según el sentido)
+function efectoFila(r, cid) { if (r.comoTras) { const t = impTrasDir(r, cid), v = Math.abs(r.importe); return (t.a === cid ? v : 0) - (t.de === cid ? v : 0); } return cmpEf(r.tipo, r.importe); }
+// lo que PalomApp tiene apuntado en esa cuenta entre dos fechas (sin mirar el saldo de partida)
+function netoCuentaEntre(c, d0, d1) {
+  const vivos = new Set((S.compartidos || []).map((x) => x.id)), en = (x) => (x.fecha || '') >= d0 && (x.fecha || '') <= d1; let s = 0;
+  S.movimientos.forEach((m) => { if (m.compartidoId && vivos.has(m.compartidoId)) return;
+    if (esAporteLigado(m)) { if (!en(m)) return; if (cuentaIdDe(m) === c.id) s -= num(m.importe); if (m.cuentaDestinoId === c.id) s += num(m.importe); return; }
+    if (cuentaIdDe(m) === c.id && en(m)) s += num(m.importe) * (SIGNO_CUENTA[m.tipo] || 0); });
+  flujosCompartidos().forEach((f) => { if (f.cuentaId === c.id && en(f)) s += f.v; });
+  (S.traspasos || []).forEach((t) => { if (!en(t)) return; if (t.cuentaId === c.id) s -= num(t.importe); if (t.cuentaDestinoId === c.id) s += num(t.importe); });
+  return Math.round(s * 100) / 100;
 }
 const cmpSigno = (r) => (r.importe >= 0 ? (r.tipo === 'Ingreso' ? '+' : '−') : (r.tipo === 'Ingreso' ? '−' : '+'));
 const cmpColor = (r) => (cmpSigno(r) === '+' ? 'var(--income)' : 'var(--expense)');
 function compCalc(I) { const P = compPlan(I); return { P, E: compElegidos(I, P) }; }
-function compAppHtml(sv) { return '<span>PalomApp</span><b class="tnum">' + (sv && sv.app != null ? money(sv.app) : '—') + '</b>'; }
+function compAppHtml(sv) { const hay = sv && sv.app != null && sv.base != null && Math.abs(sv.app - sv.base) >= 0.005; return '<span>' + (hay ? 'PalomApp tras los cambios' : 'PalomApp') + '</span><b class="tnum">' + (sv && sv.app != null ? (sv.periodo && sv.app > 0 ? '+' : '') + money(sv.app) : '—') + '</b>' + (hay ? '<small>Ahora: ' + (sv.periodo && sv.base > 0 ? '+' : '') + money(sv.base) + '</small>' : ''); }
 function compDifHtml(sv) {
   if (!sv) return '';
   if (sv.sinBase) return '<div class="cmp-dif">Esta cuenta no tiene saldo de partida: ponlo en Dinero y podré compararlo.</div>';
@@ -12354,9 +12373,10 @@ function compDifHtml(sv) {
 }
 function compSaldosHtml(I, E) {
   const sv = compSaldoVivo(I, E); if (!sv) return '';
-  const banco = sv.delArchivo ? '<div class="cmp-sv-b"><span>Tu banco</span><b class="tnum">' + money(sv.banco) + '</b></div>'
+  const vistas = '<div class="seg-mini cmp-vistas">' + [['total', 'Saldo total'], ['periodo', 'Solo este periodo']].map(([k, l]) => '<button type="button" class="chip' + ((I.cmpVista || 'total') === k ? ' active' : '') + '" ' + act('compVista', k) + '>' + l + '</button>').join('') + '</div>';
+  const banco = sv.delArchivo ? '<div class="cmp-sv-b"><span>' + (sv.periodo ? 'Según el archivo' : 'Tu banco') + '</span><b class="tnum">' + (sv.periodo && sv.banco > 0 ? '+' : '') + money(sv.banco) + '</b></div>'
     : '<label class="cmp-sv-b"><span>Tu banco</span><input type="text" inputmode="decimal" id="cmpBancoIn" placeholder="Saldo actual" aria-label="Saldo de tu banco" autocomplete="off" value="' + escapeHtml(I.cmpBanco == null ? '' : String(I.cmpBanco)) + '" ' + onInput('compBanco') + '></label>';
-  return '<div class="cmp-sv"><div class="cmp-sv-t">Saldos a ' + (sv.fecha === todayISO() ? 'hoy' : fmtDateShort(sv.fecha)) + '</div><div class="cmp-sv-g">' + banco + '<div class="cmp-sv-b" id="cmpApp">' + compAppHtml(sv) + '</div></div><div id="cmpDifBox">' + compDifHtml(sv) + '</div></div>';
+  return '<div class="cmp-sv">' + vistas + '<div class="cmp-sv-t">' + (sv.periodo ? 'Lo que se movió del ' + fmtDateShort(sv.d0) + ' al ' + fmtDateShort(sv.d1) : 'Saldos a ' + (sv.fecha === todayISO() ? 'hoy' : fmtDateShort(sv.fecha))) + '</div><div class="cmp-sv-g">' + banco + '<div class="cmp-sv-b" id="cmpApp">' + compAppHtml(sv) + '</div></div><div id="cmpDifBox">' + compDifHtml(sv) + '</div></div>';
 }
 function compSaldosVivo() { // al escribir el saldo del banco solo se cambian estas dos cajas (el campo no se repinta)
   const I = IMP; if (!I || I.paso !== 'cmp') return; const { E } = compCalc(I), sv = compSaldoVivo(I, E), a = document.getElementById('cmpApp'), d = document.getElementById('cmpDifBox');
@@ -16533,6 +16553,7 @@ const H = {
   impSinCuentaTodas: () => { const fs = IMP.filas.filter((r) => r.estado === 'sinCuenta'); fs.forEach((r) => { r.incluir = true; }); toast(fs.length + (fs.length === 1 ? ' fila marcada' : ' filas marcadas') + ': se pondrán en ' + nombreCuenta(IMP.cuenta)); updateSheet(impHtml()); },
   impMismo: ([k, v]) => { const r = IMP && IMP.filas[Number(k)]; if (!r) return; r.incluir = v !== '1'; r.asignar = v === '1' && !!(r.con && r.con.sinCuentaId); r.respondido = true; sentir('tic'); updateSheet(impHtml()); },
   compTick: ([k], el) => { if (!IMP) return; IMP.cmpOff = IMP.cmpOff || {}; if (el.checked) delete IMP.cmpOff[k]; else IMP.cmpOff[k] = 1; updateSheet(impHtml()); },
+  compVista: ([k]) => { if (!IMP) return; IMP.cmpVista = k === 'periodo' ? 'periodo' : 'total'; updateSheet(impHtml()); },
   compBanco: ([], el) => { if (!IMP) return; IMP.cmpBanco = el.value; compSaldosVivo(); },
   compRevisar: ([id]) => { const I = IMP; if (!I) return; I.cmpRev = id; I.cmpSel = ((I.cmpVinc || {})[id] || []).slice(); updateSheet(impHtml()); },
   compRevTick: ([id], el) => { const I = IMP; if (!I) return; const s = new Set(I.cmpSel || []); if (el.checked) s.add(id); else s.delete(id); I.cmpSel = Array.from(s); updateSheet(impHtml()); },
