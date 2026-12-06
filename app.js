@@ -1922,6 +1922,7 @@ function movsFiltrados() {
   if (S.movCat && S.movSub) movs = movs.filter((m) => S.movSub === SIN_DETALLE ? !String(m.subcategoria || '').trim() : normName(m.subcategoria) === normName(S.movSub));
   const q = S.movQuery.trim().toLowerCase();
   if (q) movs = movs.filter((m) => textosBusca(m).some((x) => x.includes(q)) || casaImporte(m, q));
+  { const ids = new Set(movs.map((m) => m.id)); movs = movs.filter((m) => !(esSbIng(m) && (savebackPar(m) || {}).id && ids.has(savebackPar(m).id))); } // 7/12: un saveback se ve como UN movimiento (la fila de la inversión); su ingreso queda por dentro
   return movs.sort(cmpMov);
 }
 // Dentro de una categoría: chips con sus detalles (Uñas, Pelu…) para afinar
@@ -2266,7 +2267,8 @@ function fmtDiaLista(iso) {
   return dia + ' ' + d.getDate() + mes + anio;
 }
 function renderMovRowBase(m) {
-  const eff = effect(m.importe, m.tipo), c = m.comp, tx = filaTextos(m);
+  const sb = esSbInv(m) && !m.comp && savebackPar(m) ? m : null;
+  const eff = effect(m.importe, m.tipo), c = m.comp, tx = sb ? { ttl: 'Saveback', meta: 'Invertido en ' + (m.categoria || 'tu inversión') } : filaTextos(m);
   // un pago al saldar se ve en su grupo de Juntos (no es un gasto que se edite aquí)
   const abrir = c && c.tipo === 'Liquidación' && m.flujo ? act('grupoVer', c.grupoId) : act('openMovForm', m.id);
   const cu = !c && hayVariasCuentas() && tocaCuenta(m) ? cuentaPorId(cuentaIdDe(m)) : null;
@@ -2279,7 +2281,7 @@ function renderMovRowBase(m) {
         return '<div class="amt tnum ' + (sale ? 'neg' : 'pos') + '">' + (sale ? '−' : '+') + money(v) + '<div class="amt-sub">' + (sale ? 'pagaste al saldar' : 'te pagaron al saldar') + '</div></div></div>'; })()
       : c && movCuentaActiva() && compSaleDeCuenta(c, S.movCuenta)
       ? '<div class="amt tnum neg">' + importeFilaHtml(c.importe, m.tipo) + '<div class="amt-sub">pagaste tú · tu parte ' + money(m.importe) + '</div></div></div>'
-      : '<div class="amt tnum ' + (esApartado(m.tipo) ? 'sav' : eff >= 0 ? 'pos' : 'neg') + '">' + importeFilaHtml(m.importe, m.tipo) + (c ? '<div class="amt-sub">tu parte de ' + money(c.importe) + '</div>' : '') + '</div></div>');
+      : '<div class="amt tnum ' + (esApartado(m.tipo) ? 'sav' : eff >= 0 ? 'pos' : 'neg') + '">' + (sb ? '+' + money(m.importe) : importeFilaHtml(m.importe, m.tipo)) + (c ? '<div class="amt-sub">tu parte de ' + money(c.importe) + '</div>' : '') + '</div></div>');
 }
 
 function catsPorUso() {
@@ -5547,6 +5549,7 @@ const VERSIONES = {
   apuntar: { txt: 'Apuntar un gasto', desde: '2026-11-28', cerrada: '2026-11-28', def: 0, variantes: [['v2', '¿De qué?'], ['antes', 'Antes']] }, // 28/11 (docs/53 B): un solo campo «¿De qué?», categorías con iconos y «Compartir» arriba; las pruebas antiguas fijan «antes» (apuntar 1)
   inversiones: { txt: 'Inversiones', desde: '2026-11-29', variantes: [['nueva', 'Nueva'], ['antes', 'Antes']] }, // 29/11 (docs/54): rentabilidad primero, reparto, filas con barra y «Ver detalle»; «Antes» = la pantalla de 28/11 (las pruebas antiguas fijan «antes»)
   informe: { txt: 'Informe', desde: '2026-11-28', variantes: [['nueva', 'Nuevo'], ['antes', 'Antes']] }, // 28/11 (docs/53 D): carita, asesor, 4 tarjetas con hojas visuales; «Antes» = el informe de texto
+  columnas: { txt: 'Importar: columnas', desde: '2026-12-07', cerrada: '2026-12-07', variantes: [['solas', 'Solas'], ['antes', 'Preguntar']] }, // 7/12: formato nuevo y claro → directo a la vista previa; «Preguntar» = «¿Qué es cada columna?» (solo para las pruebas antiguas)
   inicioEd: { txt: 'Editar Inicio', desde: '2026-11-28', variantes: [['nueva', 'Nueva'], ['antes', 'Antes']] }, // 28/11 (docs/53 E): editar en la propia pantalla, arrastrando; «Antes» = la hoja con lista
   balance: { txt: 'Mes cerrado', desde: '2026-10-29', variantes: [['nueva', 'Balance'], ['antes', 'Antes']] },
   importe: { txt: 'Apuntar importe', desde: '2026-10-22', cerrada: '2026-10-29', def: 0, variantes: [['teclado', 'Teclado'], ['antes', 'Antes']] },
@@ -10449,10 +10452,14 @@ function cuadrarSencillaHtml(c) {
     pie('<button class="btn ' + (top ? 'ghost' : 'accent') + ' block" ' + act('cuadrarIr', 'extracto') + '>Con extracto</button>');
 }
 function cuadrarNuevoHtml(c) {
+  if (!FORM.manual) return '<div class="handle"></div><h2>Añadir tu banco</h2>' +
+    '<div class="cq-nuevo"><span class="ob2-big-ic">' + ic('fileIn') + '</span><p>Pásame el extracto de ' + escapeHtml(c.nombre || 'tu banco') + ' y lo dejo todo listo: movimientos y saldo.</p></div>' +
+    '<div class="actions"><button class="btn accent block" ' + act('cuadrarNuevoOk', 'ext') + '>Subir el extracto</button></div>' +
+    '<div class="cq-manual"><button type="button" class="link" ' + act('cuadrarManual') + '>No tengo extracto: pongo el saldo a mano</button></div>';
   return '<div class="handle"></div><h2>Añadir tu banco</h2>' +
     '<div class="field"><label for="fBanco">¿Cuánto tienes hoy en esta cuenta?</label><input id="fBanco" class="importe-grande" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off" value="' + escapeHtml(FORM.banco || '') + '" ' + onInput('cuadrarInput') + '></div>' +
-    infoSola('Y el extracto', 'Desde hoy sumo y resto lo que apuntes. El extracto es opcional: trae tu historial para ver en qué gastabas.') +
-    '<div class="actions"><button class="btn ghost block" ' + act('cuadrarNuevoOk', '') + '>Guardar</button><button class="btn accent block" ' + act('cuadrarNuevoOk', 'ext') + '>Guardar y subir extracto</button></div>';
+    infoSola('Y el extracto', 'Desde hoy sumo y resto lo que apuntes. Con el extracto traigo también tu historial: lo puedes subir cuando quieras.') +
+    '<div class="actions"><button class="btn ghost block" ' + act('cuadrarAtras') + '>Atrás</button><button class="btn accent block" ' + act('cuadrarNuevoOk', '') + '>Guardar</button></div>';
 }
 function cuadrarHtml() {
   const c = cqCuenta() || {};
@@ -10735,7 +10742,7 @@ function cuentaEdHtml(i) {
       (!bancoDe(c) && bancoSugerido(c.nombre) ? '<div class="rec-hint" style="margin-top:6px;">¿Es de ' + escapeHtml(bancoSugerido(c.nombre).n) + '? <button type="button" class="link" ' + act('bancoSugerir', i, bancoSugerido(c.nombre).k) + '>Ponle su logo</button></div>' : '') + '</div>' +
     '<div class="field"><label>Nombre</label><input id="fCuentaNombre" value="' + escapeHtml(c.nombre || '') + '" placeholder="p. ej. Santander" ' + onChange('cuentaCampo', i, 'nombre') + '></div>' +
     '<div class="field"><label>Saldo de hoy</label><input class="amt importe-grande" type="number" step="0.01" inputmode="decimal" placeholder="0,00" aria-label="Saldo de hoy" value="' + (v == null ? '' : v) + '" ' + onChange('cuentaCampo', i, 'saldo') + '>' +
-      '<div class="rec-hint" style="margin-top:6px;">' + (v == null ? 'Escribe lo que tienes hoy en esta cuenta. Desde ahí la app suma y resta sus movimientos.' : escapeHtml(cuentaFechaTxt(c)) + ' · <button type="button" class="link" ' + act('cuadrarAbrir', i, '', 'ed') + '>Cuadrar con el banco</button>') + '</div></div>' +
+      '<div class="rec-hint" style="margin-top:6px;">' + (v == null ? 'Escribe lo que tienes hoy, o <button type="button" class="link" ' + act('impEnCuenta', c.id) + '>sube el extracto</button> y lo pongo yo.' : escapeHtml(cuentaFechaTxt(c)) + ' · <button type="button" class="link" ' + act('cuadrarAbrir', i, '', 'ed') + '>Cuadrar con el banco</button>') + '</div></div>' +
     (tipoCuenta(c) !== 'efectivo' || c.tae ? '<div class="field"><label>TAE, si te paga intereses (%)</label><input type="text" inputmode="decimal" aria-label="TAE" placeholder="p. ej. 2,5" value="' + (c.tae ? String(c.tae).replace('.', ',') : '') + '" ' + onChange('cuentaCampo', i, 'tae') + '></div>' : '') +
     '<div class="field"><label>Tipo</label><select aria-label="Tipo de cuenta" ' + onChange('cuentaCampo', i, 'tipo') + '>' + TIPOS_CUENTA.map(([k, l]) => '<option value="' + k + '"' + (tipoCuenta(c) === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' +
     '<div class="field"><label>' + (bancoDe(c) ? 'Color en gráficos' : 'Color') + '</label><span class="cuenta-colores">' + COLORES_CUENTA.map((col) => '<button type="button" class="cuenta-color' + (colorCuenta(c) === col ? ' on' : '') + '" style="background:' + col + '" aria-label="Color" ' + act('cuentaColor', i, col) + '></button>').join('') + '</span></div>' +
@@ -12196,6 +12203,10 @@ function impHtml() {
       (I.cargando ? '<div style="margin-top:12px;color:var(--text-faint);font-size:13.5px;">Leyendo el archivo…</div>' : '') +
       '<div class="actions"><button class="btn ghost block" ' + (I.cuadrar ? act('cmpAtras') + '>Atrás' : act('closeSheet') + '>Cancelar') + '</button></div>';
   }
+  if (I.paso === 'cuenta') {
+    return h2('¿De qué cuenta es?') + impCuentaHtml(I) + '<div class="imp-file">' + escapeHtml(I.archivo) + '</div>' +
+      '<div class="actions"><button class="btn ghost block" ' + act('impVolver', 'archivo') + '>Atrás</button><button class="btn accent block" ' + act('impCuentaSigue') + (I.cuenta ? '' : ' disabled') + '>Seguir</button></div>';
+  }
   if (I.paso === 'columnas') {
     const cabs = cabecerasDe(I);
     const opt = (rol, opcional) => '<select ' + onChange('impMap', rol) + '><option value="">' + (opcional ? '— Ninguna —' : 'Elige columna…') + '</option>' + cabs.map((c, i) => '<option value="' + i + '"' + (I.map[rol] === i ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('') + '</select>';
@@ -12305,18 +12316,20 @@ function esAndroidApp() { return !!(window.__nativo && window.__nativo.android);
 // C4: la segunda vez (formato recordado) o con Norma 43, se salta «¿Qué es cada columna?» y se va directo a la vista previa
 function impAtajo() {
   const I = IMP; if (!I || !I.hoja || I.hojas.length !== 1) return false;
-  if (!I.perfil && !I.hoja.formato) return false;
-  if (hayVariasCuentas() && !I.cuenta) return false; // hay que elegir la cuenta: esa pantalla sí hace falta
-  const m = I.map || {};
+  const conocido = !!(I.perfil || I.hoja.formato), m = I.map || {};
+  if (!conocido && versionDe('columnas') !== 'solas') return false;
   if (m.fecha == null || (I.modoImporte === 'uno' ? m.importe == null : m.cargo == null && m.abono == null)) return false;
+  if (!conocido && (m.desc == null || (I.modoImporte === 'uno' && I.signo !== 'signo' && m.tipo == null))) return false; // 7/12: formato nuevo: solo si lo he leído con seguridad (fecha, importe con signo y descripción)
+  if (hayVariasCuentas() && !I.cuenta) { if (conocido) return false; I.paso = 'cuenta'; return true; } // hay que elegir la cuenta: una sola pregunta
   impProcesar();
-  if (!I.filas.some((r) => r.id)) return false;
+  const ok = I.filas.filter((r) => r.id).length, mal = I.filas.filter((r) => !r.id && !r.anulada).length;
+  if (!ok || (!conocido && mal > Math.max(1, ok * 0.1))) { I.filas = null; return false; }
   I.paso = 'revisar'; I.verTodo = false; I.atajo = true;
   return true;
 }
 function impAtajoHtml(I) {
   if (!I.atajo) return '';
-  const fx = I.hoja && I.hoja.formato, que = fx ? 'Formato ' + fx.nombre + ' reconocido.' : 'Formato reconocido: el mismo que la última vez.';
+  const fx = I.hoja && I.hoja.formato, que = fx ? 'Formato ' + fx.nombre + ' reconocido.' : !I.perfil ? 'He leído las columnas yo solo.' : 'Formato reconocido: el mismo que la última vez.';
   const cta = I.cuentaRecordada && I.cuenta && cuentaPorId(I.cuenta) ? ' La última vez importaste este formato en ' + escapeHtml(nombreCuenta(I.cuenta)) + '.' : '';
   return '<div class="rec-learn"><span class="ic-ok">' + ic('checkCircle') + '</span> ' + que + cta + ' <button type="button" class="link" ' + act('impVolver', 'columnas') + '>Ver columnas</button></div>';
 }
@@ -12617,6 +12630,9 @@ function saldoCuentaEn(c, dia, extra) {
 function impSaldoCuenta(I) { const cs = cuentasCfg(); return hayVariasCuentas() ? cuentaPorId(I.cuenta) : cs[0] || null; }
 function impSaldoTarjetaHtml(I) {
   const fin = I.saldoFin, c = impSaldoCuenta(I);
+  if (c && c.saldo == null && !I.saldoHecho && !I.saldoNo && !(fin && impSaldoOk(I))) return '<div class="card imp-saldo"><b>Último paso: ¿cuánto tienes hoy en ' + escapeHtml(c.nombre) + '?</b><span>Tu extracto no trae el saldo. Con él, la cuenta queda cuadrada desde hoy.</span>' +
+    '<div class="field" style="margin:8px 0 0;"><input id="impSaldoIn" class="importe-grande" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off" aria-label="Saldo de hoy"></div>' +
+    '<div class="actions"><button class="btn ghost block" ' + act('impSaldoNo') + '>Más tarde</button><button class="btn accent block" ' + act('impSaldoPoner') + '>Guardar saldo</button></div></div>';
   if (!fin || !c || !impSaldoOk(I) || I.saldoHecho) return I.saldoHecho ? '<div class="card imp-saldo"><span class="ic-ok">' + ic('checkCircle') + '</span> ' + escapeHtml(I.saldoHecho) + '</div>' : '';
   if (c.fecha && c.fecha > fin.fecha) return ''; // ya está cuadrada con un dato más reciente: no se va hacia atrás
   const f = fmtDateShort(fin.fecha), nom = escapeHtml(c.nombre);
@@ -12882,6 +12898,7 @@ async function impEjecutar() {
   const rawM = new Map((S._movsRaw || []).map((m) => [m.id, m]));
   const convertidos = cambios.filter((cb) => cb.campos.indexOf('tipo') >= 0 && rawM.get(cb.id)).map((cb) => Object.assign({}, rawM.get(cb.id), cb.despues, { id: cb.id })); // mismo id: cuenta hasta que llegue del servidor y luego no se repite
   Object.assign(I, { paso: 'hecho', hechos, arreglados, fallo, configNuevos: Object.keys(extra).length, recien: items.map((it) => Object.assign({ id: it.id }, it.data)).concat(convertidos) });
+  { const c0 = impSaldoCuenta(I); if (c0 && (c0.saldo == null || !c0.fecha) && I.saldoFin && impSaldoOk(I)) impSaldoUsar(); } // 7/12: cuenta sin saldo y extracto con saldo: queda puesto sin preguntar
   updateSheet(impHtml());
   if (!fallo) toast(hechos || arreglados ? [hechos ? hechos + (hechos === 1 ? ' movimiento importado' : ' movimientos importados') : '', arreglados ? arreglados + (arreglados === 1 ? ' arreglo en lo que ya tenías' : ' arreglos en lo que ya tenías') : ''].filter(Boolean).join(' y ') : 'No había nada nuevo: ya lo tenías todo');
 }
@@ -16663,8 +16680,16 @@ const H = {
     if (guardarRegla(r.ofrecerTras, '—', '', { cuenta: IMP.cuenta, tras: r.otra })) toast('Regla creada: «' + normDesc(r.ofrecerTras) + '» en ' + nombreCuenta(IMP.cuenta) + ' → traspaso con ' + nombreCuenta(r.otra));
     r.ofrecerTras = ''; updateSheet(impHtml()); },
   impSaldoUsar: () => impSaldoUsar(),
-  impSaldoNo: () => { if (!IMP) return; IMP.saldoFin = null; updateSheet(impHtml()); },
+  impSaldoNo: () => { if (!IMP) return; IMP.saldoNo = true; IMP.saldoFin = null; updateSheet(impHtml()); },
   impCuenta: ([id]) => { if (!IMP) return; IMP.cuenta = id; IMP.cuentaRecordada = false; sentir('tic'); updateSheet(impHtml()); },
+  impSaldoPoner: () => {
+    const I = IMP, c0 = I && impSaldoCuenta(I), el = $('#impSaldoIn'), v = el ? numCampo(el.value) : null; if (!c0) return;
+    if (v == null || !isFinite(v)) { marcarCampo('#impSaldoIn'); return toast('Escribe lo que tienes hoy'); }
+    const cs = (cfg().cuentas || []).slice(), i = cs.findIndex((x) => x && x.id === c0.id); if (i < 0) return;
+    cs[i] = Object.assign({}, cs[i], { saldo: v, fecha: todayISO(), ts: Date.now() }); saveConfig({ cuentas: cs }); sentir('ok');
+    I.saldoHecho = 'Saldo de ' + c0.nombre + ' puesto: ' + money(v) + '.'; updateSheet(impHtml()); render();
+  },
+  impCuentaSigue: () => { if (!IMP || !IMP.cuenta) return; if (!impAtajo()) IMP.paso = 'columnas'; updateSheet(impHtml()); },
   impCuentaSel: (_a, el) => { if (!IMP) return; IMP.cuenta = el.value || null; IMP.cuentaRecordada = false; updateSheet(impHtml()); },
   impConvertir: ([k, v]) => { const r = IMP && IMP.filas[Number(k)]; if (!r) return;
     if (v === '1') { r.convertir = true; r.incluir = false; }
@@ -17101,6 +17126,7 @@ const H = {
   cuadrarAtras: () => {
     if (!FORM || FORM.kind !== 'cuadrar') return;
     if (FORM.paso === 'sencilla' || FORM.paso === 'extracto') { FORM.paso = 'saldo'; cqPintar(); return; }
+    if (FORM.paso === 'nuevo' && FORM.manual) { FORM.manual = false; cqPintar(); return; }
     cuadrarSalirA();
   },
   cuadrarArreglar: async ([k]) => {
@@ -17110,10 +17136,11 @@ const H = {
   cuadrarDeshacer: async () => { if (!FORM || FORM.kind !== 'cuadrar' || FORM.ocupado) return; FORM.ocupado = true; try { await cuadrarDeshacer(); } finally { FORM.ocupado = false; } toast('Deshecho'); cqPintar(); },
   cuadrarListo: () => { if (!FORM || FORM.kind !== 'cuadrar') return; const b = cqBanco(); if (b != null) cuadrarGuardar(b); toast('Cuadrado: todo coincide'); cqHistSalir(); cuadrarSalirA(); render(); },
   cuadrarSalirSi: () => { cerrarPopup(); cqHistSalir(); closeSheet(); },
+  cuadrarManual: () => { if (!FORM || FORM.kind !== 'cuadrar') return; FORM.manual = true; cqPintar(); },
   cuadrarNuevoOk: ([ext]) => {
     if (!FORM || FORM.kind !== 'cuadrar') return; const el = $('#fBanco'); if (el) FORM.banco = el.value; const b = cqBanco();
-    if (b == null) { marcarCampo('#fBanco'); return toast('Escribe cuánto tienes hoy'); }
-    const c = cqCuenta(); cuadrarGuardar(b); cqHistSalir(); render();
+    if (!ext && b == null) { marcarCampo('#fBanco'); return toast('Escribe cuánto tienes hoy'); }
+    const c = cqCuenta(); if (b != null) { cuadrarGuardar(b); render(); } cqHistSalir();
     if (ext && c) { H.impEnCuenta([c.id]); return; }
     toast('Saldo guardado'); cuadrarSalirA();
   },
@@ -17905,6 +17932,6 @@ async function main() {
 }
 
 window.__APP__ = {  cuadrarPistas, msgCargar, msgEst, msgKey, swLeer, swPlan, swCat, rendimientosDe, esRendimiento, savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
-Object.assign(window.__APP__, { colorPersona, caraHtml, cargarPerfilesPub, perfilPubSync, perfilPubDatos, fotoPersona, degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
+Object.assign(window.__APP__, { movsFiltrados, colorPersona, caraHtml, cargarPerfilesPub, perfilPubSync, perfilPubDatos, fotoPersona, degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
 if (!window.__NO_AUTOSTART__) main();
 })();

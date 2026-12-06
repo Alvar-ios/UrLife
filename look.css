@@ -3780,3 +3780,8 @@ html[data-look="nuevo"] .cq-pista { padding: 12px; border-radius: 16px; backgrou
 html[data-look="nuevo"] .cq-pista .cmp-it { margin: 0; }
 html[data-look="nuevo"] .cq-pista-t { font-size: 13.5px; line-height: 1.45; }
 html[data-look="nuevo"] #cuadrarDif:empty { display: none; }
+
+/* 7/12: Añadir tu banco = pedir el extracto */
+html[data-look="nuevo"] .cq-nuevo{text-align:center;padding:8px 8px 4px}
+html[data-look="nuevo"] .cq-nuevo p{margin:10px 0 0;font-size:15px;line-height:1.45;color:var(--text)}
+html[data-look="nuevo"] .cq-manual{text-align:center;margin-top:12px}

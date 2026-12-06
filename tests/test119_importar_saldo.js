@@ -38,8 +38,7 @@ const suma = (fs) => Math.round(fs.reduce((a, r) => a + (r.tipo === 'Ingreso' ? 
   ok(/Los importes cuadran con la columna Saldo del banco/.test(sh(e)), 'vista previa: «Los importes cuadran con la columna Saldo del banco»');
   ok(A.imp().saldoFin && A.imp().saldoFin.valor === 1455.54 && A.imp().saldoFin.fecha === '2026-10-20', 'el saldo final es el de la fila más nueva: 1.455,54 € el 20/10 (sale ' + JSON.stringify(A.imp().saldoFin) + ')');
   await A.H.impEjecutar([]); await sleep(60); refrescar(e);
-  ok(/tenías 1\.455,54 € en Santander/.test(sh(e)) && /Usar este saldo/.test(sh(e)), 'al terminar: «El extracto dice que el 20 oct tenías 1.455,54 € en Santander» con «Usar este saldo»');
-  A.H.impSaldoUsar([]); await sleep(20);
+  ok(/Saldo de Santander puesto: 1\.455,54/.test(sh(e)) && !/Usar este saldo/.test(sh(e)), '7/12: cuenta sin saldo: al terminar queda puesto solo («Saldo de Santander puesto: 1.455,54 €»), sin preguntar');
   let c = A.cfg().cuentas.find((x) => x.id === 'cs');
   ok(c.saldo === 1455.54 && c.fecha === '2026-10-20', 'guarda el saldo con la fecha del extracto, no la de hoy');
   ok(A.saldoCuenta(c) === 1455.54, 'y lo ya importado de ese día no se cuenta dos veces (saldo calculado = 1.455,54)');

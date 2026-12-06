@@ -27,7 +27,9 @@ const sinc = (e) => { const A = e.w.__APP__, raw = Object.entries(e.store.movimi
   H.cuentaVer(['c3']); await sleep(15);
   ok(/Añadir tu banco/.test(sh()), 'cuenta sin saldo: «Añadir tu banco»');
   H.cuadrarAbrir([2, 'c3']); await sleep(15);
-  ok(/¿Cuánto tienes hoy en esta cuenta\?/.test(sh()) && /Guardar y subir extracto/.test(sh()), 'pide el saldo de hoy y ofrece subir el extracto');
+  ok(/Pásame el extracto/.test(sh()) && /Subir el extracto/.test(sh()) && !/Cuánto tienes hoy/.test(sh()), 'cuenta nueva: pide solo el extracto');
+  H.cuadrarManual([]); await sleep(10);
+  ok(/¿Cuánto tienes hoy en esta cuenta\?/.test(sh()) && /Guardar/.test(sh()), 'sin extracto: escribe el saldo a mano');
   escribir('1.250,50'); H.cuadrarNuevoOk(['']); await sleep(20);
   ok(A.cfg().cuentas[2].saldo === 1250.5 && A.cfg().cuentas[2].fecha, 'guarda el saldo de partida (1.250,50 → 1250,5)');
   /* 2. Cuadrar → saldo del banco → opciones */
