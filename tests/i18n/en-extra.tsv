@@ -1394,3 +1394,29 @@ Saldo (si lo trae)	Balance (if it has one)
 Aplicar #	Apply #
 # ya coincide.	# already matches.
 Nada marcado	Nothing selected
+Saldos a hoy	Balances today
+Saldos a #	Balances on #
+Escribe el saldo que ves en tu banco y verás la diferencia.	Type the balance you see in your bank and you'll see the difference.
+Esta cuenta no tiene saldo de partida: ponlo en Dinero y podré compararlo.	This account has no starting balance: set it in Money and I'll be able to compare.
+Están en tu banco y no en PalomApp. Los añadiré. Con «Revisar» ves si ya los tienes apuntados de otra forma.	They're in your bank but not in PalomApp. I'll add them. «Review» shows whether you already logged them another way.
+Al banco le falta dinero: falta algún gasto o sobra algún ingreso en PalomApp.	The bank has less money: an expense is missing or an income is extra in PalomApp.
+Al banco le sobra dinero: falta algún ingreso o sobra algún gasto en PalomApp.	The bank has more money: an income is missing or an expense is extra in PalomApp.
+En tu banco · #	In your bank · #
+¿Es alguno de estos de PalomApp, de fechas cercanas? Marca uno, o varios si los uniste al apuntar.	Is it one of these from PalomApp, from nearby dates? Tick one, or several if you merged them when logging.
+No veo nada parecido en PalomApp en esos días: se añadirá como movimiento nuevo.	I can't see anything similar in PalomApp on those days: it will be added as a new transaction.
+Es este movimiento	It's this transaction
+y el banco dice	and the bank says
+Quitar vínculo	Remove link
+Revisar este movimiento	Review this transaction
+Revisar	Review
+Suman	They add up to
+Saldo actual	Current balance
+Tu banco	Your bank
+Cuadra	It matches
+Diferencia	Difference
+Voy a corregir # movimiento. Se puede deshacer.	I'm going to fix # transaction. This can be undone.
+Voy a añadir # y quitar # movimientos. Se puede deshacer.	I'm going to add # and remove # transactions. This can be undone.
+# – # · # movimiento igual en PalomApp y en tu banco.	# – # · # identical transaction in PalomApp and your bank.
+. Coincide con el banco: no añado nada.	. It matches the bank: I'm not adding anything.
+. Corregiré «Pan» al importe y fecha del banco.	. I'll fix «Pan» to the bank's amount and date.
+# – # · # ya coinciden.	# – # · # already match.
