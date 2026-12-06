@@ -12272,6 +12272,7 @@ function impCandidatos(cuenta) {
     out.push({ k: 'c:' + c.id, fecha: c.fecha, abs: Math.abs(num(c.importe)), que: liq ? 'Pago para saldar cuentas' : (c.descripcion || c.categoria || 'Gasto compartido') + ' · pagaste tú', donde: 'juntos' }); });
   return out;
 }
+function fechaMas(f, n) { const d = parseISO(f); if (!d) return f; d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 function impDias(a, b) { const x = parseISO(a), y = parseISO(b); return x && y ? Math.round(Math.abs(x - y) / 864e5) : 99; }
 
 /* ---- docs/30 tanda 2: la columna Saldo del extracto comprueba que los importes se han leído bien y sirve para cuadrar ---- */
@@ -12279,16 +12280,17 @@ function impDias(a, b) { const x = parseISO(a), y = parseISO(b); return x && y ?
 function impSobran(out, cuenta, usadosC) {
   const fs = out.filter((o) => o.fecha).map((o) => o.fecha).sort(); if (!fs.length) return [];
   if (hayVariasCuentas() && !cuenta) return [];
-  const d0 = fs[0], d1 = fs[fs.length - 1], vivos = new Set((S.compartidos || []).map((x) => x.id)), res = [];
+  const d0 = fs[0], d1 = fs[fs.length - 1], dm0 = fechaMas(d0, -7), dm1 = fechaMas(d1, 7), vivos = new Set((S.compartidos || []).map((x) => x.id)), res = [];
   S.movimientos.forEach((m) => {
-    if (!tocaCuenta(m) || esTraspaso(m) || (m.compartidoId && vivos.has(m.compartidoId)) || (m.fecha || '') < d0 || (m.fecha || '') > d1 || usadosC.has('m:' + m.id)) return;
+    if (!tocaCuenta(m) || esTraspaso(m) || (m.compartidoId && vivos.has(m.compartidoId)) || (m.fecha || '') < dm0 || (m.fecha || '') > dm1 || usadosC.has('m:' + m.id)) return;
     if (cuenta && cuentaIdDe(m) !== cuenta) return;
-    res.push({ id: m.id, fecha: m.fecha, desc: m.descripcion || m.categoria || m.tipo, importe: num(m.importe), tipo: m.tipo });
+    res.push({ id: m.id, fecha: m.fecha, desc: m.descripcion || m.categoria || m.tipo, importe: num(m.importe), tipo: m.tipo, fuera: (m.fecha || '') < d0 || (m.fecha || '') > d1 }); // «fuera»: 7 días de margen, solo para «Revisar»
   });
   // ¿Será el mismo que una fila nueva del banco con otro importe o fecha? (una propina, un cargo con céntimos de más…)
   const libres = out.filter((o) => o.id && o.estado === 'nuevo' && o.fecha);
-  res.forEach((x) => { const esIng = x.tipo === 'Ingreso';
+  res.filter((x) => !x.fuera).forEach((x) => { const esIng = x.tipo === 'Ingreso';
     const c = libres.filter((o) => (o.tipo === 'Ingreso') === esIng && impDias(o.fecha, x.fecha) <= 3 && Math.abs(Math.abs(o.importe) - Math.abs(x.importe)) <= Math.max(2, Math.abs(x.importe) * 0.1) && !res.some((y) => y !== x && y.par === o.id));
+
     if (c.length === 1) x.par = c[0].id; });
   return res.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
 }
@@ -12299,56 +12301,107 @@ function compIntentar() {
   if (CMP_COLS_OK(I)) {
     I.map.cat = null; I.map.tipo = null; // las categorías del banco no son las tuyas: el tipo sale del signo y la categoría de tus reglas
     impProcesar();
-    if (I.filas.some((r) => r.id)) { I.cmpOff = {}; I.paso = 'cmp'; I.noReconocido = false; return true; }
+    if (I.filas.some((r) => r.id)) { I.cmpOff = {}; I.cmpVinc = {}; I.cmpRev = null; I.cmpSel = []; I.paso = 'cmp'; I.noReconocido = false; return true; }
   }
   I.paso = 'columnas'; I.noReconocido = true; return false;
 }
 const cmpEf = (tipo, imp) => Math.round(num(imp) * (SIGNO_CUENTA[tipo] || 0) * 100) / 100;
 function compPlan(I) {
-  const filas = (I.filas || []).filter((r) => r.id), sobran = I.sobran || [];
-  const pares = new Set(sobran.filter((x) => x.par).map((x) => x.par));
-  const anadir = filas.filter((r) => r.incluir && (r.estado === 'nuevo' || r.estado === 'traspaso') && !pares.has(r.id));
-  const quitar = sobran.filter((x) => !x.par);
-  const corregir = sobran.filter((x) => x.par).map((x) => ({ x, r: filas.find((f) => f.id === x.par) })).filter((c) => c.r);
-  const coinciden = filas.length - anadir.length - corregir.length - filas.filter((r) => !r.incluir && (r.estado === 'nuevo' || r.estado === 'traspaso') && !pares.has(r.id)).length;
+  const filas = (I.filas || []).filter((r) => r.id), sobran = I.sobran || [], nuevaLike = (r) => r.estado === 'nuevo' || r.estado === 'traspaso';
+  // «Revisar»: una fila del banco puede ser uno o varios movimientos que ya tienes (los que uniste al apuntar)
+  const usadosV = new Set(), vincRows = new Set(), vincs = [];
+  Object.keys(I.cmpVinc || {}).forEach((rid) => { const r = filas.find((f) => f.id === rid), xs = (I.cmpVinc[rid] || []).map((id) => (I.pool || sobran).find((x) => x.id === id)).filter(Boolean);
+    if (!r || !xs.length) return; xs.forEach((x) => usadosV.add(x.id)); vincRows.add(rid);
+    const suma = Math.round(xs.reduce((a, x) => a + Math.abs(x.importe), 0) * 100) / 100; vincs.push({ r, xs, igual: Math.abs(suma - Math.abs(r.importe)) < 0.005, suma }); });
+  const pares = new Set(sobran.filter((x) => x.par && !usadosV.has(x.id)).map((x) => x.par));
+  const anadir = filas.filter((r) => r.incluir && nuevaLike(r) && !pares.has(r.id) && !vincRows.has(r.id));
+  const quitar = sobran.filter((x) => !x.par && !usadosV.has(x.id));
+  const corregir = sobran.filter((x) => x.par && !usadosV.has(x.id)).map((x) => ({ x, r: filas.find((f) => f.id === x.par) })).filter((c) => c.r);
+  vincs.filter((v) => !v.igual).forEach((v) => corregir.push({ x: v.xs[0], r: v.r, extra: v.xs.slice(1) }));
+  const ignoradas = filas.filter((r) => !r.incluir && nuevaLike(r) && !pares.has(r.id) && !vincRows.has(r.id));
+  const no = new Set(anadir.concat(ignoradas).map((r) => r.id).concat(corregir.map((c) => c.r.id)));
   const fs = filas.map((r) => r.fecha).sort();
-  return { anadir, quitar, corregir, coinciden: Math.max(0, coinciden), desde: fs[0], hasta: fs[fs.length - 1] };
+  return { anadir, quitar, corregir, coinciden: filas.filter((r) => !no.has(r.id)).length, desde: fs[0], hasta: fs[fs.length - 1], vincs };
 }
 const cmpOn = (I, k) => !(I.cmpOff && I.cmpOff[k]);
 function compElegidos(I, P) {
   return { anadir: P.anadir.filter((r) => cmpOn(I, 'a:' + r.id)), quitar: P.quitar.filter((x) => cmpOn(I, 'q:' + x.id)), corregir: P.corregir.filter((c) => cmpOn(I, 'c:' + c.x.id)) };
 }
-// ¿Cuadraría el saldo? Solo si el extracto trae la columna Saldo y la cuenta tiene saldo de partida.
-function compSaldo(I, E) {
-  const c = impSaldoCuenta(I), fin = I.saldoFin; if (!c || !fin || !impSaldoOk(I)) return null;
-  const base = saldoCuentaEn(c, fin.fecha); if (base == null) return null;
+// Saldo del banco (el del archivo, si lo trae; si no, el que escribe la persona) frente al de PalomApp con los cambios marcados.
+function compSaldoVivo(I, E) {
+  const c = impSaldoCuenta(I); if (!c) return null;
+  const fin = I.saldoFin && impSaldoOk(I) ? I.saldoFin : null, fecha = fin ? fin.fecha : todayISO();
+  const txt = I.cmpBanco == null ? '' : String(I.cmpBanco).trim(), banco = fin ? fin.valor : (txt === '' ? null : numCampo(txt));
+  const base = saldoCuentaEn(c, fecha), ahora = Date.now(), en = (m) => posteriorA(m, c, fecha), real = (x) => S.movimientos.find((m) => m.id === x.id) || { fecha: x.fecha };
   let d = 0;
-  E.anadir.forEach((r) => { d += r.comoTras ? r.sig : cmpEf(r.tipo, r.importe); });
-  E.quitar.forEach((x) => { d -= cmpEf(x.tipo, x.importe); });
-  E.corregir.forEach((cc) => { d += cmpEf(cc.x.tipo, Math.abs(cc.r.importe)) - cmpEf(cc.x.tipo, cc.x.importe); });
-  const despues = Math.round((base + d) * 100) / 100;
-  return { banco: fin.valor, despues, dif: Math.round((fin.valor - despues) * 100) / 100, fecha: fin.fecha };
+  E.anadir.forEach((r) => { if (r.comoTras) { const t = impTrasDir(r, c.id); if (r.fecha <= fecha) d += (t.a === c.id ? 1 : 0) * Math.abs(r.importe) - (t.de === c.id ? 1 : 0) * Math.abs(r.importe); } else if (en({ fecha: r.fecha, creadoEn: ahora })) d += cmpEf(r.tipo, r.importe); });
+  const quitar = (x) => { if (en(real(x))) d -= cmpEf(x.tipo, x.importe); };
+  E.quitar.forEach(quitar);
+  E.corregir.forEach((cc) => { if (en(real(cc.x))) d -= cmpEf(cc.x.tipo, cc.x.importe); if (en({ fecha: cc.r.fecha, creadoEn: ahora })) d += cmpEf(cc.x.tipo, Math.abs(cc.r.importe)); (cc.extra || []).forEach(quitar); });
+  const app = base == null ? null : Math.round((base + d) * 100) / 100;
+  return { fecha, banco, app, dif: banco == null || app == null ? null : Math.round((banco - app) * 100) / 100, delArchivo: !!fin, sinBase: base == null };
 }
 const cmpSigno = (r) => (r.importe >= 0 ? (r.tipo === 'Ingreso' ? '+' : '−') : (r.tipo === 'Ingreso' ? '−' : '+'));
 const cmpColor = (r) => (cmpSigno(r) === '+' ? 'var(--income)' : 'var(--expense)');
+function compCalc(I) { const P = compPlan(I); return { P, E: compElegidos(I, P) }; }
+function compAppHtml(sv) { return '<span>PalomApp</span><b class="tnum">' + (sv && sv.app != null ? money(sv.app) : '—') + '</b>'; }
+function compDifHtml(sv) {
+  if (!sv) return '';
+  if (sv.sinBase) return '<div class="cmp-dif">Esta cuenta no tiene saldo de partida: ponlo en Dinero y podré compararlo.</div>';
+  if (sv.dif == null) return '<div class="cmp-dif">Escribe el saldo que ves en tu banco y verás la diferencia.</div>';
+  if (Math.abs(sv.dif) < 0.005) return '<div class="cmp-dif ok"><span class="ic-ok">' + ic('checkCircle') + '</span><b>Cuadra</b></div>';
+  return '<div class="cmp-dif mal"><span>Diferencia</span><b class="tnum">' + (sv.dif > 0 ? '+' : '−') + money(Math.abs(sv.dif)) + '</b><small>' + (sv.dif > 0 ? 'Al banco le sobra dinero: falta algún ingreso o sobra algún gasto en PalomApp.' : 'Al banco le falta dinero: falta algún gasto o sobra algún ingreso en PalomApp.') + '</small></div>';
+}
+function compSaldosHtml(I, E) {
+  const sv = compSaldoVivo(I, E); if (!sv) return '';
+  const banco = sv.delArchivo ? '<div class="cmp-sv-b"><span>Tu banco</span><b class="tnum">' + money(sv.banco) + '</b></div>'
+    : '<label class="cmp-sv-b"><span>Tu banco</span><input type="text" inputmode="decimal" id="cmpBancoIn" placeholder="Saldo actual" aria-label="Saldo de tu banco" autocomplete="off" value="' + escapeHtml(I.cmpBanco == null ? '' : String(I.cmpBanco)) + '" ' + onInput('compBanco') + '></label>';
+  return '<div class="cmp-sv"><div class="cmp-sv-t">Saldos a ' + (sv.fecha === todayISO() ? 'hoy' : fmtDateShort(sv.fecha)) + '</div><div class="cmp-sv-g">' + banco + '<div class="cmp-sv-b" id="cmpApp">' + compAppHtml(sv) + '</div></div><div id="cmpDifBox">' + compDifHtml(sv) + '</div></div>';
+}
+function compSaldosVivo() { // al escribir el saldo del banco solo se cambian estas dos cajas (el campo no se repinta)
+  const I = IMP; if (!I || I.paso !== 'cmp') return; const { E } = compCalc(I), sv = compSaldoVivo(I, E), a = document.getElementById('cmpApp'), d = document.getElementById('cmpDifBox');
+  if (a) a.innerHTML = compAppHtml(sv); if (d) d.innerHTML = compDifHtml(sv);
+}
+const cmpImp = (r) => '<span class="cmp-it-a tnum" style="color:' + cmpColor(r) + '">' + cmpSigno(r) + fmt2(Math.abs(r.importe)) + '</span>';
+// movimientos tuyos que podrían ser esta fila del banco: de esas fechas, del mismo tipo y sin pareja
+function compCandidatos(I, r) {
+  const otras = new Set(); Object.keys(I.cmpVinc || {}).forEach((k) => { if (k !== r.id) (I.cmpVinc[k] || []).forEach((id) => otras.add(id)); });
+  return (I.pool || I.sobran || []).filter((x) => (!x.par || x.par === r.id) && !otras.has(x.id) && (x.tipo === 'Ingreso') === (r.tipo === 'Ingreso') && impDias(x.fecha, r.fecha) <= 7)
+    .sort((a, b) => impDias(a.fecha, r.fecha) - impDias(b.fecha, r.fecha) || Math.abs(Math.abs(a.importe) - Math.abs(r.importe)) - Math.abs(Math.abs(b.importe) - Math.abs(r.importe)));
+}
+function compRevHtml(I) {
+  const r = (I.filas || []).find((f) => f.id === I.cmpRev); if (!r) { I.cmpRev = null; return compHtml(I); }
+  const cands = compCandidatos(I, r), sel = new Set(I.cmpSel || []), xs = cands.filter((x) => sel.has(x.id)), suma = Math.round(xs.reduce((a, x) => a + Math.abs(x.importe), 0) * 100) / 100, abs = Math.abs(r.importe);
+  const fila = (x) => '<label class="cmp-it' + (sel.has(x.id) ? '' : ' off') + '"><input type="checkbox" aria-label="Es este movimiento" ' + (sel.has(x.id) ? 'checked' : '') + ' ' + onChange('compRevTick', x.id) + '><span class="cmp-it-m"><span class="cmp-it-d">' + escapeHtml(x.desc) + '</span><span class="cmp-it-s">' + fechaCortaU(x.fecha) + '</span></span><span class="cmp-it-a tnum" style="color:' + (x.tipo === 'Ingreso' ? 'var(--income)' : 'var(--expense)') + '">' + (x.tipo === 'Ingreso' ? '+' : '−') + fmt2(Math.abs(x.importe)) + '</span></label>';
+  const veredicto = !xs.length ? '' : (Math.abs(suma - abs) < 0.005
+    ? '<div class="cmp-res"><span class="ic-ok">' + ic('checkCircle') + '</span> ' + xs.map((x) => fmt2(Math.abs(x.importe))).join(' + ') + ' = <b>' + fmt2(abs) + ' €</b>. Coincide con el banco: no añado nada.</div>'
+    : '<div class="cmp-res">Suman <b>' + fmt2(suma) + ' €</b> y el banco dice <b>' + fmt2(abs) + ' €</b>. ' + (xs.length > 1 ? 'Dejaré «' + escapeHtml(xs[0].desc) + '» con el importe del banco y quitaré los otros marcados.' : 'Corregiré «' + escapeHtml(xs[0].desc) + '» al importe y fecha del banco.') + '</div>');
+  return '<div class="handle"></div><h2>Revisar este movimiento</h2>' +
+    '<div class="cmp-it cmp-it-rev"><span class="cmp-it-m"><span class="cmp-it-d">' + escapeHtml(r.desc || '(sin descripción)') + '</span><span class="cmp-it-s">En tu banco · ' + fechaCortaU(r.fecha) + '</span></span>' + cmpImp(r) + '</div>' +
+    (cands.length ? '<div class="cmp-sec-s">¿Es alguno de estos de PalomApp, de fechas cercanas? Marca uno, o varios si los uniste al apuntar.</div>' + cands.map(fila).join('') + veredicto
+      : '<div class="cmp-sec-s">No veo nada parecido en PalomApp en esos días: se añadirá como movimiento nuevo.</div>') +
+    '<div class="actions"><button class="btn ghost block" ' + act('compRevVolver') + '>Volver</button>' +
+    (I.cmpVinc && I.cmpVinc[r.id] ? '<button class="btn ghost block" ' + act('compRevQuitar') + '>Quitar vínculo</button>' : '') +
+    (cands.length ? '<button class="btn accent block" ' + act('compRevUsar') + (xs.length ? '' : ' disabled') + '>Usar ' + (xs.length || '') + '</button>' : '') + '</div>';
+}
 function compHtml(I) {
-  const P = compPlan(I), E = compElegidos(I, P), total = P.anadir.length + P.quitar.length + P.corregir.length, n = E.anadir.length + E.quitar.length + E.corregir.length;
-  const cuenta = hayVariasCuentas() && I.cuenta && cuentaPorId(I.cuenta) ? cuentaPorId(I.cuenta) : null, sal = total ? compSaldo(I, E) : null;
+  if (I.cmpRev) return compRevHtml(I);
+  const { P, E } = compCalc(I), total = P.anadir.length + P.quitar.length + P.corregir.length, n = E.anadir.length + E.quitar.length + E.corregir.length;
+  const cuenta = hayVariasCuentas() && I.cuenta && cuentaPorId(I.cuenta) ? cuentaPorId(I.cuenta) : null;
   const rango = P.desde ? 'Del ' + fmtDateShort(P.desde) + ' al ' + fmtDateShort(P.hasta) + ' · ' : '';
   const chip = (cls, ico, t) => '<span class="cmp-chip ' + cls + '">' + ic(ico) + t + '</span>';
   const cab = '<div class="handle"></div><h2>Comparación con el banco</h2><div class="cmp-file">' + escapeHtml(I.archivo || '') + (cuenta ? ' · ' + escapeHtml(cuenta.nombre) : '') + '</div>';
   const veredicto = !total
     ? '<div class="cmp-ver ok"><span class="ic-ok">' + ic('checkCircle') + '</span><div><div class="cmp-ver-t">Todo coincide</div><div class="cmp-ver-s">' + rango + P.coinciden + (P.coinciden === 1 ? ' movimiento igual' : ' movimientos iguales') + ' en PalomApp y en tu banco.</div></div></div>'
-    : '<div class="cmp-ver"><div class="cmp-ver-t">Para que coincida con tu banco</div><div class="cmp-chips">' + (P.anadir.length ? chip('add', 'plus', P.anadir.length + ' por añadir') : '') + (P.quitar.length ? chip('del', 'trash', P.quitar.length + ' por quitar') : '') + (P.corregir.length ? chip('fix', 'edit', P.corregir.length + ' por corregir') : '') + '</div>' +
-      (sal ? '<div class="cmp-ver-s">' + (!sal.dif ? '<span class="cuadra-ok">Con estos cambios tu saldo del ' + fmtDateShort(sal.fecha) + ' cuadra con el del banco (' + money(sal.banco) + ').</span>' : 'Con estos cambios aún quedarían ' + money(Math.abs(sal.dif)) + ' de diferencia con el saldo del banco: puede faltar algún movimiento que el extracto no trae.') + '</div>' : '<div class="cmp-ver-s">' + rango + P.coinciden + (P.coinciden === 1 ? ' ya coincide.' : ' ya coinciden.') + '</div>') + '</div>';
+    : '<div class="cmp-ver"><div class="cmp-ver-t">Para que coincida con tu banco</div><div class="cmp-chips">' + (P.anadir.length ? chip('add', 'plus', P.anadir.length + ' por añadir') : '') + (P.quitar.length ? chip('del', 'trash', P.quitar.length + ' por quitar') : '') + (P.corregir.length ? chip('fix', 'edit', P.corregir.length + ' por corregir') : '') + '</div><div class="cmp-ver-s">' + rango + P.coinciden + (P.coinciden === 1 ? ' ya coincide.' : ' ya coinciden.') + '</div></div>';
   const LIM = I.cmpTodo ? 500 : 25, tick = (k, on) => '<input type="checkbox" aria-label="Incluir este cambio" ' + (on ? 'checked' : '') + ' ' + onChange('compTick', k) + '>';
   const seccion = (cls, ico, titulo, sub, items) => !items.length ? '' : '<div class="cmp-sec ' + cls + '"><div class="cmp-sec-h"><span class="cmp-ico">' + ic(ico) + '</span><b>' + titulo + ' (' + items.length + ')</b></div><div class="cmp-sec-s">' + sub + '</div>' + items.slice(0, LIM).join('') + (items.length > LIM ? '<button type="button" class="link" ' + act('compTodo') + '>Ver los ' + items.length + '</button>' : '') + '</div>';
-  const filaAdd = (r) => { const k = 'a:' + r.id; return '<label class="cmp-it' + (cmpOn(I, k) ? '' : ' off') + '">' + tick(k, cmpOn(I, k)) + '<span class="cmp-it-m"><span class="cmp-it-d">' + escapeHtml(r.desc || '(sin descripción)') + '</span><span class="cmp-it-s">' + fechaCortaU(r.fecha) + (r.comoTras ? ' · traspaso entre tus cuentas' : '') + '</span></span><span class="cmp-it-a tnum" style="color:' + cmpColor(r) + '">' + cmpSigno(r) + fmt2(Math.abs(r.importe)) + '</span></label>'; };
+  const filaAdd = (r) => { const k = 'a:' + r.id; return '<div class="cmp-fila' + (cmpOn(I, k) ? '' : ' off') + '"><label class="cmp-it">' + tick(k, cmpOn(I, k)) + '<span class="cmp-it-m"><span class="cmp-it-d">' + escapeHtml(r.desc || '(sin descripción)') + '</span><span class="cmp-it-s">' + fechaCortaU(r.fecha) + (r.comoTras ? ' · traspaso entre tus cuentas' : '') + '</span></span>' + cmpImp(r) + '</label><button type="button" class="cmp-rev" ' + act('compRevisar', r.id) + '>Revisar</button></div>'; };
   const filaDel = (x) => { const k = 'q:' + x.id; return '<label class="cmp-it' + (cmpOn(I, k) ? '' : ' off') + '">' + tick(k, cmpOn(I, k)) + '<span class="cmp-it-m"><span class="cmp-it-d">' + escapeHtml(x.desc) + '</span><span class="cmp-it-s">' + fechaCortaU(x.fecha) + '</span></span><span class="cmp-it-a tnum" style="color:' + (x.tipo === 'Ingreso' ? 'var(--income)' : 'var(--expense)') + '">' + (x.tipo === 'Ingreso' ? '+' : '−') + fmt2(Math.abs(x.importe)) + '</span></label>'; };
-  const filaFix = (c) => { const k = 'c:' + c.x.id, igualF = c.x.fecha === c.r.fecha; return '<label class="cmp-it' + (cmpOn(I, k) ? '' : ' off') + '">' + tick(k, cmpOn(I, k)) + '<span class="cmp-it-m"><span class="cmp-it-d">' + escapeHtml(c.x.desc) + '</span><span class="cmp-it-s">PalomApp: ' + fmt2(Math.abs(c.x.importe)) + ' € · ' + fechaCortaU(c.x.fecha) + '</span></span><span class="cmp-it-a tnum">→ ' + fmt2(Math.abs(c.r.importe)) + ' €' + (igualF ? '' : '<small>' + fechaCortaU(c.r.fecha) + '</small>') + '</span></label>'; };
+  const filaFix = (c) => { const k = 'c:' + c.x.id, igualF = c.x.fecha === c.r.fecha; return '<label class="cmp-it' + (cmpOn(I, k) ? '' : ' off') + '">' + tick(k, cmpOn(I, k)) + '<span class="cmp-it-m"><span class="cmp-it-d">' + escapeHtml(c.x.desc) + '</span><span class="cmp-it-s">PalomApp: ' + fmt2(Math.abs(c.x.importe)) + ' € · ' + fechaCortaU(c.x.fecha) + ((c.extra || []).length ? ' · y quitar ' + c.extra.length + ' más' : '') + '</span></span><span class="cmp-it-a tnum">→ ' + fmt2(Math.abs(c.r.importe)) + ' €' + (igualF ? '' : '<small>' + fechaCortaU(c.r.fecha) + '</small>') + '</span></label>'; };
   const resumen = n ? 'Voy a ' + [E.anadir.length ? 'añadir ' + E.anadir.length : '', E.quitar.length ? 'quitar ' + E.quitar.length : '', E.corregir.length ? 'corregir ' + E.corregir.length : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' y $1') + ' ' + (n === 1 ? 'movimiento' : 'movimientos') + '. Se puede deshacer.' : '';
-  return cab + veredicto +
-    seccion('add', 'plus', 'Añadir', 'Están en tu banco y no en PalomApp. Los añadiré.', P.anadir.map(filaAdd)) +
+  return cab + compSaldosHtml(I, E) + veredicto +
+    seccion('add', 'plus', 'Añadir', 'Están en tu banco y no en PalomApp. Los añadiré. Con «Revisar» ves si ya los tienes apuntados de otra forma.', P.anadir.map(filaAdd)) +
     seccion('del', 'trash', 'Quitar', 'Están en PalomApp pero no en tu banco: no se han cobrado o están repetidos. Los quitaré.', P.quitar.map(filaDel)) +
     seccion('fix', 'edit', 'Corregir', 'Es el mismo movimiento con otro importe o fecha. Lo dejaré como dice el banco.', P.corregir.map(filaFix)) +
     (total && P.coinciden ? '<div class="cmp-coinc">' + ic('check') + ' ' + P.coinciden + (P.coinciden === 1 ? ' movimiento coincide' : ' movimientos coinciden') + '</div>' : '') +
@@ -12373,7 +12426,7 @@ async function compAplicar() {
     const antes = stripId(raw), nuevo = Object.assign(stripId(raw), { importe: Math.round(Math.abs(c.r.importe) * 100) / 100, fecha: c.r.fecha });
     if (await guardarMovAlInstante(c.x.id, nuevo, Object.assign({}, raw), false)) I.cmpCorr.push({ id: c.x.id, antes, nuevo }); else fallos.push('no pude corregir «' + c.x.desc + '»');
   }
-  for (const x of E.quitar) { // 2) quitar: a la papelera (15 días)
+  for (const x of E.quitar.concat(E.corregir.reduce((a, c) => a.concat(c.extra || []), []))) { // 2) quitar: a la papelera (15 días)
     const m = S.movimientos.find((y) => y.id === x.id); if (!m) continue; const copia = stripId(m);
     if (await write(() => S.db.collection('movimientos').doc(x.id).delete())) { papeleraAnadir('mov', x.id, copia); if ((S.aportes || []).some((a) => a.movId === x.id)) sincronizarAporte({ id: x.id, tipo: m.tipo, metaId: null }); I.cmpQuitados.push({ id: x.id, copia }); } else fallos.push('no pude quitar «' + x.desc + '»');
   }
@@ -12594,7 +12647,7 @@ function impProcesar() {
     Object.assign(o, { id: idF, estado, con, incluir: estado === 'nuevo' || (estado === 'traspaso' && !!o.comoTras && !!o.otra), asignar: false }); delete o.base; delete o.oc; delete o.esTras; delete o.abs;
   });
   impSaldoComprobar(I, out);
-  I.sobran = I.comparar ? impSobran(out, cuenta, usadosC) : null;
+  I.pool = I.comparar ? impSobran(out, cuenta, usadosC) : null; I.sobran = I.pool ? I.pool.filter((x) => !x.fuera) : null;
   I.filas = out;
 }
 // Lo que trae el archivo y aún no existe en tu configuración (categorías, fuentes de ingreso, facturas, metas, deudas)
@@ -16480,8 +16533,14 @@ const H = {
   impSinCuentaTodas: () => { const fs = IMP.filas.filter((r) => r.estado === 'sinCuenta'); fs.forEach((r) => { r.incluir = true; }); toast(fs.length + (fs.length === 1 ? ' fila marcada' : ' filas marcadas') + ': se pondrán en ' + nombreCuenta(IMP.cuenta)); updateSheet(impHtml()); },
   impMismo: ([k, v]) => { const r = IMP && IMP.filas[Number(k)]; if (!r) return; r.incluir = v !== '1'; r.asignar = v === '1' && !!(r.con && r.con.sinCuentaId); r.respondido = true; sentir('tic'); updateSheet(impHtml()); },
   compTick: ([k], el) => { if (!IMP) return; IMP.cmpOff = IMP.cmpOff || {}; if (el.checked) delete IMP.cmpOff[k]; else IMP.cmpOff[k] = 1; updateSheet(impHtml()); },
+  compBanco: ([], el) => { if (!IMP) return; IMP.cmpBanco = el.value; compSaldosVivo(); },
+  compRevisar: ([id]) => { const I = IMP; if (!I) return; I.cmpRev = id; I.cmpSel = ((I.cmpVinc || {})[id] || []).slice(); updateSheet(impHtml()); },
+  compRevTick: ([id], el) => { const I = IMP; if (!I) return; const s = new Set(I.cmpSel || []); if (el.checked) s.add(id); else s.delete(id); I.cmpSel = Array.from(s); updateSheet(impHtml()); },
+  compRevUsar: () => { const I = IMP; if (!I || !I.cmpRev || !(I.cmpSel || []).length) return; I.cmpVinc = I.cmpVinc || {}; I.cmpVinc[I.cmpRev] = I.cmpSel.slice(); I.cmpRev = null; updateSheet(impHtml()); },
+  compRevQuitar: () => { const I = IMP; if (!I || !I.cmpRev) return; if (I.cmpVinc) delete I.cmpVinc[I.cmpRev]; I.cmpRev = null; updateSheet(impHtml()); },
+  compRevVolver: () => { const I = IMP; if (!I) return; I.cmpRev = null; updateSheet(impHtml()); },
   compTodo: () => { if (IMP) { IMP.cmpTodo = true; updateSheet(impHtml()); } },
-  compIr: () => { const I = IMP; if (!I) return; if (!CMP_COLS_OK(I)) return toast('Elige la fecha y el importe'); I.map.cat = null; I.map.tipo = null; impProcesar(); if (!I.filas.some((r) => r.id)) return toast('No he podido leer ninguna fila: revisa las columnas'); I.cmpOff = {}; I.paso = 'cmp'; updateSheet(impHtml()); },
+  compIr: () => { const I = IMP; if (!I) return; if (!CMP_COLS_OK(I)) return toast('Elige la fecha y el importe'); I.map.cat = null; I.map.tipo = null; impProcesar(); if (!I.filas.some((r) => r.id)) return toast('No he podido leer ninguna fila: revisa las columnas'); I.cmpOff = {}; I.cmpVinc = {}; I.cmpRev = null; I.cmpSel = []; I.paso = 'cmp'; updateSheet(impHtml()); },
   compAplicar: () => compAplicar(),
   compDeshacer: () => compDeshacer(),
   impEnCuenta: ([id, modo]) => { verBadge('importar'); IMP = { paso: 'archivo', cuentaFija: id, comparar: modo === 'c' }; if ($('#sheetBackdrop')) updateSheet(impHtml()); else openSheet(impHtml()); },

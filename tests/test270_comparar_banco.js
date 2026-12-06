@@ -37,6 +37,38 @@ const TR = ['datetime,date,account_type,category,type,asset_class,name,symbol,sh
   ok(/Añadir \(1\)/.test(sh()) && /Quitar \(2\)/.test(sh()) && /Corregir \(1\)/.test(sh()), 'secciones: añadir la nómina, quitar cena y un parking, corregir el café: ' + sh().slice(0, 400));
   ok(/coinciden|coincide/.test(sh()) && !/ya lo tenías|se parecen/.test(sh()), 'lo que coincide va resumido y sin avisos de importación');
   ok(/Aplicar 4/.test(sh()), 'botón «Aplicar 4 cambios»');
+
+  /* 7/12 (2): saldos arriba y en directo; «Revisar» con dos movimientos unidos en uno */
+  ok(/Saldos a hoy/.test(sh()) && /Tu banco/.test(sh()) && /PalomApp/.test(sh()), 'arriba salen los dos saldos');
+  H.compBanco([], { value: '1000' }); const d1 = e.doc.querySelector('#cmpDifBox').textContent;
+  ok(/Diferencia|Cuadra/.test(d1), 'al escribir el saldo del banco sale la diferencia');
+  const appTxt = e.doc.querySelector('#cmpApp b').textContent;
+  H.compBanco([], { value: appTxt }); ok(/Cuadra/.test(e.doc.querySelector('#cmpDifBox').textContent), 'si el banco dice lo mismo que PalomApp: «Cuadra»');
+  H.compBanco([], { value: '1000' }); H.compTick(['q:m3'], { checked: false }); await sleep(10);
+  const app2 = e.doc.querySelector('#cmpApp b').textContent; H.compTick(['q:m3'], { checked: true }); await sleep(10);
+  ok(app2 !== e.doc.querySelector('#cmpApp b').textContent && e.doc.querySelector('#cmpBancoIn').value === '1000', 'el saldo de PalomApp cambia al marcar o desmarcar y el campo conserva lo escrito');
+  const e2 = makeEnv({ cfg: { app: { categoriasGasto: [{ nombre: 'Compras' }], ingresos: ['Nómina'], ahorro: [], cuentas: [{ id: 'c1', nombre: 'Banco', saldo: 500, fecha: '2026-09-01' }] }, meta: { onboarded: true } },
+    movs: [{ id: 'a1', tipo: 'Gasto', categoria: 'Compras', importe: 5, fecha: '2026-09-13', descripcion: 'Pan' }, { id: 'a2', tipo: 'Gasto', categoria: 'Compras', importe: 7, fecha: '2026-09-14', descripcion: 'Fruta' }, { id: 'a3', tipo: 'Gasto', categoria: 'Compras', importe: 3, fecha: '2026-09-25', descripcion: 'Lejos' }],
+    url: 'https://x.test/', session: { user: { email: 't@t.com', id: 'yo' } }, pre: (w) => { w.TextDecoder = TextDecoder; } });
+  await sleep(120); const A2 = e2.w.__APP__, H2 = A2.H, sh2 = () => e2.doc.querySelector('#sheetHost').textContent.replace(/\s+/g, ' ');
+  H2.goTab(['movimientos']); await sleep(10); H2.impEnCuenta(['c1', 'c']); await sleep(10);
+  const CSV2 = TR.split('\n')[0] + '\n2026-09-13T10:00:00.100Z,2026-09-13,DEFAULT,CASH,CARD_TRANSACTION,,,,,,-12.000000,,,EUR,,,,TIENDA DEL BARRIO,u1,,,,5411';
+  await H2.impArchivo([], { files: [file('x.csv', CSV2)] }); await sleep(60);
+  ok(/Añadir \(1\)/.test(sh2()) && /Revisar/.test(sh2()), 'una fila del banco por añadir con botón «Revisar»');
+  const rid = A2.imp().filas.find((f) => f.id).id;
+  H2.compRevisar([rid]); await sleep(10);
+  ok(/Revisar este movimiento/.test(sh2()) && /Pan/.test(sh2()) && /Fruta/.test(sh2()) && !/Lejos/.test(sh2()), 'el popup enseña los de fechas cercanas (y no el lejano)');
+  H2.compRevTick(['a1'], { checked: true }); H2.compRevTick(['a2'], { checked: true }); await sleep(10);
+  ok(/5,00 \+ 7,00 = 12,00/.test(sh2()), 'suma los dos movimientos unidos: 5 + 7 = 12');
+  H2.compRevUsar([]); await sleep(10);
+  ok(/Todo coincide/.test(sh2()) && !/Añadir/.test(sh2()), 'al vincularlos no hay nada por añadir ni por quitar');
+  H2.compRevisar([rid]); await sleep(10); H2.compRevTick(['a2'], { checked: false }); await sleep(10);
+  ok(/Suman 5,00/.test(sh2()), 'con solo uno avisa de que no suma lo mismo');
+  H2.compRevUsar([]); await sleep(10);
+  ok(/Corregir \(1\)/.test(sh2()) && !/Quitar/.test(sh2()) && /Aplicar 1/.test(sh2()), 'un solo movimiento distinto se corrige al importe del banco');
+  await H2.compAplicar(); await sleep(150);
+  const st3 = e2.store.movimientos;
+  ok(Math.abs(st3.a1.importe - 12) < 0.001 && st3.a1.fecha === '2026-09-13' && st3.a2 && st3.a3, 'corregido a 12 € y no toca los demás');
   // desmarcar quitar la cena
   H.compTick(['q:m3'], { checked: false }); await sleep(10);
   ok(/Aplicar 3/.test(sh()), 'al desmarcar uno queda «Aplicar 3 cambios»');

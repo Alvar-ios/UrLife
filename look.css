@@ -3729,3 +3729,25 @@ html[data-look="nuevo"] .cmp-it-a small { display: block; font-size: 11.5px; fon
 html[data-look="nuevo"] .cmp-coinc { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text-muted); margin: 4px 0 12px; }
 html[data-look="nuevo"] .cmp-coinc svg { width: 16px; height: 16px; color: var(--income); }
 html[data-look="nuevo"] .cmp-res { font-size: 13.5px; margin: 6px 0 10px; line-height: 1.45; }
+
+/* 7/12 · Comparar con el banco: saldos arriba y «Revisar» */
+html[data-look="nuevo"] .cmp-sv { padding: 14px; border-radius: 20px; background: var(--surface-2, rgba(127,127,127,.12)); margin-bottom: 14px; }
+html[data-look="nuevo"] .cmp-sv-t { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+html[data-look="nuevo"] .cmp-sv-g { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html[data-look="nuevo"] .cmp-sv-b { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 14px; background: rgba(127,127,127,.1); min-width: 0; }
+html[data-look="nuevo"] .cmp-sv-b span { font-size: 12.5px; color: var(--text-muted); }
+html[data-look="nuevo"] .cmp-sv-b b, html[data-look="nuevo"] .cmp-sv-b input { font-size: 19px; font-weight: 800; white-space: nowrap; }
+html[data-look="nuevo"] .cmp-sv-b input { width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; outline: none; min-height: 28px; }
+html[data-look="nuevo"] .cmp-sv-b input::placeholder { font-size: 15px; font-weight: 500; color: var(--text-muted); }
+html[data-look="nuevo"] .cmp-dif { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 10px; font-size: 14px; color: var(--text-muted); }
+html[data-look="nuevo"] .cmp-dif b { font-size: 20px; }
+html[data-look="nuevo"] .cmp-dif.ok { align-items: center; color: var(--income); }
+html[data-look="nuevo"] .cmp-dif.ok svg { width: 22px; height: 22px; }
+html[data-look="nuevo"] .cmp-dif.mal b { color: var(--warn); }
+html[data-look="nuevo"] .cmp-dif small { flex-basis: 100%; font-size: 12.5px; line-height: 1.4; }
+html[data-look="nuevo"] .cmp-fila { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+html[data-look="nuevo"] .cmp-fila .cmp-it { flex: 1; min-width: 0; margin-bottom: 0; }
+html[data-look="nuevo"] .cmp-fila.off .cmp-it { opacity: .5; }
+html[data-look="nuevo"] .cmp-rev { flex: none; min-height: 44px; padding: 0 14px; border-radius: 14px; border: 1px solid rgba(127,127,127,.35); background: transparent; color: inherit; font-weight: 700; font-size: 13.5px; }
+html[data-look="nuevo"] .cmp-it-rev { margin-bottom: 12px; }
+html[data-look="nuevo"] .cmp-fila .cmp-it-d { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
