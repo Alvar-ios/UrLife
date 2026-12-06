@@ -12346,7 +12346,7 @@ function compSaldoVivo(I, E) {
     const txt = I.cmpBanco == null ? '' : String(I.cmpBanco).trim(); banco = fin ? fin.valor : (txt === '' ? null : numCampo(txt));
     base = saldoCuentaEn(c, fecha); app = base == null ? null : Math.round((base + d) * 100) / 100;
   }
-  return { fecha, periodo, d0, d1, banco, app, dif: banco == null || app == null ? null : Math.round((banco - app) * 100) / 100, delArchivo: periodo || !!fin, sinBase: base == null };
+  return { fecha, periodo, d0, d1, banco, app, base, dif: banco == null || app == null ? null : Math.round((banco - app) * 100) / 100, delArchivo: periodo || !!fin, sinBase: base == null };
 }
 // lo que una fila del archivo hace a esta cuenta (gasto resta, ingreso suma, traspaso según el sentido)
 function efectoFila(r, cid) { if (r.comoTras) { const t = impTrasDir(r, cid), v = Math.abs(r.importe); return (t.a === cid ? v : 0) - (t.de === cid ? v : 0); } return cmpEf(r.tipo, r.importe); }
@@ -12363,7 +12363,7 @@ function netoCuentaEntre(c, d0, d1) {
 const cmpSigno = (r) => (r.importe >= 0 ? (r.tipo === 'Ingreso' ? '+' : '−') : (r.tipo === 'Ingreso' ? '−' : '+'));
 const cmpColor = (r) => (cmpSigno(r) === '+' ? 'var(--income)' : 'var(--expense)');
 function compCalc(I) { const P = compPlan(I); return { P, E: compElegidos(I, P) }; }
-function compAppHtml(sv) { return '<span>PalomApp</span><b class="tnum">' + (sv && sv.app != null ? (sv.periodo && sv.app > 0 ? '+' : '') + money(sv.app) : '—') + '</b>'; }
+function compAppHtml(sv) { const hay = sv && sv.app != null && sv.base != null && Math.abs(sv.app - sv.base) >= 0.005; return '<span>' + (hay ? 'PalomApp tras los cambios' : 'PalomApp') + '</span><b class="tnum">' + (sv && sv.app != null ? (sv.periodo && sv.app > 0 ? '+' : '') + money(sv.app) : '—') + '</b>' + (hay ? '<small>Ahora: ' + (sv.periodo && sv.base > 0 ? '+' : '') + money(sv.base) + '</small>' : ''); }
 function compDifHtml(sv) {
   if (!sv) return '';
   if (sv.sinBase) return '<div class="cmp-dif">Esta cuenta no tiene saldo de partida: ponlo en Dinero y podré compararlo.</div>';
