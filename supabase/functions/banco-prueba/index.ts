@@ -1,0 +1,88 @@
+// Función «banco-prueba» (docs/63): PRUEBA de lectura de cuentas con Enable Banking (open banking PSD2, solo lectura).
+// Solo la puede usar el dueño (tabla kpis_admins). La clave privada va SOLO en el secreto ENABLE_KEY de Supabase y el
+// identificador de la aplicación en ENABLE_APP (no es secreto, pero así no se toca el código).
+//  · 'bancos'  → lista de bancos de España.
+//  · 'empezar' → {banco, state}: devuelve la dirección del banco donde dar permiso.
+//  · 'sesion'  → {code}: cambia el código que vuelve del banco por una sesión con sus cuentas.
+//  · 'leer'    → {cuenta, desde}: saldos y movimientos de una cuenta de la sesión.
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Content-Type': 'application/json; charset=utf-8' };
+const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: CORS });
+const API = 'https://api.enablebanking.com';
+const REDIRECT = 'https://palomapp.es/';
+const APP_ID = Deno.env.get('ENABLE_APP') || 'c0db33b3-07ae-4ce6-87db-ca24359702e2';
+
+async function esDueno(req: Request): Promise<boolean> {
+  const t = (req.headers.get('Authorization') || '').replace(/^Bearer /i, '');
+  if (!t) return false;
+  try {
+    const { data, error } = await sb.auth.getUser(t);
+    if (error || !data?.user) return false;
+    const { data: fila } = await sb.from('kpis_admins').select('user_id').eq('user_id', data.user.id).maybeSingle();
+    return !!fila;
+  } catch { return false; }
+}
+
+const b64u = (b: ArrayBuffer | Uint8Array | string) => {
+  const u = typeof b === 'string' ? new TextEncoder().encode(b) : new Uint8Array(b as ArrayBuffer);
+  let s = ''; for (const x of u) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+async function jwt(): Promise<string> {
+  const pem = (Deno.env.get('ENABLE_KEY') || '').trim();
+  if (!pem) throw new Error('falta_clave');
+  if (/BEGIN RSA PRIVATE KEY/.test(pem)) throw new Error('clave_formato_pkcs1');
+  const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const ahora = Math.floor(Date.now() / 1000);
+  const cab = b64u(JSON.stringify({ typ: 'JWT', alg: 'RS256', kid: APP_ID }));
+  const cuerpo = b64u(JSON.stringify({ iss: 'enablebanking.com', aud: 'api.enablebanking.com', iat: ahora, exp: ahora + 3600 }));
+  const firma = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(cab + '.' + cuerpo));
+  return cab + '.' + cuerpo + '.' + b64u(firma);
+}
+async function eb(metodo: string, ruta: string, cuerpo?: unknown) {
+  const r = await fetch(API + ruta, { method: metodo, headers: { Authorization: 'Bearer ' + await jwt(), 'Content-Type': 'application/json' }, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+  const texto = await r.text(); let data: any = null; try { data = JSON.parse(texto); } catch { /* */ }
+  return { ok: r.ok, status: r.status, data: data ?? { texto: texto.slice(0, 300) } };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+  if (!(await esDueno(req))) return json({ error: 'no_autorizado' }, 403);
+  let b: any = {}; try { b = await req.json(); } catch { /* */ }
+  try {
+    if (b.accion === 'bancos') {
+      const r = await eb('GET', '/aspsps?country=ES');
+      return json({ ok: r.ok, status: r.status, bancos: (r.data?.aspsps || []).map((x: any) => ({ n: x.name, psu: x.psu_types })), detalle: r.ok ? undefined : r.data });
+    }
+    if (b.accion === 'empezar') {
+      const hasta = new Date(Date.now() + 89 * 864e5).toISOString();
+      const r = await eb('POST', '/auth', { access: { valid_until: hasta }, aspsp: { name: String(b.banco || ''), country: 'ES' }, state: String(b.state || 'bp-x'), redirect_url: REDIRECT, psu_type: b.empresa ? 'business' : 'personal', language: 'es' });
+      return json({ ok: r.ok, status: r.status, url: r.data?.url, detalle: r.ok ? undefined : r.data });
+    }
+    if (b.accion === 'sesion') {
+      const r = await eb('POST', '/sessions', { code: String(b.code || '') });
+      return json({ ok: r.ok, status: r.status, sesion: r.ok ? { id: r.data.session_id, banco: r.data.aspsp?.name, hasta: r.data.access?.valid_until, cuentas: (r.data.accounts || []).map((a: any) => ({ uid: a.uid, iban: a.account_id?.iban, nombre: a.name, tipo: a.cash_account_type, moneda: a.currency })) } : undefined, detalle: r.ok ? undefined : r.data });
+    }
+    if (b.accion === 'leer') {
+      const uid = encodeURIComponent(String(b.cuenta || ''));
+      const sal = await eb('GET', `/accounts/${uid}/balances`);
+      const desde = String(b.desde || new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10));
+      let movs: any[] = [], clave = '', paginas = 0, ultimo: any = null;
+      do {
+        const r = await eb('GET', `/accounts/${uid}/transactions?date_from=${desde}${clave ? '&continuation_key=' + encodeURIComponent(clave) : ''}`);
+        ultimo = r; if (!r.ok) break;
+        movs = movs.concat(r.data?.transactions || []); clave = r.data?.continuation_key || ''; paginas++;
+      } while (clave && paginas < 10);
+      return json({
+        ok: sal.ok || (ultimo && ultimo.ok), status: [sal.status, ultimo?.status],
+        saldos: (sal.data?.balances || []).map((x: any) => ({ tipo: x.balance_type, importe: x.balance_amount?.amount, moneda: x.balance_amount?.currency, fecha: x.reference_date || x.last_change_date_time })),
+        movimientos: movs.map((m: any) => ({ fecha: m.booking_date || m.value_date || m.transaction_date, importe: m.transaction_amount?.amount, moneda: m.transaction_amount?.currency, signo: m.credit_debit_indicator, estado: m.status, texto: (m.remittance_information || []).join(' ').slice(0, 140), contraparte: m.creditor?.name || m.debtor?.name || '' })),
+        paginas, detalle: (sal.ok && ultimo?.ok) ? undefined : { saldos: sal.ok ? undefined : sal.data, movimientos: ultimo?.ok ? undefined : ultimo?.data },
+      });
+    }
+    return json({ error: 'accion_desconocida' }, 400);
+  } catch (e) { return json({ error: String((e as Error)?.message || e).slice(0, 200) }, 500); }
+});
