@@ -1,5 +1,5 @@
 // Función «banco-prueba» (docs/63): PRUEBA de lectura de cuentas con Enable Banking (open banking PSD2, solo lectura).
-// Solo la puede usar el dueño (tabla kpis_admins). La clave privada va SOLO en el secreto ENABLE_KEY de Supabase y el
+// Solo la puede usar el dueño (tabla kpis_admins) y los correos invitados del secreto BANCO_PRUEBA_CORREOS. La clave privada va SOLO en el secreto ENABLE_KEY de Supabase y el
 // identificador de la aplicación en ENABLE_APP (no es secreto, pero así no se toca el código).
 //  · 'bancos'  → lista de bancos de España.
 //  · 'empezar' → {banco, state}: devuelve la dirección del banco donde dar permiso.
@@ -20,6 +20,10 @@ async function esDueno(req: Request): Promise<boolean> {
   try {
     const { data, error } = await sb.auth.getUser(t);
     if (error || !data?.user) return false;
+    // Invitados a la prueba: correos en el secreto BANCO_PRUEBA_CORREOS (separados por comas). No se dan por kpis_admins
+    // para que no vean el panel del dueño.
+    const invitados = (Deno.env.get('BANCO_PRUEBA_CORREOS') || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
+    if (data.user.email && invitados.includes(data.user.email.toLowerCase())) return true;
     const { data: fila } = await sb.from('kpis_admins').select('user_id').eq('user_id', data.user.id).maybeSingle();
     return !!fila;
   } catch { return false; }
