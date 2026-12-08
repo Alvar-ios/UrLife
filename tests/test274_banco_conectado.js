@@ -47,6 +47,10 @@ const funciones = (permiso) => ({ 'banco-prueba': (b) => b.accion === 'permitido
   H.bkLeer([]); await sleep(500);
   ok(!S.movimientos.some((m) => m.id === id), 'el que quitaste no vuelve a aparecer');
 
+  paso('La fila sale en Tú (Por temas → Tus datos) y en la búsqueda');
+  H.goTab(['tu']); await sleep(40); H.tuIr(['datos']); await sleep(60);
+  ok(/Banco conectado \(prueba\)/.test(e.doc.body.textContent), 'sale en Tus datos');
+  H.tuIr(['']); await sleep(40);
   paso('La hoja y Tú');
   await tocar(e, 'bkAbrir', '', 'body', 60).catch(() => H.bkAbrir([]));
   await sleep(60);
