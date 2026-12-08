@@ -70,6 +70,11 @@ Deno.serve(async (req) => {
       const r = await eb('POST', '/sessions', { code: String(b.code || '') });
       return json({ ok: r.ok, status: r.status, sesion: r.ok ? { id: r.data.session_id, banco: r.data.aspsp?.name, hasta: r.data.access?.valid_until, cuentas: (r.data.accounts || []).map((a: any) => ({ uid: a.uid, iban: a.account_id?.iban, nombre: a.name, tipo: a.cash_account_type, moneda: a.currency })) } : undefined, detalle: r.ok ? undefined : r.data });
     }
+    if (b.accion === 'ver') { // diagnóstico: qué devuelve el banco para una sesión (sin IBAN completo)
+      const r = await eb('GET', '/sessions/' + encodeURIComponent(String(b.id || '')));
+      const d = r.data || {}; const enm = (x: any) => typeof x === 'string' ? x.replace(/(.{4}).*(.{4})/, '$1…$2') : x;
+      return json({ ok: r.ok, status: r.status, claves: Object.keys(d), estado: d.status, banco: d.aspsp?.name, hasta: d.access?.valid_until, cuentas: Array.isArray(d.accounts) ? d.accounts.length : null, cuentas_datos: Array.isArray(d.accounts_data) ? d.accounts_data.length : null, forma: (d.accounts || []).slice(0, 3).map((a: any) => typeof a === 'string' ? 'texto' : Object.keys(a || {})), iban: (d.accounts || []).map((a: any) => enm(a?.account_id?.iban)), detalle: r.ok ? undefined : d });
+    }
     if (b.accion === 'leer') {
       const uid = encodeURIComponent(String(b.cuenta || ''));
       const sal = await eb('GET', `/accounts/${uid}/balances`);
