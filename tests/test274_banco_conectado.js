@@ -42,8 +42,9 @@ const funciones = (permiso) => ({ 'banco-prueba': (b) => b.accion === 'permitido
   H.bkLeer([]); await sleep(300);
   ok(S.movimientos.filter((m) => m.origen === 'banco').length === 2, 'sigue habiendo 2');
   const id = del.find((m) => m.tipo === 'Gasto').id;
-  e.doc.defaultView.__APP__.S.movimientos = S.movimientos.filter((m) => m.id !== id);
-  H.bkLeer([]); await sleep(300);
+  H.avBorrar([id]); await sleep(500); // borrado de verdad (también en el servidor de mentira)
+  ok(!S.movimientos.some((m) => m.id === id), 'se borró');
+  H.bkLeer([]); await sleep(500);
   ok(!S.movimientos.some((m) => m.id === id), 'el que quitaste no vuelve a aparecer');
 
   paso('La hoja y Tú');
