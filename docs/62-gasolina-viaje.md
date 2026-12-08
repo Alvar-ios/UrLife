@@ -26,3 +26,15 @@ lo que costó un viaje concreto.
 
 Versión anterior en `VERSIONES.trayecto` (cerrada; solo para las pruebas antiguas, `harness.js` fija `trayecto:1`).
 Pruebas: `tests/test273_trayecto_reparto.js`; capturas `node tests/capturas/trayecto_v2.js` (Chromium).
+
+## Segunda vuelta (8/12, tras verlo el dueño)
+- Menos botones: la ruta es una sola pieza (salida y llegada unidas por una línea, icono propio `cambioV` para darles la
+  vuelta) y debajo km + «Ida | Ida y vuelta». «Calcular los km» solo como enlace si no se eligió de la lista.
+- Combustible y precio integrados: iconos del combustible y debajo un panel con los tipos (los 3 comunes y el elegido),
+  cada uno con su precio; el elegido se marca con el color del combustible y su precio se cambia tocándolo. Inspirado en la
+  gasolinera pero con los colores de la app (se ve bien en claro y en oscuro).
+- Con quién: el grupo en una línea («Cambiar») y sus caras con «paga / conduce / no va».
+- Peajes y parking son gastos de verdad: hoja propia para apuntar uno (se crea como gasto tuyo al guardar) o elegirlo de tus
+  movimientos de los últimos 10 días (primero lo que parece de coche). Entran en el reparto; «Deshacer» quita también los creados.
+- «Revisar y guardar» abre «¿Lo guardo así?»: ruta, km, litros, precio, gasolina + peajes, total, lo de cada uno y «Te deben»,
+  con la casilla «Guardar este trayecto para repetirlo». «Atrás» (y el atrás del móvil) vuelve sin guardar.

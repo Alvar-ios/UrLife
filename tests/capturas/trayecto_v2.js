@@ -29,16 +29,14 @@ const NAT='window.__nativo={android:true,notif:{permiso:async()=>"granted",pedir
     await p.evaluate(() => { const A = window.__APP__; A.S.verAnterior = Object.assign({}, A.S.verAnterior, { trayecto: 0 }); A.S.preciosCarb = { prov: '28', cuando: Date.now(), datos: { g95: { precio: 1.529, provincia: '28', fecha: new Date().toISOString().slice(0, 10) } } }; A.H.trAbrir([]); });
     await p.waitForTimeout(900);
     const toma = async (n) => { await p.screenshot({ path: path.join(D, n + '-' + V + suf + '.png') }); const r = await p.evaluate(() => { const h = document.querySelector('#sheetHost .sheet'); const malos = [...h.querySelectorAll('*')].filter((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflowX === 'visible' && x.children.length === 0 && x.textContent.trim()).map((x) => x.className + ':' + x.textContent.trim().slice(0, 20)); return { ancho: document.documentElement.scrollWidth - innerWidth, malos }; }); console.log(V + suf + ' ' + n + ' ' + JSON.stringify(r)); if (r.ancho > 0) mal(n + ' se sale'); };
-    await toma('1-arriba');
-    await p.evaluate(() => { const F = window.__APP__.form(); Object.assign(F, { de: 'Madrid', a: 'Guadalajara', km: '58', rutaOk: 'Madrid → Guadalajara · <b class="tnum">58 km</b>', sug: null }); window.__APP__.H.trTec(['precio']); });
-    await p.waitForTimeout(600);
-    await p.evaluate(() => { const s = document.querySelector('#sheetHost .sheet'); const el = document.querySelector('#trPanel'); el.scrollIntoView({ block: 'center' }); });
-    await p.waitForTimeout(400); await toma('2-precio-teclado');
-    await p.evaluate(() => { window.__APP__.H.tecK(['ok']); window.__APP__.H.trExtra([1]); window.__APP__.H.tecK(['ok']); const q = document.querySelector('.tr-van') || document.querySelector('.tr-con'); if (q) q.scrollIntoView({ block: 'center' }); });
+    await p.evaluate(() => { const F = window.__APP__.form(); Object.assign(F, { de: 'Madrid, Comunidad de Madrid', a: 'Guadalajara, Castilla-La Mancha', deN: 'Madrid', aN: 'Guadalajara', km: '58', rutaOk: 'x' }); window.__APP__.H.trVuelta([1]); });
+    await p.waitForTimeout(300); await toma('1-arriba');
+    await p.evaluate(() => { const A = window.__APP__; A.H.trTec(['precio']); });
+    await p.waitForTimeout(500); await toma('2-precio');
+    await p.evaluate(() => { const A = window.__APP__; A.H.tecK(['ok']); const F = A.form(); F.extras = [{ desc: 'Peaje', importe: 6.4 }]; A.H.trVuelta([1]); const q = document.querySelector('.tr-van'); if (q) q.scrollIntoView({ block: 'center' }); });
     await p.waitForTimeout(500); await toma('3-con-quien');
-    await p.evaluate(() => { const F = window.__APP__.form(); F.de = 'Madr'; F.rutaOk = ''; F.sug = { campo: 'de', lista: [{ n: 'Madrid', s: 'Madrid, Comunidad de Madrid' }, { n: 'Madridejos', s: 'Toledo, Castilla-La Mancha' }, { n: 'Calle de Madrid', s: 'Getafe, Comunidad de Madrid' }] }; window.__APP__.H.tecK(['ok']); window.__APP__.H.trDest && 0; document.querySelector('#sheetHost .sheet').scrollTop = 0; });
-    await p.evaluate(() => { const A = window.__APP__; A.H.trConsPaso([0]); });
-    await p.waitForTimeout(400); await p.evaluate(() => { document.querySelector('#sheetHost .sheet').scrollTop = 0; }); await p.waitForTimeout(200); await toma('4-opciones');
+    await p.evaluate(() => window.__APP__.H.trExtraAbrir([])); await p.waitForTimeout(400); await toma('4-peajes');
+    await p.evaluate(() => { window.__APP__.H.trPaso(['']); window.__APP__.H.trRevisar([]); }); await p.waitForTimeout(500); await toma('5-resumen');
   }
   await browser.close();
   console.log(malos ? malos + ' avisos' : 'Todo bien'); process.exit(malos ? 1 : 0);
