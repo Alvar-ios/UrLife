@@ -46,7 +46,7 @@ async function pintar() {
   const l = sesiones();
   app.innerHTML = '<h2>Conectar un banco</h2><div class="c"><div id="bk" class="m">Cargando bancos…</div></div><h2>Conexiones</h2><div id="ls"></div><div id="out"></div>';
   $('#ls').innerHTML = l.length ? l.map((s, i) => '<div class="c"><b>' + esc(s.banco) + '</b> ' + (s.persona ? '(' + esc(s.persona) + ')' : '') + '<div class="m">Permiso hasta ' + esc((s.hasta || '').slice(0, 10)) + '</div>' +
-    s.cuentas.map((a, j) => '<div style="margin-top:6px">' + esc(a.nombre || a.tipo || 'Cuenta') + ' · ' + esc((a.iban || '').replace(/(.{4})(?=.{4})/g, '$1 ').replace(/^(.{9}).*(.{5})$/, '$1…$2')) + '<br><button data-s="' + i + '" data-c="' + j + '">Leer saldo y movimientos</button></div>').join('') + '<button class="s" data-q="' + i + '">Quitar de la lista</button></div>').join('') : '<div class="c m">Aún ninguna.</div>';
+    s.cuentas.map((a, j) => '<div style="margin-top:6px">' + esc(a.nombre || a.tipo || 'Cuenta') + ' · ' + esc((a.iban || '').replace(/(.{4})(?=.{4})/g, '$1 ').replace(/^(.{9}).*(.{5})$/, '$1…$2')) + '<br><button data-s="' + i + '" data-c="' + j + '">Leer saldo y movimientos</button></div>').join('') + '<button class="s" data-v="' + i + '">Ver detalle</button><button class="s" data-q="' + i + '">Quitar de la lista</button></div>').join('') : '<div class="c m">Aún ninguna.</div>';
   const r = await fn('bancos');
   if (!r.ok) { $('#bk').innerHTML = '<span class="e">' + esc(JSON.stringify(r.detalle || r.error || r)) + '</span>'; }
   else {
@@ -59,7 +59,8 @@ async function pintar() {
   }
 }
 app.addEventListener('click', async e => {
-  const q = e.target.dataset.q, s = e.target.dataset.s;
+  const q = e.target.dataset.q, s = e.target.dataset.s, v = e.target.dataset.v;
+  if (v != null) { const r = await fn('ver', { id: sesiones()[+v].id }); $('#out').innerHTML = '<h2>Detalle</h2><div class="c m" style="white-space:pre-wrap;word-break:break-all">' + esc(JSON.stringify(r, null, 1)) + '</div>'; }
   if (q != null) { const l = sesiones(); l.splice(+q, 1); guardar(l); pintar(); }
   if (s != null) {
     const a = sesiones()[+s].cuentas[+e.target.dataset.c], out = $('#out');
