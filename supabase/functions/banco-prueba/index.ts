@@ -90,6 +90,7 @@ Deno.serve(async (req) => {
         ultimo = r; if (!r.ok) break;
         movs = movs.concat(r.data?.transactions || []); clave = r.data?.continuation_key || ''; paginas++;
       } while (clave && paginas < 10);
+      if (!ultimo || !ultimo.ok) return json({ ok: false, status: ultimo?.status, detalle: ultimo?.data }, 200); // sin movimientos no se da por leído
       return json({
         ok: sal.ok || (ultimo && ultimo.ok), status: [sal.status, ultimo?.status],
         saldos: (sal.data?.balances || []).map((x: any) => ({ tipo: x.balance_type, importe: x.balance_amount?.amount, moneda: x.balance_amount?.currency, fecha: x.reference_date || x.last_change_date_time })),
