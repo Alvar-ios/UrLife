@@ -5397,7 +5397,7 @@ function renderTuAntes() {
       it('openMetas', [], 'flag', 'Metas', badge('metas') + '<span class="menu-extra">ahorro e inversión</span>', 'objetivos hucha'),
       lista('deudas', 'prestamo hipoteca'), lista('ingresos', 'nomina'), lista('metodosPago', 'tarjeta bizum efectivo'),
       it('openCuentas', [], 'bank', 'Cuentas y saldos', badge('cuentas') || badge('patrimonio'), 'banco saldo patrimonio')]) +
-    grupo('Herramientas', [it('impAbrir', [], 'download', 'Importar extracto o Excel', badge('importar'), 'banco csv'),
+    grupo('Herramientas', [it('impAbrir', [], 'download', 'Importar extracto o Excel', badge('importar'), 'banco csv'), bkOn() ? it('bkAbrir', [], 'bank', 'Banco conectado (prueba)', '<span class="menu-extra">' + (bkCon() ? 'conectado' : 'sin conectar') + '</span>', 'banco open banking automatico apuntar solo') : '',
       it('openLotes', [], 'list', 'Importaciones', '', 'deshacer'),
       it('openPapelera', [], 'trash', 'Papelera', badge('papelera') + '<span class="menu-extra">' + (papeleraItems().length ? papeleraItems().length + ' dentro' : 'vacía') + '</span>', 'borrados recuperar eliminados'),
       it('openReglas', [], 'tag', 'Reglas de categorías', badge('reglas'), 'automatico'),
@@ -5534,7 +5534,7 @@ function tuRamaFilas(id) {
     '<div class="segmented tema-seg">' + [['auto', 'Auto'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([k, l]) => '<button class="' + (S.theme === k ? 'active' : '') + '" ' + act('setTheme', k) + '>' + l + '</button>').join('') + '</div></div>',
     idiomaFilaHtml()]]];
   if (id === 'datos') return [
-    ['Traer', [it('impAbrir', [], 'fileIn', 'Importar extracto o Excel', badge('importar'), 'banco csv'), it('openLotes', [], 'history', 'Importaciones', '', 'deshacer importar'), it('marcasIAToggle', [], 'tag', 'Categorías con IA', tuExtra(cfg().marcasIA !== false ? 'sí' : 'no'), 'categoria sugerida ia comercio marcas anthropic privacidad'),
+    ['Traer', [it('impAbrir', [], 'fileIn', 'Importar extracto o Excel', badge('importar'), 'banco csv'), bkOn() ? it('bkAbrir', [], 'bank', 'Banco conectado (prueba)', tuExtra(bkCon() ? 'conectado' : 'sin conectar'), 'banco open banking automatico apuntar solo') : null, it('openLotes', [], 'history', 'Importaciones', '', 'deshacer importar'), it('marcasIAToggle', [], 'tag', 'Categorías con IA', tuExtra(cfg().marcasIA !== false ? 'sí' : 'no'), 'categoria sugerida ia comercio marcas anthropic privacidad'),
       ticketsDisponible() && herrOn('tickets') ? it('ticketsInfo', [], 'receipt', 'Fotos de tickets', ticketsFilaExtra(), 'tickets lecturas foto camara recibo quedan') : '']],
     ['Guardar', [it('exportCsv', [], 'download', 'Descargar mis movimientos (Excel)', '', 'exportar excel csv hoja de calculo'),
       it('exportBackup', [], 'archive', 'Copia de seguridad', tuExtra('Descargar'), 'exportar backup json'),
@@ -5770,14 +5770,14 @@ function insightsHtml() {
    un botón flotante deja ver cómo era antes y volver. Se registra aquí; se quita de la lista cuando ya no haga falta. ---- */
 const VERSIONES = {
   inicio: { txt: 'Inicio', desde: '2026-10-23', cerrada: '2026-10-29', def: 0, variantes: [['nueva', 'Nueva'], ['v2', '22 oct'], ['antes', 'Primera']] }, // «22 oct»: Inicio tal cual estaba antes de la v3
-  movNuevo: { txt: 'Apuntar un movimiento', desde: '2026-12-05', pin: true, variantes: [['nuevo', 'Nueva'], ['antes', 'Antes']] }, // 5/12 (docs/57): 4 tipos (Gasto · Ingreso · Rendimiento · Ahorro e inversión), la misma pantalla para crear y editar
-  ventanas: { txt: 'Ventanas', desde: '2026-12-04', variantes: [['nueva', 'Nueva'], ['antes', 'Antes']] }, // 4/12 (docs/62 B4): las cifras y los saltos desde otras pestañas abren una ventana encima
-  movGira: { txt: 'Anillo', desde: '2026-12-04', variantes: [['gira', 'Nuevo'], ['antes', 'Antes']] }, // 4/12 (docs/62 A3): el anillo que gira hasta la categoría elegida; «Antes» = el que ya había (movResumen)
-  movSel: { txt: 'Selector, anillo y ventanas', desde: '2026-12-04', variantes: [['nuevo', 'Nueva'], ['antes', 'Antes']] }, // 4/12 (docs/62 A1): mes centrado con flechas, el año debajo y el botón del calendario
+  movNuevo: { txt: 'Apuntar un movimiento', desde: '2026-12-05', cerrada: '2026-12-09', pin: true, variantes: [['nuevo', 'Nueva'], ['antes', 'Antes']] }, // 5/12 (docs/57): 4 tipos (Gasto · Ingreso · Rendimiento · Ahorro e inversión), la misma pantalla para crear y editar
+  ventanas: { txt: 'Ventanas', desde: '2026-12-04', cerrada: '2026-12-09', variantes: [['nueva', 'Nueva'], ['antes', 'Antes']] }, // 4/12 (docs/62 B4): las cifras y los saltos desde otras pestañas abren una ventana encima
+  movGira: { txt: 'Anillo', desde: '2026-12-04', cerrada: '2026-12-09', variantes: [['gira', 'Nuevo'], ['antes', 'Antes']] }, // 4/12 (docs/62 A3): el anillo que gira hasta la categoría elegida; «Antes» = el que ya había (movResumen)
+  movSel: { txt: 'Selector, anillo y ventanas', desde: '2026-12-04', cerrada: '2026-12-09', variantes: [['nuevo', 'Nueva'], ['antes', 'Antes']] }, // 4/12 (docs/62 A1): mes centrado con flechas, el año debajo y el botón del calendario
   movResumen: { txt: 'En qué gastas', desde: '2026-10-18', cerrada: '2026-10-22', def: 2, variantes: [['barras', 'Barras'], ['mosaico', 'Mosaico'], ['anillo', 'Anillo']] },
-  juntos: { txt: 'Juntos', desde: '2026-11-28', variantes: [['v5', 'Nueva'], ['filas', 'Antes'], ['nueva', '13 nov'], ['v2', '22 oct'], ['antes', 'Primera']] }, // 28/11 (docs/53 C): resumen, amigos como historias, grupos en tarjetas con foto y lo nuevo marcado; «Antes» = la de 22/11. 22/11 (docs/46 tanda 3): grupos en filas, personas y metas a un enlace; «Antes» = la de tarjetas y círculos (13/11); «22 oct»: la lista de personas de antes de los círculos
+  juntos: { txt: 'Juntos', desde: '2026-11-28', cerrada: '2026-12-09', variantes: [['v5', 'Nueva'], ['filas', 'Antes'], ['nueva', '13 nov'], ['v2', '22 oct'], ['antes', 'Primera']] }, // 28/11 (docs/53 C): resumen, amigos como historias, grupos en tarjetas con foto y lo nuevo marcado; «Antes» = la de 22/11. 22/11 (docs/46 tanda 3): grupos en filas, personas y metas a un enlace; «Antes» = la de tarjetas y círculos (13/11); «22 oct»: la lista de personas de antes de los círculos
   dinero: { txt: 'Dinero', desde: '2026-10-23', cerrada: '2026-10-29', def: 0, variantes: [['formas', 'Formas'], ['tarros', 'Tarros'], ['anillos', 'Anillos'], ['antes', 'Antes'], ['camino', '22 oct']] }, // 23/10: «Formas» (con pestañas) sustituye a «Camino»; «22 oct» es Dinero tal cual estaba
-  tu: { txt: 'Tú', desde: '2026-11-13', variantes: [['nueva', 'Por temas'], ['v2', 'Antes'], ['antes', 'Primera']] }, // 13/11: ajustes por temas; «Antes» = Tú de 22/10 (las pruebas antiguas fijan v2 o la primera)
+  tu: { txt: 'Tú', desde: '2026-11-13', cerrada: '2026-12-09', variantes: [['nueva', 'Por temas'], ['v2', 'Antes'], ['antes', 'Primera']] }, // 13/11: ajustes por temas; «Antes» = Tú de 22/10 (las pruebas antiguas fijan v2 o la primera)
   agenda: { txt: 'Agenda', desde: '2026-10-22', cerrada: '2026-10-29', def: 0, variantes: [['nueva', 'Nueva'], ['antes', 'Antes']] },
   crear: { txt: 'Botón +', desde: '2026-11-28', cerrada: '2026-11-28', def: 0, variantes: [['v3', 'Apuntes rápidos'], ['v2', 'Antes'], ['antes', '22 oct']] }, // 28/11 (docs/53 A): cuatro grandes y «Apuntes rápidos»; «Antes» = el + de 22/10 (las pruebas antiguas fijan v2: crear 1)
   apuntar: { txt: 'Apuntar un gasto', desde: '2026-11-28', cerrada: '2026-11-28', def: 0, variantes: [['v2', '¿De qué?'], ['antes', 'Antes']] }, // 28/11 (docs/53 B): un solo campo «¿De qué?», categorías con iconos y «Compartir» arriba; las pruebas antiguas fijan «antes» (apuntar 1)
