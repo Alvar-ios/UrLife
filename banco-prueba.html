@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Prueba de bancos · PalomApp</title>
+<!-- PRUEBA del dueño (docs/63): conectar un banco con Enable Banking y ver saldo y movimientos. Solo lectura.
+     Solo funciona para quien está en kpis_admins (lo comprueba la función banco-prueba). No forma parte de la app. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<style>
+  body{font:15px/1.45 system-ui,sans-serif;background:#0B0B0F;color:#EFEFF4;margin:0;padding:16px;max-width:640px;margin-inline:auto}
+  h1{font-size:20px} h2{font-size:16px;margin:22px 0 8px} .c{background:#16161C;border:1px solid #2A2A33;border-radius:14px;padding:14px;margin:10px 0}
+  button,select,input{font:inherit;border-radius:10px;border:1px solid #3a3a46;background:#1E1E26;color:inherit;padding:10px 12px;margin:4px 4px 4px 0}
+  button{background:#8B6CFF;border-color:#8B6CFF;color:#fff;font-weight:600} button.s{background:#1E1E26;border-color:#3a3a46}
+  .m{color:#A2A2B0;font-size:13px} .e{color:#ff7b7c} table{width:100%;border-collapse:collapse;font-size:13px} td{padding:5px 4px;border-bottom:1px solid #2A2A33;vertical-align:top} td.i{text-align:right;white-space:nowrap}
+  .n{color:#ff9f9f} .p{color:#53c556}
+</style></head><body>
+<h1>Prueba de bancos</h1>
+<div class="m">Solo lectura. Nada de esto se guarda en PalomApp: la lista de conexiones se queda en este navegador.</div>
+<div id="app"><div class="c">Cargando…</div></div>
+<script>
+const C = window.SUPABASE_CONFIG, sb = window.supabase.createClient(C.url, C.anonKey);
+const LS = 'bp_sesiones', $ = s => document.querySelector(s), app = $('#app');
+const sesiones = () => { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch { return []; } };
+const guardar = l => localStorage.setItem(LS, JSON.stringify(l));
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function fn(accion, extra) {
+  const { data, error } = await sb.functions.invoke('banco-prueba', { body: { accion, ...extra } });
+  if (error) { let d = ''; try { d = await error.context.text(); } catch {} return { ok: false, error: error.message + ' ' + d.slice(0, 200) }; }
+  return data;
+}
+const eur = n => (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+async function inicio() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { app.innerHTML = '<div class="c e">Entra primero en <a href="/" style="color:#B9A8FF">PalomApp</a> con tu cuenta y vuelve aquí.</div>'; return; }
+  const q = new URLSearchParams(location.search), code = q.get('code');
+  if (code) {
+    app.innerHTML = '<div class="c">Conectando con el banco…</div>';
+    const r = await fn('sesion', { code });
+    history.replaceState(null, '', location.pathname);
+    if (r.ok && r.sesion) { const l = sesiones(); l.push({ ...r.sesion, persona: localStorage.getItem('bp_persona') || '' }); guardar(l); }
+    else app.insertAdjacentHTML('beforeend', '<div class="c e">No se pudo conectar: ' + esc(JSON.stringify(r.detalle || r.error || r)) + '</div>');
+  }
+  pintar();
+}
+async function pintar() {
+  const l = sesiones();
+  app.innerHTML = '<h2>Conectar un banco</h2><div class="c"><div id="bk" class="m">Cargando bancos…</div></div><h2>Conexiones</h2><div id="ls"></div><div id="out"></div>';
+  $('#ls').innerHTML = l.length ? l.map((s, i) => '<div class="c"><b>' + esc(s.banco) + '</b> ' + (s.persona ? '(' + esc(s.persona) + ')' : '') + '<div class="m">Permiso hasta ' + esc((s.hasta || '').slice(0, 10)) + '</div>' +
+    s.cuentas.map((a, j) => '<div style="margin-top:6px">' + esc(a.nombre || a.tipo || 'Cuenta') + ' · ' + esc((a.iban || '').replace(/(.{4})(?=.{4})/g, '$1 ').replace(/^(.{9}).*(.{5})$/, '$1…$2')) + '<br><button data-s="' + i + '" data-c="' + j + '">Leer saldo y movimientos</button></div>').join('') + '<button class="s" data-q="' + i + '">Quitar de la lista</button></div>').join('') : '<div class="c m">Aún ninguna.</div>';
+  const r = await fn('bancos');
+  if (!r.ok) { $('#bk').innerHTML = '<span class="e">' + esc(JSON.stringify(r.detalle || r.error || r)) + '</span>'; }
+  else {
+    $('#bk').innerHTML = '<select id="bs">' + r.bancos.sort((a, b) => a.n.localeCompare(b.n)).map(b => '<option>' + esc(b.n) + '</option>').join('') + '</select><br><input id="bp" placeholder="¿De quién es? (Álvaro, Paloma…)"><br><button id="go">Conectar este banco</button><div class="m">Te lleva a tu banco, das permiso y vuelves aquí.</div>';
+    $('#go').onclick = async () => {
+      localStorage.setItem('bp_persona', $('#bp').value.trim());
+      const x = await fn('empezar', { banco: $('#bs').value, state: 'bp-' + Date.now() });
+      if (x.url) location.href = x.url; else alert(JSON.stringify(x.detalle || x.error || x));
+    };
+  }
+}
+app.addEventListener('click', async e => {
+  const q = e.target.dataset.q, s = e.target.dataset.s;
+  if (q != null) { const l = sesiones(); l.splice(+q, 1); guardar(l); pintar(); }
+  if (s != null) {
+    const a = sesiones()[+s].cuentas[+e.target.dataset.c], out = $('#out');
+    out.innerHTML = '<div class="c">Leyendo…</div>';
+    const r = await fn('leer', { cuenta: a.uid });
+    if (!r.ok && !r.movimientos) { out.innerHTML = '<div class="c e">' + esc(JSON.stringify(r.detalle || r.error || r)) + '</div>'; return; }
+    const mv = r.movimientos || [];
+    out.innerHTML = '<h2>Resultado</h2><div class="c">' + (r.saldos || []).map(x => esc(x.tipo) + ': <b>' + eur(x.importe) + '</b> <span class="m">' + esc((x.fecha || '').slice(0, 10)) + '</span>').join('<br>') +
+      '<div class="m">' + mv.length + ' movimientos en ' + r.paginas + ' página(s) · primero: ' + esc(mv.at(-1)?.fecha || '—') + ' · último: ' + esc(mv[0]?.fecha || '—') + '</div>' + (r.detalle ? '<div class="e">' + esc(JSON.stringify(r.detalle)) + '</div>' : '') +
+      '<table>' + mv.slice(0, 60).map(m => '<tr><td>' + esc(m.fecha) + '</td><td>' + esc(m.contraparte || m.texto) + '<div class="m">' + esc(m.contraparte ? m.texto : '') + (m.estado && m.estado !== 'BOOK' ? ' · ' + esc(m.estado) : '') + '</div></td><td class="i ' + (m.signo === 'DBIT' ? 'n' : 'p') + '">' + (m.signo === 'DBIT' ? '−' : '+') + eur(m.importe) + '</td></tr>').join('') + '</table></div>';
+  }
+});
+inicio();
+</script></body></html>
