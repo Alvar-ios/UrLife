@@ -57,6 +57,11 @@ Deno.serve(async (req) => {
   if (!(await esDueno(req))) return json({ error: 'no_autorizado' }, 403);
   let b: any = {}; try { b = await req.json(); } catch { /* */ }
   try {
+    if (b.accion === 'permitido') return json({ ok: true }); // si llega aquí, esDueno ya lo dejó pasar
+    if (b.accion === 'cerrar') { // termina la sesión en el banco (al desconectar desde la app)
+      const r = await eb('DELETE', '/sessions/' + encodeURIComponent(String(b.id || '')));
+      return json({ ok: r.ok, status: r.status });
+    }
     if (b.accion === 'bancos') {
       const r = await eb('GET', '/aspsps?country=ES');
       return json({ ok: r.ok, status: r.status, bancos: (r.data?.aspsps || []).map((x: any) => ({ n: x.name, psu: x.psu_types })), detalle: r.ok ? undefined : r.data });
@@ -88,7 +93,7 @@ Deno.serve(async (req) => {
       return json({
         ok: sal.ok || (ultimo && ultimo.ok), status: [sal.status, ultimo?.status],
         saldos: (sal.data?.balances || []).map((x: any) => ({ tipo: x.balance_type, importe: x.balance_amount?.amount, moneda: x.balance_amount?.currency, fecha: x.reference_date || x.last_change_date_time })),
-        movimientos: movs.map((m: any) => ({ fecha: m.booking_date || m.value_date || m.transaction_date, importe: m.transaction_amount?.amount, moneda: m.transaction_amount?.currency, signo: m.credit_debit_indicator, estado: m.status, texto: (m.remittance_information || []).join(' ').slice(0, 140), contraparte: m.creditor?.name || m.debtor?.name || '' })),
+        movimientos: movs.map((m: any) => ({ ref: m.transaction_id || m.entry_reference || m.reference_number || '', fecha: m.booking_date || m.value_date || m.transaction_date, importe: m.transaction_amount?.amount, moneda: m.transaction_amount?.currency, signo: m.credit_debit_indicator, estado: m.status, texto: (m.remittance_information || []).join(' ').slice(0, 140), contraparte: m.creditor?.name || m.debtor?.name || '' })),
         paginas, detalle: (sal.ok && ultimo?.ok) ? undefined : { saldos: sal.ok ? undefined : sal.data, movimientos: ultimo?.ok ? undefined : ultimo?.data },
       });
     }

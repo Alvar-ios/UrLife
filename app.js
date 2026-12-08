@@ -5470,6 +5470,7 @@ function renderTuV2() {
       ...(agcOn() ? [q(it('agcAbrir', [], 'calendar', 'Compartir mi agenda', badge('agendaComp') + (agcCompartoAlgo() ? '<span class="menu-extra">' + S.agcPermisos.length + (S.agcPermisos.length === 1 ? ' persona o grupo' : ' personas o grupos') + '</span>' : ''), 'compartir agenda ver calendario pareja familia privada'))] : []),
       it('openGrupos', [], 'users', 'Grupos y personas', badge('grupos') + '<span class="menu-extra">' + (nGr == null ? '' : nGr + (nGr === 1 ? ' grupo' : ' grupos')) + '</span>', 'compartir invitar whatsapp juntos')]) +
     grupo('Traer y guardar', [it('impAbrir', [], 'fileIn', 'Importar extracto o Excel', badge('importar'), 'banco csv'),
+      bkOn() ? it('bkAbrir', [], 'bank', 'Banco conectado (prueba)', '<span class="menu-extra">' + (bkCon() ? 'conectado' : 'sin conectar') + '</span>', 'banco open banking automatico apuntar solo') : '',
       notifNat() ? it('avAbrir', [], 'bell', 'Avisos', '<span class="menu-extra">' + avisosTuTxt(avNat() ? 'del banco y recordatorios' : 'recordatorios') + '</span>', 'avisos notificaciones banco recordatorios apuntar solo automatico') : '',
       ticketsDisponible() ? it('ticketsInfo', [], 'receipt', 'Fotos de tickets', ticketsFilaExtra(), 'tickets lecturas foto camara recibo quedan') : '',
       q(it('openPapelera', [], 'trash', 'Papelera', badge('papelera') + '<span class="menu-extra">' + (papeleraItems().length ? papeleraItems().length + ' dentro' : 'vacía') + '</span>', 'borrados recuperar eliminados')),
@@ -13622,10 +13623,10 @@ function avisoAMov(it) {
 }
 // ¿ya estaba apuntado (a mano o importado)? mismo tipo e importe, ±1 día
 // (Calidad 11/11: no se mira otro aviso, que ya se distingue por su número; y hace falta que coincida el comercio)
-function avisoYaEsta(data, id) {
+function avisoYaEsta(data, id, modo) {
   const tk = new Set(tokensDesc(data.descripcion));
   return S.movimientos.some((m) => {
-    if (m.id === id || m.origen === 'aviso' || m.tipo !== data.tipo || Math.abs(num(m.importe) - data.importe) >= 0.005 || !m.fecha || Math.abs(daysBetweenISO(m.fecha, data.fecha)) > 1) return false;
+    if (m.id === id || m.origen === (modo === 'banco' ? 'banco' : 'aviso') || m.tipo !== data.tipo || Math.abs(num(m.importe) - data.importe) >= 0.005 || !m.fecha || Math.abs(daysBetweenISO(m.fecha, data.fecha)) > 1) return false;
     const t2 = tokensDesc(m.descripcion || '');
     if (t2.some((w) => tk.has(w))) return true; // «Mercadona» y «MERCADONA 1234 MADRID»
     return !String(m.descripcion || '').trim() && m.categoria === data.categoria; // apuntado a mano sin descripción, misma categoría
@@ -13692,17 +13693,128 @@ function borrarMovSilencio(id) { try { if (window.Data && Data.collection) Data.
 // Inicio: lo apuntado desde los avisos que aún no has dado por bueno, para borrarlo con un toque
 function avisosApuntados() {
   const desde = Math.max(Number(cfg().avisosVisto) || 0, Date.now() - 14 * 864e5);
-  return S.movimientos.filter((m) => m.origen === 'aviso' && (Number(m.creadoEn) || 0) > desde).sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
+  return S.movimientos.filter((m) => (m.origen === 'aviso' || m.origen === 'banco') && (Number(m.creadoEn) || 0) > desde).sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
 }
 function avisosInicioHtml() {
   const l = avisosApuntados(); if (!l.length) return '';
   const fila = (m) => '<div class="av-fila"><button type="button" class="av-txt tappable" ' + act('openMovForm', m.id) + '><b>' + escapeHtml(m.descripcion || m.categoria) + '</b><span>' +
     escapeHtml(fmtDateShort(m.fecha)) + ' · ' + escapeHtml(m.categoria || '') + '</span></button><b class="av-imp tnum ' + (m.tipo === 'Ingreso' ? 'pos' : 'neg') + '">' + (m.tipo === 'Ingreso' ? '+' : '−') + money(m.importe) + '</b>' +
     '<button type="button" class="icon-btn av-borrar" aria-label="Borrar ' + escapeHtml(m.descripcion || '') + '" ' + act('avBorrar', m.id) + '>' + ic('trash') + '</button></div>';
-  return '<div class="card av-card"><div class="av-cab"><span class="ic">' + ic('bell') + '</span><div><b>Apuntados de tus avisos</b><span>Toca uno para cambiarlo.</span></div></div>' +
+  return '<div class="card av-card"><div class="av-cab"><span class="ic">' + ic('bell') + '</span><div><b>Apuntados de ' + (l.every((m) => m.origen === 'banco') ? 'tu banco' : 'tus avisos') + '</b><span>Toca uno para cambiarlo.</span></div></div>' +
     l.slice(0, 5).map(fila).join('') + (l.length > 5 ? '<div class="av-mas">y ' + (l.length - 5) + ' más en Movimientos</div>' : '') +
     '<button type="button" class="btn sm ghost block" ' + act('avVale') + '>Están bien</button></div>';
 }
+/* 8/12 · Banco conectado (PRUEBA, docs/63). Solo para quien deja entrar la función «banco-prueba» (el dueño y los invitados del
+   secreto BANCO_PRUEBA_CORREOS). Enable Banking lee los movimientos del banco (solo lectura) y se apuntan con la misma cuenta que los
+   avisos: misma categoría (avisoAMov) y sin duplicar lo que ya apuntaste (avisoYaEsta). Sin migración: la conexión vive en cfg().bancoConexion
+   ({id, banco, hasta, creada, cuentas:[{uid, fin, cuentaId}], ultima, n, vistos}); el id de cada movimiento sale de su referencia, así leer dos
+   veces no duplica y lo que borres no vuelve. Empieza desde el día de la conexión: nunca importa el pasado. */
+const BK = { permiso: null, bancos: null, code: null, error: null };
+(function bkCapturar() { // al volver del banco la web trae ?code=…&state=pa-…
+  try {
+    const q = new URLSearchParams(location.search), st = q.get('state') || '';
+    if (/^pa-/.test(st)) { const code = q.get('code'); if (code) { try { sessionStorage.setItem('bkCode', code); } catch (e) { BK.code = code; } } else BK.error = q.get('error') || 'error'; history.replaceState(null, '', location.pathname + location.hash); }
+  } catch (e) { /* */ }
+})();
+async function bkFn(accion, extra) {
+  if (sinRedAhora()) throw new Error('sin_red');
+  const c = window.SUPABASE_CONFIG; const ses = await window.Auth.getSession();
+  if (!ses || !ses.access_token) throw new Error('sin_sesion');
+  const r = await fetch(c.url + '/functions/v1/banco-prueba', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ses.access_token, apikey: c.anonKey }, body: JSON.stringify(Object.assign({ accion }, extra || {})) });
+  let j; try { j = await r.json(); } catch (e) { j = { error: 'respuesta_invalida' }; }
+  if (!r.ok && !j.error) j.error = 'http_' + r.status;
+  j._http = r.status; return j;
+}
+function bkOn() { return BK.permiso === true && !!S.user; }
+function bkCon() { const c = cfg().bancoConexion; return c && c.id ? c : null; }
+async function bkMirarPermiso() {
+  if (BK.permiso !== null || BK._mirando || !S.user) return;
+  BK._mirando = true;
+  try { const r = await bkFn('permitido'); BK.permiso = !!(r && r.ok); if (BK.permiso) pedirRender(); } catch (e) { /* sin red: otra vez más tarde */ }
+  BK._mirando = false;
+}
+async function bkId(clave) {
+  try {
+    const txt = 'palomapp-banco:' + miUid() + ':' + clave; let x;
+    if (window.crypto && crypto.subtle && window.TextEncoder) x = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt))).slice(0, 16), (v) => v.toString(16).padStart(2, '0')).join('');
+    else { x = ''; for (let k = 0; k < 4; k++) { let h = 2166136261 ^ (k * 16777619); for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); } x += (h >>> 0).toString(16).padStart(8, '0'); } } // sin crypto (pruebas): otra huella igual de estable
+    return x.slice(0, 8) + '-' + x.slice(8, 12) + '-4' + x.slice(13, 16) + '-a' + x.slice(17, 20) + '-' + x.slice(20, 32);
+  } catch (e) { return null; }
+}
+function bkAMov(m, cuentaId) {
+  const todo = (String(m.texto || '') + ' ' + String(m.contraparte || '')).toLowerCase(), entra = m.signo === 'CRDT';
+  const tipo = /bizum/.test(todo) ? 'bizum' : /n[oó]mina|salario|haberes/.test(todo) ? 'nomina' : /transfer/.test(todo) ? 'transferencia' : /cajero|reintegro/.test(todo) ? 'cajero' : /devoluci/.test(todo) ? 'devolucion' : /compra|tarj|pago/.test(todo) ? 'tarjeta' : '';
+  const comercio = String(m.contraparte || m.texto || '').replace(/^(compra|pago)\s+(con\s+)?(tarj(eta)?\.?\s*)?/i, '').replace(/^\d{4}\s+/, '').replace(/\b\d{4}\*+\d*\b|\b\d{5,}\b/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const data = avisoAMov({ ts: new Date(m.fecha + 'T12:00:00').getTime(), importe: Math.abs(Number(m.importe)), entra, comercio, tipo, pkg: 'banco', app: 'tu banco' });
+  data.fecha = m.fecha; data.origen = 'banco'; data.creadoEn = Date.now();
+  if (cuentaId) data.cuentaId = cuentaId;
+  return data;
+}
+function bkUltimoTxt(c) { return c.ultimaHora ? 'Última lectura: ' + fmtDateShort(isoLocal(c.ultimaHora)) + ' ' + new Date(c.ultimaHora).toTimeString().slice(0, 5) : 'Aún no he leído nada.'; }
+async function bkSync(manual) {
+  const c = bkCon(); if (!c || !S.user || !S.loaded || !S.loaded.mov || !S.loaded.cfg || S._bkBusy) return null;
+  if (!manual && Date.now() - (S._bkUlt || 0) < 20 * 60e3) return null;
+  S._bkBusy = true; S._bkUlt = Date.now();
+  let nuevos = 0, ya = 0, leidos = 0, fallo = '';
+  const vistos = new Set(c.vistos || []), corto = (id) => id.replace(/-/g, '').slice(0, 10);
+  try {
+    for (const a of c.cuentas || []) {
+      if (!a.cuentaId) continue;
+      const d0 = c.ultima ? new Date(c.ultima + 'T12:00:00') : null, desde = d0 ? isoLocal(d0.getTime() - 3 * 864e5) : c.creada;
+      const r = await bkFn('leer', { cuenta: a.uid, desde });
+      if (!r || !r.movimientos) { fallo = r && r._http === 403 ? 'sin_permiso' : (r && r.error) || 'banco'; continue; }
+      const veces = {};
+      for (const m of r.movimientos) {
+        if ((m.estado && m.estado !== 'BOOK') || !m.fecha || m.fecha < c.creada || !(Number(m.importe) > 0)) continue;
+        leidos++;
+        const base = m.ref || [m.fecha, m.importe, m.signo, m.texto, m.contraparte].join('|'); veces[base] = (veces[base] || 0) + 1;
+        const id = await bkId(a.uid + '|' + base + '|' + veces[base]); if (!id || vistos.has(corto(id)) || S.movimientos.some((x) => x.id === id)) continue;
+        const data = bkAMov(m, a.cuentaId);
+        if (avisoYaEsta(data, id, 'banco')) { ya++; vistos.add(corto(id)); continue; }
+        if (await guardarMovAlInstante(id, data, null, true)) { nuevos++; vistos.add(corto(id)); }
+      }
+    }
+  } catch (e) { fallo = String((e && e.message) || e).slice(0, 40); }
+  S._bkBusy = false;
+  const cur = bkCon(); if (cur) saveConfig({ bancoConexion: Object.assign({}, cur, { ultima: todayISO(), ultimaHora: Date.now(), n: (cur.n || 0) + nuevos, error: fallo, vistos: Array.from(vistos).slice(-400) }) });
+  if (nuevos) render();
+  if (manual) toast(fallo ? 'No he podido leer el banco.' : 'Leí ' + leidos + (leidos === 1 ? ' movimiento' : ' movimientos') + ': ' + (nuevos === 1 ? 'apunté 1' : 'apunté ' + nuevos) + (ya ? ' · ' + ya + (ya === 1 ? ' ya lo tenías' : ' ya los tenías') : ''));
+  else if (nuevos) toast(nuevos === 1 ? 'Apuntado 1 movimiento de tu banco' : 'Apuntados ' + nuevos + ' movimientos de tu banco', { sens: 'ok' });
+  if (FORM && FORM.bk && $('#sheetBackdrop')) updateSheet(bkHtml());
+  return { nuevos, ya, leidos, fallo };
+}
+async function bkRetorno() {
+  let code = BK.code; try { code = code || sessionStorage.getItem('bkCode'); sessionStorage.removeItem('bkCode'); } catch (e) { /* */ }
+  BK.code = null;
+  if (!code) { if (BK.error) { BK.error = null; toast('El banco no ha dado el permiso.'); } return; }
+  try {
+    const r = await bkFn('sesion', { code }), s = r && r.sesion;
+    if (!s || !s.id) { toast('No he podido conectar con el banco.'); return; }
+    const cs = cuentasCfg(), unica = cs.length === 1 ? cs[0].id : '';
+    saveConfig({ bancoConexion: { id: s.id, banco: s.banco || 'Tu banco', hasta: String(s.hasta || '').slice(0, 10), creada: todayISO(), cuentas: (s.cuentas || []).map((a, i) => ({ uid: a.uid, fin: String(a.iban || '').slice(-4), cuentaId: i === 0 ? unica : '' })), ultima: '', n: 0, vistos: [] } });
+    S._bkUlt = 0; FORM = { bk: true }; openSheet(bkHtml());
+    if (!(s.cuentas || []).length) toast('El banco no ha devuelto ninguna cuenta.');
+  } catch (e) { toast('No he podido conectar con el banco.'); }
+}
+function bkTrasCargar() { bkMirarPermiso().then(() => { if (BK.permiso) bkRetorno().then(() => bkSync(false)); }); }
+function bkHtml() {
+  const c = bkCon(), opt = (v, t, sel) => '<option value="' + escapeHtml(v) + '"' + (sel ? ' selected' : '') + '>' + escapeHtml(t) + '</option>';
+  let h = '<div class="handle"></div><h2>Banco conectado</h2>';
+  if (!c) {
+    if (!BK.bancos) { bkFn('bancos').then((r) => { BK.bancos = (r && r.bancos || []).map((b) => b.n).sort((a, b) => a.localeCompare(b)); if (FORM && FORM.bk && $('#sheetBackdrop')) updateSheet(bkHtml()); }).catch(() => { BK.bancos = []; }); return h + '<div class="empty">Cargando bancos…</div>'; }
+    return h + '<div class="card"><div class="field"><label for="bkBanco">Tu banco</label><select id="bkBanco">' + BK.bancos.map((b) => opt(b, b)).join('') + '</select></div>' +
+      '<button type="button" class="btn accent block" ' + act('bkEmpezar') + '>Conectar</button>' + infoSola('Cómo funciona', 'Prueba: PalomApp lee tus movimientos del banco (solo lectura, no puede mover dinero) y los apunta sola. Empieza desde hoy: no trae lo de antes.') + '</div>';
+  }
+  const cs = cuentasCfg();
+  h += '<div class="card"><div class="av-opt"><div><b>' + escapeHtml(c.banco) + '</b><span>Permiso hasta ' + escapeHtml(c.hasta ? fmtDateShort(c.hasta) : '—') + '</span></div></div>' +
+    (c.cuentas || []).map((a, i) => '<div class="field"><label for="bkCta' + i + '">Cuenta ' + (a.fin ? '…' + escapeHtml(a.fin) : (i + 1)) + ' → apuntar en</label><select id="bkCta' + i + '" ' + onChange('bkCuenta', i) + '>' + opt('', 'No apuntar', !a.cuentaId) + cs.map((x) => opt(x.id, x.nombre, x.id === a.cuentaId)).join('') + '</select></div>').join('') +
+    (c.error ? '<div class="av-nota">' + ic('alert') + ' La última lectura falló. Prueba otra vez o vuelve a conectar.</div>' : '') +
+    '<div class="m">' + escapeHtml(bkUltimoTxt(c)) + (c.n ? ' · ' + c.n + ' apuntados' : '') + '</div>' +
+    '<div class="actions"><button type="button" class="btn accent" ' + act('bkLeer') + '>Leer ahora</button><button type="button" class="btn ghost" ' + act('bkVer') + '>Ver sin apuntar</button><button type="button" class="btn ghost" ' + act('bkDesconectar') + '>Desconectar</button></div></div>' +
+    (FORM && FORM.bkVer ? '<div class="card">' + (FORM.bkVer === 'cargando' ? '<div class="m">Leyendo…</div>' : FORM.bkVer.length ? FORM.bkVer.map((m) => '<div class="av-fila"><div class="av-txt"><b>' + escapeHtml(m.contraparte || m.texto || '—') + '</b><span>' + escapeHtml(fmtDateShort(m.fecha)) + '</span></div><b class="av-imp tnum ' + (m.signo === 'DBIT' ? 'neg' : 'pos') + '">' + (m.signo === 'DBIT' ? '−' : '+') + money(Math.abs(Number(m.importe))) + '</b></div>').join('') : '<div class="m">No hay movimientos.</div>') + '</div>' : '');
+  return h;
+}
+function bkAbrir() { FORM = { bk: true }; openSheet(bkHtml()); }
 /* 13/11 · Avisos de Juntos con la app cerrada (supabase/functions/avisar). El móvil pide su token de Firebase (solo con permiso de avisos y si
    esta compilación lleva Firebase) y lo guarda en avisos_dispositivos con avisos_token. El servidor (función «avisar») decide
    a quién avisar y respeta Tú → Avisos → Juntos y el silencio de 22:00 a 9:00 (de noche llega sin sonido). */
@@ -13873,6 +13985,7 @@ function avisosTrasCargar() {
     if (n && S.user) n.configurar({ uid: miUid() }).then(() => avisosServidorPreparar()).catch(() => {}).then(() => pushPreparar()); // 13/11: después, el token de Juntos (en fila)
     else pushPreparar();
     pushPendienteAbrir();
+    bkTrasCargar();
     avisosRecoger();
     if (!n && atajosNat()) { atajosNat().cuenta(miUid()).catch(() => {}).then(() => avisosRecoger()); lsSet('guiaAbre', String((+lsGet('guiaAbre') || 0) + 1)); atajosNat().info().then((i) => { S._atajosInfo = i || {}; pedirRender(); }).catch(() => {}); }
     if (n) { lsSet('guiaAbre', String((+lsGet('guiaAbre') || 0) + 1)); n.estado().then((e) => { S._avEst = e; pedirRender(); }).catch(() => {}); } // docs/47: aviso de Inicio
@@ -15853,6 +15966,19 @@ function confirmDelete(el, fn) {
 const H = {
   // 11/11 · Avisos (docs/39)
   avAbrir: () => avisosAbrir(),
+  bkAbrir: () => bkAbrir(),
+  bkEmpezar: async () => {
+    const b = $('#bkBanco'); if (!b || !b.value) return;
+    try { const r = await bkFn('empezar', { banco: b.value, state: 'pa-' + Date.now().toString(36) }); if (r && r.url) { if (window.__nativo) abrirExterno(r.url); else location.href = r.url; } else toast('No he podido empezar la conexión.'); } catch (e) { toast('No he podido empezar la conexión.'); }
+  },
+  bkCuenta: ([i], el) => { const c = bkCon(); if (!c) return; const cuentas = (c.cuentas || []).map((a, j) => (j === +i ? Object.assign({}, a, { cuentaId: el.value }) : a)); saveConfig({ bancoConexion: Object.assign({}, c, { cuentas }) }); },
+  bkLeer: () => { S._bkUlt = 0; bkSync(true); },
+  bkVer: async () => {
+    const c = bkCon(); if (!c || !FORM) return; FORM.bkVer = 'cargando'; updateSheet(bkHtml()); const todos = [];
+    try { for (const a of c.cuentas || []) { const r = await bkFn('leer', { cuenta: a.uid }); (r && r.movimientos || []).forEach((m) => todos.push(m)); } } catch (e) { /* */ }
+    if (FORM && FORM.bk) { FORM.bkVer = todos.filter((m) => !m.estado || m.estado === 'BOOK').sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).slice(0, 12); updateSheet(bkHtml()); }
+  },
+  bkDesconectar: () => { const c = bkCon(); if (!c) return; bkFn('cerrar', { id: c.id }).catch(() => {}); saveConfig({ bancoConexion: null }); toast('Banco desconectado. Lo ya apuntado se queda.'); if (FORM && FORM.bk) updateSheet(bkHtml()); },
   // docs/47 · la guía «Que se apunten solos»
   guiaAbrirDesde: ([paso]) => { if (FORM && FORM.avisos) closeSheet(); setTimeout(() => guiaAbrir(paso || ''), FORM && FORM.avisos ? 280 : 0); },
   avisosPromoActivar: () => { const b = $('#sheetBackdrop'), hoja = !!b && !b.dataset.cerrando; if (hoja) closeSheet(); setTimeout(() => guiaAbrir(''), hoja ? 280 : 0); },
@@ -18119,7 +18245,7 @@ function widgetsTrasCargar() {
   }
   widgetsPronto();
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { widgetsPronto(); anotarPlataforma(); } }); // al volver a la app (puede haber empezado otro mes)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { widgetsPronto(); anotarPlataforma(); if (BK.permiso) bkSync(false); } }); // al volver a la app (puede haber empezado otro mes)
 
 /* ============================================================
    ARRANQUE
