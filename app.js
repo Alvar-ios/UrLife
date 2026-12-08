@@ -84,6 +84,8 @@ const ICONS = {
   car: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13.5" r=".8"/><circle cx="16.5" cy="13.5" r=".8"/></svg>',
   film: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V6h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M14 6v10"/></svg>',
   shirt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 3 7l2 4 3-1v10h8V10l3 1 2-4-5-3a4 4 0 0 1-8 0z"/></svg>',
+  gota: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c3 4 5.5 7.1 5.5 10.2a5.5 5.5 0 0 1-11 0C6.5 10.6 9 7.5 12 3.5z"/><path d="M9.5 14.5a2.6 2.6 0 0 0 2.5 2.5"/></svg>',
+  llama: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a6 6 0 0 0 6-6c0-3.5-2.5-5.5-3.5-8.5-1 2-2 2.8-3 3.2C11 7 10 5 9.5 3 7 5.8 6 9.6 6 15a6 6 0 0 0 6 6z"/><path d="M12 21a2.5 2.5 0 0 1-2.5-2.5c0-1.8 1.5-2.6 2.5-4 1 1.4 2.5 2.2 2.5 4A2.5 2.5 0 0 1 12 21z"/></svg>',
   bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>',
   heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
   gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9c2 0 6-.5 6-1.5S14 5 12 9"/></svg>',
@@ -2130,7 +2132,7 @@ function movAddCtxHtml() {
 }
 // Traspasos en la lista: solo en «Todos» (sin categoría), en gris y sin sumar al balance
 // un gasto compartido sale de una cuenta si lo pagaste tú: la que elegiste o, si no, la principal
-function compSaleDeCuenta(c, id) { return !!c && c.pagadoPor === miUid() && !!SIGNO_CUENTA[c.tipo] && !!id && cuentaDeComp(c) === id; }
+function compSaleDeCuenta(c, id) { return !!c && c.pagadoPor === miUid() && !esReparto(c) && !!SIGNO_CUENTA[c.tipo] && !!id && cuentaDeComp(c) === id; }
 // Lo que mueve dinero en la cuenta principal desde Juntos y no está en tus movimientos: lo que pagaste entero por otros
 // (tu parte es 0) y lo que pagas o recibes al saldar. Importe 0 en tus números: solo se enseña lo que salió o entró.
 function flujosJuntosFilas(id) {
@@ -2281,7 +2283,7 @@ function renderMovRowBase(m) {
         return '<div class="amt tnum ' + (sale ? 'neg' : 'pos') + '">' + (sale ? '−' : '+') + money(v) + '<div class="amt-sub">' + (sale ? 'pagaste al saldar' : 'te pagaron al saldar') + '</div></div></div>'; })()
       : c && movCuentaActiva() && compSaleDeCuenta(c, S.movCuenta)
       ? '<div class="amt tnum neg">' + importeFilaHtml(c.importe, m.tipo) + '<div class="amt-sub">pagaste tú · tu parte ' + money(m.importe) + '</div></div></div>'
-      : '<div class="amt tnum ' + (esApartado(m.tipo) ? 'sav' : eff >= 0 ? 'pos' : 'neg') + '">' + (sb ? '+' + money(m.importe) : importeFilaHtml(m.importe, m.tipo)) + (c ? '<div class="amt-sub">tu parte de ' + money(c.importe) + '</div>' : '') + '</div></div>');
+      : '<div class="amt tnum ' + (esApartado(m.tipo) ? 'sav' : eff >= 0 ? 'pos' : 'neg') + '">' + (sb ? '+' + money(m.importe) : importeFilaHtml(m.importe, m.tipo)) + (c ? '<div class="amt-sub">' + (m.repartoGas ? 'te deben de ' + money(c.importe) : 'tu parte de ' + money(c.importe)) + '</div>' : '') + '</div></div>');
 }
 
 function catsPorUso() {
@@ -2627,7 +2629,7 @@ function tecPulsar(k) {
   else if (/^\d$/.test(k)) {
     if (T.reemplazar) { T.txt = ''; T.reemplazar = false; }
     const p = T.txt.split(',');
-    if (p.length > 1 && p[1].length >= 2) return tecNo();
+    if (p.length > 1 && p[1].length >= (T.dec || 2)) return tecNo();
     if (p.length === 1 && p[0].replace(/^0+/, '').length >= 7) return tecNo();
     T.txt = T.txt === '0' ? k : T.txt + k;
   } else return;
@@ -2642,7 +2644,7 @@ function tecOk() {
   return T.alGuardar ? T.alGuardar() : saveMov();
 }
 function tecAbrirTeclado() { const T = FORM && FORM.tec; if (!T) return; T.on = true; const t = $('#tec'); if (t) t.hidden = false; tecSync(); }
-function tecCerrar() { const T = FORM && FORM.tec; if (!T) return; T.on = false; T.reemplazar = false; const t = $('#tec'); if (t) t.hidden = true; tecSync(); }
+function tecCerrar() { const T = FORM && FORM.tec; if (!T) return; if (FORM.kind === 'trayecto') { FORM.tecCampo = null; $$('#sheetHost .tr-campo.editando, #sheetHost .tr-panel.editando').forEach((x) => x.classList.remove('editando')); } T.on = false; T.reemplazar = false; const t = $('#tec'); if (t) t.hidden = true; tecSync(); }
 function tecMasDetalles(sinDet) { // sinDet: se abre el cuerpo (compartir, ticket, otra moneda) pero no «Más detalles»
   const T = FORM && FORM.tec; if (!T) return;
   if (FORM.mv3) { FORM.v3Largo = true; if (!sinDet && FORM.kind === 'mov') { FORM.mfDet = true; const d = $('#mfDet'); if (d) d.hidden = false; const b = $('#mfDetBtn'); if (b) b.setAttribute('aria-expanded', 'true'); } v3Aplicar(); tecCerrar(); sentir('tic'); return; }
@@ -3685,6 +3687,7 @@ function movsEfectivos() {
     v = S.movimientos.filter((m) => !(m.compartidoId && vivos.has(m.compartidoId)));
     cs.forEach((c) => {
       if (c.tipo === 'Liquidación') return;
+      if (esReparto(c)) { const otros = r2(num(c.importe) - miParte(c)); if (otros > 0) { const cn = catNorm(c.tipo, c.categoria || 'Transporte', c.subcategoria); v.push({ id: 'c:' + c.id, fecha: c.fecha, tipo: c.tipo, categoria: cn.categoria, subcategoria: cn.subcategoria, descripcion: c.descripcion || '', importe: -otros, metodoPago: '', comp: c, repartoGas: true }); } return; } // 8/12: gasolina repartida: lo que te deben resta de tus gastos
       const p = miParte(c); if (!(p > 0)) return;
       const ob = c.objetivoId ? objPorId(c.objetivoId) : null;
       const cn = ob ? { categoria: ob.nombre, subcategoria: null } : catNorm(c.tipo, c.categoria || 'Compartido', c.subcategoria);
@@ -4040,7 +4043,7 @@ async function saveCompartido(d) {
     // Tu copia personal: si pagaste tú es el cargo de tu banco. Queda enlazada y no cuenta dos veces.
     const mio = FORM.id ? S.movimientos.find((m) => m.id === FORM.id) : null;
     let ok = true;
-    if (mio || cp.pagador === yo) {
+    if ((mio || cp.pagador === yo) && !esReparto(c)) { // 8/12: un reparto de gasolina no lleva copia en tu banco (ya apuntaste el repostaje)
       const data = Object.assign(mio ? stripId(mio) : { creadoEn: Date.now() }, { compartidoId: c.id });
       if (cp.pagador === yo || !mio) Object.assign(data, { tipo: FORM.tipo, importe: datos.importe, categoria: datos.categoria, fecha: d.fecha, descripcion: d.descripcion, metodoPago: d.metodoPago }, FORM.articulos ? { articulos: FORM.articulos } : {});
       ['tipoActivo', 'activoId', 'participaciones', 'metaId'].forEach((k) => { if (k in data) data[k] = null; });
@@ -5030,7 +5033,8 @@ function trPrecioTxt() {
   const prov = PROVINCIAS.find((x) => x[0] === FORM.provincia);
   return (pr.fuente === 'provincia' && prov ? 'Precio medio en ' + escapeHtml(prov[1]) : 'Precio medio en España') + ': <b class="tnum">' + v + '</b>' + (pr.fecha ? ' · ' + fechaCorta(pr.fecha) : '');
 }
-function trayHtml() {
+function trayHtml() { return trV2() ? trayHtmlV2() : trayHtmlV1(); }
+function trayHtmlV1() {
   const F = FORM, t = trCfg(), p = TR_PRODS[F.prod], grupo = TR_GRUPOS.find((g) => g[0] === p.g), uC = p.u === 'l' ? 'l' : p.u;
   const cons = numCampo(F.consumo || '') || p.c;
   const nivel = Math.abs(cons - p.c * 0.8) < 0.05 ? 'poco' : Math.abs(cons - p.c * 1.25) < 0.05 ? 'mucho' : Math.abs(cons - p.c) < 0.05 ? 'normal' : '';
@@ -5067,16 +5071,191 @@ function trayHtml() {
     '<div class="actions tr-acc"><div id="trRes">' + trResHtml() + '</div><button class="btn ghost block" ' + act('trApuntar') + '>' + ic('arrowDown') + ' Apuntar</button>' +
     (compartidosDisponible() ? '<button class="btn accent block" ' + act('trCompartir') + '>' + ic('users') + ' Compartir</button>' : '') + '</div>';
 }
+/* 8/12 (docs/62): «Gasolina de un viaje» v2. No es un gasto nuevo: repartes la gasolina que ya pagaste (y apuntaste al repostar).
+   El reparto se guarda como gasto compartido pagado por ti, pero marcado en tu configuración privada (cfg().repartos[id]):
+   para ti no sale de tu banco ni suma a tus gastos; lo que te deben resta de tus gastos (como una devolución) y, cuando te
+   pagan al saldar, entra en tu cuenta como siempre. Para los demás es un gasto compartido normal. Sin migración. */
+const TR_ICONOS = { diesel: ['gota', '#E0A800'], gasolina: ['gota', '#22A85A'], electrico: ['bolt', '#3B8BEB'], gas: ['llama', '#F07A2A'], otros: ['sparkle', '#8E6BE8'] };
+function trV2() { return versionDe('trayecto') !== 'antes'; }
+function esReparto(c) { const id = c && (c.id || c); return !!(id && (cfg().repartos || {})[id] && (typeof c !== 'object' || c.pagadoPor === miUid())); }
+function trDests() { return compartidosDisponible() ? destinosCompartir() : []; }
+function trMiembros(k) {
+  const yo = miUid(); k = k || '';
+  if (k.indexOf('g:') === 0) { const g = grupoDe(k.slice(2)); return g ? g.miembros.map((m) => ({ uid: m.user_id, nombre: m.nombre })).sort((a, b) => (b.uid === yo) - (a.uid === yo)) : []; }
+  if (k.indexOf('u:') === 0) return [{ uid: yo, nombre: miNombreAlguno() }, { uid: k.slice(2), nombre: nombreDe(null, k.slice(2)) }];
+  return [];
+}
+function trQuienes() { // los que pagan su parte
+  const F = FORM, yo = miUid(), ms = trMiembros(F.dest);
+  if (!ms.length) return null;
+  return ms.filter((m) => m.uid === yo ? F.yoPago !== false : (F.incl || {})[m.uid] !== false);
+}
+function trCalc2() {
+  const F = FORM, p = TR_PRODS[F.prod], km = trKmTotal(), cons = numCampo(F.consumo || '') || p.c, pr = trPrecio();
+  if (!(km > 0)) return null;
+  const cant = km * cons / 100, gas = Math.round(cant * pr.v * 100) / 100, extra = F.extraOn ? Math.max(0, r2(numCampo(F.extra || ''))) : 0, coste = r2(gas + extra);
+  const qs = trQuienes(), n = qs ? qs.length : Math.max(1, F.personas || 1);
+  const tot = Math.round(coste * 100), rep = {};
+  if (qs && qs.length) { const base = Math.floor(tot / qs.length); let resto = tot - base * qs.length; qs.forEach((m) => { rep[m.uid] = (base + (resto-- > 0 ? 1 : 0)) / 100; }); }
+  const yo = miUid(), teDeben = qs ? r2(qs.filter((m) => m.uid !== yo).reduce((a, m) => a + rep[m.uid], 0)) : 0;
+  return { km, cant, gas, extra, coste, n, porPersona: n ? Math.round(coste / n * 100) / 100 : coste, unidad: p.u, precio: pr, reparto: rep, teDeben };
+}
+function trResHtml2() {
+  const r = trCalc2();
+  if (!r) return '<div class="tr-res vacio">Pon la distancia y verás cuánto le toca a cada uno.</div>';
+  const qs = trQuienes(), yo = miUid();
+  const linea = qs && qs.length ? (qs.some((m) => m.uid === yo) ? money(r.porPersona) + ' cada uno · te deben ' + money(r.teDeben) : 'te deben ' + money(r.teDeben)) : r.n > 1 ? money(r.porPersona) + ' cada uno' : '';
+  return '<div class="tr-res"><div class="tr-res-l">' + trNum(r.km, 0) + ' km · ' + trNum(r.cant) + ' ' + trUnidadTxt(r.unidad) + (r.extra ? ' · peajes ' + money(r.extra) : '') + '</div><div class="tr-res-n tnum">' + money(r.coste) + '</div>' +
+    (linea ? '<div class="tr-res-d tnum">' + linea + '</div>' : '') + '</div>';
+}
+// Panel de precio como el de una gasolinera: cada cifra en su casilla; las que cambian giran
+function trPanelCifras(v) { return Number(v).toLocaleString(LOC(), { minimumFractionDigits: 3, maximumFractionDigits: 3 }).replace(/\./g, '').split(''); }
+function trPanelHtml() {
+  const pr = trPrecio(), p = TR_PRODS[FORM.prod], uC = p.u === 'l' ? 'l' : p.u, ds = trPanelCifras(pr.v);
+  return '<button type="button" class="tr-panel tappable' + (FORM.tecCampo === 'precio' ? ' editando' : '') + '" id="trPanel" aria-label="Precio: ' + trNum(pr.v, 3) + ' ' + sym() + ' por ' + uC + '. Toca para cambiarlo" ' + act('trTec', 'precio') + '>' +
+    '<span class="tr-panel-n"><b>' + escapeHtml(p.n) + '</b></span><span class="tr-panel-v" id="trPanelV">' + ds.map((d) => '<span class="tr-dig' + (d === ',' ? ' coma' : '') + '">' + d + '</span>').join('') + '</span><span class="tr-panel-u">' + sym() + '/' + uC + '</span></button>';
+}
+function trPanelPintar() {
+  const v = $('#trPanelV'); if (!v) return;
+  const nuevos = trPanelCifras(trPrecio().v), viejos = [...v.querySelectorAll('.tr-dig')].map((x) => x.textContent);
+  v.innerHTML = nuevos.map((d, i) => '<span class="tr-dig' + (d === ',' ? ' coma' : '') + (viejos[i] !== d && !S.sinAnim ? ' gira' : '') + '">' + d + '</span>').join('');
+}
+function trPrecioFuente() {
+  const pr = trPrecio(), prov = PROVINCIAS.find((x) => x[0] === FORM.provincia);
+  if (pr.fuente === 'tuyo') return 'Tu precio · <button type="button" class="link" ' + act('trPrecioHoy') + '>Usar el de hoy</button>';
+  if (pr.fuente === 'aprox') return TR_SIN_OFICIAL[FORM.prod] ? 'Media de los cargadores' : 'Precio orientativo';
+  return (pr.fuente === 'provincia' && prov ? 'Media de hoy en ' + escapeHtml(prov[1]) : 'Media de hoy en España') + (pr.fecha && pr.fecha !== todayISO() ? ' · ' + fechaCorta(pr.fecha) : '');
+}
+function trCampoHtml(campo, valor, ph, uni, aria) {
+  return '<button type="button" class="tr-campo tappable' + (FORM.tecCampo === campo ? ' editando' : '') + '" id="trC_' + campo + '" aria-label="' + aria + '" ' + act('trTec', campo) + '><span class="tr-campo-v tnum' + (valor ? '' : ' ph') + '">' + escapeHtml(valor || ph) + '</span><span class="tr-campo-u">' + uni + '</span></button>';
+}
+function trSugHtml(campo) {
+  const s = FORM.sug; if (!s || s.campo !== campo || !(s.lista || []).length) return '';
+  return '<div class="tr-sug" role="listbox" aria-label="Sitios encontrados">' + s.lista.map((x, i) => '<button type="button" role="option" class="tr-sug-o" ' + act('trSugUsar', campo + ':' + i) + '>' + ic('pin') + '<span><b>' + escapeHtml(x.n) + '</b>' + (x.s ? '<small>' + escapeHtml(x.s) + '</small>' : '') + '</span></button>').join('') + '</div>';
+}
+function trayHtmlV2() {
+  const F = FORM, t = trCfg(), p = TR_PRODS[F.prod], grupo = TR_GRUPOS.find((g) => g[0] === p.g), uC = p.u === 'l' ? 'l' : p.u, yo = miUid();
+  const cons = numCampo(F.consumo || '') || p.c;
+  const nivel = Math.abs(cons - p.c * 0.8) < 0.05 ? 'poco' : Math.abs(cons - p.c * 1.25) < 0.05 ? 'mucho' : Math.abs(cons - p.c) < 0.05 ? 'normal' : '';
+  const rapidos = t.guardados.length ? '<div class="chips tr-rep">' + t.guardados.map((g) => '<button type="button" class="chip tappable" ' + act('trUsar', g.id) + '>' + ic('repeat') + ' ' + escapeHtml(g.nombre) + ' · <b class="tnum">' + trNum(g.km * (g.vuelta ? 2 : 1), 0) + ' km</b></button>').join('') + '</div>' : '';
+  // Ruta: desde / hasta con opciones al escribir; los km se rellenan solos
+  const ruta = '<div class="card tr-card"><div class="tr-card-t">' + ic('pin') + ' Ruta</div>' +
+    '<div class="tr-ruta"><div class="tr-ruta-in"><div class="field"><input id="trDe" aria-label="Desde" type="text" maxlength="100" autocomplete="off" placeholder="Desde: pueblo, ciudad o calle" value="' + escapeHtml(F.de || '') + '" ' + onInput('trDe2') + '></div>' + trSugHtml('de') +
+    '<div class="field"><input id="trA" aria-label="Hasta" type="text" maxlength="100" autocomplete="off" placeholder="Hasta" value="' + escapeHtml(F.a || '') + '" ' + onInput('trA2') + '></div>' + trSugHtml('a') + '</div>' +
+    '<button type="button" class="tr-giro" aria-label="Dar la vuelta" ' + act('trGiro') + '>' + ic('swap') + '</button></div>' +
+    (F.rutaOk ? '<div class="tr-ruta-ok">' + ic('checkCircle') + '<span>' + F.rutaOk + '</span></div>' : F.distMsg ? '<div class="rec-hint tr-ruta-msg">' + F.distMsg + '</div>' : '') +
+    (F.buscando ? '<div class="rec-hint tr-ruta-msg">Calculando…</div>' : (F.de || '').trim() && (F.a || '').trim() && !F.rutaOk ? '<button type="button" class="btn ghost block tr-calc" ' + act('trDist') + '>' + ic('pin') + ' Calcular km</button>' : '') +
+    '<div class="tr-kmfila">' + trCampoHtml('km', F.km, '0', 'km', 'Kilómetros de ida') +
+    '<button type="button" class="chip tr-vuelta ' + (F.vuelta ? 'active' : '') + '" aria-pressed="' + !!F.vuelta + '" ' + act('trVuelta', F.vuelta ? 0 : 1) + '>' + ic('swap') + ' Ida y vuelta</button></div></div>';
+  // Coche: combustible en tarjetas, consumo en una fila y precio como en la gasolinera
+  const cartas = '<div class="tr-fuel" role="group" aria-label="Combustible">' + TR_GRUPOS.map(([g, n]) => { const x = TR_ICONOS[g] || ['coche2', '#888']; return '<button type="button" class="tr-fuel-o' + (p.g === g ? ' on' : '') + '" aria-pressed="' + (p.g === g) + '" style="--fc:' + x[1] + '" ' + act('trGrupo', g) + '><span class="tr-fuel-ic">' + ic(x[0]) + '</span><span>' + n + '</span></button>'; }).join('') + '</div>';
+  const tipos = grupo[2].length > 1 ? '<div class="chips tr-tipos">' + grupo[2].map(([k, n]) => '<button type="button" class="chip' + (F.prod === k ? ' active' : '') + '" ' + act('trProd', k) + '>' + escapeHtml(n) + '</button>').join('') + '</div>' : '';
+  const consumo = '<div class="tr-cons"><span class="tr-cons-l">Consumo</span><button type="button" class="btn ghost tr-pm" aria-label="Menos" ' + act('trConsPaso', -1) + '>−</button>' + trCampoHtml('cons', F.consumo || trNum(p.c), trNum(p.c), uC + '/100', 'Consumo cada 100 km') + '<button type="button" class="btn ghost tr-pm" aria-label="Más" ' + act('trConsPaso', 1) + '>+</button></div>' +
+    '<div class="tr-niv">' + [['poco', 'Poco'], ['normal', 'Normal'], ['mucho', 'Mucho']].map(([v, l]) => '<button type="button" class="link' + (nivel === v ? ' on' : '') + '" ' + act('trNivel', v) + '>' + l + '</button>').join('<span aria-hidden="true">·</span>') + '</div>';
+  const precio = trPanelHtml() + '<div class="tr-panel-f"><span id="trPrecioTxt">' + trPrecioFuente() + '</span>' +
+    (TR_SIN_OFICIAL[F.prod] ? '' : '<select id="trProv" class="tr-prov" aria-label="Provincia del precio" ' + onChange('trProv') + '><option value="">España</option>' + PROVINCIAS.map(([id, n]) => '<option value="' + id + '"' + (F.provincia === id ? ' selected' : '') + '>' + escapeHtml(n) + '</option>').join('') + '</select>') + '</div>';
+  const coche = '<div class="card tr-card"><div class="tr-card-t">' + ic('coche2') + ' Tu coche</div>' + cartas + tipos + consumo + precio + '</div>';
+  // Con quién: grupo o persona, y quién paga
+  const ds = trDests(), ms = trMiembros(F.dest);
+  const quien = ds.length ? '<div class="card tr-card"><div class="tr-card-t">' + ic('users') + ' ¿Con quién lo repartes?</div>' +
+    '<div class="cr-caras cv-con tr-con" role="group" aria-label="Con quién">' + ds.map((d) => '<button type="button" class="cr-cara cv-dest' + (F.dest === d.k ? ' on' : '') + '" aria-pressed="' + (F.dest === d.k) + '" ' + act('trDest', d.k) + '>' + destCaraHtml(d) + '<span>' + escapeHtml(d.label) + '</span></button>').join('') + '</div>' +
+    (ms.length ? '<div class="tr-sub">Pagan su parte</div><div class="cr-caras tr-van" role="group" aria-label="Quién paga">' + ms.map((m) => { const on = m.uid === yo ? F.yoPago !== false : (F.incl || {})[m.uid] !== false; return '<button type="button" class="cr-cara' + (on ? ' on' : '') + '" aria-pressed="' + on + '" ' + act('trVa', m.uid) + '>' + caraHtml(m.uid, m.nombre) + '<span>' + nombreCorto(m.nombre, m.uid === yo) + '</span></button>'; }).join('') + '</div>' +
+      '<div class="rec-hint">' + (F.yoPago !== false ? 'Tú también pagas tu parte.' : 'Tú pones el coche: no pagas tu parte.') + ' Toca una cara para quitarla.</div>' : '') +
+    (F.extraOn ? '<div class="tr-kmfila tr-extra"><span class="tr-cons-l">Peajes y parking</span>' + trCampoHtml('extra', F.extra, '0', sym(), 'Peajes y aparcamiento') + '<button type="button" class="tr-x" aria-label="Quitar peajes" ' + act('trExtra', 0) + '>' + ic('close') + '</button></div>'
+      : '<button type="button" class="link tr-link" ' + act('trExtra', 1) + '>' + ic('plus') + ' Peajes o parking</button>') + '</div>'
+    : '<div class="card tr-card tr-pers-f"><div class="tr-card-t">' + ic('users') + ' ¿Cuántos vais?</div><div class="tr-pers"><button type="button" class="btn ghost" aria-label="Uno menos" ' + act('trPers', -1) + '>−</button><b class="tnum" id="trPersN">' + (F.personas || 1) + '</b><button type="button" class="btn ghost" aria-label="Uno más" ' + act('trPers', 1) + '>+</button></div></div>';
+  const guardarTr = F.guardando ? '<div class="tr-guardar"><div class="field"><input id="trNombre" aria-label="Nombre del trayecto" type="text" maxlength="40" placeholder="Nombre (por ejemplo: Casa – golf)" value="' + escapeHtml(F.nombre || '') + '" ' + onInput('trNombre') + '></div><button type="button" class="btn accent" ' + act('trGuardarOk') + '>Guardar</button></div>'
+    : '<button type="button" class="link tr-guardar-l" ' + act('trGuardar') + '>' + ic('repeat') + ' Guardar este trayecto para repetirlo</button>';
+  const g = F.dest && F.dest.indexOf('g:') === 0 ? grupoDe(F.dest.slice(2)) : null, d0 = ds.find((d) => d.k === F.dest);
+  const btn = !ds.length ? '' : '<button class="btn accent block" ' + act('trRepartir') + (F.creando ? ' disabled' : '') + '>' + ic('users') + ' <span class="tr-btn-t">' + (F.creando ? 'Guardando…' : F.dest ? 'Guardar en ' + escapeHtml(g ? g.nombre : d0 ? d0.label : 'Juntos') : 'Elige con quién') + '</span></button>';
+  return '<div class="handle"></div><h2>Gasolina de un viaje</h2>' +
+    '<div class="tr-intro">' + infoSola('Repartes la gasolina que ya pagaste; no es un gasto nuevo.', 'Calculo lo que costó el viaje y lo repartes en Juntos. No sale de tu banco ni suma a tus gastos (el repostaje ya lo apuntaste): lo que te deben resta de tus gastos de gasolina y, cuando te lo pagan, entra en tu cuenta.') + '</div>' +
+    rapidos + ruta + coche + quien + guardarTr +
+    (F.tec ? tecladoHtml(F.tec) : '') +
+    '<div class="actions tr-acc"><div id="trRes">' + trResHtml2() + '</div>' + btn + '</div>';
+}
+function trRefrescar2() {
+  const r = $('#trRes'); if (r) r.innerHTML = trResHtml2();
+  const pt = $('#trPrecioTxt'); if (pt) pt.innerHTML = trPrecioFuente();
+  trPanelPintar();
+}
+// Teclado de la app para km, consumo, precio y peajes
+const TR_TEC = { km: ['km', 1], cons: ['consumo', 2], precio: ['precio', 3], extra: ['extra', 2] };
+function trTecAbrir(campo) {
+  const F = FORM, def = TR_TEC[campo]; if (!def) return;
+  const val = campo === 'precio' ? (F.precio || '') : (F[def[0]] || '');
+  F.tecCampo = campo;
+  F.tec = { on: true, txt: String(val).replace(/\./g, ''), reemplazar: true, sinNeg: true, tecla: 'hecho', dec: def[1], campo: 'trTecH',
+    alCambiar: (T) => { const F2 = FORM; if (!F2 || F2.kind !== 'trayecto') return; F2[def[0]] = T.txt;
+      if (campo === 'km') F2.rutaOk = '';
+      const el = $('#trC_' + campo); if (el) { const v = el.querySelector('.tr-campo-v'); v.textContent = T.txt || (campo === 'cons' ? trNum(TR_PRODS[F2.prod].c) : '0'); v.classList.toggle('ph', !T.txt); }
+      trRefrescar2(); } };
+  updateSheet(trayHtmlV2());
+  const el = $('#trC_' + campo) || $('#trPanel'); if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30);
+}
+let _trSugT = null;
+function trBuscarSitios(campo, txt) {
+  clearTimeout(_trSugT);
+  const F = FORM; if (!F || F.kind !== 'trayecto') return;
+  if ((txt || '').trim().length < 3 || !activosDisponible()) { if (F.sug && F.sug.campo === campo) { F.sug = null; trSugPintar(campo); } return; }
+  _trSugT = setTimeout(async () => {
+    let j; try { j = await trayectoApi('buscar', { texto: txt.trim() }); } catch (e) { j = null; }
+    const F2 = FORM; if (F2 !== F || (campo === 'de' ? F.de : F.a) !== txt) return;
+    F.sug = { campo, lista: (j && j.sitios) || [] }; trSugPintar(campo);
+  }, 350);
+}
+function trSugPintar(campo) {
+  const inp = $(campo === 'de' ? '#trDe' : '#trA'); if (!inp) return;
+  const f = inp.closest('.field'); let n = f.nextElementSibling; if (n && n.classList.contains('tr-sug')) n.remove();
+  const h = trSugHtml(campo); if (h) f.insertAdjacentHTML('afterend', h);
+}
+async function trDistAuto() {
+  const F = FORM; if (!F || F.kind !== 'trayecto' || F.buscando) return;
+  const de = (F.de || '').trim(), a = (F.a || '').trim(); if (!de || !a) return;
+  if (!activosDisponible()) { F.distMsg = trDistErr(''); return updateSheet(trayHtmlV2()); }
+  F.buscando = true; F.distMsg = ''; F.rutaOk = ''; updateSheet(trayHtmlV2());
+  let j; try { j = await trayectoApi('distancia', Object.assign({ de, a }, F.deC ? { deC: F.deC } : {}, F.aC ? { aC: F.aC } : {})); } catch (e) { j = { error: 'red' }; }
+  if (FORM !== F) return;
+  F.buscando = false;
+  if (j && num(j.km) > 0) {
+    F.km = trNum(j.km, 0).replace(/\./g, '');
+    F.rutaOk = escapeHtml((F.deN || j.desde || de).split(',')[0]) + ' → ' + escapeHtml((F.aN || j.hasta || a).split(',')[0]) + ' · <b class="tnum">' + trNum(j.km, 0) + ' km</b>';
+    F.ruta = ((F.deN || j.desde || '').split(',')[0] + ' – ' + (F.aN || j.hasta || '').split(',')[0]).slice(0, 60);
+    sentir('ok');
+  } else F.distMsg = trDistErr(j && j.error);
+  updateSheet(trayHtmlV2());
+}
+async function trRepartir() {
+  const F = FORM; if (!F || F.kind !== 'trayecto' || F.creando) return;
+  const r = trCalc2(); if (!r) { toast('Pon antes la distancia'); return trTecAbrir('km'); }
+  if (!F.dest) { sentir('aviso'); return toast('Elige con quién lo repartes'); }
+  const yo = miUid(), otros = Object.keys(r.reparto).filter((u) => u !== yo);
+  if (!otros.length) return toast('Elige al menos a alguien que pague su parte');
+  F.creando = true; updateSheet(trayHtmlV2());
+  try {
+    let grupoId = F.dest.slice(2);
+    if (F.dest.indexOf('u:') === 0) { const g = await accionGrupo(() => S.db.rpc('crear_directo', { p_user: grupoId })); if (!g || g === true) { F.creando = false; return updateSheet(trayHtmlV2()); } grupoId = g; }
+    const datos = { grupoId, fecha: todayISO(), tipo: 'Gasto', categoria: trCategoria(), subcategoria: null, descripcion: trDescripcion(), importe: r.coste, pagadoPor: yo, reparto: r.reparto, modo: 'importe' };
+    let c; try { c = await S.db.compartidos.crear(datos); } catch (e) { console.error(e); F.creando = false; updateSheet(trayHtmlV2()); return toast(errGrupo(e)); }
+    const rs = Object.assign({}, cfg().repartos || {}); rs[c.id] = 1; saveConfig({ repartos: rs });
+    compAplicarLocal(c); trRecordar(); if (cfg().ultimoCompartir !== 'g:' + grupoId) saveConfig({ ultimoCompartir: 'g:' + grupoId });
+    const volver = S._trGrupo && grupoDe(S._trGrupo) ? S._trGrupo : null; S._trGrupo = null;
+    render(); sentir('ok');
+    toast('Repartido: te deben ' + money(r.teDeben), { deshacer: async () => { try { await S.db.compartidos.borrar(c.id); compQuitarLocal(c.id); render(); } catch (e) { toast(errGrupo(e)); } } });
+    if (volver) abrirGrupo(volver); else closeSheet();
+  } finally { F.creando = false; }
+}
 function trCocheTxt() {
   const F = FORM, p = TR_PRODS[F.prod], uC = p.u === 'l' ? 'l' : p.u, cons = numCampo(F.consumo || '') || p.c, pr = trPrecio(), prov = PROVINCIAS.find((x) => x[0] === F.provincia);
   const fuente = pr.fuente === 'tuyo' ? 'tu precio' : pr.fuente === 'aprox' ? (TR_SIN_OFICIAL[F.prod] ? 'precio medio de los cargadores' : 'precio orientativo') : 'precio medio de hoy en ' + (pr.fuente === 'provincia' && prov ? escapeHtml(prov[1]) : 'España');
   return '<b>' + escapeHtml(p.n) + '</b><small><span class="tnum">' + trNum(cons) + ' ' + uC + '/100 km · ' + trNum(pr.v, 3) + ' ' + sym() + '/' + uC + '</span> · ' + fuente + '</small>';
 }
-function trRefrescar() { const r = $('#trRes'); if (r) r.innerHTML = trResHtml(); const p = $('#trPrecioTxt'); if (p) p.innerHTML = trPrecioTxt(); const c = $('#trCocheTxt'); if (c) c.innerHTML = trCocheTxt(); const i = $('#trPrecio'); if (i) i.placeholder = trNum(trPrecioAuto().v, 3) + ' (o pon el tuyo)'; }
+function trRefrescar() { if (trV2()) return trRefrescar2(); const r = $('#trRes'); if (r) r.innerHTML = trResHtml(); const p = $('#trPrecioTxt'); if (p) p.innerHTML = trPrecioTxt(); const c = $('#trCocheTxt'); if (c) c.innerHTML = trCocheTxt(); const i = $('#trPrecio'); if (i) i.placeholder = trNum(trPrecioAuto().v, 3) + ' (o pon el tuyo)'; }
 function trRepintar() { if (FORM && FORM.kind === 'trayecto') updateSheet(trayHtml()); }
 function trAbrir(g) {
   const t = trCfg(), prod = g && TR_PRODS[g.prod] ? g.prod : t.prod;
-  FORM = { kind: 'trayecto', cocheAbierto: !cfg().trayecto, modo: 'km', de: '', a: '', km: g ? String(g.km).replace('.', ',') : '', kmIni: g ? String(g.km).replace('.', ',') : '', vuelta: g ? !!g.vuelta : false, prod, consumo: g && g.consumo ? String(g.consumo).replace('.', ',') : t.consumo ? String(t.consumo).replace('.', ',') : '', precio: '', provincia: t.provincia, personas: 1 };
+  FORM = { kind: 'trayecto', cocheAbierto: !cfg().trayecto, modo: 'km', de: '', a: '', km: g ? String(g.km).replace('.', ',') : '', kmIni: g ? String(g.km).replace('.', ',') : '', vuelta: g ? !!g.vuelta : false, prod, consumo: g && g.consumo ? String(g.consumo).replace('.', ',') : t.consumo ? String(t.consumo).replace('.', ',') : '', precio: '', provincia: t.provincia, personas: 1, yoPago: true, incl: {}, dest: '' };
+  if (trV2()) { FORM.cocheAbierto = true; const ds = trDests(), ult = cfg().ultimoCompartir; FORM.dest = S._trGrupo && ds.some((d) => d.k === 'g:' + S._trGrupo) ? 'g:' + S._trGrupo : ult && ds.some((d) => d.k === ult) ? ult : ds.filter((d) => d.grupo).length === 1 ? ds.find((d) => d.grupo).k : ds.length === 1 ? ds[0].k : ''; if (g && g.de) Object.assign(FORM, { de: g.de, a: g.a, deC: g.deC || null, aC: g.aC || null, rutaOk: g.de && g.a ? escapeHtml(g.de) + ' → ' + escapeHtml(g.a) + ' · <b class="tnum">' + trNum(g.km, 0) + ' km</b>' : '' }); }
   if ($('#sheetBackdrop')) updateSheet(trayHtml()); else openSheet(trayHtml());
   trCargarPrecios();
 }
@@ -5549,6 +5728,7 @@ const VERSIONES = {
   apuntar: { txt: 'Apuntar un gasto', desde: '2026-11-28', cerrada: '2026-11-28', def: 0, variantes: [['v2', '¿De qué?'], ['antes', 'Antes']] }, // 28/11 (docs/53 B): un solo campo «¿De qué?», categorías con iconos y «Compartir» arriba; las pruebas antiguas fijan «antes» (apuntar 1)
   inversiones: { txt: 'Inversiones', desde: '2026-11-29', variantes: [['nueva', 'Nueva'], ['antes', 'Antes']] }, // 29/11 (docs/54): rentabilidad primero, reparto, filas con barra y «Ver detalle»; «Antes» = la pantalla de 28/11 (las pruebas antiguas fijan «antes»)
   informe: { txt: 'Informe', desde: '2026-11-28', variantes: [['nueva', 'Nuevo'], ['antes', 'Antes']] }, // 28/11 (docs/53 D): carita, asesor, 4 tarjetas con hojas visuales; «Antes» = el informe de texto
+  trayecto: { txt: 'Gasolina de un viaje', desde: '2026-12-08', cerrada: '2026-12-08', variantes: [['nueva', 'Repartir'], ['antes', 'Antes']] }, // 8/12: reparte la gasolina ya pagada (no es un gasto nuevo); «Antes» solo para las pruebas antiguas
   columnas: { txt: 'Importar: columnas', desde: '2026-12-07', cerrada: '2026-12-07', variantes: [['solas', 'Solas'], ['antes', 'Preguntar']] }, // 7/12: formato nuevo y claro → directo a la vista previa; «Preguntar» = «¿Qué es cada columna?» (solo para las pruebas antiguas)
   inicioEd: { txt: 'Editar Inicio', desde: '2026-11-28', variantes: [['nueva', 'Nueva'], ['antes', 'Antes']] }, // 28/11 (docs/53 E): editar en la propia pantalla, arrastrando; «Antes» = la hoja con lista
   balance: { txt: 'Mes cerrado', desde: '2026-10-29', variantes: [['nueva', 'Balance'], ['antes', 'Antes']] },
@@ -10281,7 +10461,7 @@ function flujosCompartidos() {
     if (c.tipo === 'Liquidación') {
       if (c.pagadoPor === yo) out.push({ fecha: c.fecha, creadoEn: ts, v: -num(c.importe), cuentaId: cuentaDeComp(c) });
       else if (c.reparto && c.reparto[yo] != null) out.push({ fecha: c.fecha, creadoEn: ts, v: num(c.reparto[yo]), cuentaId: cuentaDeComp(c) });
-    } else if (c.pagadoPor === yo && SIGNO_CUENTA[c.tipo]) out.push({ fecha: c.fecha, creadoEn: ts, v: num(c.importe) * SIGNO_CUENTA[c.tipo], cuentaId: cuentaDeComp(c) });
+    } else if (c.pagadoPor === yo && SIGNO_CUENTA[c.tipo] && !esReparto(c)) out.push({ fecha: c.fecha, creadoEn: ts, v: num(c.importe) * SIGNO_CUENTA[c.tipo], cuentaId: cuentaDeComp(c) });
   });
   return out;
 }
@@ -15795,6 +15975,24 @@ const H = {
     const z = $('#tuNada'); if (z) z.style.display = n ? 'none' : '';
   },
   trAbrir: () => { S._volverGrupo = null; S._trGrupo = null; verBadge('trayecto'); trAbrir(null); },
+  trTec: ([c]) => { const a = document.activeElement; if (a && a.blur && a.matches && a.matches('input,select')) a.blur(); trTecAbrir(c); },
+  trDe2: (_a, el) => { const F = FORM; F.de = el.value; F.deC = null; F.deN = ''; F.rutaOk = ''; F.ruta = ''; F.distMsg = ''; if (F.tec && F.tec.on) tecCerrar(); trBuscarSitios('de', el.value); },
+  trA2: (_a, el) => { const F = FORM; F.a = el.value; F.aC = null; F.aN = ''; F.rutaOk = ''; F.ruta = ''; F.distMsg = ''; if (F.tec && F.tec.on) tecCerrar(); trBuscarSitios('a', el.value); },
+  trSugUsar: ([k]) => {
+    const F = FORM, [campo, i] = String(k).split(':'), x = F && F.sug && F.sug.lista[Number(i)]; if (!x) return;
+    const txt = x.n + (x.s ? ', ' + x.s : '');
+    const pueblo = x.s ? x.s.split(',')[0] : x.n; // en la descripción y en lo guardado, el pueblo (nunca la calle)
+    if (campo === 'de') Object.assign(F, { de: txt, deC: x.c, deN: pueblo }); else Object.assign(F, { a: txt, aC: x.c, aN: pueblo });
+    F.sug = null; sentir('tic');
+    if (F.deC && F.aC) trDistAuto(); else { updateSheet(trayHtmlV2()); const sig = $(campo === 'de' ? '#trA' : '#trDe'); if (sig && !sig.value) sig.focus(); }
+  },
+  trGiro: () => { const F = FORM; [F.de, F.a] = [F.a || '', F.de || '']; [F.deC, F.aC] = [F.aC || null, F.deC || null]; [F.deN, F.aN] = [F.aN || '', F.deN || '']; if (F.rutaOk) F.rutaOk = F.rutaOk.replace(/^(.*?) → (.*?) · /, '$2 → $1 · '); F.sug = null; sentir('tic'); updateSheet(trayHtmlV2()); },
+  trConsPaso: ([d]) => { const F = FORM, p = TR_PRODS[F.prod], v = Math.max(0.5, Math.round(((numCampo(F.consumo || '') || p.c) + Number(d) * (p.u === 'kWh' ? 0.5 : 0.1)) * 10) / 10); F.consumo = trNum(v).replace(/\./g, ''); sentir('tic'); updateSheet(trayHtmlV2()); },
+  trDest: ([k]) => { const F = FORM; F.dest = F.dest === k ? '' : k; F.incl = {}; sentir('tic'); updateSheet(trayHtmlV2()); },
+  trVa: ([u]) => { const F = FORM; if (u === miUid()) F.yoPago = F.yoPago === false; else { F.incl = Object.assign({}, F.incl); F.incl[u] = F.incl[u] === false; } sentir('tic'); updateSheet(trayHtmlV2()); },
+  trExtra: ([v]) => { const F = FORM; F.extraOn = String(v) === '1'; if (!F.extraOn) { F.extra = ''; if (F.tecCampo === 'extra') tecCerrar(); updateSheet(trayHtmlV2()); } else trTecAbrir('extra'); },
+  trPrecioHoy: () => { FORM.precio = ''; if (FORM.tecCampo === 'precio') { FORM.tec.txt = ''; } trRefrescar2(); sentir('tic'); },
+  trRepartir: () => trRepartir(),
   trUsar: ([id]) => { const g = trCfg().guardados.find((x) => x.id === id); if (g) trAbrir(g); },
   trCoche: ([v]) => { FORM.cocheAbierto = String(v) === '1'; trRepintar(); },
   trProdSel: (_a, el) => H.trProd([el.value]),
@@ -15812,6 +16010,7 @@ const H = {
   trPers: ([d]) => { FORM.personas = Math.min(20, Math.max(1, (FORM.personas || 1) + Number(d))); const n = $('#trPersN'); if (n) n.textContent = FORM.personas; trRefrescar(); },
   trNombre: (_a, el) => { FORM.nombre = el.value; },
   trDist: async () => {
+    if (trV2()) return trDistAuto();
     const F = FORM; if (!F || F.kind !== 'trayecto' || F.buscando) return;
     const de = (F.de || '').trim(), a = (F.a || '').trim();
     if (!de || !a) { F.distMsg = 'Escribe de dónde sales y adónde vas.'; trRepintar(); return; }
@@ -15828,7 +16027,7 @@ const H = {
   trGuardarOk: () => {
     const F = FORM, nombre = (F.nombre || '').trim(), km = numCampo(F.km || '');
     if (!nombre) { toast('Ponle un nombre'); return; }
-    const t = trCfg(), g = { id: 't' + Date.now().toString(36), nombre: nombre.slice(0, 40), km, vuelta: !!F.vuelta, prod: F.prod, consumo: numCampo(F.consumo || '') || null };
+    const t = trCfg(), g = Object.assign({ id: 't' + Date.now().toString(36), nombre: nombre.slice(0, 40), km, vuelta: !!F.vuelta, prod: F.prod, consumo: numCampo(F.consumo || '') || null }, F.deC && F.aC && F.deN && F.aN ? { de: F.deN, a: F.aN, deC: F.deC, aC: F.aC } : {}); // con los pueblos (no las calles) si se eligieron de la lista
     const lista = [g].concat(t.guardados.filter((x) => normDesc(x.nombre) !== normDesc(nombre))).slice(0, 8);
     trRecordar({ guardados: lista }); F.guardando = false; F.nombre = ''; toast('Trayecto guardado'); trRepintar();
   },
