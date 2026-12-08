@@ -2,7 +2,8 @@
 //  · accion 'refrescar': si hoy aún no hay precios, los baja del Ministerio (Geoportal de carburantes, datos públicos)
 //    y guarda la mediana por provincia y la de España en la tabla pública «precios_carburante». Lo dispara la app al
 //    abrir la calculadora, así no hace falta ninguna tarea programada ni guardar claves en otro sitio.
-//  · accion 'distancia': km por carretera entre dos sitios con OpenRouteService. La clave va SOLO en el secreto
+//  · accion 'buscar': opciones de sitios mientras se escribe (España primero).
+//  · accion 'distancia': km por carretera entre dos sitios con OpenRouteService (api.heigit.org). La clave va SOLO en el secreto
 //    ORS_KEY de Supabase. Las direcciones no se guardan en ningún sitio.
 // Solo responde a usuarios con sesión iniciada.
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -71,27 +72,53 @@ async function refrescar() {
   return { ok: true, fecha, filas: filas.length };
 }
 
-async function distancia(de: string, a: string) {
-  const key = (Deno.env.get('ORS_KEY') || '').trim(); // por si se pegó con un espacio o un salto de línea
-  if (!key) { console.log('trayecto sin ORS_KEY'); return { error: 'sin_clave' }; }
-  const geo = async (txt: string) => {
-    const r = await getJson('https://api.openrouteservice.org/geocode/search?size=1&text=' + encodeURIComponent(txt), { headers: { Authorization: key } });
+// 8/12: OpenRouteService se mudó a api.heigit.org (las direcciones antiguas de búsqueda dan 410). Con la misma clave.
+// Si su buscador falla, se prueba Nominatim (OpenStreetMap, uso ligero) y, para la ruta, OSRM.
+const HEIGIT = 'https://api.heigit.org';
+type Sitio = { c: [number, number]; label: string; sub: string };
+const etiqueta = (p: any): Sitio['sub'] => [p?.locality || p?.county, p?.region].filter((x: any, i: number, a: any[]) => x && a.indexOf(x) === i).join(', ').slice(0, 80);
+const deFeature = (f: any): Sitio => ({ c: f.geometry.coordinates, label: String(f.properties?.name || f.properties?.label || '').slice(0, 70), sub: etiqueta(f.properties) });
+async function pelias(tipo: 'search' | 'autocomplete', txt: string, n: number, key: string): Promise<Sitio[] | null> {
+  const r = await getJson(HEIGIT + '/pelias/v1/' + tipo + '?size=' + n + '&boundary.country=ES&lang=es&text=' + encodeURIComponent(txt), { headers: { Authorization: key } }, 12000);
+  if (r.status === 429) throw new Error('limite');
+  if (r.status === 401 || r.status === 403) { console.log('trayecto pelias clave', r.status); return null; }
+  if (!r.ok) { console.log('trayecto pelias', tipo, r.status); return null; }
+  return (r.data?.features || []).filter((f: any) => f?.geometry?.coordinates).map(deFeature);
+}
+async function nominatim(txt: string, n: number): Promise<Sitio[]> {
+  const r = await getJson('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&accept-language=es&countrycodes=es&limit=' + n + '&q=' + encodeURIComponent(txt), { headers: { 'User-Agent': 'PalomApp/1.0 (https://palomapp.es)' } }, 12000);
+  if (!r.ok) { console.log('trayecto nominatim', r.status); return []; }
+  return (r.data || []).map((x: any) => { const ad = x.address || {}; const nom = String(x.name || x.display_name || '').split(',')[0];
+    return { c: [Number(x.lon), Number(x.lat)] as [number, number], label: nom.slice(0, 70), sub: [ad.city || ad.town || ad.village || ad.municipality, ad.province || ad.state].filter((v: any, i: number, a: any[]) => v && v !== nom && a.indexOf(v) === i).join(', ').slice(0, 80) }; });
+}
+async function buscar(txt: string, n: number, auto: boolean): Promise<Sitio[]> {
+  const key = (Deno.env.get('ORS_KEY') || '').trim();
+  let r: Sitio[] | null = null;
+  if (key) r = await pelias(auto ? 'autocomplete' : 'search', txt, n, key);
+  if (!r || !r.length) r = await nominatim(txt, n);
+  return r;
+}
+async function ruta(p1: [number, number], p2: [number, number]): Promise<number | null> {
+  const key = (Deno.env.get('ORS_KEY') || '').trim();
+  if (key) {
+    const r = await getJson(HEIGIT + '/openrouteservice/v2/directions/driving-car', { method: 'POST', headers: { Authorization: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ coordinates: [p1, p2] }) }, 15000);
     if (r.status === 429) throw new Error('limite');
-    if (r.status === 401 || r.status === 403) throw new Error('clave_mala');
-    if (!r.ok) console.log('trayecto geocode', r.status);
-    const f = r.data?.features?.[0]; return f ? { c: f.geometry.coordinates, label: String(f.properties?.locality || f.properties?.name || '').slice(0, 60) } : null;
-  };
+    const m = r.data?.routes?.[0]?.summary?.distance; if (m > 0) return m;
+    console.log('trayecto ruta heigit', r.status);
+  }
+  const o = await getJson('https://router.project-osrm.org/route/v1/driving/' + p1.join(',') + ';' + p2.join(',') + '?overview=false', {}, 15000);
+  const m = o.data?.routes?.[0]?.distance; if (m > 0) return m;
+  console.log('trayecto ruta osrm', o.status); return null;
+}
+const coord = (x: any): [number, number] | null => Array.isArray(x) && x.length === 2 && x.every((v: any) => typeof v === 'number' && isFinite(v)) && Math.abs(x[0]) <= 180 && Math.abs(x[1]) <= 90 ? [x[0], x[1]] : null;
+async function distancia(de: string, a: string, cDe: [number, number] | null, cA: [number, number] | null) {
   try {
-    const p1 = await geo(de); if (!p1) return { error: 'no_encontrado_de' };
-    const p2 = await geo(a); if (!p2) return { error: 'no_encontrado_a' };
-    const r = await getJson('https://api.openrouteservice.org/v2/directions/driving-car', { method: 'POST', headers: { Authorization: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ coordinates: [p1.c, p2.c] }) });
-    if (r.status === 429) return { error: 'limite' };
-    if (r.status === 401 || r.status === 403) return { error: 'clave_mala' };
-    if (!r.ok) console.log('trayecto ruta', r.status);
-    const m = r.data?.routes?.[0]?.summary?.distance;
-    if (!(m > 0)) return { error: 'sin_ruta' };
-    return { km: Math.round(m / 100) / 10, desde: p1.label, hasta: p2.label };
-  } catch (e) { const m = (e as Error).message; if (m !== 'limite' && m !== 'clave_mala') console.log('trayecto red', m); return { error: m === 'limite' || m === 'clave_mala' ? m : 'red' }; }
+    const p1 = cDe ? { c: cDe, label: de, sub: '' } : (await buscar(de, 1, false))[0]; if (!p1) return { error: 'no_encontrado_de' };
+    const p2 = cA ? { c: cA, label: a, sub: '' } : (await buscar(a, 1, false))[0]; if (!p2) return { error: 'no_encontrado_a' };
+    const m = await ruta(p1.c, p2.c);
+    if (!(m && m > 0)) return { error: 'sin_ruta' };
+    return { km: Math.round(m / 100) / 10, desde: p1.label + (p1.sub ? ', ' + p1.sub : ''), hasta: p2.label + (p2.sub ? ', ' + p2.sub : '') };
+  } catch (e) { const m = (e as Error).message; if (m !== 'limite') console.log('trayecto red', m); return { error: m === 'limite' ? m : 'red' }; }
 }
 
 Deno.serve(async (req) => {
@@ -102,7 +129,12 @@ Deno.serve(async (req) => {
   if (b.accion === 'distancia') {
     const de = String(b.de || '').trim().slice(0, 120), a = String(b.a || '').trim().slice(0, 120);
     if (!de || !a) return json({ error: 'faltan' }, 400);
-    return json(await distancia(de, a));
+    return json(await distancia(de, a, coord(b.deC), coord(b.aC)));
+  }
+  if (b.accion === 'buscar') { // opciones mientras se escribe (no se guarda nada)
+    const t = String(b.texto || '').trim().slice(0, 100); if (t.length < 3) return json({ sitios: [] });
+    try { return json({ sitios: (await buscar(t, 6, true)).map((x) => ({ n: x.label, s: x.sub, c: x.c })) }); }
+    catch { return json({ error: 'limite' }); }
   }
   return json({ error: 'accion' }, 400);
 });
