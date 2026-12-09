@@ -10,6 +10,7 @@ import { Share } from '@capacitor/share';
 import { registerPlugin } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { PushNotifications } from '@capacitor/push-notifications';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 const { crearBloqueo } = require('./bloqueo.js');
 const { crearWidgetsIos, searchDeEnlace } = require('./widgets-ios.js');
 
@@ -17,6 +18,17 @@ if (Capacitor.isNativePlatform()) {
   document.documentElement.classList.add('nativo');
   const N = (window.__nativo = { android: Capacitor.getPlatform() === 'android', ios: Capacitor.getPlatform() === 'ios', huella: false });
 
+  // 9/12: vibración nativa (Taptic Engine en iPhone, vibrador en Android). La web de dentro llama a window.__nativo.sentir(k)
+  // con el mismo nombre que usa sentir() en app.js; sin esto en iPhone no vibraba nada y en Android los toques eran demasiado cortos.
+  N.sentir = (k) => {
+    try {
+      if (k === 'ok' || k === 'hito' || k === 'paz') return Haptics.notification({ type: NotificationType.Success }).catch(() => {});
+      if (k === 'aviso') return Haptics.notification({ type: NotificationType.Warning }).catch(() => {});
+      if (k === 'borrar') return Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
+      if (k === 'tic') return Haptics.selectionStart().then(() => Haptics.selectionChanged()).then(() => Haptics.selectionEnd()).catch(() => {});
+      return Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+    } catch (e) { /* sin vibración */ }
+  };
   // Barra de estado: iconos oscuros en claro y claros en oscuro, también si el usuario fuerza el tema en Tú
   const oscuro = () => { const t = document.documentElement.getAttribute('data-theme'); return t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches; };
   const pintarBarra = () => { StatusBar.setStyle({ style: oscuro() ? Style.Dark : Style.Light }).catch(() => {}); };

@@ -64,7 +64,7 @@ const clics = (raiz) => [...raiz.querySelectorAll('[data-click]')].map((b) => b.
   }
   // la versión anterior sigue en «Antes»
   const e = makeEnv({ version: { tu: 0 }, cfg: JSON.parse(JSON.stringify(base)) }); await sleep(120); const A = e.w.__APP__;
-  ok(A.VERSIONES.tu.variantes.map((v) => v[0]).join() === 'nueva,v2,antes' && !A.VERSIONES.tu.cerrada, 'VERSIONES.tu: nueva, «Antes» (22/10) y la primera; con el botón «Antes» para comparar');
+  ok(A.VERSIONES.tu.variantes.map((v) => v[0]).join() === 'nueva,v2,antes' && !!A.VERSIONES.tu.cerrada, 'VERSIONES.tu: nueva, «Antes» (22/10) y la primera; cerrada (9/12: solo la nueva, sin botón «Antes»)');
   A.S.verAnterior = { tu: 1 }; A.H.goTab(['tu']); await sleep(20);
   ok(!!e.doc.querySelector('#content .tu-mas-btn') && !e.doc.querySelector('#content .tu3-cat'), 'con «Antes» se ve Tú de 22/10');
   console.log(fails ? fails + ' FALLOS' : 'TODO BIEN'); process.exit(fails ? 1 : 0);
