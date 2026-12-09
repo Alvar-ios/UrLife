@@ -1,0 +1,54 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:B;src:url(file:///home/claude/urlife/fonts/bricolage-grotesque.woff2)}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0b0b12;font-family:B,system-ui}
+#bg{position:absolute;inset:0;background:radial-gradient(900px 700px at 50% 30%,#232a5c 0%,rgba(22,32,90,0) 70%),linear-gradient(170deg,#1a1d33,#07070b)}
+#halo{position:absolute;left:50%;top:58%;width:1200px;height:1200px;margin:-600px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,201,60,.16),rgba(255,201,60,0));}
+#tel{position:absolute;left:50%;top:300px;transform:translateX(-50%);width:770px;height:1418px;border-radius:84px;background:#000;box-shadow:0 0 0 10px #2a2b36,0 0 0 12px #444657,0 40px 120px rgba(0,0,0,.6)}
+#scr{position:absolute;left:24px;top:24px;width:722px;height:1370px;border-radius:62px;overflow:hidden;background:#111}
+#scr iframe{position:absolute;left:0;top:0;width:390px;height:739.6px;border:0;transform:scale(1.8513);transform-origin:0 0}
+#cap{z-index:5;position:absolute;left:60px;right:60px;top:40px;height:240px;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-weight:700;font-size:76px;line-height:1.02;letter-spacing:-1.5px}
+#cap em{font-style:normal;color:#FFC93C}
+#sub{z-index:5;position:absolute;left:60px;right:60px;top:1745px;display:flex;justify-content:center}
+#sub span{background:rgba(10,10,16,.86);color:#fff;font-size:44px;font-weight:600;padding:16px 30px;border-radius:26px;text-align:center;line-height:1.18;box-shadow:0 10px 40px rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.08)}
+#sub span:empty{display:none}
+#over{position:absolute;inset:0;pointer-events:none}
+
+#cap .c{display:block;animation:capIn .45s cubic-bezier(.2,.8,.2,1) both}
+#cap .c.fuera{animation:capOut .25s ease-in both}
+@keyframes capIn{from{opacity:0;transform:translateY(30px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes capOut{to{opacity:0;transform:translateY(-20px)}}
+#cap small{display:block;font-size:30px;font-weight:500;color:#b9bdd6;letter-spacing:0;margin-top:14px}
+#sub span.pop{animation:subIn .22s ease-out both}
+@keyframes subIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.noti{position:absolute;left:195px;width:690px;top:250px;display:flex;gap:22px;align-items:center;padding:24px 26px;border-radius:40px;background:rgba(48,48,58,.92);backdrop-filter:blur(20px);box-shadow:0 20px 60px rgba(0,0,0,.5);color:#fff;transition:transform .55s cubic-bezier(.2,.9,.25,1.1),opacity .4s;transform:translateY(-140px);opacity:0}
+.noti.on{transform:translateY(110px);opacity:1}
+.noti .ic{width:84px;height:84px;border-radius:20px;background:linear-gradient(135deg,#1f7a5a,#0d3f2e);display:flex;align-items:center;justify-content:center;flex:none;font-size:40px;font-weight:800;color:#fff}
+.noti b{display:block;font-size:30px;margin-bottom:4px}.noti p{margin:0;font-size:30px;color:#e6e6ee;line-height:1.2}.noti i{font-style:normal;color:#aaa;font-size:24px;float:right}
+.tk{position:absolute;left:290px;top:520px;width:500px;padding:40px 40px 60px;background:#fbfaf6;color:#222;font-family:"Courier New",monospace;font-size:26px;line-height:1.5;box-shadow:0 30px 80px rgba(0,0,0,.6);transform:translateY(1500px) rotate(-6deg);transition:transform .7s cubic-bezier(.2,.9,.25,1),opacity .35s;clip-path:polygon(0 0,100% 0,100% 97%,95% 100%,90% 97%,85% 100%,80% 97%,75% 100%,70% 97%,65% 100%,60% 97%,55% 100%,50% 97%,45% 100%,40% 97%,35% 100%,30% 97%,25% 100%,20% 97%,15% 100%,10% 97%,5% 100%,0 97%)}
+.tk.on{transform:translateY(0) rotate(-3deg)}.tk.va{transform:translateY(200px) scale(.2) rotate(0);opacity:0}
+.tk h4{margin:0 0 18px;text-align:center;font-size:30px}.tk .l{display:flex;justify-content:space-between}.tk .t{border-top:2px dashed #999;margin-top:14px;padding-top:12px;font-weight:700;font-size:32px}
+.flash{position:absolute;left:179px;top:324px;width:722px;height:1370px;border-radius:62px;background:#fff;opacity:0;pointer-events:none}
+.flash.on{animation:fl .45s ease-out}@keyframes fl{0%{opacity:.9}100%{opacity:0}}
+.foco{position:absolute;left:280px;top:1180px;width:520px;height:520px;border:6px solid rgba(255,255,255,.9);border-radius:40px;opacity:0;transition:opacity .2s}
+.burbuja{position:absolute;left:150px;width:780px;top:560px;background:#1f2c33;border-radius:36px;padding:34px 38px;color:#e9edef;font-size:31px;line-height:1.35;box-shadow:0 30px 80px rgba(0,0,0,.6);transform:translateY(80px) scale(.9);opacity:0;transition:transform .5s cubic-bezier(.2,.9,.25,1.1),opacity .35s;white-space:pre-line}
+.burbuja.on{transform:none;opacity:1}.burbuja .cab{display:flex;align-items:center;gap:18px;margin-bottom:18px;font-weight:700;font-size:32px;color:#fff}.burbuja .cab span{width:64px;height:64px;border-radius:50%;background:#7c5cff;display:flex;align-items:center;justify-content:center;font-size:30px}
+.burbuja .msg{background:#005c4b;border-radius:24px 24px 6px 24px;padding:22px 26px}
+</style></head><body><div id="bg"></div><div id="halo"></div><div id="cap"></div>
+<div id="tel"><div id="scr"><iframe id="app" src="file:///home/claude/urlife/index.html"></iframe></div></div>
+<div id="sub"><span></span></div><div id="over"></div><script>
+window.ESC={
+ cap(html,small){const c=document.querySelector('#cap');const old=c.querySelector('.c');if(old){old.classList.add('fuera');setTimeout(()=>old.remove(),250);}
+  if(!html)return;const d=document.createElement('span');d.className='c';d.innerHTML=html+(small?'<small>'+small+'</small>':'');setTimeout(()=>c.appendChild(d),old?180:0);},
+ sub(t){const s=document.querySelector('#sub span');s.classList.remove('pop');void s.offsetWidth;s.textContent=t||'';if(t)s.classList.add('pop');},
+ noti(tit,txt){let n=document.querySelector('.noti');if(!n){n=document.createElement('div');n.className='noti';document.querySelector('#over').appendChild(n);}
+  n.innerHTML='<div class="ic">€</div><div style="flex:1"><b>Tu banco <i>ahora</i></b><p>'+txt+'</p></div>';setTimeout(()=>n.classList.add('on'),30);},
+ notiFuera(){const n=document.querySelector('.noti');if(n)n.classList.remove('on');},
+ ticket(lineas,total){const t=document.createElement('div');t.className='tk';t.innerHTML='<h4>SUPERMERCADO<br>DEL BARRIO</h4>'+lineas.map(l=>'<div class="l"><span>'+l[0]+'</span><span>'+l[1]+'</span></div>').join('')+'<div class="l t"><span>TOTAL</span><span>'+total+'</span></div>';document.querySelector('#over').appendChild(t);setTimeout(()=>t.classList.add('on'),30);},
+ flash(){let f=document.querySelector('.flash');if(!f){f=document.createElement('div');f.className='flash';document.querySelector('#over').appendChild(f);}f.classList.remove('on');void f.offsetWidth;f.classList.add('on');},
+ ticketFuera(){const t=document.querySelector('.tk');if(t){t.classList.add('va');setTimeout(()=>t.remove(),700);}},
+ burbuja(quien,txt){let b=document.querySelector('.burbuja');if(!b){b=document.createElement('div');b.className='burbuja';document.querySelector('#over').appendChild(b);}
+  b.innerHTML='<div class="cab"><span>'+quien.replace('Para ','')[0]+'</span>'+quien+'</div><div class="msg"></div>';b.querySelector('.msg').textContent=txt;setTimeout(()=>b.classList.add('on'),30);},
+ zoom(k,y){const t=document.querySelector('#tel');t.style.transition='transform .9s cubic-bezier(.3,.8,.25,1)';t.style.transformOrigin='50% 0';t.style.transform='translateX(-50%) translateY('+(y||0)+'px) scale('+k+')';},
+ burbujaFuera(){const b=document.querySelector('.burbuja');if(b)b.classList.remove('on');},
+};
+</script></body></html>

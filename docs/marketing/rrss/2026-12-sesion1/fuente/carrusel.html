@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:B;src:url(file:///home/claude/urlife/fonts/bricolage-grotesque.woff2)}
+html,body{margin:0;width:1080px;height:1350px;overflow:hidden;background:#0b0b12;font-family:B,system-ui;color:#fff}
+#bg{position:absolute;inset:0;background:radial-gradient(900px 700px at 70% 20%,#262d66 0%,rgba(22,32,90,0) 70%),linear-gradient(165deg,#1a1d33,#07070b)}
+#halo{position:absolute;left:50%;top:85%;width:1100px;height:1100px;margin:-550px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,201,60,.14),rgba(255,201,60,0))}
+#marca{position:absolute;left:70px;top:58px;display:flex;align-items:center;gap:14px;font-weight:700;font-size:34px;letter-spacing:-.5px}
+#marca svg{width:62px;height:62px}
+#num{position:absolute;right:70px;top:62px;font-size:28px;font-weight:600;color:#c8cbe0;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.1);padding:8px 20px;border-radius:30px}
+#tit{position:absolute;left:70px;right:70px;top:160px;font-weight:700;font-size:78px;line-height:1.02;letter-spacing:-2px}
+#tit em{font-style:normal;color:#FFC93C}
+#tit .k{display:inline-flex;width:84px;height:84px;border-radius:24px;background:#FFC93C;color:#16205A;align-items:center;justify-content:center;font-size:56px;margin-right:22px;vertical-align:-10px;letter-spacing:0}
+#txt{position:absolute;left:70px;right:70px;font-size:36px;line-height:1.3;color:#c8cbe0;font-weight:500}
+#tel{position:absolute;left:50%;transform:translateX(-50%) rotate(var(--rot,0deg));width:594px;height:1084px;border-radius:70px;background:#000;box-shadow:0 0 0 9px #2a2b36,0 0 0 11px #444657,0 40px 120px rgba(0,0,0,.6)}
+#scr{position:absolute;left:20px;top:20px;width:554px;height:1044px;border-radius:52px;overflow:hidden;background:#111}
+#scr iframe{position:absolute;left:0;top:0;width:390px;height:735px;border:0;transform:scale(1.4205);transform-origin:0 0}
+#libre{position:absolute;inset:0}
+#desliza{position:absolute;right:70px;bottom:60px;font-size:30px;font-weight:600;color:#FFC93C;display:none}
+.noti{position:absolute;display:flex;gap:18px;align-items:center;padding:20px 22px;border-radius:32px;background:rgba(48,48,58,.95);box-shadow:0 20px 60px rgba(0,0,0,.5);color:#fff;width:600px}
+.noti .ic{width:68px;height:68px;border-radius:17px;background:linear-gradient(135deg,#7c5cff,#4b2fd1);display:flex;align-items:center;justify-content:center;flex:none;font-size:34px;font-weight:800}
+.noti b{display:block;font-size:26px;margin-bottom:3px}.noti p{margin:0;font-size:26px;color:#e6e6ee;line-height:1.2}.noti i{font-style:normal;color:#aaa;font-size:22px;float:right}
+.burbuja{position:absolute;background:#1f2c33;border-radius:30px;padding:26px 30px;color:#e9edef;font-size:27px;line-height:1.35;box-shadow:0 30px 80px rgba(0,0,0,.6);width:620px}
+.burbuja .msg{background:#005c4b;border-radius:22px 22px 6px 22px;padding:20px 24px}
+.burbuja .cab{font-weight:700;font-size:28px;margin-bottom:14px;color:#fff}
+</style></head><body><div id="bg"></div><div id="halo"></div>
+<div id="marca"></div><div id="num"></div><div id="tit"></div><div id="txt"></div>
+<div id="tel"><div id="scr"><iframe id="app" src="file:///home/claude/urlife/index.html"></iframe></div></div>
+<div id="libre"></div><div id="desliza">Desliza →</div>
+<script>
+const LOGO='<svg viewBox="0 0 512 512"><g transform="translate(256 256) scale(.82) translate(-256 -290)"><path d="M84 238 Q112 202 172 198 Q224 196 256 246 Q288 196 340 194 Q402 194 430 214" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round"/><circle cx="256" cy="334" r="48" fill="#FFC93C"/></g></svg>';
+document.querySelector('#marca').innerHTML=LOGO+'PalomApp';
+window.SL={set(o){
+  document.querySelector('#num').textContent=o.n?o.n+'/'+o.total:'';document.querySelector('#num').style.display=o.n?'':'none';
+  const t=document.querySelector('#tit');t.innerHTML=o.tit||'';if(o.titTop)t.style.top=o.titTop+'px';else t.style.top='160px';if(o.titSize)t.style.fontSize=o.titSize+'px';else t.style.fontSize='78px';
+  const x=document.querySelector('#txt');x.innerHTML=o.txt||'';x.style.top=(t.offsetTop+t.offsetHeight+28)+'px';
+  const tel=document.querySelector('#tel');tel.style.display=o.tel===false?'none':'';const top=o.telTop||(x.offsetTop+(o.txt?x.offsetHeight:0)+60);tel.style.top=top+'px';tel.style.setProperty('--rot',(o.rot||0)+'deg');
+  document.querySelector('#libre').innerHTML=o.libre||'';document.querySelector('#desliza').style.display=o.desliza?'block':'none';
+  return {telTop:top};
+}};
+</script></body></html>
