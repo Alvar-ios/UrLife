@@ -3946,3 +3946,5 @@ html[data-look="nuevo"] .bk-fila-t { flex: 1; min-width: 0; display: flex; flex-
 html[data-look="nuevo"] .bk-fila-t b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 html[data-look="nuevo"] .bk-fila-t small { color: var(--muted); font-size: 12.5px; }
 html[data-look="nuevo"] .bk-fila > b { white-space: nowrap; }
+/* 9/12 · Animaciones de entrada ya vistas en esta visita: salen quietas al repintar (noRepetirIntro en app.js) */
+html[data-look="nuevo"] .ya-intro, html[data-look="nuevo"] .ya-intro .ic, html[data-look="nuevo"] .ya-intro svg { animation: none !important; }

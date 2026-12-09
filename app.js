@@ -333,15 +333,17 @@ function reduceMotion() { try { return !window.matchMedia || window.matchMedia('
 /* ---- Sensaciones: vibración y sonido (se activan o no en Tú → Aspecto y sensaciones) ---- */
 function vibraOn() { return lsGet('vibra') !== '0'; }
 function sonidoOn() { return lsGet('sonido') !== '0'; }
-function vibrar(p) { try { if (vibraOn() && navigator.vibrate && !reduceMotion()) navigator.vibrate(p); } catch (e) { /* sin vibración */ } }
+// 9/12: la vibración ya no depende de «reducir movimiento» (eso es para lo que se mueve en pantalla, y en iPhone mucha gente lo tiene puesto)
+// y los toques duran al menos 15 ms: con 4-6 ms muchos Android no llegan a mover el motor. En la app, vibración nativa (window.__nativo.sentir).
+function vibrar(p) { try { if (!vibraOn()) return; if (window.__nativo && window.__nativo.sentir) return window.__nativo.sentir('tic'); if (navigator.vibrate) navigator.vibrate(Math.max(15, Number(p) || 0)); } catch (e) { /* sin vibración */ } }
 // v: patrón de vibración; s: notas [frecuencia Hz, inicio s, duración s, volumen] (sonidos suaves, sintetizados: no hay archivos)
 const SENS = {
-  toque: { v: 6 }, tic: { v: 4 },
-  ok: { v: 10, s: [[659, 0, .1, .06], [880, .075, .17, .06]] },
-  aviso: { v: [18, 50, 18], s: [[311, 0, .11, .05], [233, .09, .2, .05]] },
-  borrar: { v: [10, 30, 10], s: [[440, 0, .07, .045], [294, .06, .14, .045]] },
-  hito: { v: [12, 40, 12, 40, 24], s: [[523, 0, .12, .07], [659, .09, .12, .07], [784, .18, .12, .07], [1047, .27, .38, .07]] },
-  paz: { v: [10, 60, 16], s: [[587, 0, .12, .06], [880, .1, .34, .06]] },
+  toque: { v: 18 }, tic: { v: 15 },
+  ok: { v: 25, s: [[659, 0, .1, .06], [880, .075, .17, .06]] },
+  aviso: { v: [30, 60, 30], s: [[311, 0, .11, .05], [233, .09, .2, .05]] },
+  borrar: { v: [20, 40, 20], s: [[440, 0, .07, .045], [294, .06, .14, .045]] },
+  hito: { v: [20, 50, 20, 50, 40], s: [[523, 0, .12, .07], [659, .09, .12, .07], [784, .18, .12, .07], [1047, .27, .38, .07]] },
+  paz: { v: [20, 60, 30], s: [[587, 0, .12, .06], [880, .1, .34, .06]] },
 };
 let _ac = null;
 function audioCtx() {
@@ -366,7 +368,7 @@ function iosToque() {
 function sentir(k, forzar) {
   const d = SENS[k]; if (!d) return;
   try {
-    if (vibraOn() && (forzar || !reduceMotion())) { if (navigator.vibrate) navigator.vibrate(d.v); else iosToque(); }
+    if (vibraOn()) { if (window.__nativo && window.__nativo.sentir) window.__nativo.sentir(k); else if (navigator.vibrate) navigator.vibrate(d.v); else iosToque(); }
     if (sonidoOn() && d.s) { const ac = audioCtx(); if (ac) { const t = ac.currentTime + 0.01; d.s.forEach((n) => tono(ac, n[0], t + n[1], n[2], n[3])); } }
   } catch (e) { /* sin sensaciones */ }
 }
@@ -438,6 +440,21 @@ function revelarAlVer(raiz, visitaNueva) {
     ents.forEach((e) => { if (!e.isIntersecting) return; const el = e.target; _io.unobserve(el); _vistos[el.getAttribute('data-vak')] = 1; el.style.animationDelay = (n++ * 70) + 'ms'; el.classList.add('visto'); });
   }, { threshold: 0.2, rootMargin: '0px 0px -90px 0px' });
   pend.forEach((el) => _io.observe(el));
+}
+/* 9/12 · Animaciones de entrada que solo se ven una vez por visita (petición del dueño: al tocar cualquier botón la pantalla se
+   repinta entera y los aros, tiras y etiquetas volvían a animarse). Cada pieza se recuerda por su sitio y lo que enseña: si al repintar
+   enseña lo mismo, sale ya quieta (clase .ya-intro); si cambia lo que enseña (otro mes, otra cifra) o entras de nuevo en la pantalla, se anima.
+   Si añades una animación de entrada nueva, apúntala aquí. */
+const INTRO = ['.ins-aro-v', '.gc-tira i', '.gc-sub-arco', '.gc-ficha', '.jb-paz .jb-ic svg', '.dm-ola', '.tr-cero', '.badge-new', '.anillo-v.crece', '.dm-liq.sube', '.bv-sello', '.bv-avs.montado .avatar'];
+const _intro = { cont: { pag: '', set: new Set() }, hoja: { pag: '', set: new Set() } };
+function introFirma(el) { return (el.getAttribute('style') || '') + '|' + (el.getAttribute('stroke-dasharray') || '') + '|' + (el.getAttribute('d') || '').slice(0, 60) + '|' + (el.textContent || '').trim().slice(0, 40); }
+function noRepetirIntro(raiz, donde, pag, nueva) {
+  if (!raiz) return; const m = _intro[donde];
+  if (nueva || m.pag !== pag) { m.set = new Set(); m.pag = pag; }
+  INTRO.forEach((sel, g) => raiz.querySelectorAll(sel).forEach((el, i) => {
+    const k = g + ':' + i + ':' + introFirma(el);
+    if (m.set.has(k)) el.classList.add('ya-intro'); else m.set.add(k);
+  }));
 }
 // Gráficos dibujados con SMIL: arrancan cuando el gráfico se ve
 function iniciarReveladas(raiz) {
@@ -682,7 +699,7 @@ function aspectoHtml() {
     '<div class="asp-sec"><div class="section-title">Sensaciones</div>' +
     '<div class="asp-fila"><div class="t">Vibración<span>Un toque suave al guardar, completar o conseguir una meta.</span></div><button type="button" class="link" ' + act('probarSens', 'ok') + '>Probar</button>' + sw('vibra', v) + '</div>' +
     '<div class="asp-fila"><div class="t">Sonido<span>Sonidos cortos y suaves. Se pueden apagar aquí en cualquier momento.</span></div><button type="button" class="link" ' + act('probarSens', 'hito') + '>Probar</button>' + sw('sonido', so) + '</div>' +
-    (typeof navigator !== 'undefined' && !navigator.vibrate ? '<div class="asp-nota">Este dispositivo no deja que las páginas web vibren (pasa en iPhone). Pruebo un truco de iOS 17.4 o más que puede funcionar o no. En Android, y en la app instalada, sí funciona.</div>' : '') + '</div>' +
+    (typeof navigator !== 'undefined' && !navigator.vibrate && !(window.__nativo && window.__nativo.sentir) ? '<div class="asp-nota">Este dispositivo no deja que las páginas web vibren (pasa en iPhone). Pruebo un truco de iOS 17.4 o más que puede funcionar o no. En Android, y en la app instalada, sí funciona.</div>' : '') + '</div>' +
     '<div class="actions"><button class="btn accent block" ' + act('closeSheet') + '>Listo</button></div>';
 }
 function refrescarAspecto() { if (FORM && FORM.kind === 'aspecto' && $('#sheetBackdrop')) { const sc = $('#sheetBackdrop .sheet'), y = sc ? sc.scrollTop : 0; updateSheet(aspectoHtml()); const sh = $('#sheetBackdrop .sheet'); if (sh) sh.scrollTop = y; } }
@@ -1335,7 +1352,7 @@ function render() {
   pintarComparar(); pintarPista();
   if (S.inicioEd && S.tab === 'inicio') { cabAltoMedir(); Array.prototype.forEach.call(c.children, (el) => { if (!el.matches('.iw-e-bar, .iw-e-lista, .iw-e-pie')) el.inert = true; }); } // la barra se pega justo debajo de la cabecera; lo que no se edita no se toca
   if (S.tab === 'dinero' && dineroV2()) cabAltoMedir(); // después de «Antes»: ese botón puede bajar la fecha a dos líneas
-  limitarBadges(c); animarHero(); animarSegmentados(c); revelarAlVer(c, _ent); iniciarReveladas(c); contarAlVer(c); celebrarMetas();
+  limitarBadges(c); animarHero(); animarSegmentados(c); noRepetirIntro(c, 'cont', [S.tab, S.inicioVista, S.movVista, S.dineroSub, S.dineroVer, S.agendaSub, S.tuSub, S.juntosVer].join('|'), _ent); revelarAlVer(c, _ent); iniciarReveladas(c); contarAlVer(c); celebrarMetas();
   if (!S._novRevisado || lsGet('unirse') || lsGet('soy')) setTimeout(() => { maybeUnirse(); maybeNovedades(); }, 0);
 }
 
@@ -5822,7 +5839,7 @@ function compararBotonHtml() {
 }
 function pintarComparar() {
   let h = $('#compararHost'); if (!h) { h = document.createElement('div'); h.id = 'compararHost'; document.body.appendChild(h); }
-  h.innerHTML = compararBotonHtml();
+  const nuevo = compararBotonHtml(); if (h._html !== nuevo) { h.innerHTML = nuevo; h._html = nuevo; } // 9/12: igual que antes = no se toca (si no, el botón «Antes» rebotaba en cada toque)
 }
 /* ---- Inicio, versión 2 (18/10): tarjeta más compacta, «Así vas» en círculos y sin scroll en un móvil normal ---- */
 function heroMesHtmlV2() {
@@ -15875,11 +15892,12 @@ function openSheet(html) {
   host.innerHTML = '<div class="sheet-backdrop" id="sheetBackdrop" role="dialog" aria-modal="true"><div class="sheet">' + SHEET_X() + html + '</div></div>';
   activarArrastreSheet(host.querySelector('.sheet'));
   limitarBadges(host.querySelector('.sheet')); fijarAcciones(host.querySelector('.sheet')); ajustarAlTeclado();
+  noRepetirIntro(host.querySelector('.sheet'), 'hoja', String(FORM ? FORM.kind || '' : ''), true); // hoja nueva: todo se anima una vez
   vincularEtiquetas(host.querySelector('.sheet')); setTimeout(() => vincularEtiquetas(host.querySelector('.sheet')), 0);
   requestAnimationFrame(() => { const b = $('#sheetBackdrop'); if (b && !b.dataset.cerrando) b.classList.add('open'); animarSegmentados($('#sheetHost')); });
   document.body.classList.toggle('crear-abierto', !!(FORM && FORM.kind === 'crear'));
 }
-function updateSheet(html) { const b = $('#sheetBackdrop'), s = b && !b.dataset.cerrando ? b.querySelector('.sheet') : null; if (s) { if ((FORM ? FORM.kind : null) !== _hojaKind) { frenarToques(); _hojaKind = FORM ? FORM.kind : null; } s.innerHTML = SHEET_X() + html; limitarBadges(s); fijarAcciones(s); vincularEtiquetas(s); animarSegmentados(s); document.body.classList.toggle('crear-abierto', !!(FORM && FORM.kind === 'crear')); } else openSheet(html); } // si se estaba cerrando, se abre de nuevo
+function updateSheet(html) { const b = $('#sheetBackdrop'), s = b && !b.dataset.cerrando ? b.querySelector('.sheet') : null; if (s) { if ((FORM ? FORM.kind : null) !== _hojaKind) { frenarToques(); _hojaKind = FORM ? FORM.kind : null; } s.innerHTML = SHEET_X() + html; limitarBadges(s); fijarAcciones(s); vincularEtiquetas(s); animarSegmentados(s); noRepetirIntro(s, 'hoja', String(FORM ? FORM.kind || '' : ''), false); document.body.classList.toggle('crear-abierto', !!(FORM && FORM.kind === 'crear')); } else openSheet(html); } // si se estaba cerrando, se abre de nuevo
 /* ---- App de Android: botón y gesto de atrás (docs/32 A1). Devuelve true si la app lo ha resuelto; false = salir ---- */
 function hojaConAlgoEscrito() {
   // 11/11 (Calidad): una meta, una deuda o un cobro o pago fijo NUEVOS a medio escribir también preguntan antes de descartarse
@@ -18070,8 +18088,65 @@ function dispatch(kind, e) {
 document.addEventListener('click', (e) => {
   if (toqueFrenado(e)) { e.preventDefault(); e.stopPropagation(); return; } // 26/11: doble toque al abrir o cerrar una hoja
   if (e.target && e.target.classList && e.target.classList.contains('sheet-backdrop')) { pedirCerrar(); return; }
+  // 9/12: un toque muy suave al cambiar de pestaña abajo o de vista en un selector (solo con el dedo, no en las pruebas)
+  if (e.isTrusted && e.target && e.target.closest) { const b = e.target.closest('.tab:not(.active), .segmented > button:not(.active), .hero-seg > button:not(.active)'); if (b) sentir('tic'); }
+  const ancla = vistaAnclaAntes(e.target);
   dispatch('click', e);
+  if (ancla) vistaAnclaDespues(ancla);
 });
+/* 9/12 · Cambiar de vista sin saltos (petición del dueño: en Juntos → grupo, de «Más» a «Saldos» la hoja encogía de golpe).
+   Vale para TODOS los selectores de vista de la app: un grupo de 2 o más botones donde uno está marcado (Gastos | Saldos | Más,
+   Resumen | Lista, chips de periodo…). Al tocar otro, el selector se queda donde estaba tu dedo y, si lo de debajo es más bajo o
+   más alto, la hoja o la pantalla cambian de altura con una animación suave en vez de saltar. La barra de abajo no cuenta (navega). */
+function vistaMarcado(el) { return el.classList.contains('active') || el.classList.contains('on') || el.classList.contains('sel') || el.classList.contains('activo') || el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-pressed') === 'true'; }
+function vistaFirma(grp) { return [...grp.children].filter((x) => x.hasAttribute && x.hasAttribute('data-click')).map((x) => String(x.getAttribute('data-click')).split('|')[0]).join(','); }
+function vistaAnclaAntes(t) {
+  try {
+    const b = t && t.closest && t.closest('[data-click]'); if (!b || vistaMarcado(b)) return null;
+    const grp = b.parentElement; if (!grp || grp.closest('.tabbar, .rail, .topbar, #tbAvatar')) return null;
+    const hermanos = [...grp.children].filter((x) => x.hasAttribute && x.hasAttribute('data-click'));
+    if (hermanos.length < 2 || !hermanos.some(vistaMarcado)) return null;
+    const hoja = grp.closest('#sheetHost .sheet'), host = hoja || (grp.closest('#content') ? $('#content') : null); if (!host) return null;
+    return { hoja: !!hoja, back: hoja ? $('#sheetBackdrop') : null, host, firma: vistaFirma(grp), top: grp.getBoundingClientRect().top, alto: host.offsetHeight, tab: S.tab, kind: FORM ? FORM.kind : null };
+  } catch (e) { return null; }
+}
+// si no se puede dejar el selector en su sitio (lo de debajo es más corto y vuelve a verse lo de arriba), todo baja deslizándose en vez de saltar
+function vistaDeslizarResto(host, grp, a, suave) {
+  const d = grp.getBoundingClientRect().top - a.top; if (!suave || Math.abs(d) < 3) return;
+  const piezas = [...host.children].filter((x) => !x.matches('.actions.fija, .sheet-x, .sheet-close, .handle, script'));
+  piezas.forEach((x) => { x.style.transition = 'none'; x.style.transform = 'translateY(' + (-d) + 'px)'; });
+  void host.offsetHeight;
+  piezas.forEach((x) => { x.style.transition = 'transform .34s cubic-bezier(.22,1,.36,1)'; x.style.transform = ''; });
+  clearTimeout(host._vd); host._vd = setTimeout(() => piezas.forEach((x) => { x.style.transition = ''; }), 400);
+}
+function vistaAnclaDespues(a, otra) {
+  try {
+    if (S.tab !== a.tab) return; // ha navegado a otra pestaña: ahí se empieza arriba
+    const host = a.hoja ? ($('#sheetBackdrop') === a.back && !a.back.dataset.cerrando ? a.back.querySelector('.sheet') : null) : $('#content');
+    if (!host || (a.hoja && (FORM ? FORM.kind : null) !== a.kind)) return;
+    let grp = null; const vistos = new Set();
+    host.querySelectorAll('[data-click]').forEach((x) => { const pa = x.parentElement; if (grp || !pa || vistos.has(pa)) return; vistos.add(pa); if (vistaFirma(pa) === a.firma) grp = pa; });
+    if (!grp) { if (!otra) requestAnimationFrame(() => vistaAnclaDespues(a, true)); return; } // repintado en el siguiente fotograma
+    const suave = !reduceMotion(), nuevo = host.offsetHeight;
+    if (a.hoja) {
+      if (suave && Math.abs(nuevo - a.alto) > 2) { host.style.transition = 'none'; host.style.height = a.alto + 'px'; void host.offsetHeight; }
+      host.scrollTop += grp.getBoundingClientRect().top - a.top; // el selector, donde estaba
+      vistaDeslizarResto(host, grp, a, suave);
+      if (suave && Math.abs(nuevo - a.alto) > 2) {
+        host.style.transition = 'height .32s cubic-bezier(.22,1,.36,1)'; host.style.height = nuevo + 'px';
+        clearTimeout(host._vt); host._vt = setTimeout(() => { host.style.height = ''; host.style.transition = ''; }, 380);
+      }
+    } else {
+      if (suave && nuevo < a.alto) { host.style.transition = 'none'; host.style.minHeight = a.alto + 'px'; void host.offsetHeight; }
+      window.scrollBy(0, grp.getBoundingClientRect().top - a.top);
+      vistaDeslizarResto(host, grp, a, suave);
+      if (suave && nuevo < a.alto) {
+        host.style.transition = 'min-height .35s cubic-bezier(.22,1,.36,1)'; host.style.minHeight = nuevo + 'px';
+        clearTimeout(host._vt); host._vt = setTimeout(() => { host.style.minHeight = ''; host.style.transition = ''; }, 420);
+      }
+    }
+  } catch (e) { /* sin ancla: como antes */ }
+}
 document.addEventListener('input', (e) => dispatch('input', e));
 document.addEventListener('paste', (e) => tecPegar(e));
 // al escribir en un campo de texto se cierra el teclado de la app (nunca dos teclados a la vez)

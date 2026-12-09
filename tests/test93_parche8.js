@@ -24,7 +24,7 @@ const m = (u, nm) => ({ user_id: u, nombre: nm, rol: 'miembro' });
   ok(A.BADGES.tumes[0] === 'MEJORADO' && A.BADGES.asivas[0] === 'MEJORADO' && A.BADGES.cobros[0] === 'MEJORADO', 'y salen como MEJORADO');
   ok(!A.badgeActivo('cuentas') && !A.badgeActivo('grupos'), 'las que no cambian siguen sin salir si ya las viste');
   H.goTab(['inicio']); await sleep(20);
-  ok(/Así vas <span class="badge-new mejor">MEJORADO/.test(html()), 'Inicio: «Así vas» con MEJORADO');
+  ok(/Así vas <span class="badge-new mejor[^"]*">MEJORADO/.test(html()), 'Inicio: «Así vas» con MEJORADO');
 
   /* 2. Tú: NUEVO en tu perfil y MEJORADO en cobros y Tu mes (como mucho 3) */
   H.goTab(['tu']); await sleep(20);
@@ -56,7 +56,7 @@ const m = (u, nm) => ({ user_id: u, nombre: nm, rol: 'miembro' });
   H.grupoVer(['g1']); await sleep(30);
   const planesBtn = () => [...sh().querySelectorAll('.jv-tabs button')].find((b) => /^Planes/.test(b.textContent.trim()));
   ok(planesBtn() && /badge-dot/.test(planesBtn().innerHTML), 'grupo: la pestaña «Planes» lleva el punto de novedad (11/11: punto en vez de NUEVO, que la partía en dos líneas)');
-  ok(/Por temas <span class="badge-new ">NUEVO/.test(sh().innerHTML), 'grupo: «Por temas» lleva NUEVO');
+  ok(/Por temas <span class="badge-new [^"]*">NUEVO/.test(sh().innerHTML), 'grupo: «Por temas» lleva NUEVO');
   H.grupoTab(['planes']); await sleep(20);
   ok(vistos().planes && !/badge-dot|NUEVO/.test(planesBtn().innerHTML), 'al entrar en «Planes» se quita su etiqueta');
   H.grupoTab(['gastos']); await sleep(20);
