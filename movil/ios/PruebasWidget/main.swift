@@ -81,5 +81,21 @@ var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: 
 let f = DateComponents(calendar: cal, timeZone: cal.timeZone, year: 2026, month: 3, day: 5, hour: 23, minute: 59).date!
 ok(WidgetDatos.iso(f, calendario: cal) == "2026-03-05", "iso: AAAA-MM-DD en la zona del móvil")
 
+// 9/12: la foto de los widgets nuevos (datos inventados)
+let d2 = UserDefaults(suiteName: "pruebas-widget-foto")!
+let fotoTxt = #"{"v":1,"oculto":false,"gastos":{"mes":"Diciembre","total":"298,00 €","cats":[{"n":"Supermercado","c":"#2F9E6E","v":"120 €","p":0.4}]},"ultimos":[{"d":"Mercadona","cat":"Supermercado","c":"#2F9E6E","ic":"cart","imp":"−23,40 €","ing":false,"f":"Hoy"}],"juntos":{"debes":"3,83 €","teDeben":"13,16 €","nDebes":1,"nTeDeben":1,"personas":[{"n":"Ana","ini":"A","c":"#6D5BF0","s":"+13,16 €","bien":true,"t":"te debe"}],"grupos":[]},"semana":{"etq":"7–13 dic","dias":[{"l":"L","d":7,"hoy":false,"pasado":true,"c":[],"n":0}],"prox":[{"cuando":"Hoy","t":"Llamar","c":"#8B7CF6"}]},"inv":{"per":{"1m":{"l":"Mes","pct":"+0,66 %","eur":"+12 €","bienPct":true,"bienEur":true,"pts":[0,0.5,1],"cero":0}},"valor":"3.900,00 €"},"campoRaro":123}"#
+WidgetAlmacen.guardar(["sesion": true, "queda": "1 €", "extra": fotoTxt], en: d2)
+let foto = WidgetAlmacen.leerFoto(de: d2)
+ok(foto.gastos?.cats?.first?.n == "Supermercado" && foto.ultimos?.first?.imp == "−23,40 €" && foto.juntos?.personas?.first?.ini == "A", "foto: se guardan gastos, últimos y Juntos")
+ok(foto.semana?.prox?.first?.t == "Llamar" && foto.inv?.per?["1m"]?.pts == [0, 0.5, 1] && foto.inv?.valor == "3.900,00 €", "foto: semana e inversiones")
+WidgetAlmacen.guardar(["sesion": true, "extra": "esto no es JSON"], en: d2)
+ok(WidgetAlmacen.leerFoto(de: d2).gastos?.mes == "Diciembre", "foto: lo que no se entiende no borra la anterior")
+WidgetAlmacen.guardar(["sesion": true, "extra": String(repeating: "x", count: 70000)], en: d2)
+ok(WidgetAlmacen.leerFoto(de: d2).gastos?.mes == "Diciembre", "foto: lo demasiado largo no se guarda")
+d2.set("6m", forKey: WidgetClaves.invPer)
+WidgetAlmacen.guardar(["sesion": false], en: d2)
+ok(WidgetAlmacen.leerFoto(de: d2) == .vacia && d2.string(forKey: WidgetClaves.invPer) == nil, "foto: al cerrar sesión se borra todo")
+ok(WidgetAlmacen.siguientePeriodo("1s") == "1m" && WidgetAlmacen.siguientePeriodo("1a") == "1s" && WidgetAlmacen.siguientePeriodo(nil) == "6m" && WidgetAlmacen.siguientePeriodo("raro") == "6m", "inversiones: el periodo pasa al siguiente y vuelve a empezar")
+
 print(fallos == 0 ? "TODO BIEN" : "\(fallos) FALLOS")
 exit(fallos == 0 ? 0 : 1)

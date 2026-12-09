@@ -8,4 +8,14 @@
     <string name="widget_queda_desc">Lo que te queda este mes y cuánto mes ha pasado</string>
     <string name="widget_gasto_nombre">Apuntar gasto</string>
     <string name="widget_gasto_desc">Apunta un gasto en dos toques</string>
+    <string name="widget_gastos_nombre">En qué gastas</string>
+    <string name="widget_gastos_desc">Tus categorías de este mes en un anillo</string>
+    <string name="widget_inv_nombre">Inversiones</string>
+    <string name="widget_inv_desc">Tu rentabilidad con su línea; toca para cambiar el periodo o verlo en euros</string>
+    <string name="widget_ultimos_nombre">Últimos movimientos</string>
+    <string name="widget_ultimos_desc">Lo último que apuntaste</string>
+    <string name="widget_juntos_nombre">Juntos</string>
+    <string name="widget_juntos_desc">Lo que debes y te deben, por persona</string>
+    <string name="widget_semana_nombre">Tu semana</string>
+    <string name="widget_semana_desc">Tus tareas, planes y fijos de la semana</string>
 </resources>

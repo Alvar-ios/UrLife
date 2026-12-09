@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 9/12 · La tarjetita del periodo del widget de Inversiones -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FF2C2C38"/>
+    <corners android:radius="999dp"/>
+</shape>

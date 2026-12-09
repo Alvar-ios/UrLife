@@ -5,7 +5,7 @@
 function queDeUrl(url) {
   const m = /^palomapp:\/\/\/?([a-z]+)\/?(?:[?#].*)?$/i.exec(String(url || '').trim());
   const q = m ? m[1].toLowerCase() : '';
-  return q === 'gasto' || q === 'inicio' ? q : '';
+  return ['gasto', 'inicio', 'gastos', 'ultimos', 'inv', 'juntos', 'semana'].indexOf(q) >= 0 ? q : ''; // 9/12: un enlace por cada widget nuevo
 }
 // 25/11 (Datos y Seguridad): del resto de enlaces solo se hace caso a los https de la web de PalomApp (invitaciones, etc.).
 // Cualquier otro esquema (palomapp://x?unirse=…, ?borrar-cuenta…) se ignora: otra app o web no puede abrir hojas de PalomApp con parámetros.

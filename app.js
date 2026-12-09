@@ -1359,6 +1359,7 @@ function render() {
   pintarComparar(); pintarPista();
   if (S.inicioEd && S.tab === 'inicio') { cabAltoMedir(); Array.prototype.forEach.call(c.children, (el) => { if (!el.matches('.iw-e-bar, .iw-e-lista, .iw-e-pie')) el.inert = true; }); } // la barra se pega justo debajo de la cabecera; lo que no se edita no se toca
   if (S.tab === 'dinero' && dineroV2()) cabAltoMedir(); // después de «Antes»: ese botón puede bajar la fecha a dos líneas
+  widgetsPronto(); // 9/12: los widgets de la pantalla del móvil siguen lo que ves (como mucho una vez por segundo y solo si cambia)
   limitarBadges(c); animarHero(); animarSegmentados(c); noRepetirIntro(c, 'cont', [S.tab, S.inicioVista, S.movVista, S.dineroSub, S.dineroVer, S.agendaSub, S.tuSub, S.juntosVer].join('|'), _ent); revelarAlVer(c, _ent); iniciarReveladas(c); contarAlVer(c); celebrarMetas();
   if (!S._novRevisado || lsGet('unirse') || lsGet('soy')) setTimeout(() => { maybeUnirse(); maybeNovedades(); }, 0);
 }
@@ -18399,6 +18400,78 @@ function widgetResumen() {
     queda: oculto ? '•••' : money(valor), negativo: !oculto && !soloGastos && !banco && valor < 0, oculto,
     progreso: total > 0 ? Math.round(pasados / total * 1000) / 1000 : 0, desde: r.desde, hasta: r.hasta };
 }
+/* 9/12 (dueño) · Widgets de la pantalla del móvil: En qué gastas, Inversiones, Últimos movimientos, Juntos y Tu semana.
+   La app deja una «foto» con SOLO lo que se ve (textos ya escritos, colores en #RRGGBB y la forma de la línea en números de 0 a 1);
+   el widget no calcula nada ni ve la base de datos. Con «Ocultar cifras» las cifras salen como «•••». Mismo formato para iPhone
+   (WidgetDatos.swift → WidgetFoto) y Android (WidgetsPantalla.java): si cambias uno, cambia los otros. */
+const WID_EV = { tarea: '#8B7CF6', venc: '#F06B6B', plan: '#8B7CF6', factura: '#E7A33E', cobro: '#2FB67C', hito: '#FF9F43' };
+const WID_IC = { cart: 'cart', fork: 'fork', home: 'home', bolt: 'bolt', coche2: 'car', car: 'car', film: 'film', ball: 'ball', shirt: 'shirt', heart: 'heart', gift: 'gift', plane: 'plane', play: 'play', shield: 'shield', book: 'book', paw: 'paw', repeat: 'repeat', receipt: 'receipt', piggy: 'piggy', piggy2: 'piggy', trendUp: 'trend', deuda: 'debt', cash: 'cash', coin: 'cash', users: 'users', swap: 'swap', wallet: 'wallet' };
+function widRecorta(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+function widHex(c) { return /^#[0-9a-f]{6}$/i.test(String(c || '')) ? String(c).toUpperCase() : '#A3A7B3'; }
+function widgetFoto() {
+  const oc = cifrasOcultas(), M = (v) => (oc ? '•••' : money(v)), MS = (v) => (oc ? '•••' : moneyShort(v)), hoy = todayISO(), F = { v: 1, oculto: oc };
+  // En qué gastas (mes actual): hasta 6 categorías y «Otras»
+  try {
+    const { y, m } = mesActual(), d = gcDatos(y, m), todas = [];
+    d.filas.forEach((f) => { if (f.otras) f.hijos.forEach((h) => todas.push(h)); else todas.push(f); });
+    let top = todas.slice(0, 6); const resto = todas.slice(6);
+    if (resto.length) top = top.slice(0, 5).concat([{ l: 'Otras', v: resto.concat(todas.slice(5, 6)).reduce((a, x) => a + x.v, 0), color: COLOR_OTRAS }]);
+    F.gastos = { mes: MESES[m - 1], total: d.total > 0.004 ? M(d.total) : '', cats: d.total > 0.004 ? top.map((f) => ({ n: widRecorta(f.l, 22), c: widHex(f.color), v: MS(f.v), p: Math.round(f.v / d.total * 1000) / 1000 })) : [] };
+  } catch (e) { /* sin datos */ }
+  // Últimos movimientos: los 7 más recientes hasta hoy
+  try {
+    F.ultimos = S.movimientos.filter((x) => x.fecha && x.fecha.slice(0, 10) <= hoy).slice().sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.creado || b.id).localeCompare(String(a.creado || a.id))).slice(0, 7)
+      .map((x) => ({ d: widRecorta(x.descripcion || x.categoria || x.tipo, 28), cat: widRecorta(x.categoria || x.tipo, 22), c: widHex(x.tipo === 'Ingreso' ? '#2FB67C' : colorCat(x.categoria)), ic: WID_IC[iconoCat(x.tipo, x.categoria, x.descripcion)] || 'tag',
+        imp: oc ? '•••' : moneySigned(x.importe, x.tipo), ing: x.tipo === 'Ingreso', f: x.fecha.slice(0, 10) === hoy ? 'Hoy' : daysUntil(x.fecha.slice(0, 10)) === -1 ? 'Ayer' : fmtDateShort(x.fecha.slice(0, 10)) }));
+  } catch (e) { /* */ }
+  // Juntos: lo que debes, lo que te deben, personas y grupos
+  try {
+    if (gruposDisponible() && (S.grupos || []).length) {
+      const ps = juntosPersonas(), deb = ps.filter((x) => x.neto < 0), te = ps.filter((x) => x.neto > 0);
+      const gs = (S.grupos || []).filter((g) => g.tipo === 'grupo' && (S.compartidos || []).some((c) => c.grupoId === g.id));
+      F.juntos = { debes: M(r2(deb.reduce((a, x) => a - x.neto, 0))), teDeben: M(r2(te.reduce((a, x) => a + x.neto, 0))), nDebes: deb.length, nTeDeben: te.length,
+        personas: ps.slice(0, 6).map((x) => ({ n: widRecorta(x.nombre, 16), ini: iniciales(x.nombre), c: widHex(colorPersona(x.uid)), s: oc ? '•••' : (x.neto > 0 ? '+' : '−') + money(Math.abs(x.neto)), bien: x.neto > 0, t: x.neto > 0 ? 'te debe' : 'le debes' })),
+        grupos: gs.slice(0, 4).map((g) => { const v = miSaldo(g.id); return { n: widRecorta(nombreDestino(g), 20), s: Math.abs(v) < 0.005 ? 'en paz' : oc ? '•••' : (v > 0 ? '+' : '−') + money(Math.abs(v)), bien: v >= 0 }; }) };
+    }
+  } catch (e) { /* */ }
+  // Tu semana: los 7 días con sus puntos, lo próximo y la lista de la semana
+  try {
+    if (agendaOn()) {
+      const lunes = addDaysISO(hoy, -dowMon(parseISO(hoy))), dom = addDaysISO(lunes, 6), f0 = S.calFiltros; S.calFiltros = { tareas: true, facturas: true, hitos: true, movs: false };
+      let mapa; try { mapa = calEventos(lunes, addDaysISO(hoy, 14)); } finally { S.calFiltros = f0; }
+      const col = (ev) => widHex(ev.k === 'tarea' || ev.k === 'tareaC' ? (ev.venc ? WID_EV.venc : WID_EV.tarea) : WID_EV[ev.k] || '#A3A7B3');
+      const cuando = (iso) => { const n = daysUntil(iso); return n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : n < 7 && n > 0 ? DIAS_LARGO[dowMon(parseISO(iso))] : fmtDateShort(iso); };
+      const dias = []; for (let f = lunes; f <= dom; f = addDaysISO(f, 1)) { const evs = (mapa[f] || []).filter((ev) => !ev.pagada); const cs = []; evs.forEach((ev) => { const c = col(ev); if (cs.indexOf(c) < 0) cs.push(c); }); dias.push({ l: DIA_LETRA[dowMon(parseISO(f))], d: parseISO(f).getDate(), hoy: f === hoy, pasado: f < hoy, c: cs.slice(0, 3), n: evs.length }); }
+      const prox = []; Object.keys(mapa).sort().forEach((iso) => { if (iso < hoy) return; (mapa[iso] || []).forEach((ev) => { if (!ev.pagada && !(ev.k === 'tarea' && ev.venc) && prox.length < 6) prox.push({ cuando: cuando(iso), t: widRecorta(ev.titulo, 40), c: col(ev) }); }); });
+      const d1 = parseISO(lunes), d7 = parseISO(dom), mc = (d) => MESES[d.getMonth()].slice(0, 3).toLowerCase();
+      F.semana = { etq: d1.getDate() + (d1.getMonth() === d7.getMonth() ? '' : ' ' + mc(d1)) + '–' + d7.getDate() + ' ' + mc(d7), dias, prox };
+    }
+  } catch (e) { /* */ }
+  // Inversiones: los cuatro periodos ya calculados (el widget cambia de periodo y de % a € sin abrir la app)
+  try { const I = widgetInv(oc); if (I) F.inv = I; } catch (e) { /* */ }
+  return F;
+}
+// la rentabilidad de cada periodo (como el widget de Inicio) y la forma de su línea en 24 puntos de 0 a 1 (1 = arriba)
+function widgetInv(oc) {
+  if (!S.movimientos.some((m) => m.tipo === 'Inversión') || !herrOn('inversiones')) return null;
+  let grupos; try { grupos = inversionesPorActivo(); } catch (e) { grupos = []; }
+  const movs = movsValorables(grupos); if (!movs.length) return null;
+  const ids = [...new Set(movs.map((m) => m.id))].sort(), desde = movs[0].fecha, clave = ids.join(',') + '|' + desde, Hs = S.historico;
+  const vigente = Hs && Hs.clave === clave && !Hs.error && Date.now() - Hs.ts < 600000;
+  if (!vigente && !S._histCarga && !S._histProg && activosDisponible()) S._histProg = setTimeout(() => { S._histProg = null; cargarHistorico(ids, desde, clave); }, 0); // precios para el widget (se guardan 10 minutos)
+  if (!Hs || Hs.clave !== clave || Hs.error || !Object.keys(Hs.series || {}).length) return S._widInv || null; // mientras llegan, lo último que había
+  const serie = serieCartera(movs, Hs.series); conRentab(serie); if (serie.length < 2) return null;
+  const fin = serie[serie.length - 1], out = { per: {} };
+  IW_INV_PER.forEach(([k, l, dias]) => {
+    const ini = addDiasISO(todayISO(), -dias); let i0 = serie.findIndex((p) => p.d >= ini); if (i0 < 0) i0 = serie.length - 1;
+    const base = i0 > 0 ? serie[i0 - 1] : { d: desde, v: 0, inv: 0, I: 1 }, I0 = base.I || 1;
+    const rs = [0].concat(reducirPuntos(serie.slice(i0), 24).map((p) => (p.I / I0 - 1) * 100)), lo = Math.min(0, ...rs), hi = Math.max(0, ...rs), rg = hi - lo || 1;
+    const pct = (fin.I / I0 - 1) * 100, eur = cambioPeriodo(base, fin).delta;
+    out.per[k] = { l, pct: oc ? '•••' : (pct >= 0 ? '+' : '−') + fmt2(Math.abs(pct)) + ' %', eur: oc ? '•••' : (eur >= 0 ? '+' : '−') + moneyShort(Math.abs(eur)), bienPct: pct >= 0, bienEur: eur >= 0,
+      pts: rs.map((v) => Math.round((v - lo) / rg * 1000) / 1000), cero: Math.round((0 - lo) / rg * 1000) / 1000 };
+  });
+  const RG = invRentabTotal(fin); out.valor = oc ? '•••' : money(RG.valor); S._widInv = out; return out;
+}
 let _widT = null, _widUltimo = '';
 // Se pide tras cargar datos y tras cada cambio de movimientos o de configuración; se guarda como mucho una vez por segundo
 function widgetsPronto() {
@@ -18408,6 +18481,7 @@ function widgetsPronto() {
     _widT = null; const w = widNat();
     if (!w || !S.user || !S.loaded || !S.loaded.mov || !S.loaded.cfg) return;
     let o; try { o = widgetResumen(); } catch (e) { return; }
+    try { o.extra = JSON.stringify(widgetFoto()); } catch (e) { /* sin la foto: «Te queda» sigue igual */ }
     const j = JSON.stringify(o); if (j === _widUltimo) return; _widUltimo = j;
     Promise.resolve(w.guardar(o)).catch(() => { _widUltimo = ''; });
   }, 1000);
@@ -18419,6 +18493,12 @@ function widgetsSalir() {
 // Qué pidió el widget al abrir la app: «Apuntar gasto» abre el gasto nuevo con el teclado; «Te queda» lleva a Inicio
 function widgetsAbrir(que) {
   if (!que || !S.user || S.onboarding) return;
+  // 9/12: cada widget abre su pantalla
+  if (que === 'gastos') { H.heroResumen([]); return; }
+  if (que === 'ultimos') { H.iwIrMovLista([]); return; }
+  if (que === 'inv') { H.iwIrInv([]); return; }
+  if (que === 'juntos') { window.__irA('juntos'); return; }
+  if (que === 'semana') { window.__irA('inicio'); H.setInicioVista(['calendario']); return; }
   window.__irA('inicio');
   if (que === 'gasto') H.crearIr(['gasto']);
 }
