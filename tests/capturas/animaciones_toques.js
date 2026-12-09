@@ -35,11 +35,12 @@ const NAVEGA = /^(abrirPrivacidad|abrirWeb|compartir|whatsapp|wa|pedir|invitar|d
         const out = {}; const nom = (el) => { let s = el.tagName.toLowerCase(); const c = (el.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean).slice(0, 2); if (c.length) s += '.' + c.join('.'); return s; };
         const oye = (e) => { const t = e.target; if (!t.closest || !t.closest('#content')) return; const k = e.animationName + ' ' + nom(t); out[k] = (out[k] || 0) + 1; };
         document.addEventListener('animationstart', oye, true);
+        const oyeT = (e) => { const t = e.target; if (!t.closest || !t.closest('#content')) return; const k = 'transición ' + e.propertyName + ' ' + nom(t); out[k] = (out[k] || 0) + 1; }; document.addEventListener('transitionstart', oyeT, true);
         const el = [...document.querySelectorAll('#content [data-click]')].find((b) => b.getAttribute('data-click') === accion);
         const tab0 = window.__APP__.S.tab;
         if (el) { try { el.click(); } catch (e) { /* */ } }
         await new Promise((r) => setTimeout(r, 700));
-        document.removeEventListener('animationstart', oye, true);
+        document.removeEventListener('animationstart', oye, true); document.removeEventListener('transitionstart', oyeT, true);
         return { out, nav: window.__APP__.S.tab !== tab0 };
       }, a); } catch (e) { await cargar(); continue; }
       if (r.nav) continue;

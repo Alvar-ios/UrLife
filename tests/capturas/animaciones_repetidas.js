@@ -13,6 +13,7 @@ const PANT = [
   ['dinero', 'S.tab="dinero";S.dineroVer=""'],
   ['dinero-metas', 'S.tab="dinero";S.dineroVer="";S._dm3Tab="metas"'],
   ['dinero-inv', 'S.tab="dinero";S.dineroVer="inversiones"'],
+  ['dinero-inv3', 'S.tab="dinero";S.dineroVer="";S.dm3Tab="inversiones"'],
   ['juntos', 'S.tab="juntos"'],
   ['agenda', 'S.tab="agenda";S.agendaSub="tareas"'],
   ['agenda-cal', 'S.tab="agenda";S.agendaSub="calendario"'],
@@ -41,12 +42,14 @@ const PANT = [
       const nom = (el) => { if (!el || !el.tagName) return '?'; let s = el.tagName.toLowerCase(); const c = (el.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean).slice(0, 3); if (c.length) s += '.' + c.join('.'); const pa = el.parentElement; const pc = pa ? (pa.getAttribute('class') || '').split(/\s+/)[0] : ''; return (pc ? pc + ' > ' : '') + s; };
       const oye = (e) => { const t = e.target; if (!t || !t.closest || !t.closest('#content')) return; const k = (e.animationName || 'SMIL') + '  ' + nom(t.ownerSVGElement && e.type !== 'animationstart' ? t.ownerSVGElement : t); out[k] = (out[k] || 0) + 1; };
       document.addEventListener('animationstart', oye, true);
+      const oyeT = (e) => { const t = e.target; if (!t || !t.closest || !t.closest('#content')) return; const k = 'transición ' + e.propertyName + '  ' + nom(t); out[k] = (out[k] || 0) + 1; };
+      document.addEventListener('transitionstart', oyeT, true);
       const smil = (e) => oye({ target: e.target, type: 'beginEvent' });
       A.render(); // un repintado cualquiera, como al tocar un botón
       document.querySelectorAll('#content animate, #content animateTransform, #content animateMotion').forEach((a) => a.addEventListener('beginEvent', smil));
       for (let y = 0; y < 6000; y += 500) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 90)); }
       window.scrollTo(0, 0); await new Promise((r) => setTimeout(r, 300));
-      document.removeEventListener('animationstart', oye, true);
+      document.removeEventListener('animationstart', oye, true); document.removeEventListener('transitionstart', oyeT, true);
       return out;
     });
     const ks = Object.keys(lista); total += ks.length;
