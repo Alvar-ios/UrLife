@@ -13,7 +13,7 @@ const tabs=e=>[...e.doc.querySelectorAll('.tabbar [data-tab]')].map(b=>b.getAttr
 (async()=>{
  let e=await env();let H=e.w.__APP__.H,A=e.w.__APP__,doc=e.doc,txt=()=>doc.querySelector('#content').textContent;
  ok(tabs(e)==='inicio,movimientos,juntos,dinero','pestañas: Inicio, Movimientos, Juntos, Dinero');
- ok(!doc.querySelector('.estr-aviso')&&!doc.querySelector('#donutWrap')&&!doc.querySelector('.inicio-seg')&&!!doc.querySelector('.dias-tit [data-click="setInicioVista|tareas"]'),'Inicio ligero: sin gráficos y con Hoy · Semana y tareas · Calendario');
+ ok(!doc.querySelector('.estr-aviso')&&!doc.querySelector('#donutWrap')&&!doc.querySelector('.inicio-seg')&&!doc.querySelector('.dias-tit'),'Inicio ligero: sin gráficos; «Estos días» sin título (9/12)');
  H.goTab(['tu']);await sleep(10);
  ok(!/Probar estructura/.test(txt())&&/Papelera/.test(txt()),'Tú: ya no hay selector de estructura y sí Papelera');
  H.onFab([]);await sleep(10);ok(!!doc.querySelector('[data-click="crearIr|inversion"]')&&!!doc.querySelector('[data-click="crearIr|deuda"]')&&!!doc.querySelector('[data-click="crearIr|factura"]'),'el + trae Invertir, Gasto fijo y Pago de deuda');
@@ -32,7 +32,7 @@ const tabs=e=>[...e.doc.querySelectorAll('.tabbar [data-tab]')].map(b=>b.getAttr
  click(e,'verPendiente');await sleep(10);ok(filas()===2,'y se vuelve a plegar');
  ok(!!doc.querySelector('[data-click^="recSi"]'),'el cobro/pago de hoy se confirma desde Inicio');
  // Agenda dentro de Inicio
- click(e,'setInicioVista','tareas');await sleep(10);
+ e.w.__APP__.H.setInicioVista(['tareas']);await sleep(10);
  ok(/Pedir cita médico/.test(txt()),'Inicio → Semana y tareas muestra las tareas');
  click(e,'setInicioVista','calendario');await sleep(10);ok(!!doc.querySelector('[data-click^="calSelDia"]'),'Inicio → Calendario');
  e.w.__APP__.H.tbVolver([]);await sleep(10);

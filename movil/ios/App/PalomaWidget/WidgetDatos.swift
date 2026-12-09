@@ -13,6 +13,34 @@ public enum WidgetClaves {
     public static let grupo = "group.es.palomapp.finanzas"
     public static let resumen = "widgetResumen"
     public static let esquema = "palomapp"
+    // 9/12: la «foto» de los 5 widgets nuevos (JSON tal cual lo deja la web) y lo que eliges tocando el de Inversiones
+    public static let foto = "widgetFoto"
+    public static let invPer = "widgetInvPer"
+    public static let invModo = "widgetInvModo"
+    public static let periodos = ["1s", "1m", "6m", "1a"]
+}
+
+/* 9/12 · La foto de los widgets En qué gastas, Inversiones, Últimos movimientos, Juntos y Tu semana (misma forma que
+   widgetFoto() en app.js y que WidgetsPantalla.java). Todo opcional: si falta algo, el widget dice «Abre PalomApp». */
+public struct FotoCat: Codable, Equatable { public var n: String?; public var c: String?; public var v: String?; public var p: Double? }
+public struct FotoGastos: Codable, Equatable { public var mes: String?; public var total: String?; public var cats: [FotoCat]? }
+public struct FotoMov: Codable, Equatable { public var d: String?; public var cat: String?; public var c: String?; public var ic: String?; public var imp: String?; public var ing: Bool?; public var f: String? }
+public struct FotoPersona: Codable, Equatable { public var n: String?; public var ini: String?; public var c: String?; public var s: String?; public var bien: Bool?; public var t: String? }
+public struct FotoGrupo: Codable, Equatable { public var n: String?; public var s: String?; public var bien: Bool? }
+public struct FotoJuntos: Codable, Equatable { public var debes: String?; public var teDeben: String?; public var nDebes: Int?; public var nTeDeben: Int?; public var personas: [FotoPersona]?; public var grupos: [FotoGrupo]? }
+public struct FotoDia: Codable, Equatable { public var l: String?; public var d: Int?; public var hoy: Bool?; public var pasado: Bool?; public var c: [String]?; public var n: Int? }
+public struct FotoProx: Codable, Equatable { public var cuando: String?; public var t: String?; public var c: String? }
+public struct FotoSemana: Codable, Equatable { public var etq: String?; public var dias: [FotoDia]?; public var prox: [FotoProx]? }
+public struct FotoPeriodo: Codable, Equatable { public var l: String?; public var pct: String?; public var eur: String?; public var bienPct: Bool?; public var bienEur: Bool?; public var pts: [Double]?; public var cero: Double? }
+public struct FotoInv: Codable, Equatable { public var per: [String: FotoPeriodo]?; public var valor: String? }
+public struct WidgetFoto: Codable, Equatable {
+    public var oculto: Bool?
+    public var gastos: FotoGastos?
+    public var ultimos: [FotoMov]?
+    public var juntos: FotoJuntos?
+    public var semana: FotoSemana?
+    public var inv: FotoInv?
+    public static let vacia = WidgetFoto()
 }
 
 /// Lo que deja la web en el móvil (misma forma que `widgetResumen()` en app.js)
@@ -63,8 +91,25 @@ public enum WidgetAlmacen {
     /// Sin sesión se BORRA todo lo guardado
     public static func guardar(_ d: [String: Any], en defaults: UserDefaults) {
         let r = resumen(desde: d)
-        if !r.sesion { defaults.removeObject(forKey: WidgetClaves.resumen); return }
+        if !r.sesion {
+            for k in [WidgetClaves.resumen, WidgetClaves.foto, WidgetClaves.invPer, WidgetClaves.invModo] { defaults.removeObject(forKey: k) }
+            return
+        }
         if let data = try? JSONEncoder().encode(r) { defaults.set(data, forKey: WidgetClaves.resumen) }
+        // 9/12: la foto de los widgets nuevos solo se guarda si se entiende (y como mucho 60 000 letras)
+        if let txt = d["extra"] as? String, txt.count <= 60000, let data = txt.data(using: .utf8), let f = try? JSONDecoder().decode(WidgetFoto.self, from: data),
+           let limpio = try? JSONEncoder().encode(f) { defaults.set(limpio, forKey: WidgetClaves.foto) }
+    }
+
+    public static func leerFoto(de defaults: UserDefaults?) -> WidgetFoto {
+        guard let data = defaults?.data(forKey: WidgetClaves.foto), let f = try? JSONDecoder().decode(WidgetFoto.self, from: data) else { return .vacia }
+        return f
+    }
+
+    /// El periodo del widget de Inversiones que toca después de `actual` (Semana → Mes → 6 meses → Año → Semana)
+    public static func siguientePeriodo(_ actual: String?) -> String {
+        let o = WidgetClaves.periodos, i = o.firstIndex(of: actual ?? "1m") ?? 1
+        return o[(i + 1) % o.count]
     }
 
     public static func leer(de defaults: UserDefaults?) -> ResumenGuardado {

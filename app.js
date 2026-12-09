@@ -1359,6 +1359,7 @@ function render() {
   pintarComparar(); pintarPista();
   if (S.inicioEd && S.tab === 'inicio') { cabAltoMedir(); Array.prototype.forEach.call(c.children, (el) => { if (!el.matches('.iw-e-bar, .iw-e-lista, .iw-e-pie')) el.inert = true; }); } // la barra se pega justo debajo de la cabecera; lo que no se edita no se toca
   if (S.tab === 'dinero' && dineroV2()) cabAltoMedir(); // después de «Antes»: ese botón puede bajar la fecha a dos líneas
+  widgetsPronto(); // 9/12: los widgets de la pantalla del móvil siguen lo que ves (como mucho una vez por segundo y solo si cambia)
   limitarBadges(c); animarHero(); animarSegmentados(c); noRepetirIntro(c, 'cont', [S.tab, S.inicioVista, S.movVista, S.dineroSub, S.dineroVer, S.agendaSub, S.tuSub, S.juntosVer].join('|'), _ent); revelarAlVer(c, _ent); iniciarReveladas(c); contarAlVer(c); celebrarMetas();
   if (!S._novRevisado || lsGet('unirse') || lsGet('soy')) setTimeout(() => { maybeUnirse(); maybeNovedades(); }, 0);
 }
@@ -6330,11 +6331,14 @@ function iwTienesHtml() {
     '<b class="iw-ti-v tnum' + (p.total < 0 ? ' neg' : '') + '">' + escapeHtml(moneyShort(p.total)) + '</b>' + patBarraHtml(p) +
     '<span class="iw-ti-l">' + (p.deudas > 0.004 ? 'Debes ' + escapeHtml(moneyShort(p.deudas)) : p.inv > 0.004 ? 'Invertido ' + escapeHtml(moneyShort(p.inv)) : p.nCuentas === 1 ? 'En tu cuenta' : 'En tus cuentas') + '</span></button></section>';
 }
+function iwSinTitulo(h) { return String(h || '').replace(/^\s*<div class="section-title[^"]*">[\s\S]*?<\/div>/, ''); }
 function iwPiezaHtml(x, i) {
   if (!iwTipoOn(x.t)) return ''; // herramienta apagada: la pieza no sale (se queda guardada en «Inicio a tu gusto»)
   try {
-    if (x.t === 'asivas') return insightsHtmlV3();
-    if (x.t === 'dias') return estosDiasHtml(true);
+    // 9/12 (dueño): «Así vas» y «Estos días» son las piezas principales y se entienden solas: sin su título encima
+    // («Cambiar» de Así vas pasa al modo Editar Inicio)
+    if (x.t === 'asivas') return iwSinTitulo(insightsHtmlV3());
+    if (x.t === 'dias') return iwSinTitulo(estosDiasHtml(true));
     if (x.t === 'gastos') return iwGastosHtml();
     if (x.t === 'presu') return iwPresuHtml();
     if (x.t === 'fijos') return iwFijosHtml();
@@ -6376,14 +6380,14 @@ function iwEditHtml() {
   const vis = l.map((x, i) => i).filter((i) => iwTipoOn(l[i].t));
   const caja = (i) => { const x = l[i], T = IW_TIPOS[x.t], n = iwNombre(x), e = escapeHtml(n), pos = vis.indexOf(i);
     return '<div class="iw-e" data-i="' + i + '"><div class="iw-e-h"><span class="iw-e-grip" aria-hidden="true">' + ic('grip') + '</span>' +
-      (T.opc ? '<button type="button" class="iw-e-cambiar" aria-label="Cambiar ' + e + '" ' + act('iwOpcAbrir', i) + '>' + ic('sliders') + ' Cambiar</button>' : '') + '<span class="iw-e-sp"></span>' +
+      (T.opc || x.t === 'asivas' ? '<button type="button" class="iw-e-cambiar" aria-label="Cambiar ' + e + '" ' + (x.t === 'asivas' ? act('asiVasAbrir', -1) : act('iwOpcAbrir', i)) + '>' + ic('sliders') + ' Cambiar</button>' : '') + '<span class="iw-e-sp"></span>' +
       '<button type="button" class="icon-btn sm" aria-label="Subir ' + e + '" ' + (pos > 0 ? act('iwMoverIn', i, -1) : 'disabled') + '>' + ic('arrowUp') + '</button>' +
       '<button type="button" class="icon-btn sm" aria-label="Bajar ' + e + '" ' + (pos < vis.length - 1 ? act('iwMoverIn', i, 1) : 'disabled') + '>' + ic('arrowDown') + '</button>' +
       '<button type="button" class="icon-btn sm iw-quitar" aria-label="Quitar ' + e + '" ' + act('iwQuitarIn', i) + '>' + ic('close') + '</button></div>' +
       '<div class="iw-e-c" inert aria-hidden="true">' + (h[i] || '<div class="iw-e-vacio">Sin datos todavía</div>') + '</div></div>'; };
-  return '<div class="iw-e-bar"><b>Editar Inicio</b><button type="button" class="btn accent sm" ' + act('iwListo') + '>Listo</button></div><div class="iw-e-lista">' + vis.map(caja).join('') + '</div>' +
-    '<div class="iw-e-pie"><button type="button" class="btn ghost block" ' + (l.length < IW_MAX ? act('iwAnadirIn') : 'disabled') + '>' + ic('plus') + ' Añadir una pieza</button>' +
-    '<div class="iw-ed-pie"><span class="tnum">' + l.length + ' de ' + IW_MAX + '</span><button type="button" class="link" ' + act('iwResetIn') + '>Como al principio</button></div></div>';
+  // 9/12 (dueño): «Añadir» arriba, en la barra que se queda fija
+  return '<div class="iw-e-bar"><b>Editar Inicio</b><span class="iw-e-sp"></span><button type="button" class="btn ghost sm iw-e-anadir" ' + (l.length < IW_MAX ? act('iwAnadirIn') : 'disabled') + '>' + ic('plus') + ' Añadir</button><button type="button" class="btn accent sm" ' + act('iwListo') + '>Listo</button></div><div class="iw-e-lista">' + vis.map(caja).join('') + '</div>' +
+    '<div class="iw-e-pie"><div class="iw-ed-pie"><span class="tnum">' + l.length + ' de ' + IW_MAX + '</span><button type="button" class="link" ' + act('iwResetIn') + '>Como al principio</button></div></div>';
 }
 /* 30/11 · mover las piezas de Inicio como los iconos del iPhone. Sin tocar el DOM: se calcula dónde quedaría cada pieza si el orden cambia
    (las de medio ancho comparten fila de dos en dos, igual que inicioPiezasHtml) y las demás se apartan con transform.
@@ -6408,6 +6412,22 @@ function iwPuesto(c, i, cx, cy, ancho) {
 }
 // dónde queda la pieza que se arrastra: cuántas de las otras tienen su centro por encima del suyo
 function iwDestino(mids, i, centro) { let a = 0; mids.forEach((m, j) => { if (j !== i && m < centro) a++; }); return a; }
+/* 9/12 (dueño) · Al entrar a mover o editar, las piezas se tambalean un momento (como los iconos del iPhone) y abajo sale una
+   papelera: si sueltas una pieza encima, pregunta y la quita. El tambaleo usa la propiedad «rotate», así no choca con el
+   «transform» con el que se arrastran las piezas. */
+function iwTambalear() {
+  const r = document.documentElement; r.classList.remove('iw-tambalea'); void r.offsetWidth; r.classList.add('iw-tambalea');
+  clearTimeout(iwTambalear._t); iwTambalear._t = setTimeout(() => r.classList.remove('iw-tambalea'), 1000);
+}
+const IW_PAPELERA = {
+  mostrar() { let p = document.getElementById('iwPapelera'); if (!p) { p = document.createElement('div'); p.id = 'iwPapelera'; p.className = 'iw-papelera'; p.setAttribute('aria-hidden', 'true'); p.innerHTML = ic('trash') + '<span>Suelta aquí para quitarla</span>'; document.body.appendChild(p); } p.classList.remove('encima'); requestAnimationFrame(() => p.classList.add('ver')); this.on = false; },
+  ocultar() { const p = document.getElementById('iwPapelera'); if (p) { p.classList.remove('ver', 'encima'); } this.on = false; },
+  // ¿el dedo está encima? (con margen alrededor para que sea fácil acertar)
+  mira(x, y) { const p = document.getElementById('iwPapelera'); if (!p || !p.classList.contains('ver')) return false; const r = p.getBoundingClientRect(), on = r.width > 0 && y >= r.top - 28 && x >= r.left - 40 && x <= r.right + 40; // sin medidas (aún no se ha pintado) nunca está «encima»
+    if (on !== this.on) { this.on = on; p.classList.toggle('encima', on); if (on) sentir('tic'); } return on; },
+  preguntar(i) { const x = iwLista()[Number(i)]; if (!x) return; const n = escapeHtml(iwNombre(x));
+    abrirPopup('<h3>¿Quitar «' + n + '» de Inicio?</h3><p>Tus datos no se borran: solo deja de verse aquí.</p><div class="popup-btns"><button class="btn ghost block" ' + act('popupCerrar') + '>Cancelar</button><button class="btn danger block" ' + act('iwQuitarConfirmar', i) + '>Quitar</button></div>'); },
+};
 async function iwGuardarIn(l) { const job = saveConfig({ inicioWidgets: l.slice(0, IW_MAX).map((x) => (x.o ? { t: x.t, o: x.o } : { t: x.t })) }); render(); await job; }
 function iwAbrirHoja() { FORM = { kind: 'iwEd', vista: 'lista', lista: iwLista() }; openSheet(iwEdHtml()); }
 /* ============================================================
@@ -6712,7 +6732,7 @@ function iwEdHtml() {
   if (F.vista === 'opc') return iwOpcHtml();
   const fila = (x, i) => { const T = IW_TIPOS[x.t];
     return '<div class="iw-ed-f" data-i="' + i + '"><span class="iw-grip" aria-hidden="true">' + ic('grip') + '</span><button type="button" class="iw-ed-n' + (T.opc ? ' tappable' : '') + '" ' + (T.opc ? act('iwOpcAbrir', i) : 'tabindex="-1"') + '><span class="iw-ic">' + ic(T.ic) + '</span><span class="iw-ed-t"><b>' + escapeHtml(iwNombre(x)) + '</b><span>' +
-      (T.recom ? 'Recomendada' : x.t === 'meses' ? (x.o && Number(x.o.n) === 12 ? '12' : '6') + ' meses' : x.t === 'inv' ? 'Periodo ' + (IW_INV_PER.find((p) => p[0] === (x.o && x.o.per)) || IW_INV_PER[1])[1] : iwMedio(x) ? 'Medio ancho' : 'Fila entera') + (T.opc ? ' · Cambiar' : '') + '</span></span></button>' +
+      (T.recom ? 'Recomendada' : x.t === 'meses' ? (x.o && Number(x.o.n) === 12 ? '12' : '6') + ' meses' : x.t === 'inv' ? 'Periodo: ' + iwInvPerDe(x)[1].toLowerCase() : iwMedio(x) ? 'Medio ancho' : 'Fila entera') + (T.opc ? ' · Cambiar' : '') + '</span></span></button>' +
       '<button type="button" class="icon-btn sm" aria-label="Subir ' + escapeHtml(iwNombre(x)) + '" ' + (i > 0 ? act('iwMover', i, -1) : 'disabled') + '>' + ic('arrowUp') + '</button>' +
       '<button type="button" class="icon-btn sm" aria-label="Bajar ' + escapeHtml(iwNombre(x)) + '" ' + (i < L.length - 1 ? act('iwMover', i, 1) : 'disabled') + '>' + ic('arrowDown') + '</button>' +
       '<button type="button" class="icon-btn sm iw-quitar" aria-label="Quitar ' + escapeHtml(iwNombre(x)) + '" ' + act('iwQuitar', i) + '>' + ic('close') + '</button></div>'; };
@@ -6753,8 +6773,8 @@ function iwOpcHtml() {
     lista = cs.length ? op('*', 'Todas tus cuentas', 'Las 3 con más saldo, a lo ancho', ic('bank'), o.id === '*') + cs.map((c) => op(c.id, c.nombre, saldoCuenta(c) == null ? 'Sin saldo' : money(saldoCuenta(c)), bancoFichaHtml(bancoDe(c)) || ic('bank'), o.id === c.id)).join('') : vacio('Aún no tienes cuentas.', act('openCuentas'), 'Añadir una'); }
   else if (t === 'meses') { tit = '¿Cuántos meses?'; const n = Number(o.n) === 12 ? 12 : 6;
     lista = op('6', 'Últimos 6 meses', 'Barras más anchas, se leen mejor', ic('chart'), n === 6) + op('12', 'Últimos 12 meses', 'El año entero, más apretado', ic('chart'), n === 12); }
-  else if (t === 'inv') { tit = '¿Qué periodo?'; const pr = o.per || '6m';
-    lista = IW_INV_PER.map((p) => op(p[0], ({ '1m': 'Último mes', '6m': 'Últimos 6 meses', '1a': 'Último año', max: 'Desde el inicio' })[p[0]], 'La línea y lo que has ganado en ese tiempo', ic('trendUp'), pr === p[0])).join(''); }
+  else if (t === 'inv') { tit = '¿Qué periodo?'; const pr = iwInvPerDe({ o })[0];
+    lista = IW_INV_PER.map((p) => op(p[0], ({ '1s': 'Última semana', '1m': 'Último mes', '6m': 'Últimos 6 meses', '1a': 'Último año' })[p[0]], 'La línea y lo que has ganado en ese tiempo', ic('trendUp'), pr === p[0])).join(''); }
   else if (t === 'deuda') { tit = '¿Qué deuda?'; const ds = iwDeudasCfg();
     lista = ds.length ? ds.map((d) => { const r = deudaStats(d); return op(d.nombre, d.nombre, r.pend > 0.004 ? 'Quedan ' + money(r.pend) : 'Saldada', d.emoji ? escapeHtml(d.emoji) : ic('deuda'), o.nombre === d.nombre); }).join('') : vacio('Aún no tienes deudas.'); }
   else { tit = '¿Qué meta?'; let rs = []; try { rs = metasStats().concat(objCompartidos('ahorro')); } catch (e) { rs = []; }
@@ -6834,19 +6854,26 @@ function iwCalGastosHtml() {
 function movCalMovsTodas(y, m) { const k = y + '-' + pad2(m); return movsEfectivos().filter((x) => x.fecha && mesDe(x.fecha) === k); }
 // Tu semana: 7 días con puntos de colores y la próxima cosa
 function iwSemanaHtml() {
-  const hoy = todayISO(), lunes = addDaysISO(hoy, -dowMon(parseISO(hoy))), dom = addDaysISO(lunes, 6);
+  // 9/12 (dueño): flechas para ir de semana en semana desde la propia pieza (S.iwSemOff: 0 = esta semana)
+  const off = S.iwSemOff || 0, hoy = todayISO(), lunes = addDaysISO(addDaysISO(hoy, -dowMon(parseISO(hoy))), off * 7), dom = addDaysISO(lunes, 6);
   const f0 = S.calFiltros; S.calFiltros = { tareas: true, facturas: true, hitos: true, movs: false };
-  let mapa; try { mapa = calEventos(lunes, addDaysISO(hoy, 14)); } finally { S.calFiltros = f0; }
+  let mapa; try { mapa = calEventos(lunes, off ? dom : addDaysISO(hoy, 14)); } finally { S.calFiltros = f0; }
   let dias = '';
   for (let f = lunes; f <= dom; f = addDaysISO(f, 1)) {
     const d = parseISO(f), evs = (mapa[f] || []).filter((ev) => !ev.pagada), col = [];
     evs.forEach((ev) => { const c = evColor(ev); if (col.indexOf(c) < 0) col.push(c); });
     dias += '<button type="button" class="iw-sd' + (f === hoy ? ' hoy' : '') + (f < hoy ? ' pasado' : '') + '" aria-label="' + escapeHtml(DIAS_LARGO[dowMon(d)] + ' ' + d.getDate() + (evs.length ? ', ' + evs.length + (evs.length === 1 ? ' cosa' : ' cosas') : '')) + '" ' + act('iwIrAgendaDia', f) + '><span class="iw-sd-l">' + DIA_LETRA[dowMon(d)] + '</span><b class="tnum">' + d.getDate() + '</b><span class="pts">' + col.slice(0, 3).map((c) => '<i style="background:' + c + '"></i>').join('') + '</span></button>';
   }
-  let prox = null; Object.keys(mapa).sort().some((iso) => { if (iso < hoy) return false; const ev = (mapa[iso] || []).find((e) => !e.pagada && !(e.k === 'tarea' && e.venc)); if (ev) prox = { iso, ev }; return !!ev; });
+  let prox = null; Object.keys(mapa).sort().some((iso) => { if (iso < (off > 0 ? lunes : hoy) || (off && iso > dom)) return false; const ev = (mapa[iso] || []).find((e) => !e.pagada && !(e.k === 'tarea' && e.venc)); if (ev) prox = { iso, ev }; return !!ev; });
   const cuando = (iso) => { const n = daysUntil(iso); return n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : n < 7 ? DIAS_LARGO[dowMon(parseISO(iso))] : fmtDateShort(iso); };
-  const linea = prox ? '<button type="button" class="iw-s-prox tappable" ' + (prox.ev.click || act('iwIrAgendaDia', prox.iso)) + '><i style="background:' + evColor(prox.ev) + '"></i><span><b>' + escapeHtml(cuando(prox.iso)) + ':</b> ' + escapeHtml(prox.ev.titulo) + '</span></button>' : '<div class="iw-vacio"><span>Nada en las próximas dos semanas.</span></div>';
-  return iwCaja('semana', 'Tu semana', '', act('setInicioVista', 'calendario'), '<div class="iw-s">' + dias + '</div>' + linea);
+  const linea = off < 0 ? '' : prox ? '<button type="button" class="iw-s-prox tappable" ' + (prox.ev.click || act('iwIrAgendaDia', prox.iso)) + '><i style="background:' + evColor(prox.ev) + '"></i><span><b>' + escapeHtml(cuando(prox.iso)) + ':</b> ' + escapeHtml(prox.ev.titulo) + '</span></button>' : '<div class="iw-vacio"><span>' + (off ? 'Nada esa semana.' : 'Nada en las próximas dos semanas.') + '</span></div>';
+  const d1 = parseISO(lunes), d7 = parseISO(dom), mesC = (d) => MESES[d.getMonth()].slice(0, 3).toLowerCase();
+  const etq = off === 0 ? 'Esta semana' : off === 1 ? 'La semana que viene' : off === -1 ? 'La semana pasada' : d1.getDate() + (d1.getMonth() === d7.getMonth() ? '' : ' ' + mesC(d1)) + '–' + d7.getDate() + ' ' + mesC(d7);
+  const nav = '<div class="iw-s-nav"><button type="button" class="icon-btn sm" aria-label="Semana anterior" ' + act('iwSemMover', -1) + '>' + ic('chevL') + '</button>' +
+    '<button type="button" class="iw-s-etq' + (off ? ' otra' : '') + '" ' + (off ? act('iwSemHoy') + ' aria-label="Volver a esta semana"' : 'disabled') + '>' + escapeHtml(etq) + '</button>' +
+    '<button type="button" class="icon-btn sm" aria-label="Semana siguiente" ' + act('iwSemMover', 1) + '>' + ic('chevR') + '</button></div>';
+  const dir = S._iwSemDir > 0 ? ' desde-der' : S._iwSemDir < 0 ? ' desde-izq' : '';
+  return iwCaja('semana', 'Tu semana', '', act('setInicioVista', 'calendario'), nav + '<div class="iw-s' + dir + '">' + dias + '</div>' + linea);
 }
 /* ---- tanda 3: Ingresos y gastos (6 o 12 meses) e Inversiones (pide precios solo cuando se ve) ---- */
 function iwMesesHtml(x, i) {
@@ -6859,7 +6886,9 @@ function iwMesesHtml(x, i) {
   return iwCaja('meses', 'Ingresos y gastos', 'últimos ' + n + ' meses', act('iwIrAnio'), '<div class="iw-mbs' + (n === 12 ? ' doce' : '') + '">' + barras + '</div>' +
     '<div class="iw-mb-pie"><span class="iw-mb-ley"><i class="ing"></i>Entra<i class="gas"></i>Gastas</span><span>' + escapeHtml(MESES[ult.m - 1]) + ': <b class="tnum ' + (dif >= 0 ? 'bueno' : 'malo') + '">' + (dif >= 0 ? '+' : '−') + escapeHtml(moneyShort(Math.abs(dif))) + '</b></span></div>');
 }
-const IW_INV_PER = [['1m', '1M', 30], ['6m', '6M', 182], ['1a', '1A', 365], ['max', 'Máx', 0]];
+// 9/12 (dueño): semana, mes, 6 meses y año; la tarjetita del periodo pasa al siguiente con cada toque ('max' de antes se lee como año)
+const IW_INV_PER = [['1s', 'Semana', 7], ['1m', 'Mes', 30], ['6m', '6 meses', 182], ['1a', 'Año', 365]];
+function iwInvPerDe(x) { const k = x && x.o && x.o.per; return IW_INV_PER.find((p) => p[0] === (k === 'max' ? '1a' : k)) || IW_INV_PER[1]; }
 // rentabilidad «desde que empezaste» (la misma cuenta que Dinero → Inversiones: lo que valen hoy contra lo que metiste); si aún no hay precio de todos, la de la gráfica
 function invRentabTotal(fin) {
   let R = null; try { R = invResumen(); } catch (e) { R = null; }
@@ -6867,7 +6896,7 @@ function invRentabTotal(fin) {
   const gan = fin.v - fin.inv; return { gan, pct: fin.inv > 0 ? gan / fin.inv * 100 : null, valor: fin.v, metido: fin.inv };
 }
 function iwInvHtml(x, i) {
-  const per = IW_INV_PER.find((p) => p[0] === (x.o && x.o.per)) || IW_INV_PER[1];
+  const per = iwInvPerDe(x), eur = !!(x.o && x.o.modo === 'eur');
   const tit = 'Inversiones', a = act('iwIrInv');
   if (!S.movimientos.some((m) => m.tipo === 'Inversión')) return iwCaja('inv', tit, '', a, iwVacio('Aún no tienes inversiones.'));
   let grupos; try { grupos = inversionesPorActivo(); } catch (e) { grupos = []; }
@@ -6877,19 +6906,24 @@ function iwInvHtml(x, i) {
   const vigente = Hs && Hs.clave === clave && Date.now() - Hs.ts < (Hs.error ? 60000 : 600000);
   // los precios se piden solo cuando la pieza se ve en pantalla (y se guardan 10 minutos)
   if (!vigente && i >= 0 && activosDisponible()) { S._iwInvPend = { ids, desde, clave }; setTimeout(iwInvObservar, 0); }
-  if (!Hs || Hs.clave !== clave || Hs.error || !Object.keys(Hs.series || {}).length) return iwCaja('inv', tit, per[1], a, '<div class="iw-invb" data-iw-inv="1">' + (Hs && Hs.clave === clave && Hs.error ? iwVacio('No he podido cargar los precios.') : iwVacio('Cargando precios…')) + '</div>');
+  const chip = '<button type="button" class="iw-inv-per" aria-label="Periodo: ' + escapeHtml(per[1].toLowerCase()) + '. Toca para cambiarlo" ' + act('iwInvPer', i) + '>' + escapeHtml(per[1]) + '</button>';
+  if (!Hs || Hs.clave !== clave || Hs.error || !Object.keys(Hs.series || {}).length) return iwCaja('inv', tit, '', a, '<div class="iw-invb" data-iw-inv="1">' + (Hs && Hs.clave === clave && Hs.error ? iwVacio('No he podido cargar los precios.') : iwVacio('Cargando precios…')) + '</div>');
   const serie = serieCartera(movs, Hs.series); conRentab(serie);
-  if (serie.length < 2) return iwCaja('inv', tit, per[1], a, iwVacio('Aún no hay suficientes días para la gráfica.'));
-  const ini = per[2] ? addDiasISO(todayISO(), -per[2]) : desde; let i0 = serie.findIndex((p) => p.d >= ini); if (i0 < 0) i0 = 0;
-  const prev = i0 > 0 ? serie[i0 - 1] : { d: desde, v: 0, inv: 0 }, pts = reducirPuntos(serie.slice(i0), 40), fin = serie[serie.length - 1];
-  const ch = cambioPeriodo(prev, fin), sube = ch.delta >= 0, RG = invRentabTotal(fin);
-  const W = 300, Hh = 64, vs = pts.map((p) => p.v), lo = Math.min(...vs), hi = Math.max(...vs), rg = hi - lo || 1;
-  const xy = pts.map((p, j) => [(j / Math.max(1, pts.length - 1) * W).toFixed(1), (Hh - 4 - (p.v - lo) / rg * (Hh - 8)).toFixed(1)]);
-  const linea = 'M' + xy.map((q) => q.join(' ')).join(' L'), area = linea + ' L' + W + ' ' + Hh + ' L0 ' + Hh + ' Z';
-  const pct1 = (v) => (v >= 0 ? '+' : '−') + fmt2(Math.abs(v)).replace(/,00$/, '') + ' %';
-  return iwCaja('inv', tit, per[1], a, '<div class="iw-invb' + (sube ? ' sube' : ' baja') + '"><div class="iw-inv-c"><b class="iw-ti-v tnum ' + (RG.gan >= 0 ? 'bueno' : 'malo') + '">' + (RG.pct == null ? (RG.gan >= 0 ? '+' : '−') + escapeHtml(moneyShort(Math.abs(RG.gan))) : escapeHtml(pct1(RG.pct))) + '</b><span class="tnum ' + (RG.gan >= 0 ? 'bueno' : 'malo') + '">' + (RG.pct == null ? '' : (RG.gan >= 0 ? '+' : '−') + escapeHtml(moneyShort(Math.abs(RG.gan)))) + '</span><span class="iw-inv-val tnum">Valen ' + escapeHtml(moneyShort(RG.valor)) + '</span></div>' +
-    '<svg class="iw-inv-g" viewBox="0 0 ' + W + ' ' + Hh + '" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="' + area + '"/><path class="ln" d="' + linea + '" vector-effect="non-scaling-stroke"/></svg>' +
-    '<span class="iw-ti-l">' + (per[0] === 'max' ? 'Desde el inicio' : 'En ' + ({ '1m': '1 mes', '6m': '6 meses', '1a': '1 año' })[per[0]]) + ': <b class="tnum ' + (sube ? 'bueno' : 'malo') + '">' + (sube ? '+' : '−') + escapeHtml(moneyShort(Math.abs(ch.delta))) + '</b></span></div>');
+  if (serie.length < 2) return iwCaja('inv', tit, '', a, iwVacio('Aún no hay suficientes días para la gráfica.'));
+  // 9/12 (dueño): la misma rentabilidad que la gráfica de Dinero (ponderada por tiempo: no cuenta lo que metes), en una línea suave.
+  // Un solo indicador: el % del periodo; con un toque, lo ganado o perdido en euros en ese periodo.
+  const ini = addDiasISO(todayISO(), -per[2]); let i0 = serie.findIndex((p) => p.d >= ini); if (i0 < 0) i0 = serie.length - 1;
+  const base = i0 > 0 ? serie[i0 - 1] : { d: desde, v: 0, inv: 0, I: 1 }, fin = serie[serie.length - 1], I0 = base.I || 1;
+  const pts = [{ r: 0 }].concat(reducirPuntos(serie.slice(i0), 48).map((p) => ({ r: (p.I / I0 - 1) * 100 })));
+  const pct = (fin.I / I0 - 1) * 100, ganEur = cambioPeriodo(base, fin).delta, bien = (eur ? ganEur : pct) >= 0;
+  const W = 300, Hh = 70, rs = pts.map((p) => p.r), lo = Math.min(0, ...rs), hi = Math.max(0, ...rs), rg = hi - lo || 1, yDe = (v) => Hh - 5 - (v - lo) / rg * (Hh - 10);
+  const xy = pts.map((p, j) => [j / Math.max(1, pts.length - 1) * W, yDe(p.r)]);
+  const linea = curvaSuave(xy), area = linea + ' L' + W + ' ' + Hh + ' L0 ' + Hh + ' Z', y0 = yDe(0).toFixed(1);
+  const sig = (v) => (v >= 0 ? '+' : '−');
+  const valor = eur ? sig(ganEur) + moneyShort(Math.abs(ganEur)) : sig(pct) + fmt2(Math.abs(pct)) + ' %';
+  return iwCaja('inv', tit, '', a, '<div class="iw-invb ' + (bien ? 'sube' : 'baja') + '"><div class="iw-inv-c">' +
+    '<button type="button" class="iw-inv-v tnum ' + (bien ? 'bueno' : 'malo') + '" aria-label="' + escapeHtml((eur ? 'En euros: ' : 'Rentabilidad: ') + valor + '. Toca para ver ' + (eur ? 'el porcentaje' : 'los euros')) + '" ' + act('iwInvModo', i) + '>' + escapeHtml(valor) + '</button>' + chip + '</div>' +
+    '<svg class="iw-inv-g" viewBox="0 0 ' + W + ' ' + Hh + '" preserveAspectRatio="none" aria-hidden="true"><line class="cero" x1="0" x2="' + W + '" y1="' + y0 + '" y2="' + y0 + '"/><path class="ar" d="' + area + '"/><path class="ln" d="' + linea + '" vector-effect="non-scaling-stroke"/></svg></div>');
 }
 function iwInvObservar() {
   const P = S._iwInvPend, el = document.querySelector('#content [data-iw-inv]');
@@ -16390,7 +16424,7 @@ const H = {
   asiVasReset: () => { if (!FORM || FORM.kind !== 'asiVas') return; FORM.v = ['auto', 'auto', 'auto', 'auto', 'auto']; FORM.sub = ''; sentir('tic'); updateSheet(asiVasHtml()); },
   // «Editar Inicio» (docs/21)
   iwEditar: () => { verBadge('inicioEd'); if (versionDe('inicioEd') !== 'nueva') { iwAbrirHoja(); return; }
-    if ($('#sheetBackdrop')) closeSheet(); S.inicioVista = 'hoy'; if (S.tab !== 'inicio') H.goTab(['inicio']); S.inicioEd = true; sentir('tic', true);
+    if ($('#sheetBackdrop')) closeSheet(); S.inicioVista = 'hoy'; if (S.tab !== 'inicio') H.goTab(['inicio']); const yaEd = S.inicioEd; S.inicioEd = true; sentir('tic', true); if (!yaEd) iwTambalear();
     // 4/12 (pruebas UX): desde el botón de abajo tampoco se salta arriba: se ancla la primera pieza que se ve en pantalla, igual que al mantener pulsada una
     let an = S._iwAncla; S._iwAncla = null;
     if (!an) { const v = Array.prototype.find.call(document.querySelectorAll('#content .iw, #content .ins-circ, #content .dias-lista'), (x) => x.getBoundingClientRect().bottom > 60); if (v) an = { cls: v.className, top: v.getBoundingClientRect().top }; }
@@ -16399,6 +16433,11 @@ const H = {
     const caja = an && Array.prototype.find.call(document.querySelectorAll('#content .iw-e-c'), (c) => c.firstElementChild && c.firstElementChild.className === an.cls);
     if (caja) window.scrollBy(0, caja.closest('.iw-e').getBoundingClientRect().top - an.top); else if (!an) window.scrollTo(0, 0); },
   iwListo: () => { S.inicioEd = false; sentir('tic'); render(); },
+  iwQuitarConfirmar: ([i]) => { cerrarPopup(); H.iwQuitarIn([i]); sentir('borrar'); },
+  iwSemMover: ([d]) => { S.iwSemOff = (S.iwSemOff || 0) + Number(d); S._iwSemDir = Number(d); sentir('tic'); render(); S._iwSemDir = 0; },
+  iwSemHoy: () => { if (!S.iwSemOff) return; S._iwSemDir = S.iwSemOff > 0 ? -1 : 1; S.iwSemOff = 0; sentir('tic'); render(); S._iwSemDir = 0; },
+  iwInvPer: ([i]) => { const l = iwLista(), x = l[Number(i)]; if (!x) return; const k = (IW_INV_PER.findIndex((p) => p[0] === iwInvPerDe(x)[0]) + 1) % IW_INV_PER.length; x.o = Object.assign({}, x.o, { per: IW_INV_PER[k][0] }); sentir('tic'); iwGuardarIn(l); },
+  iwInvModo: ([i]) => { const l = iwLista(), x = l[Number(i)]; if (!x) return; x.o = Object.assign({}, x.o, { modo: x.o && x.o.modo === 'eur' ? 'pct' : 'eur' }); sentir('tic'); iwGuardarIn(l); },
   iwMoverIn: ([i, d]) => { const l = iwLista(), vis = l.map((x, k) => k).filter((k) => iwTipoOn(l[k].t)); i = Number(i); const p = vis.indexOf(i), q = p + Number(d); if (p < 0 || q < 0 || q >= vis.length) return; const j = vis[q], t = l[i]; l[i] = l[j]; l[j] = t; sentir('tic'); iwGuardarIn(l); },
   iwReordenar: ([de, a]) => { const l = iwLista(); de = Number(de); a = Number(a); if (de === a || !l[de] || a < 0 || a >= l.length) return; const x = l.splice(de, 1)[0]; l.splice(a, 0, x); sentir('ok'); iwGuardarIn(l); },
   iwQuitarIn: ([i]) => { const l = iwLista(), x = l.splice(Number(i), 1)[0]; if (!x) return; sentir('tic'); if (IW_TIPOS[x.t].recom) toast('Has quitado «' + IW_TIPOS[x.t].n + '». Te recomiendo tenerla: puedes volver a añadirla cuando quieras.'); iwGuardarIn(l); },
@@ -18227,16 +18266,18 @@ document.addEventListener('focusin', (e) => { const el = e.target; if (el && el.
   const cajas = () => [...document.querySelectorAll('#content .iw-e[data-i]')];
   const pinta = () => {
     if (!D) return; const sy = window.scrollY, dy = (D.y - D.y0) + (sy - D.s0);
-    D.w.style.transform = 'translateY(' + dy + 'px)';
+    D.tira = IW_PAPELERA.mira(D.x == null ? 0 : D.x, D.y);
+    D.w.style.transform = 'translateY(' + dy + 'px)' + (D.tira ? ' scale(.7)' : '');
+    if (D.tira) { D.els.forEach((el, j) => { if (j !== D.i) el.style.transform = ''; }); D.a = D.i; return; }
     const a = iwDestino(D.mids, D.i, D.mids[D.i] + dy); if (a !== D.a) { D.a = a; sentir('tic'); }
     D.els.forEach((el, j) => { if (j === D.i) return; const s = D.i < D.a && j > D.i && j <= D.a ? -1 : D.i > D.a && j < D.i && j >= D.a ? 1 : 0; el.style.transform = s ? 'translateY(' + (s * D.paso) + 'px)' : ''; });
   };
-  const bucle = () => { if (!D || D.fin) return; const h = window.innerHeight || 800, v = D.y < 90 ? -(90 - D.y) / 90 * 14 : D.y > h - 110 ? (D.y - (h - 110)) / 110 * 14 : 0; if (v) window.scrollBy(0, v); pinta(); raf = requestAnimationFrame(bucle); };
+  const bucle = () => { if (!D || D.fin) return; const h = window.innerHeight || 800, v = D.tira ? 0 : D.y < 90 ? -(90 - D.y) / 90 * 14 : D.y > h - 170 ? (D.y - (h - 170)) / 170 * 10 : 0; if (v) window.scrollBy(0, v); pinta(); raf = requestAnimationFrame(bucle); };
   const arma = (w, e) => {
     const els = cajas(), i = els.indexOf(w); if (i < 0 || !S.inicioEd) return; const sy = window.scrollY || 0, rs = els.map((el) => el.getBoundingClientRect());
     const hueco = els.length > 1 ? Math.max(0, rs[1].top - rs[0].bottom) : 0;
-    D = { w, els, i, a: i, y0: e.clientY, y: e.clientY, s0: sy, mids: rs.map((r) => r.top + sy + r.height / 2), paso: rs[i].height + hueco };
-    w.classList.add('arrastra'); document.documentElement.classList.add('iw-arrastrando'); sentir('tic', true);
+    D = { w, els, i, a: i, y0: e.clientY, y: e.clientY, x: e.clientX, s0: sy, mids: rs.map((r) => r.top + sy + r.height / 2), paso: rs[i].height + hueco };
+    w.classList.add('arrastra'); document.documentElement.classList.add('iw-arrastrando'); sentir('tic', true); IW_PAPELERA.mostrar();
     try { w.setPointerCapture(e.pointerId); } catch (er) { /* */ }
     if (typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(bucle);
   };
@@ -18250,11 +18291,12 @@ document.addEventListener('focusin', (e) => { const el = e.target; if (el && el.
   });
   document.addEventListener('pointermove', (e) => {
     if (pend && Math.hypot(e.clientX - pend.x, e.clientY - pend.y) > 8) quita();
-    if (D) { D.y = e.clientY; pinta(); }
+    if (D) { D.y = e.clientY; D.x = e.clientX; pinta(); }
   });
   const fin = (e) => {
     quita(); if (!D) return; const d = D; D = null; cancelAnimationFrame && cancelAnimationFrame(raf);
-    d.els.forEach((el) => { el.style.transform = ''; }); d.w.classList.remove('arrastra'); document.documentElement.classList.remove('iw-arrastrando');
+    d.els.forEach((el) => { el.style.transform = ''; }); d.w.classList.remove('arrastra'); document.documentElement.classList.remove('iw-arrastrando'); IW_PAPELERA.ocultar();
+    if (d.tira && !(e && e.type === 'pointercancel')) { IW_PAPELERA.preguntar(d.w.dataset.i); return; }
     if (d.a === d.i || (e && e.type === 'pointercancel')) return; // si el sistema corta el gesto, el orden se queda como estaba
     H.iwReordenar([d.els[d.i].dataset.i, d.els[d.a].dataset.i]);
   };
@@ -18282,14 +18324,15 @@ document.addEventListener('focusin', (e) => { const el = e.target; if (el && el.
   const pinta = () => {
     if (!D) return; if (!D.w.isConnected) { limpia(); return; }
     const sy = window.scrollY || 0, dx = D.x - D.px0, dy = (D.y - D.py0) + (sy - D.s0);
-    D.w.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.03)';
+    D.w.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + (D.tira ? '.7' : '1.03') + ')';
+    D.tira = IW_PAPELERA.mira(D.x, D.y); if (D.tira) return; // encima de la papelera: las demás no se mueven
     const c = D.c[D.i], a = iwPuesto(D.c, D.i, c.x + c.w / 2 + dx, c.y + c.h / 2 + dy, D.ancho);
     if (a !== D.a) {
       D.a = a; const ord = D.c.map((_, k) => k).filter((k) => k !== D.i); ord.splice(a, 0, D.i); D.ord = ord; D.pos = posNuevas(); sentir('tic');
       D.els.forEach((el, k) => { if (k === D.i) return; el.style.transform = 'translate(' + (D.pos[k].x - D.id[k].x) + 'px,' + (D.pos[k].y - D.id[k].y) + 'px)'; });
     }
   };
-  const bucle = () => { if (!D || D.fin) return; const h = window.innerHeight || 800, v = D.y < 90 ? -(90 - D.y) / 90 * 14 : D.y > h - 110 ? (D.y - (h - 110)) / 110 * 14 : 0; if (v) window.scrollBy(0, v); pinta(); raf = requestAnimationFrame(bucle); };
+  const bucle = () => { if (!D || D.fin) return; const h = window.innerHeight || 800, v = D.tira ? 0 : D.y < 90 ? -(90 - D.y) / 90 * 14 : D.y > h - 170 ? (D.y - (h - 170)) / 170 * 10 : 0; if (v) window.scrollBy(0, v); pinta(); raf = requestAnimationFrame(bucle); };
   const arma = (w, e) => {
     if (S.inicioEd || hojaAbierta() || S.tab !== 'inicio') return;
     const els = piezas(), i = els.indexOf(w); if (i < 0) return;
@@ -18301,13 +18344,15 @@ document.addEventListener('focusin', (e) => { const el = e.target; if (el && el.
     D = { w, els, i, a: i, c, id, pos: id, ord: c.map((_, k) => k), gap, gapX, mitad, x0, ancho, px0: e.clientX, py0: e.clientY, x: e.clientX, y: e.clientY, s0: sy };
     els.forEach((el) => { el.style.transition = el === w ? 'transform .16s var(--ease-out)' : 'transform .2s var(--ease-out)'; });
     w.classList.add('iw-alzada'); w.style.transform = 'translate(0px,0px) scale(1.03)';
-    S._iwLargo = Date.now(); sentir('tic', true);
+    S._iwLargo = Date.now(); sentir('tic', true); iwTambalear(); IW_PAPELERA.mostrar();
     setTimeout(() => { if (D && D.w === w) w.style.transition = 'box-shadow .16s'; }, 180); // al arrastrar, el dedo manda: sin retraso
     if (typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(bucle);
   };
   const fin = (ev) => {
     quita(); if (!D || D.fin) return; const d = D, cancelado = ev && ev.type === 'pointercancel'; d.fin = true;
     cancelAnimationFrame && cancelAnimationFrame(raf); S._iwLargo = Date.now(); // el toque que acaba el gesto no abre la pieza
+    IW_PAPELERA.ocultar();
+    if (d.tira && !cancelado) { const li = Number(d.w.dataset.iwi); d.els.forEach((el) => { el.style.transition = 'transform .16s var(--ease-out)'; el.style.transform = ''; }); setTimeout(() => { if (D === d) limpia(); IW_PAPELERA.preguntar(li); }, 180); return; }
     const cambia = !cancelado && d.a !== d.i && d.w.isConnected;
     if (!cambia) { d.els.forEach((el) => { el.style.transition = 'transform .16s var(--ease-out)'; el.style.transform = ''; }); setTimeout(() => { if (D === d) limpia(); }, 180); return; }
     // se posa en su sitio y entonces se guarda (render() la coloca de verdad)
@@ -18355,6 +18400,78 @@ function widgetResumen() {
     queda: oculto ? '•••' : money(valor), negativo: !oculto && !soloGastos && !banco && valor < 0, oculto,
     progreso: total > 0 ? Math.round(pasados / total * 1000) / 1000 : 0, desde: r.desde, hasta: r.hasta };
 }
+/* 9/12 (dueño) · Widgets de la pantalla del móvil: En qué gastas, Inversiones, Últimos movimientos, Juntos y Tu semana.
+   La app deja una «foto» con SOLO lo que se ve (textos ya escritos, colores en #RRGGBB y la forma de la línea en números de 0 a 1);
+   el widget no calcula nada ni ve la base de datos. Con «Ocultar cifras» las cifras salen como «•••». Mismo formato para iPhone
+   (WidgetDatos.swift → WidgetFoto) y Android (WidgetsPantalla.java): si cambias uno, cambia los otros. */
+const WID_EV = { tarea: '#8B7CF6', venc: '#F06B6B', plan: '#8B7CF6', factura: '#E7A33E', cobro: '#2FB67C', hito: '#FF9F43' };
+const WID_IC = { cart: 'cart', fork: 'fork', home: 'home', bolt: 'bolt', coche2: 'car', car: 'car', film: 'film', ball: 'ball', shirt: 'shirt', heart: 'heart', gift: 'gift', plane: 'plane', play: 'play', shield: 'shield', book: 'book', paw: 'paw', repeat: 'repeat', receipt: 'receipt', piggy: 'piggy', piggy2: 'piggy', trendUp: 'trend', deuda: 'debt', cash: 'cash', coin: 'cash', users: 'users', swap: 'swap', wallet: 'wallet' };
+function widRecorta(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+function widHex(c) { return /^#[0-9a-f]{6}$/i.test(String(c || '')) ? String(c).toUpperCase() : '#A3A7B3'; }
+function widgetFoto() {
+  const oc = cifrasOcultas(), M = (v) => (oc ? '•••' : money(v)), MS = (v) => (oc ? '•••' : moneyShort(v)), hoy = todayISO(), F = { v: 1, oculto: oc };
+  // En qué gastas (mes actual): hasta 6 categorías y «Otras»
+  try {
+    const { y, m } = mesActual(), d = gcDatos(y, m), todas = [];
+    d.filas.forEach((f) => { if (f.otras) f.hijos.forEach((h) => todas.push(h)); else todas.push(f); });
+    let top = todas.slice(0, 6); const resto = todas.slice(6);
+    if (resto.length) top = top.slice(0, 5).concat([{ l: 'Otras', v: resto.concat(todas.slice(5, 6)).reduce((a, x) => a + x.v, 0), color: COLOR_OTRAS }]);
+    F.gastos = { mes: MESES[m - 1], total: d.total > 0.004 ? M(d.total) : '', cats: d.total > 0.004 ? top.map((f) => ({ n: widRecorta(f.l, 22), c: widHex(f.color), v: MS(f.v), p: Math.round(f.v / d.total * 1000) / 1000 })) : [] };
+  } catch (e) { /* sin datos */ }
+  // Últimos movimientos: los 7 más recientes hasta hoy
+  try {
+    F.ultimos = S.movimientos.filter((x) => x.fecha && x.fecha.slice(0, 10) <= hoy).slice().sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.creado || b.id).localeCompare(String(a.creado || a.id))).slice(0, 7)
+      .map((x) => ({ d: widRecorta(x.descripcion || x.categoria || x.tipo, 28), cat: widRecorta(x.categoria || x.tipo, 22), c: widHex(x.tipo === 'Ingreso' ? '#2FB67C' : colorCat(x.categoria)), ic: WID_IC[iconoCat(x.tipo, x.categoria, x.descripcion)] || 'tag',
+        imp: oc ? '•••' : moneySigned(x.importe, x.tipo), ing: x.tipo === 'Ingreso', f: x.fecha.slice(0, 10) === hoy ? 'Hoy' : daysUntil(x.fecha.slice(0, 10)) === -1 ? 'Ayer' : fmtDateShort(x.fecha.slice(0, 10)) }));
+  } catch (e) { /* */ }
+  // Juntos: lo que debes, lo que te deben, personas y grupos
+  try {
+    if (gruposDisponible() && (S.grupos || []).length) {
+      const ps = juntosPersonas(), deb = ps.filter((x) => x.neto < 0), te = ps.filter((x) => x.neto > 0);
+      const gs = (S.grupos || []).filter((g) => g.tipo === 'grupo' && (S.compartidos || []).some((c) => c.grupoId === g.id));
+      F.juntos = { debes: M(r2(deb.reduce((a, x) => a - x.neto, 0))), teDeben: M(r2(te.reduce((a, x) => a + x.neto, 0))), nDebes: deb.length, nTeDeben: te.length,
+        personas: ps.slice(0, 6).map((x) => ({ n: widRecorta(x.nombre, 16), ini: iniciales(x.nombre), c: widHex(colorPersona(x.uid)), s: oc ? '•••' : (x.neto > 0 ? '+' : '−') + money(Math.abs(x.neto)), bien: x.neto > 0, t: x.neto > 0 ? 'te debe' : 'le debes' })),
+        grupos: gs.slice(0, 4).map((g) => { const v = miSaldo(g.id); return { n: widRecorta(nombreDestino(g), 20), s: Math.abs(v) < 0.005 ? 'en paz' : oc ? '•••' : (v > 0 ? '+' : '−') + money(Math.abs(v)), bien: v >= 0 }; }) };
+    }
+  } catch (e) { /* */ }
+  // Tu semana: los 7 días con sus puntos, lo próximo y la lista de la semana
+  try {
+    if (agendaOn()) {
+      const lunes = addDaysISO(hoy, -dowMon(parseISO(hoy))), dom = addDaysISO(lunes, 6), f0 = S.calFiltros; S.calFiltros = { tareas: true, facturas: true, hitos: true, movs: false };
+      let mapa; try { mapa = calEventos(lunes, addDaysISO(hoy, 14)); } finally { S.calFiltros = f0; }
+      const col = (ev) => widHex(ev.k === 'tarea' || ev.k === 'tareaC' ? (ev.venc ? WID_EV.venc : WID_EV.tarea) : WID_EV[ev.k] || '#A3A7B3');
+      const cuando = (iso) => { const n = daysUntil(iso); return n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : n < 7 && n > 0 ? DIAS_LARGO[dowMon(parseISO(iso))] : fmtDateShort(iso); };
+      const dias = []; for (let f = lunes; f <= dom; f = addDaysISO(f, 1)) { const evs = (mapa[f] || []).filter((ev) => !ev.pagada); const cs = []; evs.forEach((ev) => { const c = col(ev); if (cs.indexOf(c) < 0) cs.push(c); }); dias.push({ l: DIA_LETRA[dowMon(parseISO(f))], d: parseISO(f).getDate(), hoy: f === hoy, pasado: f < hoy, c: cs.slice(0, 3), n: evs.length }); }
+      const prox = []; Object.keys(mapa).sort().forEach((iso) => { if (iso < hoy) return; (mapa[iso] || []).forEach((ev) => { if (!ev.pagada && !(ev.k === 'tarea' && ev.venc) && prox.length < 6) prox.push({ cuando: cuando(iso), t: widRecorta(ev.titulo, 40), c: col(ev) }); }); });
+      const d1 = parseISO(lunes), d7 = parseISO(dom), mc = (d) => MESES[d.getMonth()].slice(0, 3).toLowerCase();
+      F.semana = { etq: d1.getDate() + (d1.getMonth() === d7.getMonth() ? '' : ' ' + mc(d1)) + '–' + d7.getDate() + ' ' + mc(d7), dias, prox };
+    }
+  } catch (e) { /* */ }
+  // Inversiones: los cuatro periodos ya calculados (el widget cambia de periodo y de % a € sin abrir la app)
+  try { const I = widgetInv(oc); if (I) F.inv = I; } catch (e) { /* */ }
+  return F;
+}
+// la rentabilidad de cada periodo (como el widget de Inicio) y la forma de su línea en 24 puntos de 0 a 1 (1 = arriba)
+function widgetInv(oc) {
+  if (!S.movimientos.some((m) => m.tipo === 'Inversión') || !herrOn('inversiones')) return null;
+  let grupos; try { grupos = inversionesPorActivo(); } catch (e) { grupos = []; }
+  const movs = movsValorables(grupos); if (!movs.length) return null;
+  const ids = [...new Set(movs.map((m) => m.id))].sort(), desde = movs[0].fecha, clave = ids.join(',') + '|' + desde, Hs = S.historico;
+  const vigente = Hs && Hs.clave === clave && !Hs.error && Date.now() - Hs.ts < 600000;
+  if (!vigente && !S._histCarga && !S._histProg && activosDisponible()) S._histProg = setTimeout(() => { S._histProg = null; cargarHistorico(ids, desde, clave); }, 0); // precios para el widget (se guardan 10 minutos)
+  if (!Hs || Hs.clave !== clave || Hs.error || !Object.keys(Hs.series || {}).length) return S._widInv || null; // mientras llegan, lo último que había
+  const serie = serieCartera(movs, Hs.series); conRentab(serie); if (serie.length < 2) return null;
+  const fin = serie[serie.length - 1], out = { per: {} };
+  IW_INV_PER.forEach(([k, l, dias]) => {
+    const ini = addDiasISO(todayISO(), -dias); let i0 = serie.findIndex((p) => p.d >= ini); if (i0 < 0) i0 = serie.length - 1;
+    const base = i0 > 0 ? serie[i0 - 1] : { d: desde, v: 0, inv: 0, I: 1 }, I0 = base.I || 1;
+    const rs = [0].concat(reducirPuntos(serie.slice(i0), 24).map((p) => (p.I / I0 - 1) * 100)), lo = Math.min(0, ...rs), hi = Math.max(0, ...rs), rg = hi - lo || 1;
+    const pct = (fin.I / I0 - 1) * 100, eur = cambioPeriodo(base, fin).delta;
+    out.per[k] = { l, pct: oc ? '•••' : (pct >= 0 ? '+' : '−') + fmt2(Math.abs(pct)) + ' %', eur: oc ? '•••' : (eur >= 0 ? '+' : '−') + moneyShort(Math.abs(eur)), bienPct: pct >= 0, bienEur: eur >= 0,
+      pts: rs.map((v) => Math.round((v - lo) / rg * 1000) / 1000), cero: Math.round((0 - lo) / rg * 1000) / 1000 };
+  });
+  const RG = invRentabTotal(fin); out.valor = oc ? '•••' : money(RG.valor); S._widInv = out; return out;
+}
 let _widT = null, _widUltimo = '';
 // Se pide tras cargar datos y tras cada cambio de movimientos o de configuración; se guarda como mucho una vez por segundo
 function widgetsPronto() {
@@ -18364,6 +18481,7 @@ function widgetsPronto() {
     _widT = null; const w = widNat();
     if (!w || !S.user || !S.loaded || !S.loaded.mov || !S.loaded.cfg) return;
     let o; try { o = widgetResumen(); } catch (e) { return; }
+    try { o.extra = JSON.stringify(widgetFoto()); } catch (e) { /* sin la foto: «Te queda» sigue igual */ }
     const j = JSON.stringify(o); if (j === _widUltimo) return; _widUltimo = j;
     Promise.resolve(w.guardar(o)).catch(() => { _widUltimo = ''; });
   }, 1000);
@@ -18375,6 +18493,12 @@ function widgetsSalir() {
 // Qué pidió el widget al abrir la app: «Apuntar gasto» abre el gasto nuevo con el teclado; «Te queda» lleva a Inicio
 function widgetsAbrir(que) {
   if (!que || !S.user || S.onboarding) return;
+  // 9/12: cada widget abre su pantalla
+  if (que === 'gastos') { H.heroResumen([]); return; }
+  if (que === 'ultimos') { H.iwIrMovLista([]); return; }
+  if (que === 'inv') { H.iwIrInv([]); return; }
+  if (que === 'juntos') { window.__irA('juntos'); return; }
+  if (que === 'semana') { window.__irA('inicio'); H.setInicioVista(['calendario']); return; }
   window.__irA('inicio');
   if (que === 'gasto') H.crearIr(['gasto']);
 }
@@ -18462,7 +18586,7 @@ async function main() {
   });
 }
 
-window.__APP__ = {  bkPintar: () => updateSheet(bkHtml()), cuadrarPistas, msgCargar, msgEst, msgKey, swLeer, swPlan, swCat, rendimientosDe, esRendimiento, savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+window.__APP__ = {  iwPapeleraPreguntar: (i) => IW_PAPELERA.preguntar(i), bkPintar: () => updateSheet(bkHtml()), cuadrarPistas, msgCargar, msgEst, msgKey, swLeer, swPlan, swCat, rendimientosDe, esRendimiento, savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
 Object.assign(window.__APP__, { movsFiltrados, colorPersona, caraHtml, cargarPerfilesPub, perfilPubSync, perfilPubDatos, fotoPersona, degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
 if (!window.__NO_AUTOSTART__) main();
 })();

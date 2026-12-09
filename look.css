@@ -3230,8 +3230,6 @@ html[data-look="nuevo"] .iw-e.arrastra { z-index: 4; transition: none; box-shado
 html.iw-arrastrando body { overscroll-behavior: contain; }
 html.iw-arrastrando .iw-e:not(.arrastra) { transition: transform .15s ease; }
 html[data-look="nuevo"] .iw-e-pie { margin-top: var(--sp-4); }
-@keyframes iw-tiembla { 0%, 100% { transform: rotate(-.35deg); } 50% { transform: rotate(.35deg); } }
-@media (prefers-reduced-motion: no-preference) { html:not(.iw-arrastrando) .iw-e:nth-child(odd) { animation: iw-tiembla .5s ease-in-out infinite; } html:not(.iw-arrastrando) .iw-e:nth-child(even) { animation: iw-tiembla .5s ease-in-out infinite reverse; } }
 html[data-look="nuevo"] .iw-e-vacio { padding: 14px; color: var(--text-faint); font-size: var(--fs-s); text-align: center; }
 html[data-look="nuevo"] .iw-e-sp { flex: 0 0 0; }
 html[data-look="nuevo"] .iw-e-cambiar { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: var(--accent-soft, rgba(124,92,255,.14)); color: var(--accent); font: inherit; font-weight: 600; font-size: var(--fs-s); cursor: pointer; }
@@ -3948,3 +3946,36 @@ html[data-look="nuevo"] .bk-fila-t small { color: var(--muted); font-size: 12.5p
 html[data-look="nuevo"] .bk-fila > b { white-space: nowrap; }
 /* 9/12 · Animaciones de entrada ya vistas en esta visita: salen quietas al repintar (noRepetirIntro en app.js) */
 html[data-look="nuevo"] .ya-intro, html[data-look="nuevo"] .ya-intro .ic, html[data-look="nuevo"] .ya-intro svg { animation: none !important; }
+/* 9/12 (dueño) · Inicio: tambaleo corto al entrar a mover/editar (propiedad «rotate», no choca con el transform del arrastre) */
+@keyframes iw-tambaleo { 0%, 100% { rotate: 0deg; } 25% { rotate: -1.1deg; } 75% { rotate: 1.1deg; } }
+html.iw-tambalea .iw-e, html.iw-tambalea #content .iw-p:not(.iw-alzada) { animation: iw-tambaleo .26s ease-in-out 3; }
+html.iw-tambalea .iw-e:nth-child(even), html.iw-tambalea #content .iw-p:nth-child(even):not(.iw-alzada) { animation-delay: .05s; }
+html[data-look="nuevo"] .iw-e-bar .iw-e-sp { flex: 1; }
+html[data-look="nuevo"] .iw-e-bar .iw-e-anadir { display: inline-flex; align-items: center; gap: 4px; }
+html[data-look="nuevo"] .iw-e-bar .iw-e-anadir .i { width: 16px; height: 16px; }
+/* papelera para soltar una pieza */
+.iw-papelera { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); z-index: 60; display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 999px;
+  background: var(--paper-raised, #222); color: var(--text-muted, #aaa); border: 1.5px dashed var(--line, #555); font: 600 14px/1.2 inherit; font-family: inherit;
+  transform: translate(-50%, 140%); opacity: 0; transition: transform .22s cubic-bezier(.22,1,.36,1), opacity .18s, background .15s, color .15s, scale .15s; pointer-events: none; box-shadow: 0 10px 30px -10px rgba(0,0,0,.45); }
+.iw-papelera.ver { transform: translate(-50%, 0); opacity: 1; }
+.iw-papelera.encima { background: var(--expense, #e5484d); color: #fff; border-color: transparent; scale: 1.08; }
+.iw-papelera .i { width: 20px; height: 20px; }
+/* Tu semana: flechas */
+html[data-look="nuevo"] .iw-s-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: -2px 0 6px; }
+html[data-look="nuevo"] .iw-s-etq { flex: 1; border: none; background: none; color: var(--text-muted); font: inherit; font-size: var(--fs-s); font-weight: 600; text-align: center; min-height: 36px; padding: 0 6px; }
+html[data-look="nuevo"] .iw-s-etq.otra { color: var(--accent); cursor: pointer; }
+html[data-look="nuevo"] .iw-s-nav .icon-btn { width: 36px; height: 36px; flex: none; }
+/* Inversiones: un indicador que cambia % ↔ € con un toque y la tarjetita del periodo */
+html[data-look="nuevo"] .iw-inv-c { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+html[data-look="nuevo"] .iw-inv-v { border: none; background: none; padding: 0; min-height: 44px; font-family: var(--font-display); font-size: 28px; font-weight: var(--num-peso); letter-spacing: -.01em; cursor: pointer; white-space: nowrap; }
+html[data-look="nuevo"] .iw-inv-per { flex: none; min-height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper-sunken); color: var(--text); font: inherit; font-size: var(--fs-s); font-weight: 600; cursor: pointer; white-space: nowrap; }
+html[data-look="nuevo"] .iw-inv-g { height: 72px; margin: 6px 0 2px; overflow: visible; }
+html[data-look="nuevo"] .iw-inv-g .cero { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+html[data-look="nuevo"] .iw-inv-g .ar { opacity: .12; }
+
+/* 9/12: en las ventanitas, los dos botones a partes iguales (el rojo tenía flex:none y se salía) */
+html[data-look="nuevo"] .popup-btns .btn { flex: 1 1 0; min-width: 0; }
+.iw-papelera span { white-space: nowrap; }
+/* sin su título, «Así vas» y «Estos días» necesitan aire arriba */
+html[data-look="nuevo"] #content .iw-p > .ins-circ:first-child { margin-top: var(--sp-4, 16px); }
+html[data-look="nuevo"] #content .iw-p:first-child > .ins-circ:first-child { margin-top: var(--sp-2, 8px); }

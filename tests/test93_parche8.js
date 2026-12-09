@@ -24,7 +24,7 @@ const m = (u, nm) => ({ user_id: u, nombre: nm, rol: 'miembro' });
   ok(A.BADGES.tumes[0] === 'MEJORADO' && A.BADGES.asivas[0] === 'MEJORADO' && A.BADGES.cobros[0] === 'MEJORADO', 'y salen como MEJORADO');
   ok(!A.badgeActivo('cuentas') && !A.badgeActivo('grupos'), 'las que no cambian siguen sin salir si ya las viste');
   H.goTab(['inicio']); await sleep(20);
-  ok(/Así vas <span class="badge-new mejor[^"]*">MEJORADO/.test(html()), 'Inicio: «Así vas» con MEJORADO');
+  ok(!/Así vas <span class="badge-new/.test(html()), 'Inicio: «Así vas» ya no lleva título ni etiqueta (9/12)');
 
   /* 2. Tú: NUEVO en tu perfil y MEJORADO en cobros y Tu mes (como mucho 3) */
   H.goTab(['tu']); await sleep(20);

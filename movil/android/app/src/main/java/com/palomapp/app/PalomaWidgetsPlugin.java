@@ -32,9 +32,13 @@ public class PalomaWidgetsPlugin extends Plugin {
               .putBoolean("negativo", Boolean.TRUE.equals(call.getBoolean("negativo", false)));
             Double pr = call.getDouble("progreso");
             ed.putFloat("progreso", pr == null ? -1f : pr.floatValue());
+            // 9/12: la foto de los 5 widgets nuevos (solo si se entiende y no es enorme; si no, se queda la anterior)
+            String foto = call.getString("extra", null);
+            if (foto != null && foto.length() <= 60000) { try { new org.json.JSONObject(foto); ed.putString("foto", foto); } catch (Exception e) { /* no es una foto */ } }
         }
         ed.apply();
         try { WidgetQueda.pintarTodos(getContext()); } catch (Exception e) { /* sin widgets puestos */ }
+        try { WidgetsPantalla.pintarTodos(getContext()); } catch (Exception e) { /* sin widgets puestos */ }
         call.resolve();
     }
 
