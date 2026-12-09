@@ -13741,12 +13741,31 @@ async function bkId(clave) {
     return x.slice(0, 8) + '-' + x.slice(8, 12) + '-4' + x.slice(13, 16) + '-a' + x.slice(17, 20) + '-' + x.slice(20, 32);
   } catch (e) { return null; }
 }
-function bkAMov(m, cuentaId) {
+// Código de tipo de comercio (MCC) que mandan las tarjetas: aunque el banco no dé el nombre del comercio, dice qué es.
+// [desde, hasta, nombre que se apunta, categoría estándar]. Lo que no está aquí se queda sin pista.
+const BK_MCC = [[5411, 5411, 'Supermercado', 'Supermercado'], [5412, 5499, 'Alimentación', 'Supermercado'], [5812, 5812, 'Restaurante', 'Restaurantes y bares'],
+  [5813, 5813, 'Bar', 'Restaurantes y bares'], [5814, 5814, 'Comida rápida', 'Restaurantes y bares'], [5541, 5542, 'Gasolinera', 'Transporte'], [5172, 5172, 'Gasolinera', 'Transporte'],
+  [4111, 4112, 'Transporte público', 'Transporte'], [4121, 4121, 'Taxi o VTC', 'Transporte'], [4131, 4131, 'Autobús', 'Transporte'], [4784, 4784, 'Peaje', 'Transporte'], [7523, 7523, 'Parking', 'Transporte'],
+  [7531, 7549, 'Taller', 'Transporte'], [5511, 5599, 'Coche', 'Transporte'], [3000, 3350, 'Vuelo', 'Viajes'], [4511, 4511, 'Vuelo', 'Viajes'], [3351, 3500, 'Alquiler de coche', 'Viajes'],
+  [7512, 7512, 'Alquiler de coche', 'Viajes'], [3501, 3999, 'Hotel', 'Viajes'], [7011, 7011, 'Hotel', 'Viajes'], [4722, 4722, 'Agencia de viajes', 'Viajes'],
+  [5912, 5912, 'Farmacia', 'Salud y cuidado personal'], [8011, 8099, 'Médico', 'Salud y cuidado personal'], [7230, 7230, 'Peluquería', 'Salud y cuidado personal'], [7298, 7298, 'Spa', 'Salud y cuidado personal'], [5977, 5977, 'Perfumería', 'Salud y cuidado personal'],
+  [5600, 5699, 'Ropa', 'Compras'], [5311, 5311, 'Grandes almacenes', 'Compras'], [5310, 5310, 'Tienda', 'Compras'], [5331, 5331, 'Tienda', 'Compras'], [5200, 5299, 'Bricolaje y hogar', 'Compras'],
+  [5712, 5719, 'Hogar', 'Compras'], [5722, 5735, 'Electrónica', 'Compras'], [5940, 5941, 'Tienda de deporte', 'Deporte'], [7997, 7997, 'Gimnasio o club', 'Deporte'], [7941, 7941, 'Deporte', 'Deporte'],
+  [5942, 5942, 'Librería', 'Educación'], [8211, 8299, 'Educación', 'Educación'], [5815, 5818, 'Suscripción digital', 'Suscripciones'], [4899, 4899, 'Televisión', 'Suscripciones'],
+  [4812, 4816, 'Teléfono e internet', 'Suministros'], [4900, 4900, 'Luz, agua o gas', 'Suministros'], [6300, 6399, 'Seguro', 'Seguros'], [5960, 5960, 'Seguro', 'Seguros'],
+  [7832, 7833, 'Cine', 'Ocio'], [7922, 7922, 'Espectáculos', 'Ocio'], [7991, 7999, 'Ocio', 'Ocio'], [5945, 5945, 'Juguetes y juegos', 'Ocio'], [5992, 5992, 'Floristería', 'Regalos'], [5947, 5947, 'Tienda de regalos', 'Regalos'],
+  [742, 742, 'Veterinario', 'Mascotas'], [5995, 5995, 'Mascotas', 'Mascotas'], [6011, 6011, 'Cajero', ''], [5999, 5999, 'Tienda', 'Compras'], [5300, 5399, 'Tienda', 'Compras'], [5900, 5999, 'Tienda', 'Compras']];
+function bkMcc(c) { const n = parseInt(c, 10); if (!(n >= 0)) return null; const x = BK_MCC.find((r) => n >= r[0] && n <= r[1]); return x ? { nombre: x[2], cat: x[3] } : null; }
+function bkAMov(m, cuentaId, banco) {
   const todo = (String(m.texto || '') + ' ' + String(m.contraparte || '') + ' ' + String(m.tipoBanco || '')).toLowerCase(), entra = m.signo === 'CRDT';
   const tipo = /bizum/.test(todo) ? 'bizum' : /n[oó]mina|salario|haberes/.test(todo) ? 'nomina' : /transfer/.test(todo) ? 'transferencia' : /cajero|reintegro/.test(todo) ? 'cajero' : /devoluci/.test(todo) ? 'devolucion' : /compra|tarj|pago/.test(todo) ? 'tarjeta' : '';
   const limpia = (x) => String(x || '').replace(/^(compra|pago)\s+(con\s+)?(tarj(eta)?\.?\s*)?/i, '').replace(/^\d{4}\s+/, '').replace(/\b\d{4}\*+\d*\b|\b\d{5,}\b/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
   const comercio = limpia(m.contraparte || m.texto || m.tipoBanco) || String(m.contraparte || m.texto || m.tipoBanco || '').trim().slice(0, 40); // si al limpiar no queda nada («Pago con tarjeta»), se deja tal cual
-  const data = avisoAMov({ ts: new Date(m.fecha + 'T12:00:00').getTime(), importe: Math.abs(Number(m.importe)), entra, comercio, tipo, pkg: 'banco', app: 'tu banco' });
+  const mc = !entra && bkMcc(m.mcc), tipo2 = mc && mc.nombre === 'Cajero' ? 'cajero' : tipo || (mc ? 'tarjeta' : '');
+  // sin nombre del comercio, el nombre es lo que dice el código («Restaurante», «Gasolinera»…)
+  const data = avisoAMov({ ts: new Date(m.fecha + 'T12:00:00').getTime(), importe: Math.abs(Number(m.importe)), entra, comercio: comercio || (mc && tipo2 !== 'cajero' ? mc.nombre : ''), tipo: tipo2, pkg: 'banco', app: banco || 'tu banco' });
+  // la categoría del código, salvo que tengas una regla tuya para ese nombre
+  if (mc && mc.cat && !reglaPara(data.descripcion, data.tipo, cuentaId) && categoriasPorTipo('Gasto').includes(mc.cat)) data.categoria = mc.cat;
   data.fecha = m.fecha; data.origen = 'banco'; data.creadoEn = Date.now();
   if (cuentaId) data.cuentaId = cuentaId;
   return data;
@@ -13770,7 +13789,7 @@ async function bkSync(manual) {
         leidos++;
         const base = m.ref || [m.fecha, m.importe, m.signo, m.texto, m.contraparte].join('|'); veces[base] = (veces[base] || 0) + 1;
         const id = await bkId(a.uid + '|' + base + '|' + veces[base]); if (!id || vistos.has(corto(id)) || S.movimientos.some((x) => x.id === id)) continue;
-        const data = bkAMov(m, a.cuentaId);
+        const data = bkAMov(m, a.cuentaId, c.banco);
         if (avisoYaEsta(data, id, 'banco')) { ya++; vistos.add(corto(id)); continue; }
         if (await guardarMovAlInstante(id, data, null, true)) { nuevos++; vistos.add(corto(id)); }
       }
@@ -13807,14 +13826,24 @@ function bkHtml() {
       '<button type="button" class="btn accent block" ' + act('bkEmpezar') + '>Conectar</button>' + infoSola('Cómo funciona', 'Prueba: PalomApp lee tus movimientos del banco (solo lectura, no puede mover dinero) y los apunta sola. Empieza desde hoy: no trae lo de antes.') + '</div>';
   }
   const cs = cuentasCfg();
-  h += '<div class="card"><div class="av-opt"><div><b>' + escapeHtml(c.banco) + '</b><span>Permiso hasta ' + escapeHtml(c.hasta ? fmtDateShort(c.hasta) : '—') + '</span></div></div>' +
-    (c.cuentas || []).map((a, i) => '<div class="field"><label for="bkCta' + i + '">Cuenta ' + (a.fin ? '…' + escapeHtml(a.fin) : (i + 1)) + ' → apuntar en</label><select id="bkCta' + i + '" ' + onChange('bkCuenta', i) + '>' + opt('', 'No apuntar', !a.cuentaId) + cs.map((x) => opt(x.id, x.nombre, x.id === a.cuentaId)).join('') + '</select></div>').join('') +
+  const op = (accion, icono, t, sub, cls) => '<button type="button" class="menu-item bk-op' + (cls ? ' ' + cls : '') + '" ' + act(accion) + '><span class="ic">' + ic(icono) + '</span><span class="bk-op-t"><b>' + t + '</b><small>' + sub + '</small></span><span class="chev">' + ic('chevR') + '</span></button>';
+  h += '<div class="card bk-cab"><div class="bk-cab-t"><b>' + escapeHtml(c.banco) + '</b><span>Conectado · permiso hasta ' + escapeHtml(c.hasta ? fmtDateShort(c.hasta) : '—') + '</span></div>' +
+    '<p class="bk-que">Cada vez que abres PalomApp miro tu banco y apunto solo los movimientos nuevos. Lo que ya tienes no se repite.</p>' +
+    (c.cuentas || []).map((a, i) => '<div class="field"><label for="bkCta' + i + '">Apuntar los de la cuenta ' + (a.fin ? '…' + escapeHtml(a.fin) : (i + 1)) + ' en</label><select id="bkCta' + i + '" ' + onChange('bkCuenta', i) + '>' + opt('', 'No apuntar', !a.cuentaId) + cs.map((x) => opt(x.id, x.nombre, x.id === a.cuentaId)).join('') + '</select></div>').join('') +
     (c.error ? '<div class="av-nota">' + ic('alert') + ' La última lectura falló. Prueba otra vez o vuelve a conectar.</div>' : '') +
-    '<div class="m">' + escapeHtml(bkUltimoTxt(c)) + (c.n ? ' · ' + c.n + ' apuntados' : '') + '</div>' +
-    '<button type="button" class="btn accent block" ' + act('bkLeer') + '>Actualizar ahora</button>' +
-    '<div class="actions"><button type="button" class="btn sm ghost" ' + act('bkVer') + '>Ver lo que dice el banco</button>' + (c.antes ? '' : '<button type="button" class="btn sm ghost" ' + act('bkAntes') + '>Traer los últimos 30 días</button>') + '<button type="button" class="btn sm ghost" ' + act('bkDesconectar') + '>Desconectar</button></div>' +
-    infoSola('Qué hace cada botón', 'Actualizar ahora: miro tu banco y apunto lo nuevo (lo que ya tienes no se repite). Ver lo que dice el banco: solo enseña la lista, no apunta nada. Traer los últimos 30 días: apunto también lo de las últimas semanas, sin repetir lo que ya tengas. Desconectar: dejo de leer el banco; lo ya apuntado se queda.') + '</div>' +
-    (FORM && FORM.bkVer ? '<div class="card">' + (FORM.bkVer === 'cargando' ? '<div class="m">Leyendo…</div>' : FORM.bkVer.length ? FORM.bkVer.map((m) => '<div class="av-fila"><div class="av-txt"><b>' + escapeHtml(m.contraparte || m.texto || m.tipoBanco || 'Sin nombre') + '</b><span>' + escapeHtml(fmtDateShort(m.fecha)) + '</span></div><b class="av-imp tnum ' + (m.signo === 'DBIT' ? 'neg' : 'pos') + '">' + (m.signo === 'DBIT' ? '−' : '+') + money(Math.abs(Number(m.importe))) + '</b></div>').join('') : '<div class="m">No hay movimientos.</div>') + '</div>' : '');
+    '<div class="m">' + escapeHtml(bkUltimoTxt(c)) + (c.n ? ' · ' + c.n + ' apuntados en total' : '') + '</div></div>' +
+    '<div class="card menu">' +
+    op('bkLeer', 'repeat', 'Apuntar lo nuevo ahora', 'No hace falta esperar a la próxima vez que abras la app.') +
+    (c.antes ? '' : op('bkAntes', 'calendar', 'Traer también el último mes', 'Apunto los movimientos de los últimos 30 días que aún no tengas.')) +
+    op('bkVer', 'ojo', 'Ver antes de apuntar', 'Te enseño lo que hay en el banco y cómo lo apuntaría. No guarda nada.') +
+    op('bkDesconectar', 'close', 'Desconectar el banco', 'Dejo de mirarlo. Lo ya apuntado se queda.', 'bk-op-fuera') + '</div>';
+  if (FORM && FORM.bkVer) {
+    const l = FORM.bkVer === 'cargando' ? null : FORM.bkVer;
+    h += '<div class="section-title">' + (l ? 'Así lo apuntaría' : 'Leyendo tu banco…') + '</div>';
+    if (l && !l.length) h += '<div class="card"><div class="m">No hay movimientos en el banco.</div></div>';
+    else if (l) h += '<div class="card bk-lista">' + l.map((m) => { const d = bkAMov(m, '', c.banco), ya = avisoYaEsta(d, '', 'banco');
+      return '<div class="bk-fila"><span class="bk-fila-ic">' + ic(iconoCat(d.tipo, d.categoria, d.descripcion)) + '</span><span class="bk-fila-t"><b>' + escapeHtml(d.descripcion) + '</b><small>' + escapeHtml(fmtDateShort(m.fecha)) + ' · ' + escapeHtml(d.categoria) + (ya ? ' · ya lo tienes' : '') + '</small></span><b class="tnum ' + (d.tipo === 'Ingreso' ? 'pos' : 'neg') + '">' + (d.tipo === 'Ingreso' ? '+' : '−') + money(d.importe) + '</b></div>'; }).join('') + '</div>';
+  }
   return h;
 }
 function bkAbrir() { FORM = { bk: true }; openSheet(bkHtml()); }
@@ -18339,7 +18368,7 @@ async function main() {
   });
 }
 
-window.__APP__ = {  cuadrarPistas, msgCargar, msgEst, msgKey, swLeer, swPlan, swCat, rendimientosDe, esRendimiento, savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+window.__APP__ = {  bkPintar: () => updateSheet(bkHtml()), cuadrarPistas, msgCargar, msgEst, msgKey, swLeer, swPlan, swCat, rendimientosDe, esRendimiento, savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
 Object.assign(window.__APP__, { movsFiltrados, colorPersona, caraHtml, cargarPerfilesPub, perfilPubSync, perfilPubDatos, fotoPersona, degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
 if (!window.__NO_AUTOSTART__) main();
 })();
