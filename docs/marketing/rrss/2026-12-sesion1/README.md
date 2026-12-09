@@ -4,7 +4,7 @@ Todo con la app de verdad (rama `main` del 10/12), en oscuro y con **datos inven
 
 ## Vídeos (vertical 1080 × 1920, 30 fps, 22–25 s)
 
-Voz en off: ElevenLabs, voz «Clara» (española, joven y cercana), modelo v4. Música: compuesta con código (`fuente/musica.py`), sin derechos de nadie. Sonido a unos −15 LUFS (lo normal en Reels/TikTok). Cada vídeo acaba con el cierre del logo (paloma → «m»).
+Voz en off: ElevenLabs, voz «Clara» (española, joven y cercana), modelo v4. Música: compuesta con código (`fuente/musica.py`), sin derechos de nadie. Sonido a unos −15 LUFS (lo normal en Reels/TikTok). Cada vídeo acaba con el nombre «PalomApp» y la paloma aleteando en el sitio de la «m» (versión sencilla del 10/12).
 
 | Vídeo | Archivo | Voz |
 |---|---|---|

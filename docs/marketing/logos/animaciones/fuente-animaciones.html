@@ -66,57 +66,49 @@ function paloma(L,coinY,coinR,x,y,esc,trazo){ // dibuja la paloma: centro del lo
   const r=coinR*.62; G.brillo.setAttribute('d',coinR>6?'M'+(256-r*.85)+' '+(coinY-r*.15)+' A'+r+' '+r+' 0 0 1 '+(256-r*.15)+' '+(coinY-r*.85):'');
 }
 
-/* ===== 1 · Aleteo en bucle (cuadrado) ===== */
-function aleteoFrame(t,dur){ // 3 aleteos que empiezan y acaban en la postura del logo: bucle perfecto
-  const f=(t/dur)*3, L=aleteo(f);
-  paloma(L,334+bote(f%1),48,W/2,H/2+20,W/512*.82,null);
+
+/* ===== versión sencilla (10/12) ===== */
+// aleteo suave: las mismas 10 posturas del boceto, pero a medio camino del logo (amp)
+function aleteoSuave(f,amp){return mezcla(POSES[1],aleteo(f),amp);}
+function aleteoFrame(t,dur){ // 3 aleteos y vuelta al logo: bucle perfecto
+  const f=(t/dur)*3, L=aleteoSuave(f,.6);
+  paloma(L,334+bote(f%1)*.7,48,W/2,H/2+20,W/512*.82,null);
   G.halo.setAttribute('cx',W/2);G.halo.setAttribute('cy',H/2+80);G.halo.setAttribute('r',W*.42);
 }
-
-/* ===== 2 · Apertura: llega la moneda, se dibujan las alas, aletea, se escribe «Palo_App» y la paloma baja a ser la «m» ===== */
 let TX={};
-async function prepararTexto(){
+async function prepararNombre(grosor){
   await document.fonts.load('600 200px B');
-  const fs=Math.round(W*.155);
-  const medir=(s)=>{const t=el('text',{'font-family':'B','font-weight':640,'font-size':fs},G.txt);t.textContent=s;const w=t.getComputedTextLength();t.remove();return w;};
-  const wP=medir('Palo'),wM=medir('m'),wA=medir('App'),tot=wP+wM+wA,x0=(W-tot)/2,base=H*.6;
-  // grosor del trazo de las letras y altura de la «x», para que la paloma-«m» sea una letra más
-  const tx=el('text',{'font-family':'B','font-weight':640,'font-size':fs,x:0,y:base},G.txt);tx.textContent='x';const bx=tx.getBBox();tx.remove();
-  const tl=el('text',{'font-family':'B','font-weight':640,'font-size':fs,x:0,y:base},G.txt);tl.textContent='l';const bl=tl.getBBox();tl.remove();
-  const palo=bl.width*.62, mEsc=(wM*.9-palo)/288;
-  TX={fs,base,x0,wP,wM,wA,xm:x0+wP,letras:[],palo,mEsc,alturaX:base-bx.y};
-  let x=x0; for(const c of 'Palo'){const w=medir(c);TX.letras.push({c,x,w});x+=w;}
-  x+=wM; for(const c of 'App'){const w=medir(c);TX.letras.push({c,x,w});x+=w;}
-  TX.els=TX.letras.map((l)=>{const t=el('text',{'font-family':'B','font-weight':640,'font-size':fs,x:l.x,y:base,fill:'#fff'},G.txt);t.textContent=l.c;return t;});
-  TX.cursor=el('rect',{x:TX.xm+wM*.12,y:base+fs*.06,width:wM*.76,height:fs*.07,rx:fs*.03,fill:'#FFC93C'},G.txt);
-  TX.lema=el('text',{'font-family':'B','font-weight':500,'font-size':Math.round(W*.047),x:W/2,y:base+fs*.75,fill:'#B4B4C4','text-anchor':'middle'},G.txt);TX.lema.textContent='Tu dinero y tus planes';
+  const fs=Math.round(Math.min(W*.17,H*.2));
+  const mk=(s)=>{const t=el('text',{'font-family':'B','font-weight':640,'font-size':fs,x:0,y:0},G.txt);t.textContent=s;return t;};
+  const cx2=document.createElement('canvas').getContext('2d'); cx2.font='640 '+fs+'px B';
+  const mx=cx2.measureText('x'), ml=cx2.measureText('l');
+  const tp=mk('Palo'),wP=tp.getComputedTextLength();tp.remove(); const ta=mk('App'),wA=ta.getComputedTextLength();ta.remove();
+  const tm=mk('m'),wM=tm.getComputedTextLength();tm.remove();
+  const altX=mx.actualBoundingBoxAscent, palo=ml.actualBoundingBoxLeft+ml.actualBoundingBoxRight;   // altura de la «x» y grosor del palo de la «l»
+  const g=grosor||1, esc0=altX/186, sw0=palo*g/esc0, esc=altX/(186+sw0/2);   // la paloma ocupa de la altura de la «x» (con su trazo) a la línea base
+  const anchoPal=(346+sw0)*esc, hueco=anchoPal+palo*.75;
+  const tot=wP+hueco+wA, x0=(W-tot)/2, base=H/2+altX/2;
+  TX={fs,base,x0,wP,wA,hueco,esc,altX,palo,grosor:grosor||1};
+  TX.p=el('text',{'font-family':'B','font-weight':640,'font-size':fs,x:x0,y:base,fill:'#fff'},G.txt);TX.p.textContent='Palo';
+  TX.a=el('text',{'font-family':'B','font-weight':640,'font-size':fs,x:x0+wP+hueco,y:base,fill:'#fff'},G.txt);TX.a.textContent='App';
+  TX.lema=el('text',{'font-family':'B','font-weight':500,'font-size':Math.round(fs*.3),x:W/2,y:base+fs*.62,fill:'#B4B4C4','text-anchor':'middle'},G.txt);TX.lema.textContent='Tu dinero y tus planes';
+  TX.mx=x0+wP+hueco/2; TX.my=base-(382-290)*esc;
+  G.alas.setAttribute('stroke-width',(palo*TX.grosor)/esc);
 }
-function aperturaFrame(t){
-  const cx=W/2, cy=H*.33, esc0=W/512*.86;
-  // 1) la moneda cae y bota (0–0.9 s)
-  let coinY=334, coinR=48;
-  const caida=clamp(t/.9); const yCae=caida<.7? lerp(-900,0,easeIn(caida/.7)) : -Math.sin((caida-.7)/.3*Math.PI)*70*(1-(caida-.7)/.3);
-  // 2) se dibujan las alas (0.7–1.4 s)
-  const trazo=clamp((t-.7)/.7);
-  // 3) aletea (1.4–3.2 s, 2 aleteos) y vuelve al logo
-  let L=POSES[1], f=0; if(t>1.4&&t<3.2){f=(t-1.4)/1.8*2;L=aleteo(f);}
-  // 4) se escribe «Palo» y «App» y parpadea el hueco (2.9–4.2 s)
-  const n=TX.letras.length; TX.els.forEach((e,i)=>{const a=clamp((t-2.9-i*.12)/.25);e.setAttribute('opacity',a);e.setAttribute('transform','translate(0 '+((1-easeOut(a))*TX.fs*.25)+')');});
-  const cur=clamp((t-3.4)/.2)*(t<4.6?(Math.floor(t*3.2)%2?1:.25):clamp(1-(t-4.6)/.3));
-  TX.cursor.setAttribute('opacity',cur);
-  // 5) la paloma baja y se hace la «m» (4.2–5.3 s)
-  const mEsc=TX.mEsc, mX=TX.xm+TX.wM/2, mY=TX.base-(400-290)*mEsc-TX.palo/2;
-  let x=cx,y=cy+(t<.9?yCae:0),esc=esc0, coinYf=334+(t>1.4&&t<3.2?bote(f%1):0);
-  const b=clamp((t-4.2)/1.1), be=ease(b);
-  let sw=22;
-  if(b>0){x=lerp(cx,mX,be);y=lerp(cy,mY,be)-Math.sin(b*Math.PI)*H*.05;esc=lerp(esc0,mEsc,be);L=mezcla(POSES[1],POSES.M,ease(clamp((b-.15)/.85)));coinYf=lerp(334,342,be);coinR=lerp(48,26,be);sw=lerp(22,TX.palo/mEsc,ease(clamp((b-.3)/.7)));}
-  // 6) ya como «m», aletea dos veces (5.4–6.4 s): sube un poco las alas y vuelve a ser la «m»
-  if(t>5.4&&t<6.4){const p=(t-5.4)/1.0*2, s=Math.sin(Math.PI*(p%1));L=mezcla(POSES.M,POSES.Mup,s);coinYf=342-s*10;}
-  G.alas.setAttribute('stroke-width',sw);
-  paloma(L,coinYf,coinR,x,y,esc,trazo<1?easeOut(trazo):null);
-  G.halo.setAttribute('cx',x);G.halo.setAttribute('cy',y+40*esc/esc0);G.halo.setAttribute('r',W*.5*esc/esc0*clamp(t/1.2));
-  G.halo.setAttribute('opacity',1-clamp((t-4.2)/1.1)*.6);
-  TX.lema.setAttribute('opacity',clamp((t-6.4)/.5));
+function nombreFrame(t,opc){ // la paloma baja a su sitio (la «m») y aletea
+  opc=opc||{};
+  const apa=clamp(t/.6), sube=(1-easeOut(apa))*TX.fs*.12;
+  TX.p.setAttribute('opacity',apa);TX.a.setAttribute('opacity',apa);
+  TX.p.setAttribute('transform','translate(0 '+sube+')');TX.a.setAttribute('transform','translate(0 '+sube+')');
+  // llega: baja deslizándose un poco y se posa en su sitio (0.15–1.0 s)
+  const ll=clamp((t-.15)/.85), y=TX.my-(1-easeOut(ll))*TX.altX*1.1;
+  let L=POSES[1], f=0, bo=0;
+  // ya en su sitio: dos aleteos suaves (1.2–2.8 s)
+  if(t>1.2&&t<2.8){f=(t-1.2)/1.6*2;L=aleteoSuave(f,.5);bo=bote(f%1)*.5;}
+  G.pal.setAttribute('opacity',clamp((t-.15)/.4));
+  paloma(L,334+bo,48,TX.mx,y,TX.esc,null);
+  G.halo.setAttribute('cx',TX.mx);G.halo.setAttribute('cy',TX.my+30*TX.esc);G.halo.setAttribute('r',TX.fs*1.6*clamp(t/1));
+  TX.lema.setAttribute('opacity',opc.sinLema?0:clamp((t-2.6)/.6));
 }
-window.montar=montar;window.aleteoFrame=aleteoFrame;window.aperturaFrame=aperturaFrame;window.prepararTexto=prepararTexto;
+window.montar=montar;window.aleteoFrame=aleteoFrame;window.prepararNombre=prepararNombre;window.nombreFrame=nombreFrame;
 </script></body></html>

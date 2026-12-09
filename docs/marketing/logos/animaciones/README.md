@@ -1,6 +1,7 @@
-# Animaciones del logo (09/12/2026)
+# Animaciones del logo (versión sencilla, 10/12/2026)
 
-- `palomapp-aleteo-1080.mp4`: la paloma aleteando (1080×1080, 6 s, se puede repetir sin corte). Basado en el boceto de 10 posturas del dueño.
-- `palomapp-aleteo.gif`: lo mismo en GIF pequeño (480 px, 3 s en bucle).
-- `palomapp-apertura-1080x1920.mp4`: apertura vertical para Reels/TikTok (7,5 s): cae la moneda, se dibujan las alas, aletea, se escribe «Palo_App», la paloma baja al hueco y hace de «m», aletea y sale «Tu dinero y tus planes».
-- `fuente-animaciones.html`: el dibujo (posturas, tiempos). `grabar.js` lo graba con Playwright + ffmpeg (necesita la letra Bricolage Grotesque en `fonts/`).
+- `palomapp-aleteo-1080.mp4` (cuadrado) y `palomapp-aleteo-1080x1920.mp4` (vertical): la paloma aleteando, 6 s, se repite sin corte. Sigue el boceto de 10 posturas del dueño, pero más suave (a medio camino del logo).
+- `palomapp-aleteo.gif`: lo mismo en GIF pequeño.
+- `palomapp-nombre-1080.mp4` y `palomapp-nombre-1080x1920.mp4`: «Palo» y «App» aparecen, la paloma baja a su sitio (hace de «m», a la altura de las letras), aletea dos veces y sale «Tu dinero y tus planes». 4,5 s. Es el final de los vídeos de redes.
+- La apertura anterior (moneda que cae, «Palo_App» escrito y la paloma transformándose en «m») se quitó el 10/12: el dueño la quería más sencilla.
+- `fuente-animaciones.html` + `grabar.js`: cómo se dibujan y se graban (Playwright + ffmpeg).
