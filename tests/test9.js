@@ -42,7 +42,7 @@ const hoy=loc(new Date()), dHoy=Number(hoy.slice(8));
  e.w.__APP__.H.goTab(['inicio']);await sleep(30);
  let t=doc.querySelector('#content').textContent;
  click(e,'verPendiente');await sleep(10);t=doc.querySelector('#content').textContent;
- ok(/Estos días/.test(t)&&/Ver menos/.test(t),'«Estos días» (se ven 3 y el resto se despliega)');
+ ok(/Ver menos/.test(t),'«Estos días» (9/12: sin título; se ven 3 y el resto se despliega)');
  ok(/Alquiler/.test(t)&&/Hoy · pago previsto/.test(t)&&/Confirmar/.test(t),'aviso de hoy con Confirmar');
  ok(/Bizum papá/.test(t)&&/Mañana/.test(t),'aviso de mañana');
  ok(/Gym/.test(t)&&/¿Pagado\?/.test(t)&&!!doc.querySelector('[data-click^="recNo|"]'),'pasado sin registrar con Sí / No');

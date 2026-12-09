@@ -41,7 +41,7 @@ const sh = (e) => e.doc.querySelector('#sheetHost').textContent.replace(/\s+/g, 
   H.goTab(['inicio']); await sleep(10);
   ok(!!e.doc.querySelector('.hero-bar') && /Ingresos/.test(e.doc.querySelector('.hk-cels').textContent) && /Gastos/.test(e.doc.querySelector('.hk-cels').textContent) && /Apartado/.test(e.doc.querySelector('.hk-cels').textContent) && /Invertido/.test(e.doc.querySelector('.hk-cels').textContent), 'Inicio: la barra y debajo los importes del mes (ingresos, gastos, apartado, invertido; 22/10)');
   ok(!!e.doc.querySelector('[data-click="inicioMes|-1"]') && e.doc.querySelector('.hero2 [aria-label="Mes siguiente"]').disabled, 'Inicio: flechas para cambiar de mes (no hacia el futuro)');
-  ok(/Así vas/.test(txt(e)) && e.doc.querySelectorAll('.ins-c').length >= 2, 'Inicio: «Así vas» con datos del mes (' + [...e.doc.querySelectorAll('.ins-c')].map((x) => x.getAttribute('aria-label')).join(' | ') + ')');
+  ok(e.doc.querySelectorAll('.ins-c').length >= 2, 'Inicio: «Así vas» (9/12: sin su título) con datos del mes (' + [...e.doc.querySelectorAll('.ins-c')].map((x) => x.getAttribute('aria-label')).join(' | ') + ')');
   ok([...e.doc.querySelectorAll('.ins-c')].some((b) => /te deben 11,25 €/.test(b.getAttribute('aria-label'))), '«Así vas» dice lo que te deben en Juntos');
   click(e, 'inicioMes', '-1'); await sleep(10);
   ok(new RegExp(MESES[pm - 1]).test(e.doc.querySelector('.mes-pill').textContent) && /Te quedó en|gastaste más de lo que entró/.test(txt(e)) && !e.doc.querySelector('.hero-prev, .h2-dato.prev'), 'mes anterior: «Te quedó en …» y sin previsión');

@@ -21,7 +21,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   H.goTab(['inicio']); await sleep(20);
   const circ = [...doc.querySelectorAll('.ins-c')];
   ok(circ.length >= 2 && circ.every((x) => x.querySelector('.ins-cic svg.i')), 'A2: cada círculo con su icono');
-  ok(/Cambiar/.test(c().textContent), 'A2: enlace «Cambiar» junto a «Así vas»');
+  ok(!/Así vas/.test(c().textContent) && !c().querySelector('.asivas-cambiar'), 'A2: «Así vas» sin título ni «Cambiar» (9/12: «Cambiar» pasa al modo editar)');
   H.insVer([0]); await sleep(10);
   ok(doc.querySelector('#popupBackdrop .ins-cambiar') && doc.querySelector('#popupBackdrop .actions .btn + .btn'), 'pop-up: «Cambiar este círculo» y los dos botones');
   H.asiVasAbrir([0]); await sleep(20);

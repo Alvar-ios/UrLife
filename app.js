@@ -6423,7 +6423,7 @@ const IW_PAPELERA = {
   mostrar() { let p = document.getElementById('iwPapelera'); if (!p) { p = document.createElement('div'); p.id = 'iwPapelera'; p.className = 'iw-papelera'; p.setAttribute('aria-hidden', 'true'); p.innerHTML = ic('trash') + '<span>Suelta aquí para quitarla</span>'; document.body.appendChild(p); } p.classList.remove('encima'); requestAnimationFrame(() => p.classList.add('ver')); this.on = false; },
   ocultar() { const p = document.getElementById('iwPapelera'); if (p) { p.classList.remove('ver', 'encima'); } this.on = false; },
   // ¿el dedo está encima? (con margen alrededor para que sea fácil acertar)
-  mira(x, y) { const p = document.getElementById('iwPapelera'); if (!p || !p.classList.contains('ver')) return false; const r = p.getBoundingClientRect(), on = y >= r.top - 28 && x >= r.left - 40 && x <= r.right + 40;
+  mira(x, y) { const p = document.getElementById('iwPapelera'); if (!p || !p.classList.contains('ver')) return false; const r = p.getBoundingClientRect(), on = r.width > 0 && y >= r.top - 28 && x >= r.left - 40 && x <= r.right + 40; // sin medidas (aún no se ha pintado) nunca está «encima»
     if (on !== this.on) { this.on = on; p.classList.toggle('encima', on); if (on) sentir('tic'); } return on; },
   preguntar(i) { const x = iwLista()[Number(i)]; if (!x) return; const n = escapeHtml(iwNombre(x));
     abrirPopup('<h3>¿Quitar «' + n + '» de Inicio?</h3><p>Tus datos no se borran: solo deja de verse aquí.</p><div class="popup-btns"><button class="btn ghost block" ' + act('popupCerrar') + '>Cancelar</button><button class="btn danger block" ' + act('iwQuitarConfirmar', i) + '>Quitar</button></div>'); },
