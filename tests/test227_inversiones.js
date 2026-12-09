@@ -21,9 +21,18 @@ const serieDesde = (f0, base, paso) => { const s = []; for (let d = new Date(f0 
   // 1. Inicio: la rentabilidad va primero
   A.render(); await sleep(20);
   const w = doc.querySelector('.iw-invb');
-  ok(w && /\+16,67 %/.test(w.querySelector('.iw-ti-v').textContent), 'Inicio: la cifra grande es la rentabilidad (+16,67 %), no el valor');
-  ok(/Valen/.test(w.textContent) && w.querySelector('.iw-inv-val'), 'Inicio: el valor pasa a pequeño («Valen …»)');
-  ok(w.querySelector('.iw-ti-v').classList.contains('bueno'), 'Inicio: color de ingreso si ganas');
+  // 9/12 (dueño): un solo indicador (rentabilidad del periodo, ponderada por tiempo como en Dinero) que con un toque pasa a euros,
+  // línea suave y la tarjetita del periodo que cambia con cada toque
+  ok(w && /^\+[\d,]+ %$/.test(w.querySelector('.iw-inv-v').textContent) && w.querySelector('.iw-inv-v').classList.contains('bueno'), 'Inicio: un solo indicador en % (y color de ingreso si ganas): ' + (w && w.querySelector('.iw-inv-v').textContent));
+  ok(/ C/.test(w.querySelector('path.ln').getAttribute('d')), 'Inicio: la línea es suave (curvas, no rectas)');
+  ok(w.querySelector('.iw-inv-per').textContent === 'Mes', 'Inicio: la tarjetita del periodo dice «Mes»');
+  H.iwInvModo([0]); await sleep(20);
+  ok(/€/.test(doc.querySelector('.iw-inv-v').textContent) && A.cfg().inicioWidgets[0].o.modo === 'eur', 'un toque en la cifra la pasa a euros y se acuerda');
+  H.iwInvPer([0]); await sleep(20);
+  ok(doc.querySelector('.iw-inv-per').textContent === '6 meses' && A.cfg().inicioWidgets[0].o.per === '6m', 'un toque en la tarjetita pasa al siguiente periodo');
+  H.iwInvPer([0]); await sleep(20); H.iwInvPer([0]); await sleep(20);
+  ok(doc.querySelector('.iw-inv-per').textContent === 'Semana', '…año y vuelta a semana');
+  H.iwInvModo([0]); await sleep(20);
   // 2. Dinero → Inversiones, nueva: rentabilidad primero
   S.tab = 'dinero'; S.dm3Tab = 'inversiones'; S.dineroVer = ''; S.invPer = { rentab: 'max' }; A.render(); await sleep(20); // 30/11: de serie Rentabilidad sale en 1 mes; estas cuentas son desde el inicio
   const gra = doc.querySelector('#invCard .tr-head');

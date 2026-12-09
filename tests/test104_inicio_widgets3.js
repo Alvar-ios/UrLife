@@ -28,8 +28,8 @@ const mesAtras = (n, dia) => iso(new Date(hoy.getFullYear(), hoy.getMonth() - n,
   ok(/6 meses/.test(doc.querySelectorAll('.iw-ed-f[data-i]')[0].textContent), 'la fila dice «6 meses»');
   H.iwOpcAbrir([0]); await sleep(5); H.iwOpcElegir(['12']); await sleep(10);
   ok(S.config.inicioWidgets[0].o.n === 12 && doc.querySelectorAll('.iw-meses .iw-mb').length === 12, '12 meses');
-  H.iwOpcAbrir([1]); await sleep(5); ok(doc.querySelectorAll('.av-op').length === 4, 'Inversiones: 4 periodos'); H.iwOpcElegir(['max']); await sleep(10);
-  ok(S.config.inicioWidgets[1].o.per === 'max' && /Desde el inicio/.test(doc.querySelector('.iw-inv').textContent), 'periodo Máx');
+  H.iwOpcAbrir([1]); await sleep(5); ok(doc.querySelectorAll('.av-op').length === 4, 'Inversiones: 4 periodos'); H.iwOpcElegir(['1a']); await sleep(10);
+  ok(S.config.inicioWidgets[1].o.per === '1a' && doc.querySelector('.iw-inv .iw-inv-per').textContent === 'Año', 'periodo Año (9/12: semana, mes, 6 meses, año)');
   // añadir Ingresos y gastos no pregunta (6 meses por defecto)
   H.iwQuitar([0]); H.iwCat([]); H.iwAnadir(['meses']); await sleep(10);
   ok(S.config.inicioWidgets.length === 2 && S.config.inicioWidgets[1].t === 'meses' && !S.config.inicioWidgets[1].o, 'añadir Ingresos y gastos no pregunta nada (6 meses)');
