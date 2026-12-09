@@ -19,7 +19,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const pre = (w) => {
     try { w.localStorage.setItem('guiaAbre', '1'); } catch (x) { /* */ }
     w.__nativo = { ios: true,
-      atajos: { pendientes: async () => cola.slice(), quitar: async (ids) => { reg.quitados.push(...ids); cola = cola.filter((x) => !ids.includes(x.id)); }, info: async () => ({ ios: '27.1', usado }), cuenta: async (u) => { reg.cuentas.push(u); } },
+      atajos: { pendientes: async () => cola.slice(), quitar: async (ids) => { reg.quitados.push(...ids); cola = cola.filter((x) => !ids.includes(x.id)); }, info: async () => ({ ios: '27.1', usado, vacio: 2 }), cuenta: async (u) => { reg.cuentas.push(u); } },
       notif: { permiso: async () => 'granted', pedir: async () => 'granted', programar: async () => 0, ahora: async () => 0 } };
   };
   const e = makeEnv({ url: 'https://palomapp.test/', version: { tu: 1, agenda: 0, crear: 1 }, pre, session: { user: { id: 'u-1', email: 't@t.com' } },
@@ -49,6 +49,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   e.w.__APP__.H.goTab(['tu']); await sleep(60); await e.w.__APP__.H.avAbrir([]); await sleep(200);
   const hoja = () => (e.w.document.querySelector('#sheetHost') || {}).textContent || '';
   ok(/Con la app Atajos de tu iPhone/.test(hoja()) && !/solo están en la app de Android/.test(hoja()), 'Tú → Avisos explica Atajos en iPhone');
+  ok(/El atajo se ha ejecutado 2 veces pero el texto del aviso llegó vacío/.test(hoja()), 'si el atajo se ejecuta con el texto vacío, la pantalla lo dice y qué elegir');
+  ok(/no parecían un pago/.test(hoja()), 'lo que llega y no se entiende (como el código de verificación) se cuenta y se avisa, sin guardar su texto');
   e.w.__APP__.H.guiaAbrirDesde(['']); await sleep(600);
   ok(/Que se apunten solos/.test(hoja()) && /Atajos/.test(hoja()), 'la guía de iPhone se abre por su portada');
   e.w.__APP__.H.guiaIr(['abrir']); await sleep(60);

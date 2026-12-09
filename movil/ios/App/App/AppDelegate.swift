@@ -47,6 +47,14 @@ enum AtajosCola {
         UserDefaults.standard.set(ahora, forKey: (y["tipo"] as? String) == "prueba" ? "atajosPrueba" : "atajosUltimo")
         _ = leerSinLock() // tira lo viejo y lo que sobra
     }
+    // 9/12: el atajo SE EJECUTÓ pero el texto llegó vacío (p. ej. «Texto del aviso» sin la Entrada del atajo). Solo se cuenta, sin guardar nada.
+    static func contarVacio() {
+        lock.lock(); defer { lock.unlock() }
+        guard !uid.isEmpty else { return }
+        let d = UserDefaults.standard
+        d.set(d.integer(forKey: "atajosVacio") + 1, forKey: "atajosVacio")
+        d.set(Date().timeIntervalSince1970 * 1000, forKey: "atajosVacioTs")
+    }
     static func leerSinLock() -> [[String: Any]] {
         guard let d = dir, let fs = try? FileManager.default.contentsOfDirectory(at: d, includingPropertiesForKeys: nil) else { return [] }
         let limite = Date().timeIntervalSince1970 * 1000 - maxDias * 86400000
@@ -70,6 +78,8 @@ enum AtajosCola {
         if let d = dir { try? FileManager.default.removeItem(at: d) }
         UserDefaults.standard.removeObject(forKey: "atajosUltimo")
         UserDefaults.standard.removeObject(forKey: "atajosPrueba")
+        UserDefaults.standard.removeObject(forKey: "atajosVacio")
+        UserDefaults.standard.removeObject(forKey: "atajosVacioTs")
     }
 }
 
@@ -120,6 +130,8 @@ struct ApuntarAvisoIntent: AppIntent {
         let t = String(texto.prefix(300))
         if !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             AtajosCola.anadir(["tipo": "aviso", "texto": t, "banco": banco.rawValue])
+        } else {
+            AtajosCola.contarVacio()
         }
         return .result()
     }
@@ -181,7 +193,7 @@ public class AtajosPlugin: CAPPlugin, CAPBridgedPlugin {
         AtajosCola.quitar(ids); call.resolve()
     }
     @objc func info(_ call: CAPPluginCall) {
-        call.resolve(["ios": UIDevice.current.systemVersion, "usado": UserDefaults.standard.double(forKey: "atajosUltimo"), "prueba": UserDefaults.standard.double(forKey: "atajosPrueba")])
+        call.resolve(["ios": UIDevice.current.systemVersion, "usado": UserDefaults.standard.double(forKey: "atajosUltimo"), "prueba": UserDefaults.standard.double(forKey: "atajosPrueba"), "vacio": UserDefaults.standard.integer(forKey: "atajosVacio"), "vacioTs": UserDefaults.standard.double(forKey: "atajosVacioTs")])
     }
 }
 

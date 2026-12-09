@@ -206,6 +206,8 @@ if (Capacitor.isNativePlatform()) {
   App.addListener('appUrlOpen', ({ url }) => {
     // 25/11: los widgets de iPhone abren la app con palomapp://gasto o palomapp://inicio
     if (N.widgets && N.widgets.alUrl && N.widgets.alUrl(url)) return;
+    // 9/12: vuelta del banco en iPhone (palomapp://banco?code=…&state=…). La web comprueba que el «state» sea el que ella empezó.
+    { const m = /^palomapp:\/\/\/?banco\?(.*)$/i.exec(String(url || '')); if (m) { const q = new URLSearchParams(m[1]); window.__bancoPend = [q.get('code') || '', q.get('state') || '']; if (window.__bancoVuelve) window.__bancoVuelve(window.__bancoPend[0], window.__bancoPend[1]); return; } }
     { const q = searchDeEnlace(url); if (q) location.search = q; } // solo https de la web de PalomApp (antes cualquier esquema)
   });
 }

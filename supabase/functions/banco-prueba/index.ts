@@ -90,11 +90,14 @@ Deno.serve(async (req) => {
         ultimo = r; if (!r.ok) break;
         movs = movs.concat(r.data?.transactions || []); clave = r.data?.continuation_key || ''; paginas++;
       } while (clave && paginas < 10);
+      try { const x = movs[0] || {}; console.log('tx-campos', JSON.stringify({ n: movs.length, claves: Object.keys(x), remit: Array.isArray(x.remittance_information) ? x.remittance_information.length : typeof x.remittance_information, cred: Object.keys(x.creditor || {}), deb: Object.keys(x.debtor || {}), nota: !!x.note, tipo: !!x.bank_transaction_code })); } catch { /* */ }
       if (!ultimo || !ultimo.ok) return json({ ok: false, status: ultimo?.status, detalle: ultimo?.data }, 200); // sin movimientos no se da por leído
       return json({
         ok: sal.ok || (ultimo && ultimo.ok), status: [sal.status, ultimo?.status],
         saldos: (sal.data?.balances || []).map((x: any) => ({ tipo: x.balance_type, importe: x.balance_amount?.amount, moneda: x.balance_amount?.currency, fecha: x.reference_date || x.last_change_date_time })),
-        movimientos: movs.map((m: any) => ({ ref: m.transaction_id || m.entry_reference || m.reference_number || '', fecha: m.booking_date || m.value_date || m.transaction_date, importe: m.transaction_amount?.amount, moneda: m.transaction_amount?.currency, signo: m.credit_debit_indicator, estado: m.status, texto: (m.remittance_information || []).join(' ').slice(0, 140), contraparte: m.creditor?.name || m.debtor?.name || '' })),
+        movimientos: movs.map((m: any) => ({ ref: m.transaction_id || m.entry_reference || m.reference_number || '', fecha: m.booking_date || m.value_date || m.transaction_date, importe: m.transaction_amount?.amount, moneda: m.transaction_amount?.currency, signo: m.credit_debit_indicator, estado: m.status,
+          // el nombre puede venir en sitios distintos según el banco: el que paga/cobra, el concepto, la nota o, si no hay nada, el tipo de operación
+          texto: ((m.remittance_information || []).join(' ') || m.note || '').toString().slice(0, 140), contraparte: m.creditor?.name || m.debtor?.name || '', tipoBanco: (m.bank_transaction_code?.description || '').toString().slice(0, 60) })),
         paginas, detalle: (sal.ok && ultimo?.ok) ? undefined : { saldos: sal.ok ? undefined : sal.data, movimientos: ultimo?.ok ? undefined : ultimo?.data },
       });
     }

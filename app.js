@@ -13713,7 +13713,7 @@ const BK = { permiso: null, bancos: null, code: null, error: null };
 (function bkCapturar() { // al volver del banco la web trae ?code=…&state=pa-…
   try {
     const q = new URLSearchParams(location.search), st = q.get('state') || '';
-    if (/^pa-/.test(st)) { const code = q.get('code'); if (code) { try { sessionStorage.setItem('bkCode', code); } catch (e) { BK.code = code; } } else BK.error = q.get('error') || 'error'; history.replaceState(null, '', location.pathname + location.hash); }
+    if (/^pa-/.test(st)) { if (window.__bkIos) return; /* iPhone: el aviso de index.html ya está devolviendo al usuario a la app */ const code = q.get('code'); if (code) { try { sessionStorage.setItem('bkCode', code); } catch (e) { BK.code = code; } } else BK.error = q.get('error') || 'error'; history.replaceState(null, '', location.pathname + location.hash); }
   } catch (e) { /* */ }
 })();
 async function bkFn(accion, extra) {
@@ -13742,9 +13742,10 @@ async function bkId(clave) {
   } catch (e) { return null; }
 }
 function bkAMov(m, cuentaId) {
-  const todo = (String(m.texto || '') + ' ' + String(m.contraparte || '')).toLowerCase(), entra = m.signo === 'CRDT';
+  const todo = (String(m.texto || '') + ' ' + String(m.contraparte || '') + ' ' + String(m.tipoBanco || '')).toLowerCase(), entra = m.signo === 'CRDT';
   const tipo = /bizum/.test(todo) ? 'bizum' : /n[oó]mina|salario|haberes/.test(todo) ? 'nomina' : /transfer/.test(todo) ? 'transferencia' : /cajero|reintegro/.test(todo) ? 'cajero' : /devoluci/.test(todo) ? 'devolucion' : /compra|tarj|pago/.test(todo) ? 'tarjeta' : '';
-  const comercio = String(m.contraparte || m.texto || '').replace(/^(compra|pago)\s+(con\s+)?(tarj(eta)?\.?\s*)?/i, '').replace(/^\d{4}\s+/, '').replace(/\b\d{4}\*+\d*\b|\b\d{5,}\b/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const limpia = (x) => String(x || '').replace(/^(compra|pago)\s+(con\s+)?(tarj(eta)?\.?\s*)?/i, '').replace(/^\d{4}\s+/, '').replace(/\b\d{4}\*+\d*\b|\b\d{5,}\b/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const comercio = limpia(m.contraparte || m.texto || m.tipoBanco) || String(m.contraparte || m.texto || m.tipoBanco || '').trim().slice(0, 40); // si al limpiar no queda nada («Pago con tarjeta»), se deja tal cual
   const data = avisoAMov({ ts: new Date(m.fecha + 'T12:00:00').getTime(), importe: Math.abs(Number(m.importe)), entra, comercio, tipo, pkg: 'banco', app: 'tu banco' });
   data.fecha = m.fecha; data.origen = 'banco'; data.creadoEn = Date.now();
   if (cuentaId) data.cuentaId = cuentaId;
@@ -13810,11 +13811,21 @@ function bkHtml() {
     (c.cuentas || []).map((a, i) => '<div class="field"><label for="bkCta' + i + '">Cuenta ' + (a.fin ? '…' + escapeHtml(a.fin) : (i + 1)) + ' → apuntar en</label><select id="bkCta' + i + '" ' + onChange('bkCuenta', i) + '>' + opt('', 'No apuntar', !a.cuentaId) + cs.map((x) => opt(x.id, x.nombre, x.id === a.cuentaId)).join('') + '</select></div>').join('') +
     (c.error ? '<div class="av-nota">' + ic('alert') + ' La última lectura falló. Prueba otra vez o vuelve a conectar.</div>' : '') +
     '<div class="m">' + escapeHtml(bkUltimoTxt(c)) + (c.n ? ' · ' + c.n + ' apuntados' : '') + '</div>' +
-    '<div class="actions"><button type="button" class="btn accent" ' + act('bkLeer') + '>Leer ahora</button><button type="button" class="btn ghost" ' + act('bkVer') + '>Ver sin apuntar</button><button type="button" class="btn ghost" ' + act('bkDesconectar') + '>Desconectar</button></div></div>' +
-    (FORM && FORM.bkVer ? '<div class="card">' + (FORM.bkVer === 'cargando' ? '<div class="m">Leyendo…</div>' : FORM.bkVer.length ? FORM.bkVer.map((m) => '<div class="av-fila"><div class="av-txt"><b>' + escapeHtml(m.contraparte || m.texto || '—') + '</b><span>' + escapeHtml(fmtDateShort(m.fecha)) + '</span></div><b class="av-imp tnum ' + (m.signo === 'DBIT' ? 'neg' : 'pos') + '">' + (m.signo === 'DBIT' ? '−' : '+') + money(Math.abs(Number(m.importe))) + '</b></div>').join('') : '<div class="m">No hay movimientos.</div>') + '</div>' : '');
+    '<button type="button" class="btn accent block" ' + act('bkLeer') + '>Actualizar ahora</button>' +
+    '<div class="actions"><button type="button" class="btn sm ghost" ' + act('bkVer') + '>Ver lo que dice el banco</button>' + (c.antes ? '' : '<button type="button" class="btn sm ghost" ' + act('bkAntes') + '>Traer los últimos 30 días</button>') + '<button type="button" class="btn sm ghost" ' + act('bkDesconectar') + '>Desconectar</button></div>' +
+    infoSola('Qué hace cada botón', 'Actualizar ahora: miro tu banco y apunto lo nuevo (lo que ya tienes no se repite). Ver lo que dice el banco: solo enseña la lista, no apunta nada. Traer los últimos 30 días: apunto también lo de las últimas semanas, sin repetir lo que ya tengas. Desconectar: dejo de leer el banco; lo ya apuntado se queda.') + '</div>' +
+    (FORM && FORM.bkVer ? '<div class="card">' + (FORM.bkVer === 'cargando' ? '<div class="m">Leyendo…</div>' : FORM.bkVer.length ? FORM.bkVer.map((m) => '<div class="av-fila"><div class="av-txt"><b>' + escapeHtml(m.contraparte || m.texto || m.tipoBanco || 'Sin nombre') + '</b><span>' + escapeHtml(fmtDateShort(m.fecha)) + '</span></div><b class="av-imp tnum ' + (m.signo === 'DBIT' ? 'neg' : 'pos') + '">' + (m.signo === 'DBIT' ? '−' : '+') + money(Math.abs(Number(m.importe))) + '</b></div>').join('') : '<div class="m">No hay movimientos.</div>') + '</div>' : '');
   return h;
 }
 function bkAbrir() { FORM = { bk: true }; openSheet(bkHtml()); }
+// iPhone: la web (index.html) devuelve el código a la app con palomapp://banco?code=…&state=…; nativo-src.js lo pasa aquí.
+window.__bancoVuelve = (code, state) => {
+  let ok = false; try { const g = JSON.parse(localStorage.getItem('bkInicio') || 'null'); ok = !!g && g.state === state && Date.now() - g.t < 3600e3; localStorage.removeItem('bkInicio'); } catch (e) { /* */ }
+  window.__bancoPend = null;
+  if (!ok || !code) { toast('No he reconocido ese permiso del banco. Vuelve a conectar.'); return; }
+  BK.code = code; if (S.user && S.loaded && S.loaded.cfg) bkTrasCargar();
+};
+if (window.__bancoPend) { try { window.__bancoVuelve(window.__bancoPend[0], window.__bancoPend[1]); } catch (e) { /* */ } }
 /* 13/11 · Avisos de Juntos con la app cerrada (supabase/functions/avisar). El móvil pide su token de Firebase (solo con permiso de avisos y si
    esta compilación lleva Firebase) y lo guarda en avisos_dispositivos con avisos_token. El servidor (función «avisar») decide
    a quién avisar y respeta Tú → Avisos → Juntos y el silencio de 22:00 a 9:00 (de noche llega sin sonido). */
@@ -14146,8 +14157,11 @@ function atajosEstadoHtml() {
   const i = S._atajosInfo; if (!i) return '';
   const usado = Number(i.usado) || 0, viejo = usado && Date.now() - usado > 14 * 86400000, bien = usado && !viejo;
   const linea = usado ? 'Último aviso recibido: <b>' + haceTxtTs(usado).toLowerCase() + '</b>' : 'Todavía no ha llegado ningún aviso por Atajos.';
+  let sl = {}; try { sl = JSON.parse(lsGet('atajosSinLeer') || '{}'); } catch (e) { /* */ }
+  const notaVacio = Number(i.vacio) > 0 ? '<p class="gd-nota">' + ic('alert') + ' El atajo se ha ejecutado ' + (i.vacio === 1 ? '1 vez' : i.vacio + ' veces') + ' pero el texto del aviso llegó vacío. En la acción, en «Texto del aviso» elige la «Entrada del atajo».</p>' : '';
+  const notaSinLeer = sl && sl.n ? '<p class="gd-nota">' + ic('alert') + ' Me han llegado ' + (sl.n === 1 ? '1 aviso' : sl.n + ' avisos') + ' que no parecían un pago' + (sl.banco ? ' (el último, de ' + escapeHtml((BANCOS.find((b) => b.k === sl.banco) || { n: sl.banco }).n) + ')' : '') + '. Si esperabas un pago, mira que «Texto del aviso» sea el contenido del aviso.</p>' : '';
   const cab = bien ? '<p class="gd-est ok">' + ic('check') + ' Activado</p>' : '<p class="gd-est ko">' + ic('alert') + ' No recibo avisos</p>';
-  return '<div class="card gd-estado">' + cab + '<span>' + linea + '</span>' + (viejo ? '<p class="gd-nota">' + ic('alert') + ' Hace más de dos semanas que no llega ninguno. Si has pagado con tarjeta, revisa tu automatización en Atajos.</p>' : '') +
+  return '<div class="card gd-estado">' + cab + '<span>' + linea + '</span>' + (viejo ? '<p class="gd-nota">' + ic('alert') + ' Hace más de dos semanas que no llega ninguno. Si has pagado con tarjeta, revisa tu automatización en Atajos.</p>' : '') + notaVacio + notaSinLeer +
     '<button type="button" class="btn ghost block" ' + act('guiaAbrirDesde', 'prueba') + '>Comprobar ahora</button>' + (bien ? '' : '<button type="button" class="btn accent block" ' + act('guiaAbrirDesde', 'ayuda') + '>Arreglar</button>') + '</div>';
 }
 // Tú → Avisos: la portada de la guía en pequeño
@@ -14188,7 +14202,7 @@ function atajosFuente() {
       for (const x of lista) {
         if (x && x.id && x.tipo === 'prueba') { malos.push(x.id); continue; } // «Probar PalomApp»: no es un gasto; solo se quita de la cola
         const it = x && x.id ? atajosAItem(x) : null;
-        if (!it) { if (x && x.id) malos.push(x.id); continue; }
+        if (!it) { if (x && x.id) { malos.push(x.id); if (x.tipo === 'aviso') { try { const q = JSON.parse(lsGet('atajosSinLeer') || '{}'); lsSet('atajosSinLeer', JSON.stringify({ n: (+q.n || 0) + 1, ts: Date.now(), banco: x.banco || '' })); } catch (e) { /* */ } } } continue; }
         const par = vistos.find((o) => !o.par && o.via !== it.via && Math.abs(o.importe - it.importe) < 0.005 && !!o.entra === !!it.entra && Math.abs(o.ts - it.ts) < 15 * 60000);
         if (par) { par.par = true; malos.push(it.id); continue; } // el mismo pago, llegado por el otro camino
         vistos.push({ via: it.via, importe: it.importe, entra: !!it.entra, ts: it.ts });
@@ -15969,10 +15983,15 @@ const H = {
   bkAbrir: () => bkAbrir(),
   bkEmpezar: async () => {
     const b = $('#bkBanco'); if (!b || !b.value) return;
-    try { const r = await bkFn('empezar', { banco: b.value, state: 'pa-' + Date.now().toString(36) }); if (r && r.url) { if (window.__nativo) abrirExterno(r.url); else location.href = r.url; } else toast('No he podido empezar la conexión.'); } catch (e) { toast('No he podido empezar la conexión.'); }
+    // «n» = empezado desde la app del móvil, «w» = desde la web. Al volver el banco abre el navegador: si empezó en la app del iPhone, la web
+    // devuelve el código a la app con palomapp://banco (index.html). Se guarda cuál fue para no aceptar un código que no empecé yo.
+    const state = 'pa-' + (window.__nativo ? 'n' : 'w') + '-' + Date.now().toString(36);
+    try { localStorage.setItem('bkInicio', JSON.stringify({ state, t: Date.now() })); } catch (e) { /* */ }
+    try { const r = await bkFn('empezar', { banco: b.value, state }); if (r && r.url) { if (window.__nativo) abrirExterno(r.url); else location.href = r.url; } else toast('No he podido empezar la conexión.'); } catch (e) { toast('No he podido empezar la conexión.'); }
   },
   bkCuenta: ([i], el) => { const c = bkCon(); if (!c) return; const cuentas = (c.cuentas || []).map((a, j) => (j === +i ? Object.assign({}, a, { cuentaId: el.value }) : a)); saveConfig({ bancoConexion: Object.assign({}, c, { cuentas }) }); },
   bkLeer: () => { S._bkUlt = 0; bkSync(true); },
+  bkAntes: () => { const c = bkCon(); if (!c) return; saveConfig({ bancoConexion: Object.assign({}, c, { creada: isoLocal(Date.now() - 30 * 864e5), ultima: '', antes: true }) }); S._bkUlt = 0; if (FORM && FORM.bk) updateSheet(bkHtml()); bkSync(true); },
   bkVer: async () => {
     const c = bkCon(); if (!c || !FORM) return; FORM.bkVer = 'cargando'; updateSheet(bkHtml()); const todos = [];
     try { for (const a of c.cuentas || []) { const r = await bkFn('leer', { cuenta: a.uid }); (r && r.movimientos || []).forEach((m) => todos.push(m)); } } catch (e) { /* */ }
