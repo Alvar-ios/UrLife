@@ -60,10 +60,14 @@ const funciones = (permiso) => ({ 'banco-prueba': (b) => b.accion === 'permitido
   await sleep(60);
   const hoja = e.doc.querySelector('#sheetHost').textContent.replace(/\s+/g, ' ');
   ok(/Banco inventado/.test(hoja) && /ermiso hasta/.test(hoja) && /Apuntar lo nuevo ahora/.test(hoja) && /Ver antes de apuntar/.test(hoja) && /No guarda nada/.test(hoja) && /Traer también el último mes/.test(hoja) && /Desconectar el banco/.test(hoja) && /apunto solo los movimientos nuevos/.test(hoja), 'la hoja dice qué hace y explica cada opción');
-  H.bkVer([]); await sleep(300);
+  await tocar(e, 'bkVer', '', '#sheetHost', 300);
   const hv = e.doc.querySelector('#sheetHost').textContent;
   ok(/Así lo apuntaría/.test(hv) && /Restaurante/.test(hv) && /Restaurantes y bares/.test(hv), '«Ver antes de apuntar» enseña nombre y categoría como se apuntarían');
-  H.bkDesconectar([]); await sleep(120);
+  const antesLeer = e.srv.fetch.filter(([u, b]) => b && b.accion === 'leer').length;
+  await tocar(e, 'bkLeer', '', '#sheetHost', 400);
+  ok(e.srv.fetch.filter(([u, b]) => b && b.accion === 'leer').length > antesLeer && S.movimientos.filter((m) => m.origen === 'banco').length === 3, 'tocar «Apuntar lo nuevo ahora» lee el banco y no duplica: ' + antesLeer + '→' + e.srv.fetch.filter(([u, b]) => b && b.accion === 'leer').length + ' / ' + S.movimientos.filter((m) => m.origen === 'banco').length);
+  ok(!!e.doc.querySelector('#sheetHost [data-click^="bkAntes"]') && !!e.doc.querySelector('#sheetHost [data-click^="bkDesconectar"]'), 'los cuatro botones están en la hoja');
+  await tocar(e, 'bkDesconectar', '', '#sheetHost', 150);
   ok(!A.cfg().bancoConexion && e.srv.fetch.some(([u, b]) => b && b.accion === 'cerrar' && b.id === 'sesion-1'), 'desconectar quita la conexión y cierra la sesión en el banco');
   ok(S.movimientos.filter((m) => m.origen === 'banco').length >= 1, 'lo ya apuntado se queda');
 
@@ -76,7 +80,8 @@ const funciones = (permiso) => ({ 'banco-prueba': (b) => b.accion === 'permitido
   W.__bancoVuelve('CODIGO2', 'pa-n-xyz'); await sleep(700);
   ok(A.cfg().bancoConexion && A.cfg().bancoConexion.id === 'sesion-1' && e.srv.fetch.some(([u, b]) => b && b.accion === 'sesion' && b.code === 'CODIGO2'), 'con el suyo conecta');
   paso('«Traer los últimos 30 días»');
-  H.bkAntes([]); await sleep(500);
+  await tocar(e, 'bkAntes', '', '#sheetHost', 500);
+  ok(!e.doc.querySelector('#sheetHost [data-click^="bkAntes"]'), 'después, «Traer también el último mes» ya no sale');
   ok(A.cfg().bancoConexion.antes === true && A.cfg().bancoConexion.creada === T.diasAtras(30), 'la conexión pasa a leer desde hace 30 días');
   ok(S.movimientos.some((m) => m.origen === 'banco' && m.importe === 99), 'trae también lo antiguo');
   fin(e);
