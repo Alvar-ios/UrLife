@@ -1,0 +1,122 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face { font-family: B; src: url(bricolage-grotesque.woff2) format('woff2'); font-weight: 200 800; }
+html,body{margin:0;background:#000;overflow:hidden}
+svg{display:block}
+</style></head><body>
+<svg id="s" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+/* PalomApp · animaciones del logo (9/12/2026). Las alas siguen las 10 posturas del boceto del dueño.
+   Coordenadas en el espacio del logo (512): ala izquierda = punta, control, medio, control, centro; la derecha es su espejo. */
+const POSES = {
+  1:  [[84,238],[112,202],[172,198],[224,196],[256,246]],   // el logo
+  2:  [[92,204],[118,176],[170,180],[222,186],[256,250]],   // alas suben
+  3:  [[106,168],[140,186],[178,206],[218,228],[256,254]],  // V recta, arriba del todo
+  4:  [[100,176],[120,222],[172,244],[226,258],[256,258]],  // cuenco: empiezan a bajar
+  5:  [[66,236],[110,256],[170,262],[226,262],[256,252]],   // casi planas
+  6:  [[94,304],[132,266],[182,242],[230,228],[256,222]],   // al revés: puntas abajo
+  7:  [[146,338],[154,272],[194,226],[234,200],[256,196]],  // abajo del todo, arco cerrado
+  8:  [[104,334],[104,234],[170,226],[232,224],[256,252]],  // la «m»
+  9:  [[94,262],[114,190],[170,186],[228,190],[256,246]],   // suben otra vez
+  10: [[84,226],[118,208],[172,204],[226,202],[256,246]],   // vuelta al logo
+  M:  [[112,400],[108,214],[178,200],[240,204],[256,262]],  // la «m» del nombre: patas hasta la línea de las letras
+  Mup:[[96,352],[98,190],[176,182],[242,188],[256,252]],   // la «m» con las alas un poco arriba (su aleteo)
+};
+// momento de cada postura dentro de un aleteo (0–1): la bajada (4→7) es más rápida que la subida
+const CICLO = [[1,0],[2,.09],[3,.18],[4,.27],[5,.35],[6,.43],[7,.52],[8,.63],[9,.76],[10,.89],[1,1]];
+const lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const ease=(t)=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, easeOut=(t)=>1-Math.pow(1-t,3), easeIn=(t)=>t*t*t;
+function mezcla(A,B,t){return A.map((p,i)=>[lerp(p[0],B[i][0],t),lerp(p[1],B[i][1],t)]);}
+// Catmull-Rom entre posturas: un movimiento continuo, sin pararse en cada dibujo
+function cr(p0,p1,p2,p3,t){const t2=t*t,t3=t2*t;return .5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);}
+function aleteo(f){ // f: fase 0–1 dentro de un aleteo
+  f=((f%1)+1)%1; let k=0; while(k<CICLO.length-2&&f>CICLO[k+1][1])k++;
+  const t=(f-CICLO[k][1])/(CICLO[k+1][1]-CICLO[k][1]);
+  const g=(i)=>POSES[CICLO[((i%(CICLO.length-1))+(CICLO.length-1))%(CICLO.length-1)][0]];
+  const P0=g(k-1),P1=g(k),P2=g(k+1),P3=g(k+2);
+  return P1.map((_,i)=>[cr(P0[i][0],P1[i][0],P2[i][0],P3[i][0],t),cr(P0[i][1],P1[i][1],P2[i][1],P3[i][1],t)]);
+}
+function camino(L){ // ala izquierda + su espejo
+  const m=(p)=>[512-p[0],p[1]], R=[m(L[3]),m(L[2]),m(L[1]),m(L[0])], f=(p)=>p[0].toFixed(1)+' '+p[1].toFixed(1);
+  return 'M'+f(L[0])+' Q'+f(L[1])+' '+f(L[2])+' Q'+f(L[3])+' '+f(L[4])+' Q'+f(R[0])+' '+f(R[1])+' Q'+f(R[2])+' '+f(R[3]);
+}
+// la moneda sube un poco al bajar las alas (el empujón) y baja al subirlas
+const bote=(f)=>-9*Math.sin(2*Math.PI*(((f-.35)%1+1)%1));
+const NS='http://www.w3.org/2000/svg', S=document.getElementById('s');
+function el(tag,at,padre){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);(padre||S).appendChild(e);return e;}
+let W,H,G={};
+function montar(w,h){
+  W=w;H=h;S.setAttribute('width',w);S.setAttribute('height',h);S.setAttribute('viewBox','0 0 '+w+' '+h);S.innerHTML='';
+  const d=el('defs',{});
+  const lg=el('linearGradient',{id:'fondo',x1:0,y1:0,x2:1,y2:1},d);el('stop',{offset:0,'stop-color':'#2E2E3A'},lg);el('stop',{offset:1,'stop-color':'#08080C'},lg);
+  const rg=el('radialGradient',{id:'halo'},d);el('stop',{offset:0,'stop-color':'#FFC93C','stop-opacity':.22},rg);el('stop',{offset:1,'stop-color':'#FFC93C','stop-opacity':0},rg);
+  const mg=el('radialGradient',{id:'moneda',cx:.38,cy:.34,r:.75},d);el('stop',{offset:0,'stop-color':'#FFE08A'},mg);el('stop',{offset:.55,'stop-color':'#FFC93C'},mg);el('stop',{offset:1,'stop-color':'#E8A714'},mg);
+  el('rect',{width:w,height:h,fill:'url(#fondo)'});
+  G.halo=el('circle',{fill:'url(#halo)',r:0});
+  G.pal=el('g',{});
+  G.alas=el('path',{fill:'none',stroke:'#fff','stroke-width':22,'stroke-linecap':'round','stroke-linejoin':'round'},G.pal);
+  G.mon=el('circle',{r:48,fill:'url(#moneda)'},G.pal);
+  G.brillo=el('path',{d:'',fill:'none',stroke:'#fff','stroke-opacity':.55,'stroke-width':7,'stroke-linecap':'round'},G.pal);
+  G.txt=el('g',{});
+}
+function paloma(L,coinY,coinR,x,y,esc,trazo){ // dibuja la paloma: centro del logo (256,290) en (x,y) con escala esc
+  G.pal.setAttribute('transform','translate('+x+' '+y+') scale('+esc+') translate(-256 -290)');
+  G.alas.setAttribute('d',camino(L));
+  if(trazo!=null){G.alas.setAttribute('stroke-dasharray','2000');G.alas.setAttribute('stroke-dashoffset',String(2000*(1-trazo)));}else{G.alas.removeAttribute('stroke-dasharray');G.alas.removeAttribute('stroke-dashoffset');}
+  G.mon.setAttribute('cx',256);G.mon.setAttribute('cy',coinY);G.mon.setAttribute('r',Math.max(0,coinR));
+  const r=coinR*.62; G.brillo.setAttribute('d',coinR>6?'M'+(256-r*.85)+' '+(coinY-r*.15)+' A'+r+' '+r+' 0 0 1 '+(256-r*.15)+' '+(coinY-r*.85):'');
+}
+
+/* ===== 1 · Aleteo en bucle (cuadrado) ===== */
+function aleteoFrame(t,dur){ // 3 aleteos que empiezan y acaban en la postura del logo: bucle perfecto
+  const f=(t/dur)*3, L=aleteo(f);
+  paloma(L,334+bote(f%1),48,W/2,H/2+20,W/512*.82,null);
+  G.halo.setAttribute('cx',W/2);G.halo.setAttribute('cy',H/2+80);G.halo.setAttribute('r',W*.42);
+}
+
+/* ===== 2 · Apertura: llega la moneda, se dibujan las alas, aletea, se escribe «Palo_App» y la paloma baja a ser la «m» ===== */
+let TX={};
+async function prepararTexto(){
+  await document.fonts.load('600 200px B');
+  const fs=Math.round(W*.155);
+  const medir=(s)=>{const t=el('text',{'font-family':'B','font-weight':640,'font-size':fs},G.txt);t.textContent=s;const w=t.getComputedTextLength();t.remove();return w;};
+  const wP=medir('Palo'),wM=medir('m'),wA=medir('App'),tot=wP+wM+wA,x0=(W-tot)/2,base=H*.6;
+  // grosor del trazo de las letras y altura de la «x», para que la paloma-«m» sea una letra más
+  const tx=el('text',{'font-family':'B','font-weight':640,'font-size':fs,x:0,y:base},G.txt);tx.textContent='x';const bx=tx.getBBox();tx.remove();
+  const tl=el('text',{'font-family':'B','font-weight':640,'font-size':fs,x:0,y:base},G.txt);tl.textContent='l';const bl=tl.getBBox();tl.remove();
+  const palo=bl.width*.62, mEsc=(wM*.9-palo)/288;
+  TX={fs,base,x0,wP,wM,wA,xm:x0+wP,letras:[],palo,mEsc,alturaX:base-bx.y};
+  let x=x0; for(const c of 'Palo'){const w=medir(c);TX.letras.push({c,x,w});x+=w;}
+  x+=wM; for(const c of 'App'){const w=medir(c);TX.letras.push({c,x,w});x+=w;}
+  TX.els=TX.letras.map((l)=>{const t=el('text',{'font-family':'B','font-weight':640,'font-size':fs,x:l.x,y:base,fill:'#fff'},G.txt);t.textContent=l.c;return t;});
+  TX.cursor=el('rect',{x:TX.xm+wM*.12,y:base+fs*.06,width:wM*.76,height:fs*.07,rx:fs*.03,fill:'#FFC93C'},G.txt);
+  TX.lema=el('text',{'font-family':'B','font-weight':500,'font-size':Math.round(W*.047),x:W/2,y:base+fs*.75,fill:'#B4B4C4','text-anchor':'middle'},G.txt);TX.lema.textContent='Tu dinero y tus planes';
+}
+function aperturaFrame(t){
+  const cx=W/2, cy=H*.33, esc0=W/512*.86;
+  // 1) la moneda cae y bota (0–0.9 s)
+  let coinY=334, coinR=48;
+  const caida=clamp(t/.9); const yCae=caida<.7? lerp(-900,0,easeIn(caida/.7)) : -Math.sin((caida-.7)/.3*Math.PI)*70*(1-(caida-.7)/.3);
+  // 2) se dibujan las alas (0.7–1.4 s)
+  const trazo=clamp((t-.7)/.7);
+  // 3) aletea (1.4–3.2 s, 2 aleteos) y vuelve al logo
+  let L=POSES[1], f=0; if(t>1.4&&t<3.2){f=(t-1.4)/1.8*2;L=aleteo(f);}
+  // 4) se escribe «Palo» y «App» y parpadea el hueco (2.9–4.2 s)
+  const n=TX.letras.length; TX.els.forEach((e,i)=>{const a=clamp((t-2.9-i*.12)/.25);e.setAttribute('opacity',a);e.setAttribute('transform','translate(0 '+((1-easeOut(a))*TX.fs*.25)+')');});
+  const cur=clamp((t-3.4)/.2)*(t<4.6?(Math.floor(t*3.2)%2?1:.25):clamp(1-(t-4.6)/.3));
+  TX.cursor.setAttribute('opacity',cur);
+  // 5) la paloma baja y se hace la «m» (4.2–5.3 s)
+  const mEsc=TX.mEsc, mX=TX.xm+TX.wM/2, mY=TX.base-(400-290)*mEsc-TX.palo/2;
+  let x=cx,y=cy+(t<.9?yCae:0),esc=esc0, coinYf=334+(t>1.4&&t<3.2?bote(f%1):0);
+  const b=clamp((t-4.2)/1.1), be=ease(b);
+  let sw=22;
+  if(b>0){x=lerp(cx,mX,be);y=lerp(cy,mY,be)-Math.sin(b*Math.PI)*H*.05;esc=lerp(esc0,mEsc,be);L=mezcla(POSES[1],POSES.M,ease(clamp((b-.15)/.85)));coinYf=lerp(334,342,be);coinR=lerp(48,26,be);sw=lerp(22,TX.palo/mEsc,ease(clamp((b-.3)/.7)));}
+  // 6) ya como «m», aletea dos veces (5.4–6.4 s): sube un poco las alas y vuelve a ser la «m»
+  if(t>5.4&&t<6.4){const p=(t-5.4)/1.0*2, s=Math.sin(Math.PI*(p%1));L=mezcla(POSES.M,POSES.Mup,s);coinYf=342-s*10;}
+  G.alas.setAttribute('stroke-width',sw);
+  paloma(L,coinYf,coinR,x,y,esc,trazo<1?easeOut(trazo):null);
+  G.halo.setAttribute('cx',x);G.halo.setAttribute('cy',y+40*esc/esc0);G.halo.setAttribute('r',W*.5*esc/esc0*clamp(t/1.2));
+  G.halo.setAttribute('opacity',1-clamp((t-4.2)/1.1)*.6);
+  TX.lema.setAttribute('opacity',clamp((t-6.4)/.5));
+}
+window.montar=montar;window.aleteoFrame=aleteoFrame;window.aperturaFrame=aperturaFrame;window.prepararTexto=prepararTexto;
+</script></body></html>
