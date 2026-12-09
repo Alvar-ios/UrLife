@@ -50,7 +50,7 @@ const sheetAbierta = (e) => !!e.doc.querySelector('#sheetBackdrop') && !e.doc.qu
   ok(!!u && u.sesion === true && u.queda === hv && /1\.376,55/.test(u.queda), 'la web manda al plugin de iPhone la misma cifra que Inicio (' + (u && u.queda) + ')');
   ok(u && u.texto === 'Te queda este mes' && !!u.mes && !!u.desde && !!u.hasta && u.progreso > 0, 'con rótulo, mes, fechas y barra');
   const campos = Object.keys(u).sort().join(',');
-  ok(campos === 'desde,hasta,mes,negativo,oculto,progreso,queda,sesion,texto', 'solo lleva lo que se ve en el widget: ' + campos);
+  ok(campos === 'desde,extra,hasta,mes,negativo,oculto,progreso,queda,sesion,texto', 'solo lleva lo que se ve en el widget (9/12: más «extra», la foto de los widgets nuevos): ' + campos);
   ok(!/@|token|password|clave/i.test(JSON.stringify(u)), 'ni correo ni claves');
   A.H.ocultarCifras([]); await sleep(1300);
   ok(ultimo().queda === '•••' && ultimo().oculto === true, 'con las cifras ocultas, «•••»');
