@@ -3926,3 +3926,23 @@ html[data-look="nuevo"] .tr-rs-deben { text-align: center; font-size: 16px; marg
 html[data-look="nuevo"] .tr-rs-deben b { color: var(--income); font-size: 22px; }
 html[data-look="nuevo"] .tr-rs-rep { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 8px 2px; }
 html[data-look="nuevo"] .tr-ex-lista .row { width: 100%; text-align: left; border: 0; background: none; font: inherit; color: inherit; }
+/* 9/12 · Banco conectado: cabecera y opciones con su explicación a la vista (petición del dueño: que se entienda cada botón) */
+html[data-look="nuevo"] .bk-cab { display: flex; flex-direction: column; gap: 10px; }
+html[data-look="nuevo"] .bk-cab-t { display: flex; flex-direction: column; gap: 2px; }
+html[data-look="nuevo"] .bk-cab-t b { font-size: 17px; }
+html[data-look="nuevo"] .bk-cab-t span, html[data-look="nuevo"] .bk-cab .m { color: var(--muted); font-size: 13px; }
+html[data-look="nuevo"] .bk-que { margin: 0; font-size: 14px; line-height: 1.4; }
+html[data-look="nuevo"] .bk-op { align-items: center; min-height: 64px; }
+html[data-look="nuevo"] .bk-op-t { flex: 1; display: flex; flex-direction: column; gap: 2px; text-align: left; min-width: 0; }
+html[data-look="nuevo"] .bk-op-t b { font-weight: 600; }
+html[data-look="nuevo"] .bk-op-t small { color: var(--muted); font-size: 12.5px; line-height: 1.35; font-weight: 400; }
+html[data-look="nuevo"] .bk-op-fuera .bk-op-t b, html[data-look="nuevo"] .bk-op-fuera .ic { color: var(--expense); }
+html[data-look="nuevo"] .bk-lista { padding: 4px 14px; }
+html[data-look="nuevo"] .bk-fila { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+html[data-look="nuevo"] .bk-fila:first-child { border-top: 0; }
+html[data-look="nuevo"] .bk-fila-ic { width: 36px; height: 36px; border-radius: 12px; background: var(--chip, rgba(127,127,127,.15)); display: grid; place-items: center; flex: none; }
+html[data-look="nuevo"] .bk-fila-ic svg { width: 18px; height: 18px; }
+html[data-look="nuevo"] .bk-fila-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html[data-look="nuevo"] .bk-fila-t b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+html[data-look="nuevo"] .bk-fila-t small { color: var(--muted); font-size: 12.5px; }
+html[data-look="nuevo"] .bk-fila > b { white-space: nowrap; }

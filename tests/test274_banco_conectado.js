@@ -11,6 +11,7 @@ const MOVS = [
   { ref: 'r3', fecha: HOY, importe: '50.00', signo: 'CRDT', estado: 'BOOK', texto: 'BIZUM DE ANA', contraparte: '' },
   { ref: 'r4', fecha: HOY, importe: '5.00', signo: 'DBIT', estado: 'PDNG', texto: 'PENDIENTE', contraparte: '' },
   { ref: 'r6', fecha: HOY, importe: '9.99', signo: 'DBIT', estado: 'BOOK', texto: '', contraparte: '', tipoBanco: 'Pago con tarjeta' },
+  { ref: 'r7', fecha: HOY, importe: '21.78', signo: 'DBIT', estado: 'BOOK', texto: '', contraparte: '', mcc: '5812' },
   { ref: 'r5', fecha: T.diasAtras(30), importe: '99.00', signo: 'DBIT', estado: 'BOOK', texto: 'ANTIGUO', contraparte: '' },
 ];
 const funciones = (permiso) => ({ 'banco-prueba': (b) => b.accion === 'permitido' ? (permiso ? { ok: true } : { error: 'no_autorizado' })
@@ -32,7 +33,7 @@ const funciones = (permiso) => ({ 'banco-prueba': (b) => b.accion === 'permitido
   ok(c && c.id === 'sesion-1' && c.cuentas[0].cuentaId === 'c1' && c.cuentas[0].fin === '1234' && c.creada === HOY, 'conexión guardada, con su cuenta de PalomApp y sin el IBAN entero');
   ok(e.srv.fetch.some(([u, b]) => /banco-prueba/.test(u) && b && b.accion === 'sesion' && b.code === 'CODIGO'), 'cambió el código por la sesión');
   const del = S.movimientos.filter((m) => m.origen === 'banco');
-  ok(del.length === 3, 'apuntó 3 (la compra, el Bizum y el que solo trae el tipo): ' + del.map((m) => m.descripcion).join(' | '));
+  ok(del.length === 4, 'apuntó 4 (la compra, el Bizum, el que solo trae el tipo y el que solo trae el código de comercio): ' + del.map((m) => m.descripcion).join(' | '));
   ok(del.every((m) => m.cuentaId === 'c1' && m.fecha === HOY), 'en su cuenta y con la fecha del banco');
   ok(del.some((m) => m.tipo === 'Gasto' && m.importe === 12.5 && /cafeter/i.test(m.descripcion) && !/1234/.test(m.descripcion)), 'la compra sale como gasto, con el comercio limpio');
   ok(del.some((m) => m.tipo === 'Ingreso' && m.importe === 50 && !/ana/i.test(m.descripcion)), 'el Bizum sale como ingreso, sin el nombre');
@@ -41,7 +42,8 @@ const funciones = (permiso) => ({ 'banco-prueba': (b) => b.accion === 'permitido
 
   paso('Leer otra vez no duplica y lo borrado no vuelve');
   H.bkLeer([]); await sleep(300);
-  ok(S.movimientos.filter((m) => m.origen === 'banco').length === 3, 'sigue habiendo 3');
+  ok(S.movimientos.filter((m) => m.origen === 'banco').length === 4, 'sigue habiendo 4');
+  ok(S.movimientos.some((m) => m.origen === 'banco' && m.importe === 21.78 && m.descripcion === 'Restaurante' && m.categoria === 'Restaurantes y bares'), 'sin nombre pero con código de comercio: «Restaurante» en Restaurantes y bares');
   ok(S.movimientos.some((m) => m.origen === 'banco' && m.importe === 9.99 && /tarjeta/i.test(m.descripcion || '')), 'sin nombre ni concepto, usa el tipo de operación que da el banco');
   const id = del.find((m) => m.tipo === 'Gasto').id;
   H.avBorrar([id]); await sleep(500); // borrado de verdad (también en el servidor de mentira)
@@ -57,8 +59,15 @@ const funciones = (permiso) => ({ 'banco-prueba': (b) => b.accion === 'permitido
   await tocar(e, 'bkAbrir', '', 'body', 60).catch(() => H.bkAbrir([]));
   await sleep(60);
   const hoja = e.doc.querySelector('#sheetHost').textContent.replace(/\s+/g, ' ');
-  ok(/Banco inventado/.test(hoja) && /Permiso hasta/.test(hoja) && /Actualizar ahora/.test(hoja) && /Ver lo que dice el banco/.test(hoja) && /Traer los últimos 30 días/.test(hoja) && /Desconectar/.test(hoja), 'la hoja enseña el banco, el permiso y los botones claros');
-  H.bkDesconectar([]); await sleep(120);
+  ok(/Banco inventado/.test(hoja) && /ermiso hasta/.test(hoja) && /Apuntar lo nuevo ahora/.test(hoja) && /Ver antes de apuntar/.test(hoja) && /No guarda nada/.test(hoja) && /Traer también el último mes/.test(hoja) && /Desconectar el banco/.test(hoja) && /apunto solo los movimientos nuevos/.test(hoja), 'la hoja dice qué hace y explica cada opción');
+  await tocar(e, 'bkVer', '', '#sheetHost', 300);
+  const hv = e.doc.querySelector('#sheetHost').textContent;
+  ok(/Así lo apuntaría/.test(hv) && /Restaurante/.test(hv) && /Restaurantes y bares/.test(hv), '«Ver antes de apuntar» enseña nombre y categoría como se apuntarían');
+  const antesLeer = e.srv.fetch.filter(([u, b]) => b && b.accion === 'leer').length;
+  await tocar(e, 'bkLeer', '', '#sheetHost', 400);
+  ok(e.srv.fetch.filter(([u, b]) => b && b.accion === 'leer').length > antesLeer && S.movimientos.filter((m) => m.origen === 'banco').length === 3, 'tocar «Apuntar lo nuevo ahora» lee el banco y no duplica: ' + antesLeer + '→' + e.srv.fetch.filter(([u, b]) => b && b.accion === 'leer').length + ' / ' + S.movimientos.filter((m) => m.origen === 'banco').length);
+  ok(!!e.doc.querySelector('#sheetHost [data-click^="bkAntes"]') && !!e.doc.querySelector('#sheetHost [data-click^="bkDesconectar"]'), 'los cuatro botones están en la hoja');
+  await tocar(e, 'bkDesconectar', '', '#sheetHost', 150);
   ok(!A.cfg().bancoConexion && e.srv.fetch.some(([u, b]) => b && b.accion === 'cerrar' && b.id === 'sesion-1'), 'desconectar quita la conexión y cierra la sesión en el banco');
   ok(S.movimientos.filter((m) => m.origen === 'banco').length >= 1, 'lo ya apuntado se queda');
 
@@ -71,7 +80,8 @@ const funciones = (permiso) => ({ 'banco-prueba': (b) => b.accion === 'permitido
   W.__bancoVuelve('CODIGO2', 'pa-n-xyz'); await sleep(700);
   ok(A.cfg().bancoConexion && A.cfg().bancoConexion.id === 'sesion-1' && e.srv.fetch.some(([u, b]) => b && b.accion === 'sesion' && b.code === 'CODIGO2'), 'con el suyo conecta');
   paso('«Traer los últimos 30 días»');
-  H.bkAntes([]); await sleep(500);
+  await tocar(e, 'bkAntes', '', '#sheetHost', 500);
+  ok(!e.doc.querySelector('#sheetHost [data-click^="bkAntes"]'), 'después, «Traer también el último mes» ya no sale');
   ok(A.cfg().bancoConexion.antes === true && A.cfg().bancoConexion.creada === T.diasAtras(30), 'la conexión pasa a leer desde hace 30 días');
   ok(S.movimientos.some((m) => m.origen === 'banco' && m.importe === 99), 'trae también lo antiguo');
   fin(e);

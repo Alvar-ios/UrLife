@@ -52,6 +52,14 @@ async function eb(metodo: string, ruta: string, cuerpo?: unknown) {
   return { ok: r.ok, status: r.status, data: data ?? { texto: texto.slice(0, 300) } };
 }
 
+// el concepto puede venir como lista, como texto o como objeto según el banco; la referencia solo si lleva letras (no un número de operación)
+function textoDe(m: any): string {
+  const r = m.remittance_information; let t = '';
+  if (Array.isArray(r)) t = r.join(' '); else if (typeof r === 'string') t = r; else if (r && typeof r === 'object') t = Object.values(r).filter((v) => typeof v === 'string').join(' ');
+  if (!t.trim()) t = m.note || '';
+  if (!t.trim() && /[A-Za-z]{3}/.test(String(m.reference_number || '')) && !/^[A-Za-z0-9-]{16,}$/.test(String(m.reference_number))) t = String(m.reference_number);
+  return String(t).trim().slice(0, 140);
+}
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
   if (!(await esDueno(req))) return json({ error: 'no_autorizado' }, 403);
@@ -90,14 +98,21 @@ Deno.serve(async (req) => {
         ultimo = r; if (!r.ok) break;
         movs = movs.concat(r.data?.transactions || []); clave = r.data?.continuation_key || ''; paginas++;
       } while (clave && paginas < 10);
-      try { const x = movs[0] || {}; console.log('tx-campos', JSON.stringify({ n: movs.length, claves: Object.keys(x), remit: Array.isArray(x.remittance_information) ? x.remittance_information.length : typeof x.remittance_information, cred: Object.keys(x.creditor || {}), deb: Object.keys(x.debtor || {}), nota: !!x.note, tipo: !!x.bank_transaction_code })); } catch { /* */ }
+      try { // diagnóstico sin datos personales: qué campos vienen rellenos, códigos de comercio y la FORMA de los textos (letras→a, números→9)
+        const lleno = (v: any) => v != null && v !== '' && !(Array.isArray(v) && !v.length) && !(typeof v === 'object' && !Array.isArray(v) && !Object.values(v).some((y) => y != null && y !== ''));
+        const cuenta: Record<string, number> = {}, mccs: Record<string, number> = {};
+        for (const x of movs) { for (const k of Object.keys(x)) if (lleno(x[k])) cuenta[k] = (cuenta[k] || 0) + 1; if (x.merchant_category_code) mccs[x.merchant_category_code] = (mccs[x.merchant_category_code] || 0) + 1; }
+        const forma = (v: any) => JSON.stringify(v ?? null).replace(/[A-Za-zÀ-ÿ]/g, 'a').replace(/[0-9]/g, '9').slice(0, 80);
+        console.log('tx-diag', JSON.stringify({ n: movs.length, llenos: cuenta, mccs, muestra: movs.slice(0, 4).map((x: any) => ({ remit: forma(x.remittance_information), ref: forma(x.reference_number), ent: forma(x.entry_reference), cred: forma(x.creditor), agente: forma(x.creditor_agent), codigo: forma(x.bank_transaction_code) })) }));
+      } catch { /* */ }
       if (!ultimo || !ultimo.ok) return json({ ok: false, status: ultimo?.status, detalle: ultimo?.data }, 200); // sin movimientos no se da por leído
       return json({
         ok: sal.ok || (ultimo && ultimo.ok), status: [sal.status, ultimo?.status],
         saldos: (sal.data?.balances || []).map((x: any) => ({ tipo: x.balance_type, importe: x.balance_amount?.amount, moneda: x.balance_amount?.currency, fecha: x.reference_date || x.last_change_date_time })),
         movimientos: movs.map((m: any) => ({ ref: m.transaction_id || m.entry_reference || m.reference_number || '', fecha: m.booking_date || m.value_date || m.transaction_date, importe: m.transaction_amount?.amount, moneda: m.transaction_amount?.currency, signo: m.credit_debit_indicator, estado: m.status,
           // el nombre puede venir en sitios distintos según el banco: el que paga/cobra, el concepto, la nota o, si no hay nada, el tipo de operación
-          texto: ((m.remittance_information || []).join(' ') || m.note || '').toString().slice(0, 140), contraparte: m.creditor?.name || m.debtor?.name || '', tipoBanco: (m.bank_transaction_code?.description || '').toString().slice(0, 60) })),
+          texto: textoDe(m), contraparte: m.creditor?.name || m.debtor?.name || m.creditor_agent?.name || '', tipoBanco: (m.bank_transaction_code?.description || '').toString().slice(0, 60),
+          mcc: /^\d{4}$/.test(String(m.merchant_category_code || '')) ? String(m.merchant_category_code) : '' })),
         paginas, detalle: (sal.ok && ultimo?.ok) ? undefined : { saldos: sal.ok ? undefined : sal.data, movimientos: ultimo?.ok ? undefined : ultimo?.data },
       });
     }
