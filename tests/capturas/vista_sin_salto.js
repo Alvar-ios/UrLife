@@ -25,20 +25,23 @@ let malos = 0; const mal = (m) => { malos++; console.log('  MAL ' + m); };
   await p.evaluate(() => { const s = document.querySelector('#sheetHost .sheet'); s.scrollTop = s.scrollHeight; });
   await p.waitForTimeout(300);
   const r = await p.evaluate(async () => {
-    const s = document.querySelector('#sheetHost .sheet'), b = document.querySelector('#sheetHost [data-click^="grupoTab|saldos"]'); if (!b) return { error: 'sin pestaña Saldos' };
-    const tabs = () => { const t = document.querySelector('#sheetHost [data-click^="grupoTab|saldos"]'); return t ? Math.round(t.parentElement.getBoundingClientRect().top) : null; };
-    const t0 = tabs(), h0 = s.offsetHeight, alturas = [], pos = []; b.click();
-    const t1 = tabs();
-    for (let i = 0; i < 30; i++) { await new Promise((r) => requestAnimationFrame(r)); alturas.push(document.querySelector('#sheetHost .sheet').offsetHeight); pos.push(tabs()); }
-    return { t0, t1, h0, alturas, pos };
+    const q = (sel) => { const e = document.querySelector(sel); return e ? Math.round(e.getBoundingClientRect().top * 10) / 10 : null; };
+    const b = document.querySelector('#sheetHost [data-click^="grupoTab|saldos"]'); if (!b) return { error: 'sin pestaña Saldos' };
+    const tabs = () => q('#sheetHost [data-click^="grupoTab|saldos"]'), x = () => q('#sheetHost .sheet-x'), fondo = () => { const s = document.querySelector('#sheetHost .sheet'); return Math.round(s.getBoundingClientRect().bottom); }, bot = () => { const e = document.querySelector('#sheetHost .sheet > .actions.fija'); return e ? Math.round(e.getBoundingClientRect().bottom) : null; };
+    const t0 = tabs(); b.click();
+    const fr = [];
+    for (let i = 0; i < 30; i++) { fr.push({ t: tabs(), x: x(), f: fondo(), b: bot() }); await new Promise((r) => requestAnimationFrame(r)); }
+    return { t0, fr };
   });
-  console.log('grupo Más→Saldos', JSON.stringify(r));
   if (r.error) mal(r.error);
   else {
-    if (Math.abs(r.t1 - r.t0) > 2) mal('las pestañas saltan ' + (r.t1 - r.t0) + ' px en el primer instante');
-    const saltoMax = Math.max(...r.pos.map((v, i) => Math.abs(v - (i ? r.pos[i - 1] : r.t1)))); if (saltoMax > 90) mal('las pestañas dan un salto de ' + saltoMax + ' px entre dos fotogramas');
-    const distintos = new Set(r.alturas).size;
-    if (r.h0 !== r.alturas[r.alturas.length - 1] && distintos < 3) mal('la hoja cambia de altura de golpe');
+    const f = r.fr; console.log('grupo Más→Saldos: pestañas ' + r.t0 + ' → ' + f.map((v) => v.t).join(' '));
+    if (Math.abs(f[0].t - r.t0) > 2) mal('las pestañas saltan ' + (f[0].t - r.t0) + ' px en el primer instante');
+    let roto = 0, salto = 0; for (let i = 1; i < f.length; i++) { const dt = f[i].t - f[i - 1].t, dx = f[i].x - f[i - 1].x; if (Math.abs(dt - dx) > 1.5) roto++; salto = Math.max(salto, Math.abs(dt)); }
+    if (roto) mal('la cruz y las pestañas no se mueven a la vez en ' + roto + ' fotogramas');
+    if (salto > 90) mal('salto de ' + salto + ' px entre dos fotogramas');
+    if (new Set(f.map((v) => v.f)).size > 1) mal('el borde de abajo de la hoja se mueve');
+    if (new Set(f.map((v) => v.b)).size > 1) mal('los botones de abajo se mueven: ' + [...new Set(f.map((v) => v.b))].join(', '));
   }
   await p.screenshot({ path: '/tmp/vista-grupo.png' });
   // 2) pantallas

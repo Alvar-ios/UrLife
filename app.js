@@ -392,18 +392,25 @@ function animarHero() {
 const _segPos = {};
 function animarSegmentados(root) {
   if (!root || reduceMotion()) return;
+  const vistos = {}, donde = root.closest && root.closest('#sheetHost') ? 'h' : root.id === 'sheetHost' ? 'h' : 'c';
   root.querySelectorAll('.segmented, .hero-seg').forEach((seg) => {
     const activo = seg.querySelector(':scope > button.active'); if (!activo || !activo.offsetWidth) return;
     const btns = [...seg.querySelectorAll(':scope > button')];
-    const key = btns.map((b) => (b.getAttribute('data-click') || b.textContent).split('|')[0]).join(',') + '#' + btns.length;
+    // 9/12: cada selector se recuerda por sí mismo (sitio, cuál de los iguales es y sus botones). Antes dos selectores con los mismos
+    // botones compartían recuerdo y, en cada repintado, la marca de uno salía de donde estaba la del otro y se deslizaba sola.
+    const base = donde + ':' + btns.map((b) => (b.getAttribute('data-click') || b.textContent).split('|')[0]).join(',') + '#' + btns.length;
+    vistos[base] = (vistos[base] || 0) + 1;
+    const key = base + '#' + vistos[base];
+    const idx = btns.indexOf(activo);
     seg.classList.add('con-ind'); // antes de medir: así las posiciones son relativas al selector
     let ind = seg.querySelector(':scope > .seg-ind');
     if (!ind) { ind = document.createElement('span'); ind.className = 'seg-ind'; seg.insertBefore(ind, seg.firstChild); }
-    const pos = { l: activo.offsetLeft, w: activo.offsetWidth, t: activo.offsetTop, h: activo.offsetHeight }, prev = _segPos[key];
+    const pos = { l: activo.offsetLeft, w: activo.offsetWidth, t: activo.offsetTop, h: activo.offsetHeight, idx }, prev = _segPos[key];
     _segPos[key] = pos;
     const set = (q) => { ind.style.transform = 'translateX(' + q.l + 'px)'; ind.style.width = q.w + 'px'; ind.style.top = q.t + 'px'; ind.style.height = q.h + 'px'; };
-    if (prev && (prev.l !== pos.l || prev.w !== pos.w)) { ind.style.transition = 'none'; set(prev); void ind.offsetWidth; ind.style.transition = ''; }
-    set(pos);
+    // solo se desliza si has elegido otra opción; si es la misma (repintado, datos que llegan) se pone en su sitio sin moverse
+    if (prev && prev.idx !== idx && (prev.l !== pos.l || prev.w !== pos.w)) { ind.style.transition = 'none'; set(prev); void ind.offsetWidth; ind.style.transition = ''; set(pos); }
+    else { ind.style.transition = 'none'; set(pos); void ind.offsetWidth; ind.style.transition = ''; }
   });
 }
 /* ---- Animaciones que esperan a que las veas (barras, aros, gráficos y cifras) ----
@@ -18129,12 +18136,24 @@ function vistaAnclaDespues(a, otra) {
     if (!grp) { if (!otra) requestAnimationFrame(() => vistaAnclaDespues(a, true)); return; } // repintado en el siguiente fotograma
     const suave = !reduceMotion(), nuevo = host.offsetHeight;
     if (a.hoja) {
-      if (suave && Math.abs(nuevo - a.alto) > 2) { host.style.transition = 'none'; host.style.height = a.alto + 'px'; void host.offsetHeight; }
-      host.scrollTop += grp.getBoundingClientRect().top - a.top; // el selector, donde estaba
-      vistaDeslizarResto(host, grp, a, suave);
-      if (suave && Math.abs(nuevo - a.alto) > 2) {
-        host.style.transition = 'height .32s cubic-bezier(.22,1,.36,1)'; host.style.height = nuevo + 'px';
-        clearTimeout(host._vt); host._vt = setTimeout(() => { host.style.height = ''; host.style.transition = ''; }, 380);
+      host.scrollTop += grp.getBoundingClientRect().top - a.top; // el selector, donde estaba (si se puede desplazar)
+      const d = grp.getBoundingClientRect().top - a.top, ventana = !!(a.back && a.back.classList.contains('ventana'));
+      // 9/12 (2.ª vuelta): la hoja entera (asa, cruz, cabecera, pestañas y lo de debajo) se mueve a la vez, como una sola pieza:
+      // empieza con la altura justa para que el selector siga bajo el dedo y va encogiendo (o creciendo) hasta su altura nueva.
+      if (suave && (Math.abs(d) > 2 || (ventana && Math.abs(nuevo - a.alto) > 2))) {
+        const desde = ventana ? a.alto : nuevo + d, barra = host.querySelector(':scope > .actions.fija');
+        const fin = () => { host.style.height = ''; host.style.maxHeight = ''; host.style.transition = ''; if (barra) { barra.style.marginTop = ''; barra.style.transition = ''; } };
+        clearTimeout(host._vt);
+        if (barra && desde > nuevo && !ventana) {
+          // el hueco va ENCIMA de la barra de botones: «Cerrar» y «Guardar» no se mueven del borde de abajo
+          const m0 = parseFloat(getComputedStyle(barra).marginTop) || 0; // el margen que ya tiene la barra se respeta
+          host.style.maxHeight = 'none'; barra.style.transition = 'none'; barra.style.marginTop = (m0 + desde - nuevo) + 'px'; void host.offsetHeight;
+          barra.style.transition = 'margin-top .34s cubic-bezier(.22,1,.36,1)'; barra.style.marginTop = m0 + 'px';
+        } else {
+          host.style.transition = 'none'; host.style.maxHeight = 'none'; host.style.height = desde + 'px'; void host.offsetHeight;
+          host.style.transition = 'height .34s cubic-bezier(.22,1,.36,1)'; host.style.height = nuevo + 'px';
+        }
+        host._vt = setTimeout(fin, 400);
       }
     } else {
       if (suave && nuevo < a.alto) { host.style.transition = 'none'; host.style.minHeight = a.alto + 'px'; void host.offsetHeight; }
