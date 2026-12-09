@@ -10,6 +10,7 @@ const MOVS = [
   { ref: 'r2', fecha: HOY, importe: '23.40', signo: 'DBIT', estado: 'BOOK', texto: 'COMPRA MERCADONA', contraparte: '' },
   { ref: 'r3', fecha: HOY, importe: '50.00', signo: 'CRDT', estado: 'BOOK', texto: 'BIZUM DE ANA', contraparte: '' },
   { ref: 'r4', fecha: HOY, importe: '5.00', signo: 'DBIT', estado: 'PDNG', texto: 'PENDIENTE', contraparte: '' },
+  { ref: 'r6', fecha: HOY, importe: '9.99', signo: 'DBIT', estado: 'BOOK', texto: '', contraparte: '', tipoBanco: 'Pago con tarjeta' },
   { ref: 'r5', fecha: T.diasAtras(30), importe: '99.00', signo: 'DBIT', estado: 'BOOK', texto: 'ANTIGUO', contraparte: '' },
 ];
 const funciones = (permiso) => ({ 'banco-prueba': (b) => b.accion === 'permitido' ? (permiso ? { ok: true } : { error: 'no_autorizado' })
@@ -25,13 +26,13 @@ const funciones = (permiso) => ({ 'banco-prueba': (b) => b.accion === 'permitido
   ok(e0.A.S.movimientos.length === 1 && !/Banco conectado/.test(e0.doc.body.textContent), 'no sale la fila «Banco conectado»');
 
   paso('Al volver del banco: se guarda la conexión y se apuntan los movimientos');
-  const e = await abrir(Object.assign({ funciones: funciones(true), url: 'https://palomapp.es/?code=CODIGO&state=pa-abc' }, base)); await sleep(700);
+  const e = await abrir(Object.assign({ funciones: funciones(true), url: 'https://palomapp.es/?code=CODIGO&state=pa-w-abc' }, base)); await sleep(700);
   const A = e.A, S = e.S, H = A.H;
   const c = A.cfg().bancoConexion;
   ok(c && c.id === 'sesion-1' && c.cuentas[0].cuentaId === 'c1' && c.cuentas[0].fin === '1234' && c.creada === HOY, 'conexión guardada, con su cuenta de PalomApp y sin el IBAN entero');
   ok(e.srv.fetch.some(([u, b]) => /banco-prueba/.test(u) && b && b.accion === 'sesion' && b.code === 'CODIGO'), 'cambió el código por la sesión');
   const del = S.movimientos.filter((m) => m.origen === 'banco');
-  ok(del.length === 2, 'apuntó 2 (la compra y el Bizum): ' + del.map((m) => m.descripcion).join(' | '));
+  ok(del.length === 3, 'apuntó 3 (la compra, el Bizum y el que solo trae el tipo): ' + del.map((m) => m.descripcion).join(' | '));
   ok(del.every((m) => m.cuentaId === 'c1' && m.fecha === HOY), 'en su cuenta y con la fecha del banco');
   ok(del.some((m) => m.tipo === 'Gasto' && m.importe === 12.5 && /cafeter/i.test(m.descripcion) && !/1234/.test(m.descripcion)), 'la compra sale como gasto, con el comercio limpio');
   ok(del.some((m) => m.tipo === 'Ingreso' && m.importe === 50 && !/ana/i.test(m.descripcion)), 'el Bizum sale como ingreso, sin el nombre');
@@ -40,7 +41,8 @@ const funciones = (permiso) => ({ 'banco-prueba': (b) => b.accion === 'permitido
 
   paso('Leer otra vez no duplica y lo borrado no vuelve');
   H.bkLeer([]); await sleep(300);
-  ok(S.movimientos.filter((m) => m.origen === 'banco').length === 2, 'sigue habiendo 2');
+  ok(S.movimientos.filter((m) => m.origen === 'banco').length === 3, 'sigue habiendo 3');
+  ok(S.movimientos.some((m) => m.origen === 'banco' && m.importe === 9.99 && /tarjeta/i.test(m.descripcion || '')), 'sin nombre ni concepto, usa el tipo de operación que da el banco');
   const id = del.find((m) => m.tipo === 'Gasto').id;
   H.avBorrar([id]); await sleep(500); // borrado de verdad (también en el servidor de mentira)
   ok(!S.movimientos.some((m) => m.id === id), 'se borró');
@@ -55,9 +57,22 @@ const funciones = (permiso) => ({ 'banco-prueba': (b) => b.accion === 'permitido
   await tocar(e, 'bkAbrir', '', 'body', 60).catch(() => H.bkAbrir([]));
   await sleep(60);
   const hoja = e.doc.querySelector('#sheetHost').textContent.replace(/\s+/g, ' ');
-  ok(/Banco inventado/.test(hoja) && /Permiso hasta/.test(hoja) && /Leer ahora/.test(hoja) && /Desconectar/.test(hoja), 'la hoja enseña el banco, el permiso y los botones');
+  ok(/Banco inventado/.test(hoja) && /Permiso hasta/.test(hoja) && /Actualizar ahora/.test(hoja) && /Ver lo que dice el banco/.test(hoja) && /Traer los últimos 30 días/.test(hoja) && /Desconectar/.test(hoja), 'la hoja enseña el banco, el permiso y los botones claros');
   H.bkDesconectar([]); await sleep(120);
   ok(!A.cfg().bancoConexion && e.srv.fetch.some(([u, b]) => b && b.accion === 'cerrar' && b.id === 'sesion-1'), 'desconectar quita la conexión y cierra la sesión en el banco');
   ok(S.movimientos.filter((m) => m.origen === 'banco').length >= 1, 'lo ya apuntado se queda');
+
+  paso('Vuelta del banco en iPhone: la app solo acepta el permiso que ella empezó');
+  const W = e.doc.defaultView;
+  W.localStorage.setItem('bkInicio', JSON.stringify({ state: 'pa-n-xyz', t: Date.now() }));
+  W.__bancoVuelve('OTRO', 'pa-n-falso'); await sleep(200);
+  ok(!A.cfg().bancoConexion, 'con un «state» que no es el suyo no conecta nada');
+  W.localStorage.setItem('bkInicio', JSON.stringify({ state: 'pa-n-xyz', t: Date.now() }));
+  W.__bancoVuelve('CODIGO2', 'pa-n-xyz'); await sleep(700);
+  ok(A.cfg().bancoConexion && A.cfg().bancoConexion.id === 'sesion-1' && e.srv.fetch.some(([u, b]) => b && b.accion === 'sesion' && b.code === 'CODIGO2'), 'con el suyo conecta');
+  paso('«Traer los últimos 30 días»');
+  H.bkAntes([]); await sleep(500);
+  ok(A.cfg().bancoConexion.antes === true && A.cfg().bancoConexion.creada === T.diasAtras(30), 'la conexión pasa a leer desde hace 30 días');
+  ok(S.movimientos.some((m) => m.origen === 'banco' && m.importe === 99), 'trae también lo antiguo');
   fin(e);
 })();
