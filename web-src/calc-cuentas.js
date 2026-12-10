@@ -28,29 +28,18 @@ function loteria({ premio, decimos, partes }) {
   return { bruto: brutoC / 100, hacienda: hacC / 100, neto: netoC / 100, cada: cada.map((c) => c / 100), haciendaDe: hacCada.map((c) => c / 100) };
 }
 
-// «Con eso te da para…»: precios aproximados (diciembre de 2026) para comparar un premio con cosas del día a día.
-// [clave, precio en €, singular, plural]. El GTA VI es su precio oficial; el resto, aproximaciones redondas que se explican en la página.
-const DA_PARA = [
-  ['coche', 25000, 'coche nuevo', 'coches nuevos'],
-  ['alquiler', 12000, 'año de alquiler (a 1.000 € al mes)', 'años de alquiler (a 1.000 € al mes)'],
-  ['moto', 3500, 'moto de 125', 'motos de 125'],
-  ['telaviv', 900, 'viaje a Tel Aviv', 'viajes a Tel Aviv'],
-  ['gimnasio', 480, 'año de gimnasio (que no vas a pisar)', 'años de gimnasio (que no vas a pisar)'],
-  ['gta', 79.99, 'GTA VI', 'GTA VI'],
-  ['decimo', 20, 'décimo para el año que viene', 'décimos para el año que viene'],
-  ['cafe', 1.6, 'café en el bar', 'cafés en el bar'],
-];
-// Elige hasta tres: lo más caro que te da (sin contar Tel Aviv), Tel Aviv, el GTA VI y, si queda sitio, décimos o cafés en cantidades absurdas.
-function daPara(euros) {
-  const n = (k) => { const it = DA_PARA.find((x) => x[0] === k); return Math.floor(Math.round(euros * 100) / Math.round(it[1] * 100)); };
-  const out = [];
-  const poner = (k) => { if (!k || out.some((x) => x[0] === k) || n(k) < 1) return; out.push([k, n(k)]); };
-  poner((DA_PARA.find((x) => x[1] >= 480 && x[0] !== 'telaviv' && n(x[0]) >= 1) || [])[0]);
-  poner(n('telaviv') >= 1 ? 'telaviv' : 'gta');
-  if (out.length < 2) poner('decimo');
-  poner('gta');
-  poner('cafe');
-  return out.slice(0, 3).map(([k, c]) => { const it = DA_PARA.find((x) => x[0] === k); return [k, c, c === 1 ? it[2] : it[3]]; });
+// Fechas de los sorteos (los dos son fijos cada año: 22 de diciembre y 6 de enero).
+const SORTEOS = { navidad: { fecha: '2026-12-22', txt: '22 de diciembre de 2026', corto: '22 dic' }, nino: { fecha: '2027-01-06', txt: '6 de enero de 2027', corto: '6 ene' } };
+
+// «¿Qué me compro con esto?»: cosas concretas con precio aproximado (compras-ilus.js). Candidatas para un importe:
+// las que cuestan entre un octavo de lo que te toca y lo que te toca; si no hay ninguna, la más cara que te da; si no te da ni un café, ninguna.
+const { COMPRAS } = require('./compras-ilus.js');
+function candidatas(euros) {
+  const c = Math.round(euros * 100);
+  const da = COMPRAS.filter((x) => Math.round(x[3] * 100) <= c);
+  if (!da.length) return [];
+  const buenas = da.filter((x) => Math.round(x[3] * 100) * 8 >= c);
+  return (buenas.length ? buenas : [da[da.length - 1]]).map((x) => x[0]);
 }
 
-module.exports = { PREMIOS, EXENTO, TIPO, repartir, loteria, DA_PARA, daPara };
+module.exports = { PREMIOS, EXENTO, TIPO, repartir, loteria, SORTEOS, COMPRAS, candidatas };

@@ -65,6 +65,8 @@ function construir(opc) {
   copiar(path.join(RAIZ, 'marca', 'icono-512.png'), 'assets/icono-512.png');
   copiar(path.join(WEB, 'img', 'og.png'), 'assets/og.png');
   copiar(path.join(WEB, 'img', 'qr-descargar.svg'), 'assets/qr-descargar.svg');
+  // Imágenes de portada de los artículos (web-src/img/blog/*.jpg; el .html es su fuente).
+  if (fs.existsSync(path.join(WEB, 'img', 'blog'))) for (const f of fs.readdirSync(path.join(WEB, 'img', 'blog')).filter((x) => /\.(jpg|png)$/.test(x))) copiar(path.join(WEB, 'img', 'blog', f), 'assets/blog/' + f);
   // Vídeos de nuestras redes (web-src/videos/): se sirven desde la propia web, sin reproductores de fuera.
   for (const f of fs.readdirSync(path.join(WEB, 'videos')).filter((x) => /\.(mp4|jpg)$/.test(x))) copiar(path.join(WEB, 'videos', f), 'assets/videos/' + f);
 

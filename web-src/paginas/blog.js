@@ -26,6 +26,7 @@ const propio = (h) => (EN ? '<!--en-->' + h + '<!--/en-->' : h);
 // --- Markdown sencillo: ##/###, párrafos, listas (- y 1.), tablas, **negrita**, *cursiva*, [enlace](url) ---
 function enLinea(t) {
   return esc(t)
+    .replace(/(\d) (%|€)/g, '$1\u00A0$2')
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, x, h) => `<a href="${/^(https?:|mailto:)/.test(h) ? h : u(h)}">${x}</a>`)
     .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
     .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
@@ -68,6 +69,7 @@ function leerArticulos() {
     const m = txt.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
     if (!m) throw new Error('Al artículo ' + f + ' le faltan los datos de arriba (entre ---)');
     const d = {}; m[1].split('\n').forEach((l) => { const k = l.indexOf(':'); if (k > 0) d[l.slice(0, k).trim()] = l.slice(k + 1).trim(); });
+    if (d.imagen && !fs.existsSync(path.join(__dirname, '..', 'img', 'blog', d.imagen))) throw new Error('Al artículo ' + f + ' le falta la imagen ' + d.imagen);
     for (const k of ['titulo', 'descripcion', 'categoria', 'fecha', 'respuesta'].concat(EN ? ['es'] : [])) if (!d[k]) throw new Error('Al artículo ' + f + ' le falta «' + k + '»');
     if (EN) { const clave = Object.keys(CAT_EN).find((c) => CAT_EN[c] === d.categoria); if (!clave) throw new Error('Categoría desconocida en ' + f + ': ' + d.categoria); d.categoria = clave; }
     if (!CATEGORIAS.includes(d.categoria)) throw new Error('Categoría desconocida en ' + f + ': ' + d.categoria);
@@ -134,8 +136,8 @@ const articulos = ARTS.map((a) => {
   const mig = [['Inicio', '/'], ['Blog', '/blog/'], [catTxt(a.categoria), '/blog/' + a.cat + '/'], [a.titulo, a.ruta]];
   const relacionados = ARTS.filter((x) => x !== a).sort((x, y) => (y.categoria === a.categoria) - (x.categoria === a.categoria)).slice(0, 3);
   return {
-    ruta: a.ruta, titulo: a.titulo, descripcion: a.descripcion, clase: 'p-fn', tipoOg: 'article',
-    schema: [MIGAS(mig), { '@type': 'Article', headline: a.titulo, description: a.descripcion, datePublished: a.fecha, dateModified: a.actualizado || a.fecha, inLanguage: T('es-ES', 'en'), mainEntityOfPage: S.url + a.ruta, author: { '@type': 'Organization', name: 'PalomApp Studios' }, publisher: { '@type': 'Organization', name: 'PalomApp Studios', logo: { '@type': 'ImageObject', url: S.url + '/assets/icono-512.png' } }, image: S.url + '/assets/og.png' }].concat(temaVideo(a) ? V.schemaDe(temaVideo(a)) : []),
+    ruta: a.ruta, titulo: a.titulo, descripcion: a.descripcion, clase: 'p-fn', tipoOg: 'article', imagenOg: a.imagen ? '/assets/blog/' + a.imagen : undefined,
+    schema: [MIGAS(mig), { '@type': 'Article', headline: a.titulo, description: a.descripcion, datePublished: a.fecha, dateModified: a.actualizado || a.fecha, inLanguage: T('es-ES', 'en'), mainEntityOfPage: S.url + a.ruta, author: { '@type': 'Organization', name: 'PalomApp Studios' }, publisher: { '@type': 'Organization', name: 'PalomApp Studios', logo: { '@type': 'ImageObject', url: S.url + '/assets/icono-512.png' } }, image: S.url + (a.imagen ? '/assets/blog/' + a.imagen : '/assets/og.png') }].concat(temaVideo(a) ? V.schemaDe(temaVideo(a)) : []),
     cuerpo: () => {
       const md = markdown(a.cuerpoMd);
       return `<div class="env pag art">
@@ -147,6 +149,7 @@ const articulos = ARTS.map((a) => {
   </header>
   <div class="art-in">
     <article class="prosa art-cuerpo">
+      ${a.imagen ? `<figure class="art-fig"><img src="${u('/assets/blog/' + a.imagen)}" width="1200" height="630" alt="${esc(a.imagenAlt || a.titulo)}" fetchpriority="high"></figure>` : ''}
       <aside class="art-resp" aria-label="Respuesta corta"><p class="art-resp-t">${ic('bulb')}En corto</p><p>${esc(a.respuesta)}</p></aside>
       ${fichaCalc(a)}
       ${EN ? propio(md.html) : conVideo(md.html, a)}

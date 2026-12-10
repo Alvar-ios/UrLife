@@ -209,7 +209,7 @@ ${urlEn ? `<link rel="alternate" hreflang="es" href="${urlEs}">
 <meta property="og:title" content="${esc(titulo)}">
 <meta property="og:description" content="${esc(p.descripcion)}">
 <meta property="og:url" content="${canon}">
-<meta property="og:image" content="${S.url}/assets/og.png">
+<meta property="og:image" content="${S.url}${p.imagenOg || '/assets/og.png'}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">

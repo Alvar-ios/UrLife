@@ -6,15 +6,22 @@ fecha: 2026-12-10
 respuesta: Hacienda se queda el 20 % de lo que pase de 40.000 € por décimo, no por persona. Primero se quita esa parte y lo que queda se reparte según lo que jugó cada uno: con el Gordo, un décimo deja 328.000 €, y entre cuatro a partes iguales son 82.000 € para cada uno.
 calculadora: /herramientas/loteria-compartida/
 video: loteria
+imagen: loteria-compartida.jpg
+imagenAlt: Un décimo de Lotería de Navidad con el reparto del premio entre cuatro amigos
 ---
 
 Compartir décimos es casi tan tradicional como el turrón: con la familia, con los compañeros del trabajo o con el grupo de amigos de siempre. Si toca, la primera pregunta es cuánto le corresponde a cada uno. La segunda, qué parte se lleva Hacienda. Las dos tienen una respuesta sencilla, y la puedes comprobar con nuestra [calculadora de lotería compartida](/herramientas/loteria-compartida/).
+
+Las fechas que importan este año:
+
+- **Sorteo de Navidad (el Gordo)**: 22 de diciembre de 2026.
+- **Sorteo de El Niño**: 6 de enero de 2027.
 
 ## Cuánto se queda Hacienda
 
 Los premios de la lotería tienen un **gravamen especial del 20 %**, pero solo sobre la parte que pasa de **40.000 € por décimo**. Lo que no llega a 40.000 € se cobra entero.
 
-| Premio por décimo (20 €) | Bruto | Hacienda | Te quedas |
+| Premio | Bruto | Hacienda | Te quedas |
 |---|---|---|---|
 | El Gordo | 400.000 € | 72.000 € | 328.000 € |
 | Segundo premio | 125.000 € | 17.000 € | 108.000 € |
@@ -23,7 +30,7 @@ Los premios de la lotería tienen un **gravamen especial del 20 %**, pero solo s
 | Quinto premio | 6.000 € | Nada | 6.000 € |
 | Pedrea | 100 € | Nada | 100 € |
 
-La cuenta es siempre la misma: 20 % × (premio − 40.000 €). Para el Gordo: 20 % de 360.000 € son 72.000 €.
+Los importes son por décimo de 20 €. La cuenta es siempre la misma: **20 % × (premio − 40.000 €)**. Para el Gordo, el 20 % de 360.000 € son 72.000 €.
 
 ## Si el décimo es compartido
 
@@ -65,11 +72,15 @@ Lo que más problemas da no son las cuentas, sino demostrar luego que el décimo
 
 - **Menos de 2.000 € por décimo**: en cualquier administración de Loterías.
 - **2.000 € o más**: en los bancos autorizados, con el décimo original y el DNI.
-- **Plazo**: tres meses desde el día siguiente al sorteo. El sorteo de Navidad de 2026 es el 22 de diciembre, así que hay hasta el 22 de marzo de 2027.
+- **Plazo**: tres meses desde el día siguiente al sorteo. Con el de Navidad (22 de diciembre de 2026) llegas hasta marzo de 2027.
 
 ## ¿Y las participaciones?
 
 Las participaciones o papeletas funcionan igual: cuenta lo que se juega, no el donativo que a veces llevan encima. Si una papeleta de 5 € juega 4 €, tu parte del décimo es 4 € de 20 €, es decir, una quinta parte.
+
+## ¿Y en qué te lo gastas?
+
+Esa es la parte divertida. En la [calculadora](/herramientas/loteria-compartida/) tienes un botón, «¿Qué me compro con esto?», que te enseña una cosa concreta que te da para comprar con lo que te toca: desde una caña bien tirada hasta un yate. No es un consejo financiero, es para soñar un rato.
 
 ## Para el año que viene: el bote, apuntado
 
@@ -87,6 +98,6 @@ Los premios de Loterías del Estado tributan con el gravamen especial que se ret
 
 ### ¿Y la Lotería de El Niño?
 
-Funciona igual. El primer premio son 200.000 € al décimo: Hacienda retiene 32.000 € y quedan 168.000 €. El segundo (75.000 €) deja 68.000 € y el tercero (25.000 €) se cobra entero.
+Funciona igual y se juega el 6 de enero de 2027. El primer premio son 200.000 € al décimo: Hacienda retiene 32.000 € y quedan 168.000 €. El segundo (75.000 €) deja 68.000 € y el tercero (25.000 €) se cobra entero.
 
 *Datos revisados el 10 de diciembre de 2026. Fuentes: Banco de España, Portal del Cliente Bancario («¿Te ha tocado? Cinco claves para disfrutar del premio sin sustos»); OCU («Compartir lotería de Navidad»).*

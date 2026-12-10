@@ -287,7 +287,7 @@ ponerPrecio(); cargarHoy();
 }
 var cl = $('[data-loteria]');
 if (cl) {
-var PREM = JSON.parse(cl.getAttribute('data-premios')), DAP = JSON.parse(cl.getAttribute('data-dapara') || '[]'), lDap = $('[data-dapara-txt]', cl);
+var PREM = JSON.parse(cl.getAttribute('data-premios')), COMP = JSON.parse(cl.getAttribute('data-compras') || '[]');
 var lSel = $('[data-premio]', cl), lOtro = $('[data-otro]', cl), lOtroImp = $('[data-otro-imp]', cl), lDec = $('[data-dec]', cl), lPers = $('[data-pers]', cl);
 var lIg = $('[data-iguales]', cl), lDis = $('[data-distinto]', cl), lFilas = $('[data-filas]', cl), lSuma = $('[data-suma]', cl);
 var lTit = $('[data-res-tit]', cl), lRes = $('[data-res]', cl), lDet = $('[data-detalle]', cl), lRep = $('[data-reparto]', cl), lWa = $('[data-wa]', cl);
@@ -302,19 +302,42 @@ var sobra = cent - base.reduce(function (a, b) { return a + b; }, 0);
 ex.map(function (x, i) { return [x - base[i], i]; }).sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; }).forEach(function (r) { if (sobra > 0) { base[r[1]]++; sobra--; } });
 return base;
 };
-var daPara = function (euros) {
-var it = function (k) { return DAP.filter(function (x) { return x[0] === k; })[0]; };
-var n = function (k) { return Math.floor(Math.round(euros * 100) / Math.round(it(k)[1] * 100)); };
-var out = [];
-var poner = function (k) { if (!k || out.some(function (x) { return x[0] === k; }) || n(k) < 1) return; out.push([k, n(k)]); };
-var big = DAP.filter(function (x) { return x[1] >= 480 && x[0] !== 'telaviv' && n(x[0]) >= 1; })[0];
-poner(big && big[0]); poner(n('telaviv') >= 1 ? 'telaviv' : 'gta'); if (out.length < 2) poner('decimo'); poner('gta'); poner('cafe');
-return out.slice(0, 3).map(function (x) { var i = it(x[0]); return [x[0], x[1], x[1] === 1 ? i[2] : i[3]]; });
+var candidatas = function (euros) {
+var c = Math.round(euros * 100);
+var da = COMP.filter(function (x) { return Math.round(x[3] * 100) <= c; });
+if (!da.length) return [];
+var buenas = da.filter(function (x) { return Math.round(x[3] * 100) * 8 >= c; });
+return (buenas.length ? buenas : [da[da.length - 1]]).map(function (x) { return x[0]; });
 };
-var daParaTxt = function (euros, quien) {
-var l = daPara(euros).map(function (x) { return '<b>' + x[1].toLocaleString('es-ES') + '</b> ' + x[2]; });
-return l.length ? quien + ' ' + miles(euros) + ' te da para ' + (l.length > 1 ? l.slice(0, -1).join(', ') + ' o ' + l[l.length - 1] : l[0]) + '.' : '';
+var cBtn = $('[data-compra-btn]', cl), cCaja = $('[data-compra]', cl), cTile = $('[data-compra-tile]', cl), cIntro = $('[data-compra-intro]', cl), cNom = $('[data-compra-nombre]', cl), cNota = $('[data-compra-nota]', cl), cOtra = $('[data-compra-otra]', cl);
+var FONDOS = ['linear-gradient(150deg,#3B2A8E,#1A1050)', 'linear-gradient(150deg,#8E2A3F,#3A0F1C)', 'linear-gradient(150deg,#12664C,#06291F)', 'linear-gradient(150deg,#1B4FA3,#0A1F47)', 'linear-gradient(150deg,#9A5410,#3F2005)', 'linear-gradient(150deg,#9A2A6C,#40102D)'];
+var compra = null, vistas = [], miParteAct = 0, introAct = '';
+var elegir = function (cands) {
+var libres = cands.filter(function (k) { return vistas.indexOf(k) < 0; });
+if (!libres.length) { vistas = []; libres = cands; }
+var k = libres[Math.floor(Math.random() * libres.length)];
+vistas.push(k);
+return COMP.filter(function (x) { return x[0] === k; })[0];
 };
+var pintarCompra = function () {
+if (!compra) { cCaja.hidden = true; return; }
+var it = compra, c = Math.floor(Math.round(miParteAct * 100) / Math.round(it[3] * 100)), sobra = Math.round((miParteAct - c * it[3]) * 100) / 100;
+cTile.style.background = FONDOS[it[5]];
+cTile.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#ci-' + it[4] + '-' + it[5] + '"></use></svg>';
+cIntro.textContent = introAct;
+cNom.innerHTML = c > 1 ? '<b>' + c.toLocaleString('es-ES') + ' ×</b> ' + it[1] : '<b>' + it[2].replace(/^(un|una|el|la) /, '$1&nbsp;') + '</b>';
+cNota.textContent = it[6] + (sobra >= 1 ? ' Te sobran ' + miles(sobra) + '.' : '');
+cCaja.hidden = false;
+};
+var textoCompra = function () { return compra ? (introAct + ' ' + (Math.floor(Math.round(miParteAct * 100) / Math.round(compra[3] * 100)) > 1 ? Math.floor(Math.round(miParteAct * 100) / Math.round(compra[3] * 100)).toLocaleString('es-ES') + ' × ' + compra[1] : compra[2]) + '.') : ''; };
+cBtn.addEventListener('click', function () { var c = candidatas(miParteAct); if (!c.length) return; compra = elegir(c); pintarCompra(); calcL(); try { cCaja.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* sin scroll suave */ } });
+cOtra.addEventListener('click', function () { var c = candidatas(miParteAct); if (!c.length) return; compra = elegir(c); pintarCompra(); calcL(); });
+$$('[data-sorteo-fecha]').forEach(function (li) {
+var f = li.getAttribute('data-fecha').split('-'), hoy = new Date(), d0 = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()), d1 = new Date(+f[0], +f[1] - 1, +f[2]);
+var dias = Math.round((d1 - d0) / 86400000), em = $('[data-falta]', li);
+em.textContent = dias > 1 ? 'Faltan ' + dias + ' días' : dias === 1 ? '¡Es mañana!' : dias === 0 ? '¡Es hoy!' : 'Ya se jugó';
+if (dias >= 0 && dias <= 14) li.classList.add('cerca');
+});
 var premioDe = function () { var f = PREM[st.s].filter(function (x) { return x[0] === st.p; })[0] || PREM[st.s][0]; return f[0] === 'otro' ? st.o : f[2]; };
 var nombreDe = function () { var f = PREM[st.s].filter(function (x) { return x[0] === st.p; })[0] || PREM[st.s][0]; return f[0] === 'otro' ? 'un premio' : (f[0] === 'gordo' ? 'el Gordo' : f[1].charAt(0).toLowerCase() + f[1].slice(1)); };
 var opciones = function () {
@@ -360,13 +383,18 @@ lRep.innerHTML = ok ? st.g.map(function (f, i) { return '<li><span><b>' + (limpi
 lSuma.textContent = totPuesto ? 'Entre todos pusisteis ' + miles(totPuesto) + '.' : '';
 }
 var miParte = st.m === 'i' ? Math.min.apply(null, cada) / 100 : cada[0] / 100, quien = st.m === 'i' || /^t[uú]$/i.test(st.g[0][0]) || !st.g[0][0] ? 'Con tus' : 'Con los';
-var dap = ok ? daParaTxt(miParte, quien) : '';
-if (dap && quien === 'Con los') dap = dap.replace(' te da para', ' de ' + limpiar(st.g[0][0]) + ' da para');
-lDap.innerHTML = dap; lDap.hidden = !dap;
+miParteAct = ok ? miParte : 0;
+introAct = quien === 'Con los' ? 'Con los ' + miles(miParteAct) + ' de ' + (limpiar(st.g[0][0]) || 'la persona 1') + ' se compra' : 'Con tus ' + miles(miParteAct) + ' te compras';
+var hayCompra = ok && candidatas(miParteAct).length > 0;
+cBtn.hidden = !hayCompra;
+if (!hayCompra) compra = null;
+else if (compra && Math.round(compra[3] * 100) > Math.round(miParteAct * 100)) compra = elegir(candidatas(miParteAct));
+pintarCompra();
+var dap = ok && compra ? textoCompra() : '';
 lWa.hidden = !ok;
 var txt = '¡Nos ha tocado ' + nombreDe() + '! (' + miles(premio) + ' al décimo' + (st.d > 1 ? ', ' + st.d + ' décimos' : '') + '). ' + (hac ? 'Quitando lo de Hacienda nos quedan ' + miles(neto / 100) : 'Son ' + miles(neto / 100) + ' sin impuestos') +
 (st.m === 'i' ? (st.n > 1 ? ': ' + eurL(Math.min.apply(null, cada) / 100) + ' para cada uno.' : '.') : ':\n' + st.g.map(function (f, i) { return '· ' + (limpiar(f[0]) || 'Persona ' + (i + 1)) + ': ' + eurL(cada[i] / 100); }).join('\n')) +
-(dap ? '\n' + dap.replace(/<\/?b>/g, '') : '') + '\nCuentas hechas en PalomApp: ' + enlace();
+(dap ? '\n' + dap : '') + '\nPalomApp es gratis. Cuentas hechas aquí: ' + enlace();
 lWa.href = 'https://wa.me/?text=' + encodeURIComponent(txt);
 try { history.replaceState(null, '', enlace().replace(location.origin, '')); } catch (e) { /* sin historial: no pasa nada */ }
 };
