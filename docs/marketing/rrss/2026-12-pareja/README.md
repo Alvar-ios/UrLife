@@ -1,6 +1,6 @@
 # «Casi lo dejamos por 23,40 €» · vídeo de pareja (10/12/2026)
 
-Vídeo vertical de 49 s para Reels y TikTok. Pati y Alfredo discuten por llevar la cuenta, los dos creen que pagan más y, al apuntarlo todo en PalomApp, descubren que estaban casi a cero (12,30 € en tres meses). Termina con una meta compartida («Japón 2027») y la pregunta «¿Quién lleva la cuenta en tu casa?».
+Vídeo vertical de 37 s para Reels y TikTok (2.ª versión, 10/12: con beat a 120 bpm, voces más rápidas y solapadas en la discusión, golpes, temblores, «VS», un solo silencio a propósito y lluvia de monedas en el 12,30 €). Pati y Alfredo discuten por llevar la cuenta, los dos creen que pagan más y, al apuntarlo todo en PalomApp, descubren que estaban casi a cero (12,30 € en tres meses). Termina con una meta compartida («Japón 2027») y la pregunta «¿Quién lleva la cuenta en tu casa?».
 
 - `PalomApp-casi-lo-dejamos-por-23-40.mp4`: versión completa (voces, música y efectos).
 - `PalomApp-casi-lo-dejamos-sin-musica.mp4`: solo voces y efectos, para ponerle en la app un sonido de moda.
@@ -26,3 +26,7 @@ Voces de ElevenLabs (v4): Pati = «Lucia – Intimate, Soft & Sweet», Alfredo =
 - **Comentario fijado:** «¿Equipo "yo pago más" o equipo "yo llevo la cuenta"? 🤔»
 - **Etiquetas:** #parejas #finanzasenpareja #dinero #ahorro #convivencia #gastoscompartidos #palomapp
 - Subir en Reels y TikTok a la vez, a las 20:00–21:30. En TikTok, la versión sin música con un sonido de moda suave.
+
+## Versión 2 (la buena)
+
+Fuentes: `fuente/historia2.html` (gancho, chat, VS, «No era por el dinero»), `fuente/app2.js` (la app), `fuente/sonido2.py` (música con beat y efectos), `fuente/stage.html` (escenario con golpes y monedas). Voces al 110 % de velocidad.
