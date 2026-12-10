@@ -7,7 +7,8 @@ const ENLACES = {
   grupo: 'https://groups.google.com/g/palomapp-testers',
   probador: 'https://play.google.com/apps/testing/es.palomapp.finanzas',
   tienda: 'https://play.google.com/store/apps/details?id=es.palomapp.finanzas',
-  web: 'https://www.palomapp.es/',
+  web: 'https://www.palomapp.es/app',
+  appstore: 'https://apps.apple.com/app/id6838778511',
 };
 (async () => {
   const src = fs.readFileSync(F, 'utf8');
@@ -16,10 +17,11 @@ const ENLACES = {
   // sin ?lang el navegador de pruebas (en-US) pide inglés
   let d = abrir('?lang=es'), doc = d.window.document;
   const es = doc.querySelector('[data-version="es"]'), en = doc.querySelector('[data-version="en"]');
-  ok(!es.hidden && en.hidden && doc.documentElement.lang === 'es' && doc.title === 'Prueba PalomApp', 'con ?lang=es se ve el español');
+  ok(!es.hidden && en.hidden && doc.documentElement.lang === 'es' && doc.title === 'Descarga PalomApp', 'con ?lang=es se ve el español');
   for (const v of [es, en]) {
     const hrefs = [...v.querySelectorAll('a')].map((a) => a.getAttribute('href'));
-    ['grupo', 'probador', 'tienda', 'web'].forEach((k) => ok(hrefs.includes(ENLACES[k]), v.dataset.version + ': enlace «' + k + '» exacto'));
+    ['grupo', 'probador', 'tienda', 'web', 'appstore'].forEach((k) => ok(hrefs.includes(ENLACES[k]), v.dataset.version + ': enlace «' + k + '» exacto'));
+    ok(v.querySelector('.caja a.gran').getAttribute('href') === ENLACES.appstore, v.dataset.version + ': lo primero de la página es el botón de la App Store');
     ok(hrefs.includes('mailto:cortex.studio.mkt@gmail.com'), v.dataset.version + ': correo para comentarios');
     const pasos = [...v.querySelectorAll('.pasos a')].map((a) => a.getAttribute('href'));
     ok(pasos[0] === ENLACES.grupo && pasos[1] === ENLACES.probador && pasos[2] === ENLACES.tienda, v.dataset.version + ': los tres pasos van en orden (grupo → probador → tienda)');
@@ -28,7 +30,7 @@ const ENLACES = {
   }
   d.window.close();
   d = abrir('?lang=en'); doc = d.window.document;
-  ok(doc.querySelector('[data-version="es"]').hidden && !doc.querySelector('[data-version="en"]').hidden && doc.documentElement.lang === 'en' && doc.title === 'Try PalomApp', 'con ?lang=en se ve el inglés');
+  ok(doc.querySelector('[data-version="es"]').hidden && !doc.querySelector('[data-version="en"]').hidden && doc.documentElement.lang === 'en' && doc.title === 'Get PalomApp', 'con ?lang=en se ve el inglés');
   doc.querySelector('.idioma button[data-l="es"]').click();
   ok(!doc.querySelector('[data-version="es"]').hidden && doc.querySelector('[data-version="en"]').hidden && doc.querySelector('.idioma button[data-l="es"]').getAttribute('aria-pressed') === 'true', 'el botón «Español» cambia de idioma');
   d.window.close();
@@ -38,8 +40,8 @@ const ENLACES = {
     ok(dd.window.document.querySelector('[data-version="es"]').hidden === !esp, 'navegador «' + lang + '» → ' + (esp ? 'español' : 'inglés')); dd.window.close();
   }
   // Frases que dependen del código: no prometer lo que la prueba cerrada de Google no trae todavía
-  ok(/avisos del banco/.test(src) && /bank notifications/.test(src), 'dice que los avisos del banco y los widgets son cosa de Android (el dueño confirma que funcionan en la versión pública)');
-  ok(doc0().querySelectorAll('.cab .ico svg').length === 4 && doc0().querySelectorAll('svg.ico-p').length === 2, 'lleva los iconos de Android, Apple y Google Play (en los dos idiomas)');
+  ok(/notificaciones del banco/.test(src) && /bank notifications/.test(src), 'dice que los avisos del banco y los widgets son cosa de Android (el dueño confirma que funcionan en la versión pública)');
+  ok(doc0().querySelectorAll('.cab .ico svg').length === 6 && doc0().querySelectorAll('svg.ico-p').length === 2, 'lleva los iconos de Android, Apple y Google Play (en los dos idiomas)');
   ok(doc0().querySelectorAll('svg[aria-hidden="true"]').length >= 7 && !/<img[^>]+src="https?:/i.test(src), 'los iconos van dentro de la página, ocultos a lectores de pantalla y sin cargar nada de fuera');
   ok(!/gratis|free|sin l[ií]mites|unlimited/i.test(src), 'no promete «gratis» ni «sin límites»');
   // Privacidad: ni rastreadores ni nada de fuera de la página
