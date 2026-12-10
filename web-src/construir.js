@@ -1,15 +1,16 @@
 #!/usr/bin/env node
-// Monta la web de PalomApp (fuentes en web-src/) en web/, que se sube al repositorio y Vercel sirve en la raíz de palomapp.es (rewrite a /web/, docs/65).
+// Monta la web de PalomApp (fuentes en web-src/) en la RAÍZ del repositorio (la app es app.html); lo montado se lista en web-src/generado.json.
 // Uso: node web-src/construir.js [--salida=carpeta] [--base=/ruta/]
-//   Por defecto: salida web/ y base /web/. Después de montar, sube también web/ (la prueba 230 lo comprueba).
+//   Por defecto: salida = la raíz del repositorio y base /. Las pruebas montan en una carpeta aparte; la 230 comprueba que lo subido está al día.
 // No toca la app.
 const fs = require('fs'), path = require('path');
 const arg = (k, def) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : def; };
 
 function construir(opc) {
   opc = opc || {};
+  let LISTA_ANTES = new Set();
   const WEB = __dirname, RAIZ = path.join(WEB, '..');
-  const SALIDA = path.resolve(opc.salida || arg('salida', path.join(RAIZ, 'web')));
+  const SALIDA = path.resolve(opc.salida || arg('salida', RAIZ)), REAL = SALIDA === RAIZ; // la web de verdad se monta en la raíz del repositorio (junto a la app, docs/65)
   const BASE = (opc.base || arg('base', '/')).replace(/\/?$/, '/');
   const SOLO_ES = (r) => r.startsWith('/legal/') || r === '/accesibilidad/' || r === '/novedades/' || r === '/privacidad/' || r === '/borrar-cuenta/' || r === '/soporte/' || r === '/herramientas/gasolina/' || r === '/herramientas/' || r === '/herramientas/loteria-compartida/';
 
@@ -31,16 +32,24 @@ function construir(opc) {
   const ES2EN = {}, EN2ES = {};
   en0.paginas.forEach((p) => { const es = EQ[p.ruta] || p.ruta; ES2EN[es] = p.ruta; EN2ES[p.ruta] = es; });
 
-  fs.rmSync(SALIDA, { recursive: true, force: true });
+  // En la raíz solo se borra lo que montó la vez anterior (lista en web-src/generado.json); en otra carpeta de pruebas se vacía entera.
+  const LISTA_F = path.join(WEB, 'generado.json'), GEN = new Set();
+  if (REAL) {
+    const antes = fs.existsSync(LISTA_F) ? JSON.parse(fs.readFileSync(LISTA_F, 'utf8')) : [];
+    for (const rel of antes) fs.rmSync(path.join(SALIDA, rel), { force: true });
+    for (const rel of antes) { let d = path.dirname(path.join(SALIDA, rel)); while (d !== SALIDA && fs.existsSync(d) && !fs.readdirSync(d).length) { fs.rmdirSync(d); d = path.dirname(d); } }
+    LISTA_ANTES = new Set(antes);
+  } else fs.rmSync(SALIDA, { recursive: true, force: true });
+  const sinPisar = (rel) => { if (REAL && !LISTA_ANTES.has(rel) && fs.existsSync(path.join(SALIDA, rel))) throw new Error('La web pisaría un archivo de la app: ' + rel); GEN.add(rel); };
   // Fechas «lastmod» del sitemap: la de cada página solo cambia cuando cambia su contenido (web-src/fechas.json guarda el sello de cada una).
   const crypto = require('crypto'), FECHAS_F = path.join(WEB, 'fechas.json'), hoy = new Date().toISOString().slice(0, 10);
   const FECHAS = fs.existsSync(FECHAS_F) ? JSON.parse(fs.readFileSync(FECHAS_F, 'utf8')) : {}, FECHAS_NUEVAS = {};
   const escribir = (rel, txt) => {
-    const f = path.join(SALIDA, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, txt);
+    sinPisar(rel); const f = path.join(SALIDA, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, txt);
     if (rel.endsWith('.html')) { const h = crypto.createHash('md5').update(txt).digest('hex').slice(0, 12), v = FECHAS[rel]; FECHAS_NUEVAS[rel] = { h, f: v && v.h === h ? v.f : hoy }; }
   };
   const lastmod = (rel) => (FECHAS_NUEVAS[rel] ? FECHAS_NUEVAS[rel].f : S.actualizado);
-  const copiar = (de, a) => { const f = path.join(SALIDA, a); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.copyFileSync(de, f); };
+  const copiar = (de, a) => { sinPisar(a); const f = path.join(SALIDA, a); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.copyFileSync(de, f); };
   const archivoDe = (ruta) => (ruta.endsWith('/') ? ruta.slice(1) + 'index.html' : ruta.slice(1));
 
   // --- Español ---
@@ -91,7 +100,7 @@ ${enIndexables.map((p) => `  <url>\n    <loc>${urlEn(p.ruta)}</loc>\n    <lastmo
 ${S.paginasDeLaApp.map((r) => `  <url><loc>${S.dominio + r}</loc></url>`).join('\n')}
 </urlset>
 `);
-  if (SALIDA === path.join(RAIZ, 'web')) fs.writeFileSync(FECHAS_F, JSON.stringify(Object.fromEntries(Object.keys(FECHAS_NUEVAS).sort().map((k) => [k, FECHAS_NUEVAS[k]])), null, 1) + '\n');
+  if (REAL) fs.writeFileSync(FECHAS_F, JSON.stringify(Object.fromEntries(Object.keys(FECHAS_NUEVAS).sort().map((k) => [k, FECHAS_NUEVAS[k]])), null, 1) + '\n');
   const inicio = paginas.find((p) => p.ruta === '/');
   escribir('llms.txt', `# PalomApp
 
@@ -137,10 +146,10 @@ ${enIndexables.map((p) => `- [${tx(p.titulo)}](${urlEn(p.ruta)}): ${T.texto(p.de
 ## Frequently asked questions
 ${inicioEn.PREGUNTAS.map(([q, a]) => `- ${T.texto(q)} ${T.texto(a)}`).join('\n')}
 `);
-  // llms.txt también en la raíz del dominio (donde lo buscan las IAs), solo al montar la de verdad.
-  if (SALIDA === path.join(RAIZ, 'web')) fs.copyFileSync(path.join(SALIDA, 'llms.txt'), path.join(RAIZ, 'llms.txt'));
-  // Página 404 propia: Vercel usa el 404.html de la raíz cuando no encuentra algo (la web se sirve en la raíz desde el 10/12).
-  if (SALIDA === path.join(RAIZ, 'web')) fs.copyFileSync(path.join(SALIDA, '404.html'), path.join(RAIZ, '404.html'));
+  
+
+  // llms.txt y 404.html (Vercel usa el 404.html de la raíz) ya salen montados en la raíz junto al resto.
+  if (REAL) fs.writeFileSync(LISTA_F, JSON.stringify([...GEN].sort(), null, 1) + '\n');
   const faltan = [...T.faltan];
   if (faltan.length && !opc.silencio) console.warn('Sin traducir al inglés (' + faltan.length + '):\n  ' + faltan.slice(0, 40).join('\n  ') + (faltan.length > 40 ? '\n  …' : ''));
   return { salida: SALIDA, faltan, paginas: paginas.map((p) => ({ ruta: p.ruta, archivo: archivoDe(p.ruta), noindex: !!p.noindex })), paginasEn: en.paginas.map((p) => ({ ruta: p.ruta, archivo: 'en/' + archivoDe(en.P.rutaEn(p.ruta)), noindex: !!p.noindex })) };

@@ -4,7 +4,7 @@ name: IndexNow
 on:
   push:
     branches: [main]
-    paths: ['web/**']
+    paths: ['web-src/fechas.json']
 jobs:
   avisar:
     runs-on: ubuntu-latest
@@ -18,8 +18,13 @@ jobs:
           python3 - <<'PY'
           import json, subprocess, urllib.request
           KEY = 'e50ae30e06d3775bf5a2fb8307e18d38'
-          cambiados = subprocess.run(['git', 'diff', '--name-only', 'HEAD~1', 'HEAD', '--', 'web/'], capture_output=True, text=True).stdout.split()
-          urls = sorted({'https://www.palomapp.es/' + f[len('web/'):-len('index.html')] for f in cambiados if f.startswith('web/') and f.endswith('index.html')})
+          # web-src/fechas.json guarda el sello de cada página: las que cambian de sello (o son nuevas) son las que hay que avisar.
+          def leer(rev):
+              r = subprocess.run(['git', 'show', rev + ':web-src/fechas.json'], capture_output=True, text=True)
+              return json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else {}
+          antes, ahora = leer('HEAD~1'), leer('HEAD')
+          cambiados = [k for k, v in ahora.items() if antes.get(k, {}).get('h') != v.get('h') and k.endswith('index.html')]
+          urls = sorted({'https://www.palomapp.es/' + f[:-len('index.html')] for f in cambiados})
           if not urls:
               print('Ninguna página cambiada'); raise SystemExit
           cuerpo = json.dumps({'host': 'www.palomapp.es', 'key': KEY, 'keyLocation': 'https://www.palomapp.es/' + KEY + '.txt', 'urlList': urls[:10000]}).encode()

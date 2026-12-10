@@ -1,17 +1,17 @@
-# La web de PalomApp (fuentes en `web-src/`, publicada en `web/`, que Vercel sirve en la RAÍZ de palomapp.es desde el 10/12; docs/65)
+# La web de PalomApp (fuentes en `web-src/`, montada en la RAÍZ del repositorio y servida en palomapp.es desde el 10/12; docs/65)
 
 La web que presenta la app (plan completo en `docs/56-web-corporativa.md`). HTML, CSS y JS a mano, sin frameworks ni dependencias. **No toca la app.**
 
 ## Montarla y verla
 
 ```
-node web-src/construir.js                    # monta la web en web/ (SÚBELA también: Vercel la sirve en la raíz con un rewrite a /web/)
+node web-src/construir.js                    # monta la web en la raíz del repositorio (SÚBELA también: Vercel sirve los archivos tal cual; la lista de lo montado es web-src/generado.json)
 node web-src/construir.js --salida=/tmp/w --base=/   # en otra carpeta, para verla en la raíz de un servidor local
 node web-src/herramientas/capturas.js        # capturas a 360, 390, 1280 y 1440 px, claro y oscuro, en /tmp/web-capt, y avisos de cosas que se salen
 node web-src/herramientas/capturas.js --og   # rehace la tarjeta para compartir (web-src/img/og.png) desde web-src/img/og.html
 ```
 
-Regla: se edita SIEMPRE en `web-src/` y se monta; nunca a mano en `web/`. La prueba 230 falla si `web/` no está al día.
+Regla: se edita SIEMPRE en `web-src/` y se monta; nunca a mano en los archivos montados (los de `generado.json`). La prueba 230 falla si no están al día.
 
 La prueba automática es `tests/test230_web.js` (va en `npm test`).
 

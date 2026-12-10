@@ -99,10 +99,11 @@ for (const base of ['/']) {
 {
   const fresca = fs.mkdtempSync(path.join(os.tmpdir(), 'web-fresca-'));
   construir({ salida: fresca, base: '/' });
+  // Lo subido a la raíz tiene que ser exactamente lo que monta web-src (y la lista generado.json, que es lo único que se borra al montar).
   const lista = (d, r = '') => fs.readdirSync(path.join(d, r), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? lista(d, path.join(r, e.name)) : [path.join(r, e.name)])).sort();
-  const a = lista(fresca), b = fs.existsSync(path.join(RAIZ, 'web')) ? lista(path.join(RAIZ, 'web')) : [];
-  const distintos = a.filter((f) => !b.includes(f) || !fs.readFileSync(path.join(fresca, f)).equals(fs.readFileSync(path.join(RAIZ, 'web', f)))).concat(b.filter((f) => !a.includes(f)));
-  ok(!distintos.length, 'web/ está al día con web-src/' + (distintos.length ? ' · distintos: ' + distintos.slice(0, 8).join(', ') : ''));
+  const a = lista(fresca), b = JSON.parse(fs.readFileSync(path.join(RAIZ, 'web-src', 'generado.json'), 'utf8'));
+  const distintos = a.filter((f) => !b.includes(f) || !fs.existsSync(path.join(RAIZ, f)) || !fs.readFileSync(path.join(fresca, f)).equals(fs.readFileSync(path.join(RAIZ, f)))).concat(b.filter((f) => !a.includes(f)));
+  ok(!distintos.length, 'la web de la raíz está al día con web-src/' + (distintos.length ? ' · distintos: ' + distintos.slice(0, 8).join(', ') : ''));
   const pi = fs.readFileSync(path.join(fresca, 'index.html'), 'utf8');
   ok(pi.includes('<link rel="canonical" href="https://www.palomapp.es/">') && pi.includes('href="/descargar/"') && pi.includes('href="/privacidad/"') && !pi.includes('/web/'), 'la web vive en la raíz y enlaza su página de privacidad');
   ok(/Sitemap: https:\/\/www\.palomapp\.es\/sitemap\.xml/.test(fs.readFileSync(path.join(RAIZ, 'robots.txt'), 'utf8')), 'robots.txt de la raíz apunta al sitemap de la web y no bloquea la app');
@@ -117,13 +118,14 @@ ok(S.appUrl === 'https://www.palomapp.es/app', 'la web abre la app en /app');
 const VJ = JSON.parse(fs.readFileSync(path.join(RAIZ, 'vercel.json'), 'utf8')), red = (s) => VJ.redirects.filter((x) => x.source === s);
 ok(red('/web/:path*').some((x) => x.destination === '/:path*' && x.permanent), '/web/… redirige (308) a la misma ruta en la raíz');
 ok(red('/').some((x) => x.has && x.has[0].key === 'unirse' && /^\/app\?unirse=/.test(x.destination)) && red('/').some((x) => x.has && x.has[0].key === 'soy' && /^\/app\?soy=/.test(x.destination)), 'las invitaciones /?unirse= y /?soy= siguen abriendo la app');
-ok(VJ.rewrites.some((x) => x.source === '/app' && x.destination === '/app.html') && VJ.rewrites[VJ.rewrites.length - 1].source === '/:path*' && VJ.rewrites[VJ.rewrites.length - 1].destination === '/web/:path*', '/app es la app y todo lo demás sale de la web (el rewrite general va el último)');
-ok(!fs.existsSync(path.join(RAIZ, 'index.html')) && fs.existsSync(path.join(RAIZ, 'app.html')) && !fs.existsSync(path.join(RAIZ, 'descargar', 'index.html')), 'en la raíz no queda index.html (la app es app.html)');
+ok(VJ.rewrites.some((x) => x.source === '/app' && x.destination === '/app.html') && !VJ.rewrites.some((x) => /:path\*/.test(x.source)), '/app es la app; las páginas de la web son archivos de la raíz (sin rewrite general)');
+ok(fs.existsSync(path.join(RAIZ, 'index.html')) && fs.existsSync(path.join(RAIZ, 'descargar', 'index.html')) && /Descargar/.test(fs.readFileSync(path.join(RAIZ, 'descargar', 'index.html'), 'utf8')), '/ y /descargar/ son páginas de la web');
+ok(fs.existsSync(path.join(RAIZ, 'app.html')) && !/id="app"|app\.js/.test(fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8')), 'el index.html de la raíz es la web, no la app (la app es app.html)');
 const ah = fs.readFileSync(path.join(RAIZ, 'app.html'), 'utf8');
 ok(/name="robots" content="noindex"/.test(ah) && !/rel="canonical"/.test(ah), 'la app no se indexa');
-const home = fs.readFileSync(path.join(RAIZ, 'web', 'index.html'), 'utf8');
+const home = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
 ok(/location\.replace\('\/app'\+q\+h\)/.test(home) && /access_token/.test(home), 'la portada manda a /app los correos antiguos de confirmar cuenta o contraseña');
-ok(fs.readFileSync(path.join(RAIZ, '404.html'), 'utf8') === fs.readFileSync(path.join(RAIZ, 'web', '404.html'), 'utf8'), '404.html de la raíz = la de la web');
+ok(/se ha ido volando/.test(fs.readFileSync(path.join(RAIZ, '404.html'), 'utf8')), 'hay 404.html propia en la raíz');
 const man = fs.readFileSync(path.join(RAIZ, 'movil', 'android', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
 ok(/android:path="\/"/.test(man) && /android:pathPrefix="\/app"/.test(man), 'Android abre la app solo con /app y con la raíz exacta (invitaciones antiguas)');
 

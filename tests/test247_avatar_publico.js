@@ -70,7 +70,7 @@ console.error = () => {};
   // 5) pantalla de Perfil y privacidad
   ok(/Tu nombre, tu foto y tu color los ven las personas con las que compartes un grupo/.test(fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8')), 'Perfil dice quién ve la foto');
   ok(/Tu foto de perfil y tu color/.test(priv) && /compartes algún grupo/.test(priv), 'privacidad.html lo explica');
-  ok(/Tu foto de perfil y tu color/.test(fs.readFileSync(path.join(__dirname, '..', 'web', 'privacidad', 'index.html'), 'utf8')), 'y la web también (generada)');
+  ok(/Tu foto de perfil y tu color/.test(fs.readFileSync(path.join(__dirname, '..', 'privacidad', 'index.html'), 'utf8')), 'y la web también (generada)');
 
   // 6) forma de la migración y del borrado
   ok(/create table public\.perfiles_publicos/.test(sql) && /enable row level security/.test(sql) && !/create policy/.test(sql), 'tabla nueva con seguridad por filas y SIN reglas (nadie la lee directamente)');
