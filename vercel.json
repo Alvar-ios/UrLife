@@ -6,6 +6,16 @@
       "permanent": true
     },
     {
+      "source": "/web/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/web/:path*/",
+      "destination": "/:path*/",
+      "permanent": true
+    },
+    {
       "source": "/web/:path*",
       "destination": "/:path*",
       "permanent": true
