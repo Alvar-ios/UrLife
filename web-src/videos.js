@@ -24,7 +24,7 @@ const RAIZ_URL = () => S.url;
 // Un vídeo: póster, reproductor propio (sin cargar nada hasta que se pulsa) y los botones de las redes.
 function tarjeta(v, u, opc) {
   opc = opc || {};
-  const red = REDES().map(([k, n, perfil]) => `<a href="${esc(v.enlaces[k] || perfil)}" rel="noopener" target="_blank" aria-label="${n}: ${esc(v.t)}">${redIcono(k)}${n}</a>`).join('');
+  const red = REDES().map(([k, n, perfil]) => `<a href="${esc(v.enlaces[k] || perfil)}" rel="noopener" target="_blank" aria-label="${n}: ${esc(v.t)}" title="${n}">${redIcono(k)}</a>`).join('');
   const seg = +(v.dur.match(/\d+/) || [0])[0];
   // Fachada ligera: solo la portada (que se carga al acercarse) y un botón; el vídeo se crea al pulsar (web.js).
   return `<figure class="rv${opc.ancho ? ' rv-ancho' : ''}">
