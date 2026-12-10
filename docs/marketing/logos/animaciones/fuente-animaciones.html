@@ -51,11 +51,11 @@ function montar(w,h){
   const rg=el('radialGradient',{id:'halo'},d);el('stop',{offset:0,'stop-color':'#FFC93C','stop-opacity':.22},rg);el('stop',{offset:1,'stop-color':'#FFC93C','stop-opacity':0},rg);
   const mg=el('radialGradient',{id:'moneda',cx:.38,cy:.34,r:.75},d);el('stop',{offset:0,'stop-color':'#FFE08A'},mg);el('stop',{offset:.55,'stop-color':'#FFC93C'},mg);el('stop',{offset:1,'stop-color':'#E8A714'},mg);
   el('rect',{width:w,height:h,fill:'url(#fondo)'});
-  G.halo=el('circle',{fill:'url(#halo)',r:0});
+  G.halo=el('circle',{fill:'none',r:0});
   G.pal=el('g',{});
   G.alas=el('path',{fill:'none',stroke:'#fff','stroke-width':22,'stroke-linecap':'round','stroke-linejoin':'round'},G.pal);
-  G.mon=el('circle',{r:48,fill:'url(#moneda)'},G.pal);
-  G.brillo=el('path',{d:'',fill:'none',stroke:'#fff','stroke-opacity':.55,'stroke-width':7,'stroke-linecap':'round'},G.pal);
+  G.mon=el('circle',{r:48,fill:'#FFC93C'},G.pal);
+  G.brillo=el('path',{d:'',fill:'none',stroke:'#fff','stroke-opacity':0,'stroke-width':7,'stroke-linecap':'round'},G.pal);
   G.txt=el('g',{});
 }
 function paloma(L,coinY,coinR,x,y,esc,trazo){ // dibuja la paloma: centro del logo (256,290) en (x,y) con escala esc
@@ -67,14 +67,30 @@ function paloma(L,coinY,coinR,x,y,esc,trazo){ // dibuja la paloma: centro del lo
 }
 
 
-/* ===== versión sencilla (10/12) ===== */
-// aleteo suave: las mismas 10 posturas del boceto, pero a medio camino del logo (amp)
-function aleteoSuave(f,amp){return mezcla(POSES[1],aleteo(f),amp);}
-function aleteoFrame(t,dur){ // 3 aleteos y vuelta al logo: bucle perfecto
-  const f=(t/dur)*3, L=aleteoSuave(f,.6);
-  paloma(L,334+bote(f%1)*.7,48,W/2,H/2+20,W/512*.82,null);
+/* ===== aleteo firme (10/12, 2.ª vuelta): ala rígida de dos tramos (brazo y mano) que gira en el hombro y dobla la muñeca ===== */
+const BR=96.7, MA=96.7, C0=[256,246];
+function ala(a1,r){ // a1: ángulo del brazo sobre la horizontal; r: giro de la mano respecto al brazo (grados)
+  const d=Math.PI/180, h=a1+r;
+  const mid=[C0[0]-BR*Math.cos(a1*d), C0[1]-BR*Math.sin(a1*d)];
+  const tip=[mid[0]-MA*Math.cos(h*d), mid[1]-MA*Math.sin(h*d)];
+  let tx=Math.cos(a1*d)+Math.cos(h*d), ty=Math.sin(a1*d)+Math.sin(h*d); const n=Math.hypot(tx,ty)||1; tx/=n; ty/=n;
+  return [tip,[mid[0]-60*tx,mid[1]-60*ty],mid,[mid[0]+52*tx,mid[1]+52*ty],C0];
+}
+// [tiempo (s), brazo, mano, cuerpo] · planeo (el logo) → arriba → golpe abajo (rápido) → sube plegada → … → planeo
+const PLANEO=[29.7,-54.1,0];
+const CICLO_F=[[0,...PLANEO],[.14,64,-22,6],[.34,-36,6,-14],[.54,12,-80,-6],[.68,64,-22,6],[.88,-36,6,-14],[1.08,12,-80,-6],[1.28,...PLANEO],[2,...PLANEO]];
+function crk(K,t){ // Catmull-Rom sobre los fotogramas clave (los ángulos, no la forma: el ala no se deforma)
+  let k=0; while(k<K.length-2&&t>K[k+1][0])k++;
+  const g=(i)=>K[Math.max(0,Math.min(K.length-1,i))], P0=g(k-1),P1=g(k),P2=g(k+1),P3=g(k+2), u=clamp((t-P1[0])/(P2[0]-P1[0]));
+  return [1,2,3].map((j)=>cr(P0[j],P1[j],P2[j],P3[j],u));
+}
+function aleteoFirme(t){ const c=crk(CICLO_F,((t%2)+2)%2); return {L:ala(c[0],c[1]), y:c[2]}; }
+function aleteoFrame(t,dur){ // 3 ciclos de «aleteo, aleteo, planeo»: bucle perfecto en 6 s
+  const A=aleteoFirme(t);
+  paloma(A.L,334,48,W/2,H/2+20+A.y*W/512*.82,W/512*.82,null);
   G.halo.setAttribute('cx',W/2);G.halo.setAttribute('cy',H/2+80);G.halo.setAttribute('r',W*.42);
 }
+function aleteoSuave(f,amp){return mezcla(POSES[1],aleteo(f),amp);}
 let TX={};
 async function prepararNombre(grosor){
   await document.fonts.load('600 200px B');
@@ -86,7 +102,7 @@ async function prepararNombre(grosor){
   const tm=mk('m'),wM=tm.getComputedTextLength();tm.remove();
   const altX=mx.actualBoundingBoxAscent, palo=ml.actualBoundingBoxLeft+ml.actualBoundingBoxRight;   // altura de la «x» y grosor del palo de la «l»
   const g=grosor||1, esc0=altX/186, sw0=palo*g/esc0, esc=altX/(186+sw0/2);   // la paloma ocupa de la altura de la «x» (con su trazo) a la línea base
-  const anchoPal=(346+sw0)*esc, hueco=anchoPal+palo*.75;
+  const anchoPal=(390+sw0)*esc, hueco=anchoPal+palo*1.1;
   const tot=wP+hueco+wA, x0=(W-tot)/2, base=H/2+altX/2;
   TX={fs,base,x0,wP,wA,hueco,esc,altX,palo,grosor:grosor||1};
   TX.p=el('text',{'font-family':'B','font-weight':640,'font-size':fs,x:x0,y:base,fill:'#fff'},G.txt);TX.p.textContent='Palo';
@@ -102,11 +118,11 @@ function nombreFrame(t,opc){ // la paloma baja a su sitio (la «m») y aletea
   TX.p.setAttribute('transform','translate(0 '+sube+')');TX.a.setAttribute('transform','translate(0 '+sube+')');
   // llega: baja deslizándose un poco y se posa en su sitio (0.15–1.0 s)
   const ll=clamp((t-.15)/.85), y=TX.my-(1-easeOut(ll))*TX.altX*1.1;
-  let L=POSES[1], f=0, bo=0;
-  // ya en su sitio: dos aleteos suaves (1.2–2.8 s)
-  if(t>1.2&&t<2.8){f=(t-1.2)/1.6*2;L=aleteoSuave(f,.5);bo=bote(f%1)*.5;}
+  let L=POSES[1], dy=0;
+  // ya en su sitio: aleteo firme (1.1–2.4 s) y vuelve a planear
+  if(t>1.1&&t<3.1){const A=aleteoFirme(t-1.1);L=A.L;dy=A.y*.7;}
   G.pal.setAttribute('opacity',clamp((t-.15)/.4));
-  paloma(L,334+bo,48,TX.mx,y,TX.esc,null);
+  paloma(L,334,48,TX.mx,y+dy*TX.esc,TX.esc,null);
   G.halo.setAttribute('cx',TX.mx);G.halo.setAttribute('cy',TX.my+30*TX.esc);G.halo.setAttribute('r',TX.fs*1.6*clamp(t/1));
   TX.lema.setAttribute('opacity',opc.sinLema?0:clamp((t-2.6)/.6));
 }

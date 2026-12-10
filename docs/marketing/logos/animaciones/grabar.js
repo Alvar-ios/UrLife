@@ -9,7 +9,7 @@ async function grabar(p, nombre, segs, pinta, vf) {
 }
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1080, height: 1080 } });
-  await p.goto('file:///home/claude/anim/anim2.html');
+  await p.goto('file:///home/claude/anim/anim3.html');
   await p.evaluate(() => montar(1080, 1080));
   await grabar(p, 'palomapp-aleteo-1080', 6, (t) => aleteoFrame(t % 3, 3));
   await p.evaluate(async () => { montar(1080, 1080); await prepararNombre(0.8); });
