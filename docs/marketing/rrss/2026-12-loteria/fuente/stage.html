@@ -1,0 +1,222 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:B;src:url(/fonts/bricolage-grotesque.woff2) format('woff2');font-weight:200 800}
+@font-face{font-family:W;src:url(/fonts/work-sans-latin-600-normal.woff2) format('woff2');font-weight:600}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0b0b14;font-family:B,system-ui;color:#fff}
+.capa{position:absolute;inset:0;opacity:0}
+#bgCalle{background:radial-gradient(900px 700px at 50% 20%,#3a2a7a 0%,#1a1340 55%,#0d0a22 100%)}
+#suelo{position:absolute;left:0;right:0;top:1500px;bottom:0;background:linear-gradient(#241a4d,#120d2a)}
+#bgOro{background:radial-gradient(800px 800px at 50% 45%,#FFE08A 0%,#FFC93C 35%,#E89A12 75%,#A86200 100%)}
+#bgMarca{background:radial-gradient(700px 600px at 80% 10%,rgba(124,92,255,.5),transparent 70%),linear-gradient(180deg,#171338,#0b0b14 70%)}
+svg{position:absolute;left:0;top:0;overflow:visible}
+#punch{position:absolute;left:60px;right:60px;top:220px;text-align:center;font-weight:800;font-size:120px;line-height:.98;letter-spacing:-4px;opacity:0;text-shadow:0 10px 40px rgba(0,0,0,.45)}
+#punch .y{color:#FFC93C}#punch .r{color:#FF5A5F}
+#decimo{position:absolute;left:230px;top:700px;width:620px;height:340px;border-radius:26px;background:#FFF6DC;color:#3a2a10;box-shadow:0 40px 90px rgba(0,0,0,.45);border:10px solid #E9B53B;box-sizing:border-box;opacity:0;padding:26px 34px;font-family:B}
+#decimo .t{font-size:30px;font-weight:700;letter-spacing:3px;color:#9a6b12}
+#decimo .n{font-size:132px;font-weight:800;letter-spacing:6px;line-height:1.05;color:#2a1a05}
+#decimo .p{display:flex;justify-content:space-between;font-size:34px;font-weight:700}
+#sello{position:absolute;right:-40px;top:-50px;padding:16px 30px;border-radius:999px;background:#D94848;color:#fff;font-weight:800;font-size:46px;transform:rotate(12deg);box-shadow:0 14px 30px rgba(0,0,0,.35);opacity:0}
+#tel{position:absolute;left:105px;top:190px;width:870px;height:1510px;border-radius:86px;background:#0e0e14;box-shadow:0 60px 140px rgba(0,0,0,.7),0 0 0 4px rgba(255,255,255,.08);opacity:0}
+#pant{position:absolute;left:22px;top:22px;width:826px;height:1466px;border-radius:66px;overflow:hidden;background:#F5F5F2}
+#calc{position:absolute;left:0;top:0;width:390px;height:692px;border:0;transform:scale(2.11795);transform-origin:0 0}
+#hl{position:absolute;border:6px solid #FF5A5F;border-radius:22px;background:rgba(255,90,95,.12);opacity:0;box-shadow:0 0 0 9999px rgba(0,0,0,0)}
+#tap{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.35);border:6px solid #fff;opacity:0;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.stk{position:absolute;display:flex;align-items:center;gap:16px;padding:18px 30px;border-radius:999px;background:#fff;color:#14162B;font-weight:800;font-size:46px;box-shadow:0 20px 50px rgba(0,0,0,.45);opacity:0;white-space:nowrap}
+.stk svg{position:static;width:56px;height:56px}
+.stk.oro{background:#FFC93C}
+#sub{position:absolute;left:70px;right:70px;top:1730px;text-align:center;opacity:0}
+#sub span{display:inline;background:rgba(10,10,20,.78);padding:10px 22px;border-radius:18px;font-family:W,B;font-weight:600;font-size:46px;line-height:1.55;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#sub.peq span{font-size:38px;font-style:italic;color:#C9C2F2}
+#flash{position:absolute;inset:0;background:#fff;opacity:0}
+#equis{position:absolute;left:600px;top:1060px;width:380px;height:380px;opacity:0}
+#cta{position:absolute;left:60px;right:60px;top:560px;text-align:center;opacity:0}
+#cta h2{margin:0;font-weight:800;font-size:132px;line-height:.98;letter-spacing:-4px}
+#cta h2 .y{color:#FFC93C}
+#cta .url{display:inline-block;margin-top:60px;padding:30px 50px;border-radius:999px;background:#FFC93C;color:#151020;font-weight:800;font-size:66px;letter-spacing:-1px;box-shadow:0 20px 60px rgba(255,201,60,.35)}
+#cta p{margin:40px 0 0;font-family:W,B;font-weight:600;font-size:40px;color:#C9C2F2}
+#etiq{position:absolute;opacity:0;padding:12px 26px;border-radius:999px;background:#fff;color:#14162B;font-weight:800;font-size:42px}
+</style></head><body>
+<div id="bgCalle" class="capa"><svg id="luces" width="1080" height="1920"></svg><div id="suelo"></div></div>
+<div id="bgOro" class="capa"><svg id="rayos" width="1080" height="1920"></svg></div>
+<div id="bgMarca" class="capa"></div>
+<svg id="confeti" width="1080" height="1920"></svg>
+
+<svg id="escena" width="1080" height="1920">
+  <!-- Manolito: el origen es el suelo, entre los pies -->
+  <g id="mano">
+    <rect x="-58" y="-235" width="44" height="232" rx="20" fill="#2B3A67"/><rect x="14" y="-235" width="44" height="232" rx="20" fill="#2B3A67"/>
+    <ellipse cx="-38" cy="-6" rx="46" ry="18" fill="#15151f"/><ellipse cx="38" cy="-6" rx="46" ry="18" fill="#15151f"/>
+    <rect x="-100" y="-520" width="200" height="310" rx="80" fill="#2FA36B"/>
+    <path d="M-40 -515 Q0 -470 40 -515" stroke="#238a58" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="-128" y="-490" width="44" height="200" rx="22" fill="#2FA36B" transform="rotate(8 -106 -480)"/>
+    <circle cx="-120" cy="-292" r="26" fill="#F2C29B"/>
+    <g id="manoBrazo"><rect x="84" y="-490" width="44" height="170" rx="22" fill="#2FA36B" transform="rotate(-40 106 -480)"/>
+      <g id="manoDec" transform="translate(205 -400) rotate(-12)"><rect x="-80" y="-48" width="160" height="96" rx="10" fill="#FFF6DC" stroke="#E9B53B" stroke-width="6"/><text x="0" y="14" text-anchor="middle" font-family="B" font-weight="800" font-size="38" fill="#2a1a05">12345</text></g>
+      <circle cx="180" cy="-398" r="26" fill="#F2C29B"/></g>
+    <g id="manoCab">
+      <rect x="-26" y="-560" width="52" height="50" fill="#E8B48A"/>
+      <circle cx="0" cy="-650" r="110" fill="#F2C29B"/>
+      <circle cx="-108" cy="-645" r="22" fill="#E8B48A"/><circle cx="108" cy="-645" r="22" fill="#E8B48A"/>
+      <path d="M-112 -680 Q-110 -790 0 -775 Q90 -790 112 -690 Q95 -735 40 -722 Q10 -760 -30 -728 Q-80 -745 -112 -680Z" fill="#4a2e1c"/>
+      <g id="manoOjos"><ellipse cx="-40" cy="-655" rx="18" ry="24" fill="#fff"/><ellipse cx="40" cy="-655" rx="18" ry="24" fill="#fff"/>
+        <circle id="manoPupI" cx="-38" cy="-650" r="11" fill="#1a1a2a"/><circle id="manoPupD" cx="42" cy="-650" r="11" fill="#1a1a2a"/></g>
+      <path id="manoCejas" d="M-62 -695 L-20 -700 M20 -700 L62 -695" stroke="#4a2e1c" stroke-width="10" stroke-linecap="round"/>
+      <path id="manoBoca" d="M-36 -598 Q0 -568 36 -598" stroke="#7a3a2a" stroke-width="10" fill="none" stroke-linecap="round"/>
+    </g>
+  </g>
+  <!-- El Gordo: el origen es el suelo, entre los pies -->
+  <g id="gordo">
+    <g id="gPiernaI"><rect x="-90" y="-120" width="62" height="120" rx="26" fill="#2B2B3A"/><ellipse cx="-62" cy="-6" rx="58" ry="20" fill="#15151f"/></g>
+    <g id="gPiernaD"><rect x="28" y="-120" width="62" height="120" rx="26" fill="#2B2B3A"/><ellipse cx="62" cy="-6" rx="58" ry="20" fill="#15151f"/></g>
+    <ellipse cx="-232" cy="-330" rx="52" ry="120" fill="#C73F3F" transform="rotate(16 -232 -330)"/>
+    <ellipse cx="0" cy="-330" rx="240" ry="250" fill="#D94848"/>
+    <path d="M-235 -300 Q0 -260 235 -300" stroke="#fff" stroke-opacity=".35" stroke-width="16" fill="none" stroke-dasharray="6 26" stroke-linecap="round"/>
+    <path d="M-225 -250 Q0 -210 225 -250" stroke="#fff" stroke-opacity=".25" stroke-width="10" fill="none"/>
+    <path d="M-150 -540 L-90 -575 L210 -170 L150 -120 Z" fill="#FFC93C"/>
+    <text font-family="B" font-weight="800" font-size="58" fill="#5a3a00" transform="translate(-58 -455) rotate(53)" letter-spacing="2">EL GORDO</text>
+    <g id="gBrazo"><ellipse cx="232" cy="-360" rx="52" ry="120" fill="#C73F3F" transform="rotate(-16 232 -360)"/>
+      <g id="gDedo" opacity="0"><circle cx="280" cy="-250" r="34" fill="#F4C09A"/><rect x="295" y="-268" width="70" height="24" rx="12" fill="#F4C09A"/></g></g>
+    <g id="gCab">
+      <circle cx="0" cy="-650" r="130" fill="#F4C09A"/>
+      <ellipse cx="-30" cy="-745" rx="40" ry="16" fill="#fff" opacity=".35"/>
+      <circle cx="-78" cy="-610" r="28" fill="#F08F8F" opacity=".7"/><circle cx="78" cy="-610" r="28" fill="#F08F8F" opacity=".7"/>
+      <g id="gOjos"><circle cx="-45" cy="-665" r="14" fill="#1a1a2a"/><circle cx="45" cy="-665" r="14" fill="#1a1a2a"/></g>
+      <path id="gCejas" d="M-70 -700 L-25 -708 M25 -708 L70 -700" stroke="#5a3a20" stroke-width="12" stroke-linecap="round"/>
+      <path d="M-95 -600 Q-50 -640 0 -612 Q50 -640 95 -600 Q60 -585 0 -598 Q-60 -585 -95 -600Z" fill="#6a4020"/>
+      <path id="gBoca" d="M-40 -572 Q0 -540 40 -572" stroke="#7a2a2a" stroke-width="10" fill="none" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>
+<div id="etiq">Manolito</div>
+<svg id="equis" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#FF5A5F"/><path d="M30 30 L70 70 M70 30 L30 70" stroke="#fff" stroke-width="12" stroke-linecap="round"/></svg>
+<div id="decimo"><div class="t">DÉCIMO · SORTEO DE NAVIDAD</div><div class="n">12345</div><div class="p"><span>20 €</span><span>Premio: 400.000 €</span></div><div id="sello">EL GORDO</div></div>
+<div id="punch"></div>
+<div id="tel"><div id="pant"><iframe id="calc" src="/web/herramientas/loteria-compartida/?s=navidad&p=gordo&d=1&m=i&n=1"></iframe><div id="hl"></div></div></div>
+<div id="tap"></div>
+<div class="stk" id="sCun">Tu cuñado</div>
+<div class="stk" id="sSue">Tu suegra</div>
+<div class="stk" id="sBar">El del bar</div>
+<div class="stk oro" id="sGta"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5.5" fill="#14162B"/><path d="M7 10.5v4M5 12.5h4" stroke="#FFC93C" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="11.5" r="1.3" fill="#FFC93C"/><circle cx="18.2" cy="13.6" r="1.3" fill="#FFC93C"/></svg>1025 GTA VI</div>
+<div class="stk oro" id="sTlv"><svg viewBox="0 0 24 24"><path d="M2.5 13.5l7-1.5L14 4.5c.6-1 2.2-.6 2 .6L15 12l5.5 1.2c.8.2.8 1.4 0 1.6L15 16l1 6.9c.2 1.2-1.4 1.6-2 .6L9.5 16l-7-1.5c-.7-.2-.7-.8 0-1z" fill="#14162B" transform="rotate(45 12 12) scale(.9) translate(1.3 1.3)"/></svg>91 viajes a Tel Aviv</div>
+<div class="stk oro" id="sCar"><svg viewBox="0 0 24 24"><path d="M4 15l1.6-5.2C6 8.7 7 8 8.2 8h7.6c1.2 0 2.2.7 2.6 1.8L20 15v4h-2.5v-1.8h-11V19H4z" fill="#14162B"/><circle cx="7.5" cy="15" r="1.4" fill="#FFC93C"/><circle cx="16.5" cy="15" r="1.4" fill="#FFC93C"/></svg>3 coches</div>
+<div id="cta"><h2>Pruébalo y<br><span class="y">descúbrelo</span></h2><div class="url">palomapp.es/loteria</div><p>Gratis y sin registrarte</p></div>
+<div id="sub"><span></span></div>
+<div id="flash"></div>
+<script>
+const $=(s)=>document.querySelector(s);
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const eo=(x)=>1-Math.pow(1-clamp(x),3), ei=(x)=>Math.pow(clamp(x),3), eio=(x)=>{x=clamp(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const back=(x)=>{x=clamp(x);const c1=1.9,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const ramp=(t,a,b)=>clamp((t-a)/(b-a));
+const vis=(el,o)=>{el.style.opacity=o};
+// semilla fija para que cada fotograma salga igual
+let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+// luces de Navidad en la calle
+(function(){const s=$('#luces');let h='';const cols=['#FFC93C','#FF5A5F','#7CE0A8','#8EC5FF','#FF9BD2'];
+ for(let k=0;k<2;k++){const y0=k?330:180;h+=`<path d="M-20 ${y0} Q540 ${y0+170} 1100 ${y0}" stroke="#2a2050" stroke-width="5" fill="none"/>`;
+ for(let i=0;i<14;i++){const x=i*80+20,tt=x/1080,y=y0+170*4*tt*(1-tt)*0.5*2*.5+ (170*(1-(2*tt-1)**2))*.5;h+=`<circle class="lz" cx="${x}" cy="${y+18}" r="13" fill="${cols[(i+k)%5]}"/>`;}}
+ for(let i=0;i<40;i++)h+=`<circle cx="${rnd()*1080}" cy="${rnd()*1300}" r="${1+rnd()*2.5}" fill="#fff" opacity="${.2+rnd()*.5}"/>`;s.innerHTML=h;})();
+// rayos dorados
+(function(){let h='';for(let i=0;i<18;i++){const a=i/18*Math.PI*2;h+=`<path d="M540 860 L${540+Math.cos(a)*1600} ${860+Math.sin(a)*1600} L${540+Math.cos(a+.12)*1600} ${860+Math.sin(a+.12)*1600}Z" fill="#fff" opacity=".18"/>`}$('#rayos').innerHTML='<g id="rayosG">'+h+'</g>';})();
+// confeti
+const CONF=[];(function(){let h='';const cols=['#FFC93C','#FF5A5F','#fff','#7C5CFF','#2FA36B'];for(let i=0;i<90;i++){CONF.push({x:540+(rnd()-.5)*200,y:860,vx:(rnd()-.5)*1700,vy:-600-rnd()*1300,r:rnd()*360,vr:(rnd()-.5)*900,c:cols[i%5],w:14+rnd()*16,h:8+rnd()*10});h+=`<rect id="cf${i}" width="${CONF[i].w}" height="${CONF[i].h}" fill="${CONF[i].c}" opacity="0"/>`}$('#confeti').innerHTML=h;})();
+
+const SUBS=[[0.42,'A Manolito no le va a tocar el Gordo.'],[3.15,'Pero… ¿y si te toca a ti?'],[5.24,'No, no, no.'],[6.13,'Este gordo no.'],[7.40,'¡El Gordo de Navidad!'],[9.22,'Y si te toca… ¿sabes cuánto te llevarías de verdad?'],[12.23,'Pues hay una calculadora.'],[13.46,'Pones cuántos décimos tienes de un número…'],[15.46,'y ves lo que te llevas, ya sin impuestos.'],[17.0,'(Haciendaaaa…)','peq'],[17.68,'¿Que fuiste a medias con tu cuñado?'],[19.83,'No te va a hacer gracia…'],[21.04,'pero así ya te lo vas imaginando.'],[22.79,'Y encima te dice lo que te da:'],[24.57,'un GTA 6, un viaje a Tel Aviv…'],[26.57,'o tres coches.'],[27.90,'Pruébalo y descúbrelo, en PalomApp.'],[30.2,'']];
+let subAct=-1;
+function subtitulo(t){let i=-1;for(let k=0;k<SUBS.length;k++)if(t>=SUBS[k][0])i=k;const s=$('#sub');if(i!==subAct){subAct=i;s.querySelector('span').textContent=i>=0?SUBS[i][1]:'';s.className=i>=0&&SUBS[i][2]?SUBS[i][2]:'';}
+ const t0=i>=0?SUBS[i][0]:0;s.style.opacity=i>=0&&SUBS[i][1]?Math.min(1,(t-t0)/.08):0;s.style.transform=`translateY(${(1-eo((t-t0)/.18))*16}px)`;}
+
+let punchAct='';
+function punch(html,t0,t,top){const p=$('#punch');if(punchAct!==html){punchAct=html;p.innerHTML=html;}const a=ramp(t,t0,t0+.25);p.style.opacity=html?a:0;p.style.transform=`scale(${.85+.15*back(a)})`;if(top!=null)p.style.top=top+'px';}
+
+// --- personajes ---
+function andar(sel,x,y,esc,fase,pasos){const g=$(sel);const bob=pasos?-Math.abs(Math.sin(fase))*22:0;g.setAttribute('transform',`translate(${x} ${y+bob}) scale(${esc})`);
+ if(sel==='#gordo'){$('#gPiernaI').setAttribute('transform',`rotate(${pasos?Math.sin(fase)*14:0} -60 -120)`);$('#gPiernaD').setAttribute('transform',`rotate(${pasos?-Math.sin(fase)*14:0} 60 -120)`);}}
+function manoCara(t,triste){const tr=clamp(triste);$('#manoBoca').setAttribute('d',`M-36 ${-598+tr*14} Q0 ${-568-tr*44} 36 ${-598+tr*14}`);$('#manoCejas').setAttribute('d',`M-62 ${-695-tr*6} L-20 ${-700+tr*12} M20 ${-700+tr*12} L62 ${-695-tr*6}`);}
+function gordoCara(enf){const e=clamp(enf);$('#gCejas').setAttribute('d',`M-70 ${-700-e*4} L-25 ${-708+e*20} M25 ${-708+e*20} L70 ${-700-e*4}`);$('#gBoca').setAttribute('d',`M-40 ${-572+e*10} Q0 ${-540-e*44} 40 ${-572+e*10}`);}
+
+let tapT=-9,tapX=0,tapY=0;
+function toque(x,y,t){tapT=t;tapX=x;tapY=y;}
+// rectángulo de un elemento de la calculadora, en coordenadas del escenario
+function rectCalc(sel){const f=$('#calc'),d=f.contentDocument,el=d.querySelector(sel);if(!el)return null;const r=el.getBoundingClientRect(),k=2.11795,tel=$('#tel').getBoundingClientRect();return {x:tel.left+22+r.left*k,y:tel.top+22+r.top*k,w:r.width*k,h:r.height*k};}
+let scrollY0=0,scrollY1=0,scrollT0=0,scrollT1=0;
+function desplazar(y,t0,dur){const w=$('#calc').contentWindow;scrollY0=w.scrollY;scrollY1=y;scrollT0=t0;scrollT1=t0+dur;}
+function topDe(sel,margen){const w=$('#calc').contentWindow,el=w.document.querySelector(sel);return el.getBoundingClientRect().top+w.scrollY-margen;}
+
+const T={};
+function frame(t){
+  // fondos
+  vis($('#bgCalle'),t<7.4?1:0);vis($('#bgOro'),t>=7.4&&t<12.15?1:0);vis($('#bgMarca'),t>=12.15?1:0);
+  document.querySelectorAll('.lz').forEach((c,i)=>c.setAttribute('opacity',.55+.45*Math.sin(t*5+i*1.7)));
+  $('#rayosG').setAttribute('transform',`rotate(${t*14} 540 860)`);
+  // Manolito
+  const enCalle=t<7.4;$('#mano').style.display=enCalle&&t<3.2?'':'none';
+  andar('#mano',330,1560,.95,0,false);
+  const mira=clamp((t-.9)/1.6);$('#manoCab').setAttribute('transform',`rotate(${-6+mira*14} 0 -560)`);
+  $('#manoPupI').setAttribute('cx',-46+mira*16);$('#manoPupD').setAttribute('cx',34+mira*16);
+  manoCara(t,ramp(t,2.0,2.4));$('#manoBrazo').setAttribute('transform',`rotate(${ramp(t,2.0,2.5)*28} 106 -480)`);
+  const et=$('#etiq');et.style.left='190px';et.style.top='740px';vis(et,t<2.9?eo(ramp(t,.35,.6)):0);et.style.transform=`rotate(-5deg) scale(${back(ramp(t,.35,.6))})`;
+  // El Gordo
+  const g=$('#gordo');let gx=-500,gy=1640,ge=.8,gp=0,gw=true,enfado=0,dedo=0;
+  if(t<3.0){gx=-450+(t-.3)/2.5*2050;ge=.78;gp=t*9;}
+  else if(t<3.7){gx=1400-eo((t-3.0)/.6)*860;ge=.78;gp=t*9;gw=t<3.6;}
+  else if(t<4.6){const k=eio((t-3.7)/.7);gx=540;gy=1640+k*1300;ge=.78+k*2.5;gw=false;dedo=ramp(t,3.8,4.0);}
+  else if(t<6.1){gx=540;gy=2940;ge=3.28;gw=false;dedo=1-ramp(t,5.2,5.4);enfado=ramp(t,5.25,5.5);}
+  else if(t<7.4){const k=eio((t-6.1)/.5);gx=540-ramp(t,6.4,7.3)*1300;gy=2940-k*1300;ge=3.28-k*2.5;gw=t>6.4;gp=t*9;enfado=1;}
+  g.style.display=t<7.4?'':'none';
+  andar('#gordo',gx,gy,ge,gp,gw);gordoCara(enfado);
+  $('#gDedo').setAttribute('opacity',dedo);$('#gBrazo').setAttribute('transform',`rotate(${-dedo*70} 232 -420)`);
+  // la X roja de «este no»
+  const eq=$('#equis');const ea=ramp(t,5.25,5.45);vis(eq,t>=5.25&&t<6.9?1:0);eq.style.transform=`scale(${back(ea)}) rotate(${(1-ea)*-40+Math.sin(t*40)*(t<5.8?3:0)}deg)`;
+  // textos grandes
+  if(t<3.15)punch('',0,t);
+  else if(t<5.2)punch('¿Y si te toca<br>a <span class="y">TI</span>?',3.3,t,200);
+  else if(t<7.4)punch(t<6.13?'':'<span class="r">ESTE</span> no',6.13,t,200);
+  else if(t<9.2)punch('EL <span style="color:#5a1d00">GORDO</span><br>de Navidad',7.45,t,240);
+  else if(t<12.15)punch('¿Cuánto te<br>llevarías<br><span style="color:#5a1d00">de verdad</span>?',10.35,t,1170);
+  else punch('',0,t);
+  if(t>=7.4&&t<12.15){$('#punch').style.color='#2a1200';$('#punch').style.textShadow='none';}else{$('#punch').style.color='#fff';$('#punch').style.textShadow='0 10px 40px rgba(0,0,0,.45)';}
+  // décimo
+  const de=$('#decimo');if(t>=7.4&&t<12.2){const a=ramp(t,7.45,7.95);const sube=eio(ramp(t,9.3,9.8));de.style.opacity=a;de.style.transform=`translateY(${-sube*230}px) scale(${(.2+.8*back(a))*(1-.12*sube)}) rotate(${(1-eo(a))*-25+Math.sin(t*2)*2}deg)`;const sa=ramp(t,8.1,8.3);$('#sello').style.opacity=sa;$('#sello').style.transform=`rotate(12deg) scale(${1+(1-back(sa))*1.5})`;}else de.style.opacity=0;
+  // confeti
+  CONF.forEach((c,i)=>{const e=$('#cf'+i),dt=t-7.45;if(dt<0||dt>3.2){e.setAttribute('opacity',0);return;}const x=c.x+c.vx*dt*.55,y=c.y+c.vy*dt+900*dt*dt;e.setAttribute('opacity',dt>2.6?(3.2-dt)/.6:1);e.setAttribute('transform',`translate(${x} ${y}) rotate(${c.r+c.vr*dt})`);});
+  // destello
+  const fl=Math.max(0,1-Math.abs(t-7.42)/.12)*.9+Math.max(0,1-Math.abs(t-12.15)/.1)*.5;vis($('#flash'),fl);
+  // teléfono
+  const tel=$('#tel');if(t>=12.15&&t<28.1){const a=eo(ramp(t,12.15,12.6)),fuera=ei(ramp(t,27.6,28.05));tel.style.opacity=1;let esc=1,ty=(1-a)*1200+fuera*1500;
+    const zz=eio(ramp(t,22.9,23.4));esc=1+zz*.18;tel.style.transform=`translateY(${ty-zz*120}px) scale(${esc})`;tel.style.transformOrigin='50% 100%';}else tel.style.opacity=0;
+  // desplazar la página de la calculadora
+  if(t>=scrollT0&&t<=scrollT1+.05){const w=$('#calc').contentWindow;w.scrollTo(0,scrollY0+(scrollY1-scrollY0)*eio((t-scrollT0)/(scrollT1-scrollT0)));}
+  // toque
+  const tp=$('#tap'),dt=t-tapT;if(dt>=0&&dt<.45){tp.style.left=tapX+'px';tp.style.top=tapY+'px';vis(tp,1-dt/.45);tp.style.transform=`scale(${.6+dt*1.2})`;}else vis(tp,0);
+  // marca de Hacienda
+  const hl=$('#hl');if(t>=16.6&&t<17.6&&T.hl){const r=T.hl;hl.style.left=r.x+'px';hl.style.top=r.y+'px';hl.style.width=r.w+'px';hl.style.height=r.h+'px';vis(hl,ramp(t,16.6,16.75)*(1-ramp(t,17.4,17.6)));}else vis(hl,0);
+  // pegatinas
+  pega('#sCun',18.75,22.75,t,600,1330,-6);pega('#sSue',20.45,22.75,t,640,1440,5);pega('#sBar',21.2,22.75,t,560,1550,-3);
+  pega('#sGta',24.57,27.7,t,110,1300,-5);pega('#sTlv',25.6,27.7,t,330,1420,4);pega('#sCar',26.75,27.7,t,560,1540,-4);
+  // llamada final
+  const ct=$('#cta');const ca=ramp(t,27.95,28.35);vis(ct,t>=27.95?ca:0);ct.style.transform=`scale(${.85+.15*back(ca)})`;
+  subtitulo(t);
+}
+function pega(sel,t0,t1,t,x,y,rot){const e=$(sel);if(t<t0||t>=t1){vis(e,0);return;}const a=ramp(t,t0,t0+.22),f=ramp(t,t1-.2,t1);vis(e,a*(1-f));e.style.left=x+'px';e.style.top=y+'px';e.style.transform=`rotate(${rot}deg) scale(${back(a)*(1-f*.3)})`;}
+
+// --- lo que pasa en la calculadora (una vez, en orden) ---
+const EV=[
+  [12.0,()=>{const w=$('#calc').contentWindow;w.scrollTo(0,0);}],
+  [13.3,(t)=>desplazar(topDe('[data-loteria]',60),t,.6)],
+  [14.15,(t)=>{const r=rectCalc('[data-dec]');toque(r.x+r.w/2,r.y+r.h/2,t);}],
+  [14.75,(t)=>{const r=rectCalc('[data-dec]');toque(r.x+r.w/2,r.y+r.h/2,t);}],
+  [15.25,(t)=>desplazar(topDe('#lot-res',120),t,.6)],
+  [16.55,()=>{T.hl=(()=>{const r=rectCalc('[data-detalle]');return r&&{x:r.x-(105+22)-12,y:r.y-(190+22)-8,w:r.w+24,h:r.h+16};})();}],
+  [17.75,(t)=>desplazar(topDe('[data-iguales]',30),t,.5)],
+  [18.6,(t)=>{const d=$('#calc').contentDocument,b=d.querySelector('[data-mas]');const r=rectCalc('[data-mas]');toque(r.x+r.w/2,r.y+r.h/2,t);b.click();}],
+  [20.3,(t)=>{const d=$('#calc').contentDocument,b=d.querySelector('[data-mas]');const r=rectCalc('[data-mas]');toque(r.x+r.w/2,r.y+r.h/2,t);b.click();}],
+  [21.05,(t)=>{const d=$('#calc').contentDocument,b=d.querySelector('[data-mas]');const r=rectCalc('[data-mas]');toque(r.x+r.w/2,r.y+r.h/2,t);b.click();}],
+  [22.8,(t)=>desplazar(topDe('[data-dapara-txt]',360),t,.55)],
+];
+let evI=0;
+function eventos(t){while(evI<EV.length&&EV[evI][0]<=t){EV[evI][1](t);evI++;}}
+window.ir=function(t){eventos(t);frame(t);};
+window.listo=function(){const d=$('#calc').contentDocument;if(!d||!d.querySelector('[data-loteria]'))return false;
+  const st=d.createElement('style');st.textContent='*{transition:none!important;animation:none!important;scroll-behavior:auto!important}.rev{opacity:1!important;transform:none!important}.cab{display:none!important}';d.head.appendChild(st);
+  d.querySelectorAll('.rev').forEach(e=>e.classList.add('visto'));return true;};
+</script></body></html>
