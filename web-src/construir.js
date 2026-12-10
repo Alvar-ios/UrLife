@@ -67,6 +67,8 @@ function construir(opc) {
   copiar(path.join(WEB, 'img', 'qr-descargar.svg'), 'assets/qr-descargar.svg');
   // Imágenes de portada de los artículos (web-src/img/blog/*.jpg; el .html es su fuente).
   if (fs.existsSync(path.join(WEB, 'img', 'blog'))) for (const f of fs.readdirSync(path.join(WEB, 'img', 'blog')).filter((x) => /\.(jpg|png)$/.test(x))) copiar(path.join(WEB, 'img', 'blog', f), 'assets/blog/' + f);
+  // Dibujos de «¿Qué me compro con esto?» (emojis Fluent Flat, MIT): solo se descarga el de la cosa que sale.
+  if (fs.existsSync(path.join(WEB, 'img', 'compras'))) for (const f of fs.readdirSync(path.join(WEB, 'img', 'compras')).filter((x) => /\.svg$|^LICENSE$/.test(x))) copiar(path.join(WEB, 'img', 'compras', f), 'assets/compras/' + f);
   // Vídeos de nuestras redes (web-src/videos/): se sirven desde la propia web, sin reproductores de fuera.
   for (const f of fs.readdirSync(path.join(WEB, 'videos')).filter((x) => /\.(mp4|jpg)$/.test(x))) copiar(path.join(WEB, 'videos', f), 'assets/videos/' + f);
 

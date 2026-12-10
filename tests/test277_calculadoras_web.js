@@ -53,8 +53,10 @@ ok(num(res()) === 82000, 'de entrada: Gordo, 1 décimo, 4 personas → 82.000 �
 ok(d.querySelector('[data-compra]').hidden && !d.querySelector('[data-compra-btn]').hidden, 'el botón «¿Qué me compro con esto?» sale y la tarjeta espera a que lo pulses');
 d.querySelector('[data-compra-btn]').click();
 ok(!d.querySelector('[data-compra]').hidden && /Con tus 82\.000 € te compras/.test(d.querySelector('[data-compra-intro]').textContent) && d.querySelector('[data-compra-nombre]').textContent.length > 3, 'al pulsarlo sale UNA cosa (' + d.querySelector('[data-compra-nombre]').textContent + ')');
-ok(d.querySelector('[data-compra-tile] use') && /palomapp\.es/.test(d.querySelector('.comp-gratis').textContent) && /PalomApp es gratis/.test(d.querySelector('.comp-gratis').textContent) && d.querySelector('.comp-gratis svg') && d.querySelector('.comp-gratis a[href]'), 'con dibujo, el logo, «PalomApp es gratis» y el enlace');
-ok(d.querySelector('[data-compra-tile] use').getAttribute('href').slice(1) && d.getElementById(d.querySelector('[data-compra-tile] use').getAttribute('href').slice(1)), 'el dibujo existe en la página');
+ok(d.querySelector('[data-compra-tile] img.ct-main') && /palomapp\.es/.test(d.querySelector('.comp-gratis').textContent) && /PalomApp es gratis/.test(d.querySelector('.comp-gratis').textContent) && d.querySelector('.comp-gratis svg') && d.querySelector('.comp-gratis a[href]'), 'con dibujo, el logo, «PalomApp es gratis» y el enlace');
+ok(fs.existsSync(path.join(salida, 'assets/compras', d.querySelector('img.ct-main').getAttribute('src').split('/').pop())) && fs.existsSync(path.join(salida, 'assets/compras/LICENSE')), 'el dibujo y la licencia existen en la web montada');
+ok(C.COMPRAS.every((x) => fs.existsSync(path.join(RAIZ, 'web-src/img/compras', x[4] + '.svg')) && (!x[7] || fs.existsSync(path.join(RAIZ, 'web-src/img/compras', x[7] + '.svg')))), 'todas las cosas tienen su dibujo');
+ok(/<details class="calc-info">/.test(html) && /Hacienda retiene|Lo que retiene Hacienda/.test(html) && !/<details class="calc-info" open/.test(html), 'el texto largo está plegado pero dentro del HTML');
 const nom1 = d.querySelector('[data-compra-nombre]').textContent;
 let distintas = false; for (let i = 0; i < 6; i++) { d.querySelector('[data-compra-otra]').click(); if (d.querySelector('[data-compra-nombre]').textContent !== nom1) distintas = true; }
 ok(distintas, '«Otra cosa» cambia de cosa');

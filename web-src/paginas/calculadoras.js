@@ -66,9 +66,9 @@ const loteria = {
     { '@type': 'WebApplication', name: 'Lotería compartida', applicationCategory: 'FinanceApplication', operatingSystem: 'Cualquiera con navegador', offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } }].concat(V.schemaDe('loteria')),
   cuerpo: () => `<div class="env pag">
   ${migas([['Inicio', '/'], ['Calculadoras', '/herramientas/'], ['Lotería compartida', '/herramientas/loteria-compartida/']])}
-  <header class="pag-cab"><p class="eti entra">${ic('sparkle')}Calculadora gratis</p><h1 class="entra" style="--d:1">Lotería compartida</h1><p class="pag-sub entra" style="--d:2">Elige el premio, cuántos décimos tenéis y lo que puso cada uno. Te decimos lo que toca a cada uno ya descontado lo de Hacienda: el 20 % de lo que pase de 40.000 €&nbsp;por décimo.</p>
+  <header class="pag-cab"><p class="eti entra">${ic('sparkle')}Calculadora gratis</p><h1 class="entra" style="--d:1">Lotería compartida</h1><p class="pag-sub entra" style="--d:2">Reparte el premio entre los que compartís el décimo, ya sin lo de Hacienda.</p>
     <ul class="calc-fechas entra" style="--d:3" aria-label="Fechas de los sorteos"><li data-sorteo-fecha="navidad" data-fecha="${C.SORTEOS.navidad.fecha}">${ic('calendar')}<span><b>Gordo de Navidad</b><small>${C.SORTEOS.navidad.txt}</small><em data-falta></em></span></li><li data-sorteo-fecha="nino" data-fecha="${C.SORTEOS.nino.fecha}">${ic('calendar')}<span><b>Sorteo de El Niño</b><small>${C.SORTEOS.nino.txt}</small><em data-falta></em></span></li></ul></header>
-  <section class="calc entra" style="--d:3" data-loteria data-premios="${esc(JSON.stringify(C.PREMIOS))}" data-compras="${esc(JSON.stringify(C.COMPRAS))}" aria-label="Calculadora">
+  <section class="calc entra" style="--d:3" data-loteria data-premios="${esc(JSON.stringify(C.PREMIOS))}" data-compras="${esc(JSON.stringify(C.COMPRAS))}" data-compras-ruta="${u('/assets/compras/')}" aria-label="Calculadora">
     <div class="calc-campos">
       <div class="calc-fila"><span id="l-sorteo">Sorteo</span>
         <div class="calc-seg" role="group" aria-labelledby="l-sorteo"><button type="button" data-sorteo="navidad" aria-pressed="true">Navidad<small> · ${C.SORTEOS.navidad.corto}</small></button><button type="button" data-sorteo="nino" aria-pressed="false">El Niño<small> · ${C.SORTEOS.nino.corto}</small></button></div></div>
@@ -103,11 +103,10 @@ const loteria = {
       <a class="btn btn-claro" data-wa href="#" rel="noopener">${ic('send')}Mandarlo por WhatsApp</a>
     </div>
   </section>
-  ${ILU.sprite()}
   ${V.bloque('loteria')}
-  <section class="sec-s" aria-labelledby="t-como">
-    <header class="sec-cab rev"><p class="eti">Cómo se calcula</p><h2 id="t-como">20 % de lo que pase de 40.000 € por décimo</h2></header>
-    <div class="prosa rev">
+  <section class="sec-s calc-info-s" aria-labelledby="t-como">
+    <details class="calc-info"><summary><span><small>Cómo se calcula</small><b id="t-como">20 % de lo que pase de 40.000 €&nbsp;por décimo</b></span>${ic('chevR')}</summary>
+    <div class="prosa">
       <p><b>Lo que retiene Hacienda</b> = 20 % × (premio del décimo − 40.000 €), si el premio pasa de 40.000 €. Si no pasa, no retiene nada. Se calcula <b>por décimo</b>, no por persona: los 40.000 € libres se reparten entre los que compartís el décimo, cada uno según lo que jugó.</p>
       <p><b>Lo que te toca</b> = (premio − lo que retiene Hacienda) × la parte que pusiste. Ejemplo: cuatro amigos con un décimo del Gordo a partes iguales. 400.000 € − 72.000 € = 328.000 €, y a cada uno le tocan 82.000 €.</p>
       <h3>Lotería de Navidad</h3>
@@ -119,6 +118,7 @@ const loteria = {
       <details class="calc-det"><summary>Ver las ${ILU.COMPRAS.length} cosas y sus precios</summary>${tablaCompras()}</details>
       <p class="calc-fuente">Datos revisados el 10 de diciembre de 2026. Fuentes: Banco de España (Portal del Cliente Bancario), «¿Te ha tocado? Cinco claves para disfrutar del premio sin sustos»; OCU, «Compartir lotería de Navidad». Es información general: si tu caso es raro, pregunta en tu banco.</p>
     </div>
+    </details>
   </section>
   <section class="fn-b calc-app rev">
     <div class="fn-b-txt"><h2>¿Hacéis bote para la lotería cada año?</h2><p>En Juntos apuntas quién ha puesto qué para los décimos y al final del año cada uno ve lo que debe o le deben. Y si toca, ya tenéis por escrito lo que jugó cada uno.</p><a class="enlace" href="${u('/funciones/juntos/')}">Ver Juntos${ic('chevR')}</a></div>

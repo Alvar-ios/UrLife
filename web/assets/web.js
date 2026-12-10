@@ -322,8 +322,9 @@ return COMP.filter(function (x) { return x[0] === k; })[0];
 var pintarCompra = function () {
 if (!compra) { cCaja.hidden = true; return; }
 var it = compra, c = Math.floor(Math.round(miParteAct * 100) / Math.round(it[3] * 100)), sobra = Math.round((miParteAct - c * it[3]) * 100) / 100;
+var ruta = cl.getAttribute('data-compras-ruta');
 cTile.style.background = FONDOS[it[5]];
-cTile.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#ci-' + it[4] + '-' + it[5] + '"></use></svg>';
+cTile.innerHTML = '<i class="ct-c ct-c1"></i><i class="ct-c ct-c2"></i><i class="ct-c ct-c3"></i><img class="ct-main" src="' + ruta + it[4] + '.svg" alt="" width="128" height="128">' + (it[7] ? '<img class="ct-extra" src="' + ruta + it[7] + '.svg" alt="" width="64" height="64">' : '') + '<span class="ct-precio">' + miles(it[3]) + '</span>';
 cIntro.textContent = introAct;
 cNom.innerHTML = c > 1 ? '<b>' + c.toLocaleString('es-ES') + ' ×</b> ' + it[1] : '<b>' + it[2].replace(/^(un|una|el|la) /, '$1&nbsp;') + '</b>';
 cNota.textContent = it[6] + (sobra >= 1 ? ' Te sobran ' + miles(sobra) + '.' : '');
