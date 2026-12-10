@@ -155,7 +155,7 @@ function pie(ruta) {
     <div class="pie-cols">
       ${col('Producto', FUNCIONES.map((f) => [fnHref(f), f.t]).concat([['/descargar/', 'Descargar'], ['/novedades/', 'Novedades']]))}
       ${col('Para quién', PARA_QUIEN.map((q) => [q.r, q.t]).concat([['/alternativa-splitwise/', 'Alternativa a Splitwise'], ['/alternativa-tricount/', 'Alternativa a Tricount']]))}
-      ${col('Recursos', [['/blog/', 'Blog'], ['/ayuda/', 'Ayuda'], ['/seguridad/', 'Seguridad'], ['/herramientas/', 'Calculadoras'], ['/herramientas/dividir-cuenta/', 'Dividir una cuenta'], ['/herramientas/loteria-compartida/', 'Lotería compartida'], ['/#preguntas', 'Preguntas']])}
+      ${col('Recursos', [['/blog/', 'Blog'], ['/ayuda/', 'Ayuda'], ['/seguridad/', 'Seguridad'], ['/herramientas/', 'Calculadoras'], ['/herramientas/dividir-cuenta/', 'Dividir una cuenta'], ['/herramientas/gasolina/', 'Gasolina de un viaje'], ['/herramientas/loteria-compartida/', 'Lotería compartida'], ['/#preguntas', 'Preguntas']])}
       ${col('Nosotros', [['/sobre-nosotros/', 'Sobre nosotros'], ['/soporte/', 'Soporte'], ['mailto:' + S.correo, 'Escríbenos']])}
       ${col('Legal', [['/privacidad/', 'Privacidad'], ['/legal/terminos/', 'Términos'], ['/legal/cookies/', 'Cookies'], ['/legal/aviso-legal/', 'Aviso legal'], ['/accesibilidad/', 'Accesibilidad'], ['/borrar-cuenta/', 'Borrar mi cuenta']])}
     </div>
