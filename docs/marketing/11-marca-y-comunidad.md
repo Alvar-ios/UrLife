@@ -299,3 +299,10 @@ Personaje: «Según el grupo te debo 37 €. ¿De dónde sale eso?» Grabación 
 23. Splitser, pasarse desde Splitwise con el CSV (02/12/2025). **Interés propio: competencia.** https://splitser.com/splitwise-switch-service
 
 Para el PDF: (1) una tarjeta grande con la nota del nombre (6/10) y los ocho criterios como barras; (2) las cuatro plataformas como cuatro tarjetas en paralelo (nombre, lema, personalidad y semáforo de dominio, redes y tienda); (3) el embudo de probadores por semana (familia que reenvía → LinkedIn y trabajo → foros → plan B), con la raya en 12; (4) la regla del UGC con IA como «sí / no» con dos fotogramas de ejemplo.
+
+## 10. Línea de marca en movimiento (decidida por el dueño el 10/12/2026, «por ahora»)
+
+- **Plano, en 2D, como el logo.** Paloma blanca de un trazo y moneda de un solo dorado (#FFC93C). Nada de 3D, brillos, reflejos ni resplandores. Fondo oscuro del icono (#2E2E3A → #08080C).
+- **Aleteo firme, de pájaro de verdad.** Alas rígidas (brazo y mano) que suben en V, bajan de golpe y rápido, suben algo plegadas y planean en la postura del logo. Nunca alas blandas que se deforman.
+- **Cierre / descubrimiento del logo:** aparecen «Palo» y «App», la paloma se posa en el sitio de la «m» (a la altura de las letras), da dos aleteos firmes y sale «Tu dinero y tus planes». Sencillo, sin transformaciones raras.
+- Archivos y fuente: `logos/animaciones/` (`palomapp-aleteo-*`, `palomapp-nombre-*`, `fuente-animaciones.html`). Todos los vídeos de redes acaban con `palomapp-nombre-1080x1920.mp4`.
