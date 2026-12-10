@@ -966,3 +966,6 @@ a.blog-t:hover { transform: translateY(-3px); border-color: color-mix(in srgb, v
 .redes-ic svg { width: 19px; height: 19px; }
 .hero-redes { margin-top: 2px; } .hoja-redes { margin: 14px 0 12px; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .gusto-vis:not(.tocado) .gusto-btn::before { animation: none; } .bt, .bt-cara b { transition: none; } }
+
+.red-svg { width: 18px; height: 18px; flex: none; vertical-align: -3px; } a > .red-svg:first-child:not(:last-child) { margin-right: 6px; }
+.pie-redes a { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; transition: color .2s, transform .25s var(--spring); } .pie-redes a:hover { color: var(--accent); transform: translateY(-2px); } .pie-redes { gap: 8px; }

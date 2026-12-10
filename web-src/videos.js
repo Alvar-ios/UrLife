@@ -2,7 +2,7 @@
 // No se usan los reproductores de Instagram o TikTok: ponen cookies y obligarían a un aviso de cookies (docs/56).
 // enlaces: la publicación de cada red cuando ya está publicada; si falta, el botón lleva al perfil.
 // temas: dónde encaja cada vídeo (los usan los artículos del blog, las calculadoras y las landings).
-const { ic, esc, S, idioma } = require('./plantilla.js');
+const { ic, esc, S, idioma, redIcono } = require('./plantilla.js');
 
 const VIDEOS = [
   { id: 'casi-lo-dejamos', t: 'Casi lo dejamos por 23,40 €', d: 'Alfredo y Pati casi lo dejan por llevar la cuenta de quién paga qué. No era por el dinero.', dur: 'PT40S', fecha: '2026-12-10',
@@ -24,7 +24,7 @@ const RAIZ_URL = () => S.url;
 // Un vídeo: póster, reproductor propio (sin cargar nada hasta que se pulsa) y los botones de las redes.
 function tarjeta(v, u, opc) {
   opc = opc || {};
-  const red = REDES().map(([k, n, perfil]) => `<a href="${esc(v.enlaces[k] || perfil)}" rel="noopener" target="_blank" aria-label="${n}: ${esc(v.t)}">${n}</a>`).join('');
+  const red = REDES().map(([k, n, perfil]) => `<a href="${esc(v.enlaces[k] || perfil)}" rel="noopener" target="_blank" aria-label="${n}: ${esc(v.t)}">${redIcono(k)}${n}</a>`).join('');
   const seg = +(v.dur.match(/\d+/) || [0])[0];
   // Fachada ligera: solo la portada (que se carga al acercarse) y un botón; el vídeo se crea al pulsar (web.js).
   return `<figure class="rv${opc.ancho ? ' rv-ancho' : ''}">
@@ -50,7 +50,7 @@ function cuadricula(u) {
   const P = require('./plantilla.js');
   u = u || P.u;
   if (idioma() === 'en') return '';
-  const perfiles = REDES().map(([k, n, url]) => `<a class="btn btn-sec btn-s" href="${esc(url)}" rel="noopener me" target="_blank">${ic(k === 'youtube' ? 'play' : k === 'tiktok' ? 'film' : 'camera')}${n}</a>`).join('');
+  const perfiles = REDES().map(([k, n, url]) => `<a class="btn btn-sec btn-s" href="${esc(url)}" rel="noopener me" target="_blank">${redIcono(k)}${n}</a>`).join('');
   return `<section class="sec redes" id="redes" aria-labelledby="t-redes">
   <div class="env">
     <header class="sec-cab rev"><p class="eti">En redes</p><h2 id="t-redes">Lo que contamos en vídeo</h2><p class="sec-sub">Historias cortas sobre el dinero de todos los días. Síguenos como <b>@Palomapp_es</b>.</p></header>
