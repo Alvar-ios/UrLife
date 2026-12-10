@@ -13,7 +13,7 @@
     {
       "source": "/loteria",
       "destination": "/web/herramientas/loteria-compartida/",
-      "permanent": false
+      "permanent": true
     }
   ]
 }

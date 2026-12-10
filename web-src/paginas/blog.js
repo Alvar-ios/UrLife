@@ -10,6 +10,13 @@ const EN = idioma() === 'en';
 const T = (es, en) => (EN ? en : es);
 const CARPETA = path.join(__dirname, '..', EN ? 'blog-en' : 'blog');
 // Categorías: la clave es siempre el nombre en español; en inglés cada artículo la escribe en inglés y aquí se vuelve a la clave.
+const CAT_DESC = {
+  'Pareja y casa': ['Cómo repartir los gastos en pareja o en un piso compartido sin discusiones: a partes iguales o según lo que gana cada uno, con ejemplos y cuentas hechas.', 'How to split costs as a couple or in a shared flat without arguments: equally or in proportion to income, with worked examples.'],
+  'Amigos y viajes': ['Guías para dividir los gastos de un viaje, una cena o un décimo de lotería con amigos y que todo quede claro al céntimo, sin hojas de cálculo.', 'Guides to splitting the costs of a trip, a dinner or a shared lottery ticket with friends, down to the cent and without spreadsheets.'],
+  'Ahorro y presupuesto': ['Cómo hacer un presupuesto sencillo y ahorrar cada mes, con la regla 50/30/20 explicada con números reales y consejos que se pueden aplicar hoy.', 'How to build a simple budget and save every month: the 50/30/20 rule explained with real numbers and tips you can use today.'],
+  'Que se apunte solo': ['Cómo apuntar tus gastos sin esfuerzo: con los avisos de tu banco, con una foto del ticket o con tres toques, y sin dar las claves de tu banco a nadie.', 'How to track your spending without effort: from your bank notifications, a photo of the receipt or three taps, without handing your bank login to anyone.'],
+  'Guías de PalomApp': ['Guías paso a paso para sacar partido a PalomApp: apuntar, repartir y ver todo tu dinero.', 'Step-by-step guides to get the most out of PalomApp: track, split and see all your money.'],
+};
 const CAT_EN = { 'Pareja y casa': 'Couples & home', 'Amigos y viajes': 'Friends & trips', 'Ahorro y presupuesto': 'Savings & budgeting', 'Que se apunte solo': 'Automatic tracking', 'Guías de PalomApp': 'PalomApp guides' };
 const CAT_SLUG_EN = { 'Pareja y casa': 'couples-and-home', 'Amigos y viajes': 'friends-and-trips', 'Ahorro y presupuesto': 'savings-and-budgeting', 'Que se apunte solo': 'automatic-tracking', 'Guías de PalomApp': 'palomapp-guides' };
 const CATEGORIAS = ['Pareja y casa', 'Amigos y viajes', 'Ahorro y presupuesto', 'Que se apunte solo', 'Guías de PalomApp'];
@@ -103,11 +110,11 @@ const indice = {
 const categorias = CATEGORIAS.filter((c) => ARTS.some((a) => a.categoria === c)).map((c) => {
   const ruta = '/blog/' + slugCat(c) + '/', mig = [['Inicio', '/'], ['Blog', '/blog/'], [catTxt(c), ruta]];
   return {
-    ruta, titulo: T(c + ' · Blog', CAT_EN[c] + ' · Blog'), clase: 'p-fn', descripcion: T(`Artículos de ${c.toLowerCase()} en el blog de PalomApp.`, `${CAT_EN[c]} articles on the PalomApp blog.`),
+    ruta, titulo: T(c + ' · Blog', CAT_EN[c] + ' · Blog'), clase: 'p-fn', descripcion: T(CAT_DESC[c][0], CAT_DESC[c][1]),
     schema: [MIGAS(mig)],
     cuerpo: () => `<div class="env pag">
   ${migas(mig)}
-  <header class="pag-cab"><p class="eti entra">${ic('book')}Blog</p><h1 class="entra" style="--d:1">${catTxt(c)}</h1></header>
+  <header class="pag-cab"><p class="eti entra">${ic('book')}Blog</p><h1 class="entra" style="--d:1">${catTxt(c)}</h1><p class="pag-sub entra" style="--d:2">${T(CAT_DESC[c][0], CAT_DESC[c][1])}</p></header>
   ${filtros(c)}
   <div class="blog-tarjetas blog-lista">${ARTS.filter((a) => a.categoria === c).map(tarjeta).join('')}</div>
 </div>`,
@@ -194,7 +201,7 @@ module.exports.catTxt = catTxt;
 module.exports.minLectura = (n) => `${n} ${T('min de lectura', 'min read')}`;
 module.exports.propio = propio;
 // Textos ya escritos en inglés: el traductor los deja como están (títulos, descripciones, respuestas, fechas y categorías, en bruto y con &amp;).
-module.exports.PROPIOS = EN ? [].concat(ARTS.flatMap((a) => [a.titulo, a.descripcion, a.respuesta, fechaLarga(a.fecha)]), CATEGORIAS.flatMap((c) => [CAT_EN[c], CAT_EN[c] + ' · Blog', CAT_EN[c] + ' · Blog · PalomApp', CAT_EN[c] + ' · Latest', CAT_EN[c] + ' articles on the PalomApp blog.'])).flatMap((t) => [t, esc(t)]) : [];
+module.exports.PROPIOS = EN ? [].concat(ARTS.flatMap((a) => [a.titulo, a.descripcion, a.respuesta, fechaLarga(a.fecha)]), CATEGORIAS.flatMap((c) => [CAT_DESC[c][1], CAT_EN[c], CAT_EN[c] + ' · Blog', CAT_EN[c] + ' · Blog · PalomApp', CAT_EN[c] + ' · Latest', CAT_EN[c] + ' articles on the PalomApp blog.'])).flatMap((t) => [t, esc(t)]) : [];
 // Qué página en español corresponde a cada una en inglés (para el selector de idioma y hreflang).
 if (EN) require('../plantilla.js').registrarRutasEn(Object.assign(Object.fromEntries(ARTS.map((a) => ['/blog/' + a.es + '/', a.ruta])), Object.fromEntries(CATEGORIAS.map((c) => ['/blog/' + slug(c) + '/', '/blog/' + CAT_SLUG_EN[c] + '/']))));
 module.exports.EQUIV = EN ? Object.assign({ '/blog/': '/blog/' }, Object.fromEntries(ARTS.map((a) => [a.ruta, '/blog/' + a.es + '/'])), Object.fromEntries(CATEGORIAS.map((c) => ['/blog/' + CAT_SLUG_EN[c] + '/', '/blog/' + slug(c) + '/']))) : {};

@@ -32,7 +32,14 @@ function construir(opc) {
   en0.paginas.forEach((p) => { const es = EQ[p.ruta] || p.ruta; ES2EN[es] = p.ruta; EN2ES[p.ruta] = es; });
 
   fs.rmSync(SALIDA, { recursive: true, force: true });
-  const escribir = (rel, txt) => { const f = path.join(SALIDA, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, txt); };
+  // Fechas «lastmod» del sitemap: la de cada página solo cambia cuando cambia su contenido (web-src/fechas.json guarda el sello de cada una).
+  const crypto = require('crypto'), FECHAS_F = path.join(WEB, 'fechas.json'), hoy = new Date().toISOString().slice(0, 10);
+  const FECHAS = fs.existsSync(FECHAS_F) ? JSON.parse(fs.readFileSync(FECHAS_F, 'utf8')) : {}, FECHAS_NUEVAS = {};
+  const escribir = (rel, txt) => {
+    const f = path.join(SALIDA, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, txt);
+    if (rel.endsWith('.html')) { const h = crypto.createHash('md5').update(txt).digest('hex').slice(0, 12), v = FECHAS[rel]; FECHAS_NUEVAS[rel] = { h, f: v && v.h === h ? v.f : hoy }; }
+  };
+  const lastmod = (rel) => (FECHAS_NUEVAS[rel] ? FECHAS_NUEVAS[rel].f : S.actualizado);
   const copiar = (de, a) => { const f = path.join(SALIDA, a); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.copyFileSync(de, f); };
   const archivoDe = (ruta) => (ruta.endsWith('/') ? ruta.slice(1) + 'index.html' : ruta.slice(1));
 
@@ -79,11 +86,12 @@ function construir(opc) {
   const alt = (esKey) => { const k = ES2EN[esKey]; return k ? `\n    <xhtml:link rel="alternate" hreflang="es" href="${S.url + esKey}"/>\n    <xhtml:link rel="alternate" hreflang="en" href="${urlEn(k)}"/>` : ''; };
   escribir('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${indexables.map((p) => `  <url>\n    <loc>${S.url + p.ruta}</loc>\n    <lastmod>${S.actualizado}</lastmod>${alt(p.ruta)}\n  </url>`).join('\n')}
-${enIndexables.map((p) => `  <url>\n    <loc>${urlEn(p.ruta)}</loc>\n    <lastmod>${S.actualizado}</lastmod>\n    <xhtml:link rel="alternate" hreflang="es" href="${S.url + (EN2ES[p.ruta] || p.ruta)}"/>\n    <xhtml:link rel="alternate" hreflang="en" href="${urlEn(p.ruta)}"/>\n  </url>`).join('\n')}
+${indexables.map((p) => `  <url>\n    <loc>${S.url + p.ruta}</loc>\n    <lastmod>${lastmod(archivoDe(p.ruta))}</lastmod>${alt(p.ruta)}\n  </url>`).join('\n')}
+${enIndexables.map((p) => `  <url>\n    <loc>${urlEn(p.ruta)}</loc>\n    <lastmod>${lastmod('en/' + archivoDe(en.P.rutaEn(p.ruta)))}</lastmod>\n    <xhtml:link rel="alternate" hreflang="es" href="${S.url + (EN2ES[p.ruta] || p.ruta)}"/>\n    <xhtml:link rel="alternate" hreflang="en" href="${urlEn(p.ruta)}"/>\n  </url>`).join('\n')}
 ${S.paginasDeLaApp.map((r) => `  <url><loc>${S.dominio + r}</loc></url>`).join('\n')}
 </urlset>
 `);
+  if (SALIDA === path.join(RAIZ, 'web')) fs.writeFileSync(FECHAS_F, JSON.stringify(Object.fromEntries(Object.keys(FECHAS_NUEVAS).sort().map((k) => [k, FECHAS_NUEVAS[k]])), null, 1) + '\n');
   const inicio = paginas.find((p) => p.ruta === '/');
   escribir('llms.txt', `# PalomApp
 

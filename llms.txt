@@ -26,10 +26,10 @@
 - [Sobre nosotros](https://www.palomapp.es/web/sobre-nosotros/): PalomApp la hace PalomApp Studios, desde Madrid: una app de dinero pensada para cómo vivimos en España, en pareja, en piso y con amigos.
 - [Novedades de PalomApp](https://www.palomapp.es/web/novedades/): Todo lo nuevo de PalomApp, versión a versión: lo que hemos añadido y mejorado.
 - [Blog de PalomApp: ideas para tu dinero](https://www.palomapp.es/web/blog/): Guías claras para repartir gastos en pareja, en piso y con amigos, hacer un presupuesto y apuntar tus gastos sin esfuerzo.
-- [Pareja y casa · Blog](https://www.palomapp.es/web/blog/pareja-y-casa/): Artículos de pareja y casa en el blog de PalomApp.
-- [Amigos y viajes · Blog](https://www.palomapp.es/web/blog/amigos-y-viajes/): Artículos de amigos y viajes en el blog de PalomApp.
-- [Ahorro y presupuesto · Blog](https://www.palomapp.es/web/blog/ahorro-y-presupuesto/): Artículos de ahorro y presupuesto en el blog de PalomApp.
-- [Que se apunte solo · Blog](https://www.palomapp.es/web/blog/que-se-apunte-solo/): Artículos de que se apunte solo en el blog de PalomApp.
+- [Pareja y casa · Blog](https://www.palomapp.es/web/blog/pareja-y-casa/): Cómo repartir los gastos en pareja o en un piso compartido sin discusiones: a partes iguales o según lo que gana cada uno, con ejemplos y cuentas hechas.
+- [Amigos y viajes · Blog](https://www.palomapp.es/web/blog/amigos-y-viajes/): Guías para dividir los gastos de un viaje, una cena o un décimo de lotería con amigos y que todo quede claro al céntimo, sin hojas de cálculo.
+- [Ahorro y presupuesto · Blog](https://www.palomapp.es/web/blog/ahorro-y-presupuesto/): Cómo hacer un presupuesto sencillo y ahorrar cada mes, con la regla 50/30/20 explicada con números reales y consejos que se pueden aplicar hoy.
+- [Que se apunte solo · Blog](https://www.palomapp.es/web/blog/que-se-apunte-solo/): Cómo apuntar tus gastos sin esfuerzo: con los avisos de tu banco, con una foto del ticket o con tres toques, y sin dar las claves de tu banco a nadie.
 - [Lotería de Navidad compartida: cuánto toca a cada uno](https://www.palomapp.es/web/blog/loteria-navidad-compartida/): Cómo se reparte un décimo compartido, cuánto retiene Hacienda por décimo (con ejemplos y calculadora) y qué hacer para cobrarlo sin problemas.
 - [Cómo repartir los gastos en pareja: 3 formas y cuál elegir](https://www.palomapp.es/web/blog/repartir-gastos-en-pareja/): A partes iguales, según lo que gana cada uno o con un fondo común. Ventajas, inconvenientes y un ejemplo con números de cada forma.
 - [Dividir los gastos de un viaje con amigos sin perder la cuenta](https://www.palomapp.es/web/blog/dividir-gastos-viaje-amigos/): Antes, durante y después del viaje: cómo apuntar quién paga qué, repartir lo que no es para todos y saldar con los menos pagos posibles.
