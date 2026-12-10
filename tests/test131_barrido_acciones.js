@@ -1,12 +1,12 @@
 // Calidad · barrido 08/11/2026: cada botón de la app apunta a una acción que existe (si no, el botón no hace nada y no avisa).
-// Revisa el código de app.js e index.html, sin datos.
+// Revisa el código de app.js y app.html, sin datos.
 const { makeEnv, sleep } = require('./harness.js');
 const fs = require('fs'), path = require('path');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {
   const e = makeEnv({ cfg: { app: {}, meta: { onboarded: true } } });
   await sleep(60);
-  const H = e.w.__APP__.H, src = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'), html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const H = e.w.__APP__.H, src = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'), html = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8');
   const usadas = new Set();
   for (const r of src.matchAll(/\b(?:act|onChange|onInput)\('([A-Za-z0-9_]+)'/g)) usadas.add(r[1]);
   for (const r of src.matchAll(/attr\('(?:click|change|input)', '([A-Za-z0-9_]+)'/g)) usadas.add(r[1]);

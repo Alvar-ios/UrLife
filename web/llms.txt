@@ -3,9 +3,9 @@
 > PalomApp es una app española para apuntar tus gastos e ingresos, repartir gastos con tu pareja, tu piso o tus amigos (Juntos), ver todo tu dinero (cuentas, metas, inversiones y deudas), organizar tareas y ver cada mes cerrado como un balance. Funciona en Android, en iPhone y en el navegador. No se conecta con tu banco: apuntas tú o, si lo activas, se apuntan solos los avisos de tu banco, que se leen en tu móvil.
 
 ## Lo esencial
-- Web: https://www.palomapp.es/web/
-- English version: https://www.palomapp.es/web/en/ (llms.txt: https://www.palomapp.es/web/en/llms.txt)
-- App en el navegador: https://www.palomapp.es/
+- Web: https://www.palomapp.es/
+- English version: https://www.palomapp.es/en/ (llms.txt: https://www.palomapp.es/en/llms.txt)
+- App en el navegador: https://www.palomapp.es/app
 - Para quién: personas y parejas en España que quieren llevar sus cuentas y las que comparten.
 - Plataformas: Android, iPhone (iOS) y navegador. Las apps funcionan sin conexión.
 - Precio: hoy no cuesta nada; la lectura de tickets con foto tiene un límite de lecturas al mes.
@@ -13,48 +13,48 @@
 - Contacto: cortex.studio.mkt@gmail.com
 
 ## Páginas
-- [PalomApp · Tu dinero y el que compartes](https://www.palomapp.es/web/): Apunta tus gastos, repártelos con tu pareja y tus amigos y mira cuánto te queda este mes. Para Android, iPhone y navegador.
-- [Funciones de PalomApp](https://www.palomapp.es/web/funciones/): Todo lo que hace PalomApp: apuntar gastos, repartirlos en Juntos, ver todo tu dinero, organizar tareas, avisos que se apuntan solos e informes.
-- [Movimientos: apunta tus gastos en tres segundos](https://www.palomapp.es/web/funciones/movimientos/): Apunta gastos e ingresos con un teclado propio, míralos en resumen, lista o calendario e importa el extracto de tu banco.
-- [Juntos: gastos compartidos con tu pareja y amigos](https://www.palomapp.es/web/funciones/juntos/): Reparte gastos con tu pareja, tu piso o tus amigos. Quién debe a quién al céntimo, «Saldar todo» y pedir por WhatsApp. Sin que nadie instale nada.
-- [Dinero: cuentas, metas, inversiones y deudas](https://www.palomapp.es/web/funciones/dinero/): Todo tu dinero en una cifra: tus cuentas, tus metas de ahorro, tus inversiones con su rentabilidad y tus deudas.
-- [Agenda: tareas y planes, también en pareja](https://www.palomapp.es/web/funciones/agenda/): Tus tareas y planes en una semana clara y un calendario. Comparte tu agenda o una tarea con tu pareja o tu piso.
-- [Gastos que se apuntan solos con tu banco](https://www.palomapp.es/web/funciones/se-apunta-solo/): En Android, cada aviso de tu banco se convierte en un movimiento. En iPhone, con Atajos y Apple Pay. Sin conectarnos a tu banco.
-- [Informes: tu mes y tu año, cerrados como un balance](https://www.palomapp.es/web/funciones/informes/): Cada mes se cierra como un balance: lo que entró, lo que gastaste, lo que apartaste y lo que te quedó. Con comparación y consejos claros.
-- [Seguridad y privacidad](https://www.palomapp.es/web/seguridad/): Cómo protege PalomApp tus datos: no entra en tu banco, lee los avisos en tu móvil, sin publicidad ni seguimiento y con la cuenta borrable desde la app.
-- [Ayuda y contacto](https://www.palomapp.es/web/ayuda/): Respuestas a las dudas más comunes sobre PalomApp: precio, avisos del banco, Juntos, tu cuenta y tus datos. Y cómo escribirnos.
-- [Sobre nosotros](https://www.palomapp.es/web/sobre-nosotros/): PalomApp la hace PalomApp Studios, desde Madrid: una app de dinero pensada para cómo vivimos en España, en pareja, en piso y con amigos.
-- [Novedades de PalomApp](https://www.palomapp.es/web/novedades/): Todo lo nuevo de PalomApp, versión a versión: lo que hemos añadido y mejorado.
-- [Blog de PalomApp: ideas para tu dinero](https://www.palomapp.es/web/blog/): Guías claras para repartir gastos en pareja, en piso y con amigos, hacer un presupuesto y apuntar tus gastos sin esfuerzo.
-- [Pareja y casa · Blog](https://www.palomapp.es/web/blog/pareja-y-casa/): Cómo repartir los gastos en pareja o en un piso compartido sin discusiones: a partes iguales o según lo que gana cada uno, con ejemplos y cuentas hechas.
-- [Amigos y viajes · Blog](https://www.palomapp.es/web/blog/amigos-y-viajes/): Guías para dividir los gastos de un viaje, una cena o un décimo de lotería con amigos y que todo quede claro al céntimo, sin hojas de cálculo.
-- [Ahorro y presupuesto · Blog](https://www.palomapp.es/web/blog/ahorro-y-presupuesto/): Cómo hacer un presupuesto sencillo y ahorrar cada mes, con la regla 50/30/20 explicada con números reales y consejos que se pueden aplicar hoy.
-- [Que se apunte solo · Blog](https://www.palomapp.es/web/blog/que-se-apunte-solo/): Cómo apuntar tus gastos sin esfuerzo: con los avisos de tu banco, con una foto del ticket o con tres toques, y sin dar las claves de tu banco a nadie.
-- [Lotería de Navidad compartida: cuánto toca a cada uno](https://www.palomapp.es/web/blog/loteria-navidad-compartida/): Cómo se reparte un décimo compartido, cuánto retiene Hacienda por décimo (con ejemplos y calculadora) y qué hacer para cobrarlo sin problemas.
-- [Cómo repartir los gastos en pareja: 3 formas y cuál elegir](https://www.palomapp.es/web/blog/repartir-gastos-en-pareja/): A partes iguales, según lo que gana cada uno o con un fondo común. Ventajas, inconvenientes y un ejemplo con números de cada forma.
-- [Dividir los gastos de un viaje con amigos sin perder la cuenta](https://www.palomapp.es/web/blog/dividir-gastos-viaje-amigos/): Antes, durante y después del viaje: cómo apuntar quién paga qué, repartir lo que no es para todos y saldar con los menos pagos posibles.
-- [La regla 50/30/20 explicada con un sueldo español](https://www.palomapp.es/web/blog/regla-50-30-20/): Qué es la regla 50/30/20, cómo se calcula con un sueldo neto de 1.600 € y cuándo conviene adaptarla.
-- [Apuntar los gastos automáticamente con los avisos del banco](https://www.palomapp.es/web/blog/apuntar-gastos-automaticamente/): Cómo hacer que tus gastos se apunten solos en Android y en iPhone sin dar las claves de tu banco a nadie.
-- [Gastos de un piso compartido: cómo llevarlos sin discutir](https://www.palomapp.es/web/blog/gastos-piso-compartido/): Alquiler, facturas, compra común y fianza: qué se reparte, cómo y con qué frecuencia saldar en un piso compartido.
-- [Gastos en pareja: la app para llevar las cuentas de los dos](https://www.palomapp.es/web/gastos-en-pareja/): Reparte el alquiler, la compra y las cenas con tu pareja a partes iguales o por porcentaje. Cada uno ve lo suyo y lo de los dos, sin hojas de cálculo.
-- [App para gastos de piso compartido: alquiler, luz y compra](https://www.palomapp.es/web/piso-compartido/): Lleva los gastos del piso compartido: alquiler, facturas y compra común, quién debe a quién y el historial de cada cambio. Sin que nadie instale nada.
-- [Dividir gastos de un viaje con amigos, en cualquier moneda](https://www.palomapp.es/web/viajes/): Apunta los gastos del viaje con tus amigos, en euros o en otra moneda, y al volver cada uno ve lo que debe. Sin límites y sin que nadie instale nada.
-- [Dividir gastos entre amigos: la app gratis y sin límites](https://www.palomapp.es/web/dividir-gastos/): Divide gastos entre amigos sin límite de gastos al día ni anuncios: a partes iguales, por porcentaje, por importe o por artículo del ticket.
-- [Apuntar gastos automáticamente, sin dar las claves de tu banco](https://www.palomapp.es/web/apuntar-gastos-automaticamente/): Tus gastos se apuntan solos con los avisos de tu banco en Android, y con Atajos y Apple Pay en iPhone. Sin conectar nada a tu banco.
-- [Alternativa a Splitwise gratis y sin límite de gastos al día](https://www.palomapp.es/web/alternativa-splitwise/): PalomApp, la alternativa española a Splitwise: apunta todos los gastos compartidos que quieras, sin esperas ni anuncios, y lleva también tus gastos personales.
-- [Alternativa a Tricount: gastos compartidos y también los tuyos](https://www.palomapp.es/web/alternativa-tricount/): PalomApp, la alternativa española a Tricount que no es de un banco: reparte gastos con tu gente y lleva también tus gastos personales, tus metas y tus cuentas.
-- [Dividir una cuenta entre amigos: calculadora gratis](https://www.palomapp.es/web/herramientas/dividir-cuenta/): Calcula al momento cuánto paga cada uno de una cuenta de restaurante, con propina y sin descuadres de céntimos. Gratis y sin registrarte.
-- [Gasolina de un viaje: calculadora de lo que cuesta](https://www.palomapp.es/web/herramientas/gasolina/): Calcula cuánto cuesta la gasolina o el diésel de un viaje en coche, con tu consumo y el precio del litro, y cuánto toca a cada uno. Gratis y sin registrarte.
-- [Calculadoras gratis para tu dinero y el que compartes](https://www.palomapp.es/web/herramientas/): Calculadoras gratis y sin registrarte: dividir una cuenta, la gasolina de un viaje, la lotería compartida y más. Hacen la cuenta en tu navegador y no guardan nada.
-- [Lotería compartida: calculadora del premio y Hacienda](https://www.palomapp.es/web/herramientas/loteria-compartida/): Reparte un premio de la Lotería de Navidad o de El Niño entre los que compartís un décimo, a partes iguales o según lo que puso cada uno, sin lo de Hacienda.
-- [Descargar](https://www.palomapp.es/web/descargar/): Descarga PalomApp para Android o iPhone, o úsala en el navegador. Qué hace cada versión y código QR para el móvil.
-- [Términos de uso](https://www.palomapp.es/web/legal/terminos/): Las condiciones para usar PalomApp: qué es, qué te pedimos, qué no hacemos y cómo terminar.
-- [Cookies](https://www.palomapp.es/web/legal/cookies/): Qué guarda la web de PalomApp en tu navegador: sin cookies de publicidad ni de seguimiento.
-- [Aviso legal](https://www.palomapp.es/web/legal/aviso-legal/): Quién está detrás de PalomApp y de esta web: datos del titular y condiciones de uso de la web.
-- [Accesibilidad](https://www.palomapp.es/web/accesibilidad/): Qué hacemos para que la web de PalomApp se pueda usar por todo el mundo y cómo avisarnos de un fallo.
-- [Privacidad](https://www.palomapp.es/web/privacidad/): Qué datos guarda PalomApp, para qué, quién los ve y cómo borrarlos. Sin publicidad, sin seguimiento y sin vender tus datos.
-- [Borrar mi cuenta](https://www.palomapp.es/web/borrar-cuenta/): Cómo borrar tu cuenta de PalomApp y tus datos desde la app o por correo, y qué se borra y qué se conserva.
-- [Soporte y contacto](https://www.palomapp.es/web/soporte/): Escríbenos si algo no te funciona en PalomApp o quieres proponer una mejora. Contestamos en uno o dos días laborables.
+- [PalomApp · Tu dinero y el que compartes](https://www.palomapp.es/): Apunta tus gastos, repártelos con tu pareja y tus amigos y mira cuánto te queda este mes. Para Android, iPhone y navegador.
+- [Funciones de PalomApp](https://www.palomapp.es/funciones/): Todo lo que hace PalomApp: apuntar gastos, repartirlos en Juntos, ver todo tu dinero, organizar tareas, avisos que se apuntan solos e informes.
+- [Movimientos: apunta tus gastos en tres segundos](https://www.palomapp.es/funciones/movimientos/): Apunta gastos e ingresos con un teclado propio, míralos en resumen, lista o calendario e importa el extracto de tu banco.
+- [Juntos: gastos compartidos con tu pareja y amigos](https://www.palomapp.es/funciones/juntos/): Reparte gastos con tu pareja, tu piso o tus amigos. Quién debe a quién al céntimo, «Saldar todo» y pedir por WhatsApp. Sin que nadie instale nada.
+- [Dinero: cuentas, metas, inversiones y deudas](https://www.palomapp.es/funciones/dinero/): Todo tu dinero en una cifra: tus cuentas, tus metas de ahorro, tus inversiones con su rentabilidad y tus deudas.
+- [Agenda: tareas y planes, también en pareja](https://www.palomapp.es/funciones/agenda/): Tus tareas y planes en una semana clara y un calendario. Comparte tu agenda o una tarea con tu pareja o tu piso.
+- [Gastos que se apuntan solos con tu banco](https://www.palomapp.es/funciones/se-apunta-solo/): En Android, cada aviso de tu banco se convierte en un movimiento. En iPhone, con Atajos y Apple Pay. Sin conectarnos a tu banco.
+- [Informes: tu mes y tu año, cerrados como un balance](https://www.palomapp.es/funciones/informes/): Cada mes se cierra como un balance: lo que entró, lo que gastaste, lo que apartaste y lo que te quedó. Con comparación y consejos claros.
+- [Seguridad y privacidad](https://www.palomapp.es/seguridad/): Cómo protege PalomApp tus datos: no entra en tu banco, lee los avisos en tu móvil, sin publicidad ni seguimiento y con la cuenta borrable desde la app.
+- [Ayuda y contacto](https://www.palomapp.es/ayuda/): Respuestas a las dudas más comunes sobre PalomApp: precio, avisos del banco, Juntos, tu cuenta y tus datos. Y cómo escribirnos.
+- [Sobre nosotros](https://www.palomapp.es/sobre-nosotros/): PalomApp la hace PalomApp Studios, desde Madrid: una app de dinero pensada para cómo vivimos en España, en pareja, en piso y con amigos.
+- [Novedades de PalomApp](https://www.palomapp.es/novedades/): Todo lo nuevo de PalomApp, versión a versión: lo que hemos añadido y mejorado.
+- [Blog de PalomApp: ideas para tu dinero](https://www.palomapp.es/blog/): Guías claras para repartir gastos en pareja, en piso y con amigos, hacer un presupuesto y apuntar tus gastos sin esfuerzo.
+- [Pareja y casa · Blog](https://www.palomapp.es/blog/pareja-y-casa/): Cómo repartir los gastos en pareja o en un piso compartido sin discusiones: a partes iguales o según lo que gana cada uno, con ejemplos y cuentas hechas.
+- [Amigos y viajes · Blog](https://www.palomapp.es/blog/amigos-y-viajes/): Guías para dividir los gastos de un viaje, una cena o un décimo de lotería con amigos y que todo quede claro al céntimo, sin hojas de cálculo.
+- [Ahorro y presupuesto · Blog](https://www.palomapp.es/blog/ahorro-y-presupuesto/): Cómo hacer un presupuesto sencillo y ahorrar cada mes, con la regla 50/30/20 explicada con números reales y consejos que se pueden aplicar hoy.
+- [Que se apunte solo · Blog](https://www.palomapp.es/blog/que-se-apunte-solo/): Cómo apuntar tus gastos sin esfuerzo: con los avisos de tu banco, con una foto del ticket o con tres toques, y sin dar las claves de tu banco a nadie.
+- [Lotería de Navidad compartida: cuánto toca a cada uno](https://www.palomapp.es/blog/loteria-navidad-compartida/): Cómo se reparte un décimo compartido, cuánto retiene Hacienda por décimo (con ejemplos y calculadora) y qué hacer para cobrarlo sin problemas.
+- [Cómo repartir los gastos en pareja: 3 formas y cuál elegir](https://www.palomapp.es/blog/repartir-gastos-en-pareja/): A partes iguales, según lo que gana cada uno o con un fondo común. Ventajas, inconvenientes y un ejemplo con números de cada forma.
+- [Dividir los gastos de un viaje con amigos sin perder la cuenta](https://www.palomapp.es/blog/dividir-gastos-viaje-amigos/): Antes, durante y después del viaje: cómo apuntar quién paga qué, repartir lo que no es para todos y saldar con los menos pagos posibles.
+- [La regla 50/30/20 explicada con un sueldo español](https://www.palomapp.es/blog/regla-50-30-20/): Qué es la regla 50/30/20, cómo se calcula con un sueldo neto de 1.600 € y cuándo conviene adaptarla.
+- [Apuntar los gastos automáticamente con los avisos del banco](https://www.palomapp.es/blog/apuntar-gastos-automaticamente/): Cómo hacer que tus gastos se apunten solos en Android y en iPhone sin dar las claves de tu banco a nadie.
+- [Gastos de un piso compartido: cómo llevarlos sin discutir](https://www.palomapp.es/blog/gastos-piso-compartido/): Alquiler, facturas, compra común y fianza: qué se reparte, cómo y con qué frecuencia saldar en un piso compartido.
+- [Gastos en pareja: la app para llevar las cuentas de los dos](https://www.palomapp.es/gastos-en-pareja/): Reparte el alquiler, la compra y las cenas con tu pareja a partes iguales o por porcentaje. Cada uno ve lo suyo y lo de los dos, sin hojas de cálculo.
+- [App para gastos de piso compartido: alquiler, luz y compra](https://www.palomapp.es/piso-compartido/): Lleva los gastos del piso compartido: alquiler, facturas y compra común, quién debe a quién y el historial de cada cambio. Sin que nadie instale nada.
+- [Dividir gastos de un viaje con amigos, en cualquier moneda](https://www.palomapp.es/viajes/): Apunta los gastos del viaje con tus amigos, en euros o en otra moneda, y al volver cada uno ve lo que debe. Sin límites y sin que nadie instale nada.
+- [Dividir gastos entre amigos: la app gratis y sin límites](https://www.palomapp.es/dividir-gastos/): Divide gastos entre amigos sin límite de gastos al día ni anuncios: a partes iguales, por porcentaje, por importe o por artículo del ticket.
+- [Apuntar gastos automáticamente, sin dar las claves de tu banco](https://www.palomapp.es/apuntar-gastos-automaticamente/): Tus gastos se apuntan solos con los avisos de tu banco en Android, y con Atajos y Apple Pay en iPhone. Sin conectar nada a tu banco.
+- [Alternativa a Splitwise gratis y sin límite de gastos al día](https://www.palomapp.es/alternativa-splitwise/): PalomApp, la alternativa española a Splitwise: apunta todos los gastos compartidos que quieras, sin esperas ni anuncios, y lleva también tus gastos personales.
+- [Alternativa a Tricount: gastos compartidos y también los tuyos](https://www.palomapp.es/alternativa-tricount/): PalomApp, la alternativa española a Tricount que no es de un banco: reparte gastos con tu gente y lleva también tus gastos personales, tus metas y tus cuentas.
+- [Dividir una cuenta entre amigos: calculadora gratis](https://www.palomapp.es/herramientas/dividir-cuenta/): Calcula al momento cuánto paga cada uno de una cuenta de restaurante, con propina y sin descuadres de céntimos. Gratis y sin registrarte.
+- [Gasolina de un viaje: calculadora de lo que cuesta](https://www.palomapp.es/herramientas/gasolina/): Calcula cuánto cuesta la gasolina o el diésel de un viaje en coche, con tu consumo y el precio del litro, y cuánto toca a cada uno. Gratis y sin registrarte.
+- [Calculadoras gratis para tu dinero y el que compartes](https://www.palomapp.es/herramientas/): Calculadoras gratis y sin registrarte: dividir una cuenta, la gasolina de un viaje, la lotería compartida y más. Hacen la cuenta en tu navegador y no guardan nada.
+- [Lotería compartida: calculadora del premio y Hacienda](https://www.palomapp.es/herramientas/loteria-compartida/): Reparte un premio de la Lotería de Navidad o de El Niño entre los que compartís un décimo, a partes iguales o según lo que puso cada uno, sin lo de Hacienda.
+- [Descargar](https://www.palomapp.es/descargar/): Descarga PalomApp para Android o iPhone, o úsala en el navegador. Qué hace cada versión y código QR para el móvil.
+- [Términos de uso](https://www.palomapp.es/legal/terminos/): Las condiciones para usar PalomApp: qué es, qué te pedimos, qué no hacemos y cómo terminar.
+- [Cookies](https://www.palomapp.es/legal/cookies/): Qué guarda la web de PalomApp en tu navegador: sin cookies de publicidad ni de seguimiento.
+- [Aviso legal](https://www.palomapp.es/legal/aviso-legal/): Quién está detrás de PalomApp y de esta web: datos del titular y condiciones de uso de la web.
+- [Accesibilidad](https://www.palomapp.es/accesibilidad/): Qué hacemos para que la web de PalomApp se pueda usar por todo el mundo y cómo avisarnos de un fallo.
+- [Privacidad](https://www.palomapp.es/privacidad/): Qué datos guarda PalomApp, para qué, quién los ve y cómo borrarlos. Sin publicidad, sin seguimiento y sin vender tus datos.
+- [Borrar mi cuenta](https://www.palomapp.es/borrar-cuenta/): Cómo borrar tu cuenta de PalomApp y tus datos desde la app o por correo, y qué se borra y qué se conserva.
+- [Soporte y contacto](https://www.palomapp.es/soporte/): Escríbenos si algo no te funciona en PalomApp o quieres proponer una mejora. Contestamos en uno o dos días laborables.
 
 ## Preguntas frecuentes
 - ¿Cuánto cuesta? Hoy PalomApp no cuesta nada. La lectura de tickets con foto tiene un número de lecturas al mes.

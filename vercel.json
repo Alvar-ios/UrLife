@@ -1,5 +1,55 @@
 {
+  "redirects": [
+    {
+      "source": "/web",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/web/:path*",
+      "destination": "/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "unirse",
+          "value": "(?<token>.+)"
+        }
+      ],
+      "destination": "/app?unirse=:token",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "soy",
+          "value": "(?<soy>.+)"
+        }
+      ],
+      "destination": "/app?soy=:soy",
+      "permanent": false
+    },
+    {
+      "source": "/app/",
+      "destination": "/app",
+      "permanent": true
+    },
+    {
+      "source": "/loteria",
+      "destination": "/herramientas/loteria-compartida/",
+      "permanent": true
+    }
+  ],
   "rewrites": [
+    {
+      "source": "/app",
+      "destination": "/app.html"
+    },
     {
       "source": "/panel",
       "destination": "/panel.html"
@@ -7,13 +57,10 @@
     {
       "source": "/bienvenido",
       "destination": "/bienvenido.html"
-    }
-  ],
-  "redirects": [
+    },
     {
-      "source": "/loteria",
-      "destination": "/web/herramientas/loteria-compartida/",
-      "permanent": true
+      "source": "/:path*",
+      "destination": "/web/:path*"
     }
   ]
 }

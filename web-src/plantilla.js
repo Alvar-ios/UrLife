@@ -172,6 +172,10 @@ function pie(ruta) {
 }
 
 const ORG = () => ({ '@type': 'Organization', '@id': S.url + '/#org', name: S.nombre, url: S.url + '/', logo: S.url + '/assets/icono-512.png', email: S.correo, sameAs: Object.values(S.redes).filter(Boolean) });
+// Desde el 10/12 la raíz es la web y la app está en /app. Los correos antiguos de confirmar cuenta o de contraseña olvidada (y los enlaces de invitación
+// que no pasan por la redirección del servidor) siguen llegando a la raíz con la sesión o la invitación en la dirección: se mandan a la app sin perderlas.
+const SALTO_APP = `<script>(function(){var h=location.hash||'',q=location.search||'';if(/(^#|&)(access_token|refresh_token|error_code|error_description|type=)/.test(h)||/[?&](code|unirse|soy|error_code)=/.test(q))location.replace('/app'+q+h)})()</script>
+`;
 const SITIO = () => ({ '@type': 'WebSite', '@id': S.url + '/#web', name: S.nombre, url: S.url + '/', inLanguage: LANG, publisher: { '@id': S.url + '/#org' } });
 const APP = () => ({ '@type': 'SoftwareApplication', name: S.nombre, applicationCategory: 'FinanceApplication', operatingSystem: 'Android, iOS, Web', url: S.url + '/', description: 'Apunta tus gastos, repártelos con tu pareja y tus amigos y mira cuánto te queda este mes.', publisher: { '@id': S.url + '/#org' } });
 const MIGAS = (items) => ({ '@type': 'BreadcrumbList', itemListElement: items.map(([n, r], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: S.url + (LANG === 'en' ? '/en' + rutaEn(r) : r) })) });
@@ -219,7 +223,7 @@ ${urlEn ? `<link rel="alternate" hreflang="es" href="${urlEs}">
 <link rel="preload" href="${u('/assets/fuentes/work-sans-latin-400-normal.woff2')}" as="font" type="font/woff2" crossorigin>
 <script>(function(){try{var d=document.documentElement,t=localStorage.getItem('pw-tema'),c=localStorage.getItem('pw-paleta');if(t)d.setAttribute('data-tema',t);if(c)d.setAttribute('data-paleta',c)}catch(e){}document.documentElement.classList.add('js')})();</script>
 <link rel="stylesheet" href="${u('/assets/estilo.css')}">
-<script type="application/ld+json">${JSON.stringify(grafo).replace(/</g, '\\u003c')}</script>
+${p.ruta === '/' && LANG === 'es' ? SALTO_APP : ''}<script type="application/ld+json">${JSON.stringify(grafo).replace(/</g, '\\u003c')}</script>
 </head>
 <body class="${p.clase || ''}">
 ${cabecera(p.ruta)}

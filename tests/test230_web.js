@@ -1,4 +1,4 @@
-// La web que presenta PalomApp (fuentes en web-src/, salida en web/ = palomapp.es/web/, docs/56): se monta sola y cada página tiene título,
+// La web que presenta PalomApp (fuentes en web-src/, salida en web/ = la raíz de palomapp.es, docs/56): se monta sola y cada página tiene título,
 // descripción, un solo h1, datos para Google bien escritos y enlaces internos que llevan a algo.
 const fs = require('fs'), path = require('path'), os = require('os');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -7,7 +7,7 @@ const RAIZ = path.join(__dirname, '..');
 const construir = require(path.join(RAIZ, 'web-src', 'construir.js'));
 const S = require(path.join(RAIZ, 'web-src', 'sitio.js'));
 
-for (const base of ['/web/', '/']) {
+for (const base of ['/']) {
   const salida = fs.mkdtempSync(path.join(os.tmpdir(), 'web-test-'));
   const r = construir({ salida, base });
   ok(r.paginas.length >= 7, base + ': se montan al menos 7 páginas (' + r.paginas.length + ')');
@@ -59,10 +59,10 @@ for (const base of ['/web/', '/']) {
   fs.rmSync(salida, { recursive: true, force: true });
 }
 
-// La versión en inglés (/web/en/): todo traducido, páginas hermanas con hreflang, selector de idioma y sin español colado.
+// La versión en inglés (/en/): todo traducido, páginas hermanas con hreflang, selector de idioma y sin español colado.
 {
   const salida = fs.mkdtempSync(path.join(os.tmpdir(), 'web-en-'));
-  const r = construir({ salida, base: '/web/', silencio: true });
+  const r = construir({ salida, base: '/', silencio: true });
   ok(r.faltan.length === 0, 'inglés: ningún texto sin traducir' + (r.faltan.length ? ' · faltan: ' + r.faltan.slice(0, 5).join(' | ') : ''));
   ok(r.paginasEn.length >= 25, 'inglés: se montan las páginas principales (' + r.paginasEn.length + ')');
   const SOLO_ES = /^\/(legal\/|accesibilidad\/|novedades\/)/;
@@ -75,19 +75,19 @@ for (const base of ['/web/', '/']) {
     ok((html.match(/<h1[\s>]/g) || []).length === 1, q + ': un solo h1');
     ok(/class="idioma"[^>]*hreflang="es"/.test(html), q + ': selector de idioma hacia el español');
     if (!pg.noindex) {
-      ok(/<link rel="canonical" href="https:\/\/www\.palomapp\.es\/web\/en\//.test(html), q + ': canónica en /en/');
-      ok(/hreflang="en" href="https:\/\/www\.palomapp\.es\/web\/en\//.test(html) && /hreflang="es" href="https:\/\/www\.palomapp\.es\/web\/(?!en\/)/.test(html) && /hreflang="x-default"/.test(html), q + ': hreflang es / en / x-default');
+      ok(/<link rel="canonical" href="https:\/\/www\.palomapp\.es\/en\//.test(html), q + ': canónica en /en/');
+      ok(/hreflang="en" href="https:\/\/www\.palomapp\.es\/en\//.test(html) && /hreflang="es" href="https:\/\/www\.palomapp\.es\/(?!en\/)/.test(html) && /hreflang="x-default"/.test(html), q + ': hreflang es / en / x-default');
     }
-    const roto = [...html.matchAll(/(?:href|src)="(\/web\/[^"#?]*)/g)].map((m) => m[1]).filter((h) => { const f = path.join(salida, h.slice(5)); return !(fs.existsSync(f) && fs.statSync(f).isFile()) && !fs.existsSync(path.join(f, 'index.html')); });
+    const roto = [...html.matchAll(/(?:href|src)="(\/[^"#?\/][^"#?]*)/g)].map((m) => m[1]).filter((h) => { if (h.startsWith('/_vercel/')) return false; const f = path.join(salida, h.slice(1)); return !(fs.existsSync(f) && fs.statSync(f).isFile()) && !fs.existsSync(path.join(f, 'index.html')) && !fs.existsSync(path.join(RAIZ, h.slice(1))); });
     ok(!roto.length, q + ': enlaces internos válidos' + (roto.length ? ' · rotos: ' + roto.slice(0, 4).join(', ') : ''));
   }
   const sm = fs.readFileSync(path.join(salida, 'sitemap.xml'), 'utf8');
-  ok(sm.includes('/web/en/features/together/') && sm.includes('hreflang="en"'), 'inglés: el sitemap lleva las páginas en inglés con sus hermanas');
+  ok(sm.includes('/en/features/together/') && sm.includes('hreflang="en"'), 'inglés: el sitemap lleva las páginas en inglés con sus hermanas');
   ok(fs.existsSync(path.join(salida, 'en', 'blog', 'rss.xml')) && fs.existsSync(path.join(salida, 'en', 'llms.txt')), 'inglés: RSS y llms.txt');
   const es = fs.readFileSync(path.join(salida, 'funciones', 'juntos', 'index.html'), 'utf8');
-  ok(/hreflang="en" href="https:\/\/www\.palomapp\.es\/web\/en\/features\/together\/"/.test(es) && /class="idioma"[^>]*hreflang="en"/.test(es), 'español: Juntos apunta a su hermana en inglés');
+  ok(/hreflang="en" href="https:\/\/www\.palomapp\.es\/en\/features\/together\/"/.test(es) && /class="idioma"[^>]*hreflang="en"/.test(es), 'español: Juntos apunta a su hermana en inglés');
   const art = fs.readFileSync(path.join(salida, 'blog', 'repartir-gastos-en-pareja', 'index.html'), 'utf8');
-  ok(art.includes('/web/en/blog/how-to-split-expenses-as-a-couple/'), 'español: cada artículo apunta a su versión en inglés');
+  ok(art.includes('/en/blog/how-to-split-expenses-as-a-couple/'), 'español: cada artículo apunta a su versión en inglés');
   const calc = fs.readFileSync(path.join(salida, 'en', 'tools', 'split-the-bill', 'index.html'), 'utf8');
   ok(/value="86\.40"/.test(calc) && !calc.includes('86,40'), 'inglés: la calculadora empieza con «86.40»');
   const js = fs.readFileSync(path.join(salida, 'assets', 'web.js'), 'utf8');
@@ -98,21 +98,34 @@ for (const base of ['/web/', '/']) {
 // La web que se sube (web/) está al día con sus fuentes (web-src/): si cambias algo, monta con «node web-src/construir.js».
 {
   const fresca = fs.mkdtempSync(path.join(os.tmpdir(), 'web-fresca-'));
-  construir({ salida: fresca, base: '/web/' });
+  construir({ salida: fresca, base: '/' });
   const lista = (d, r = '') => fs.readdirSync(path.join(d, r), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? lista(d, path.join(r, e.name)) : [path.join(r, e.name)])).sort();
   const a = lista(fresca), b = fs.existsSync(path.join(RAIZ, 'web')) ? lista(path.join(RAIZ, 'web')) : [];
   const distintos = a.filter((f) => !b.includes(f) || !fs.readFileSync(path.join(fresca, f)).equals(fs.readFileSync(path.join(RAIZ, 'web', f)))).concat(b.filter((f) => !a.includes(f)));
   ok(!distintos.length, 'web/ está al día con web-src/' + (distintos.length ? ' · distintos: ' + distintos.slice(0, 8).join(', ') : ''));
   const pi = fs.readFileSync(path.join(fresca, 'index.html'), 'utf8');
-  ok(pi.includes('<link rel="canonical" href="https://www.palomapp.es/web/">') && pi.includes('href="/web/descargar/"') && pi.includes('href="/web/privacidad/"'), 'la web vive en /web/ y enlaza su página de privacidad');
-  ok(/Sitemap: https:\/\/www\.palomapp\.es\/web\/sitemap\.xml/.test(fs.readFileSync(path.join(RAIZ, 'robots.txt'), 'utf8')), 'robots.txt de la raíz apunta al sitemap de la web y no bloquea la app');
+  ok(pi.includes('<link rel="canonical" href="https://www.palomapp.es/">') && pi.includes('href="/descargar/"') && pi.includes('href="/privacidad/"') && !pi.includes('/web/'), 'la web vive en la raíz y enlaza su página de privacidad');
+  ok(/Sitemap: https:\/\/www\.palomapp\.es\/sitemap\.xml/.test(fs.readFileSync(path.join(RAIZ, 'robots.txt'), 'utf8')), 'robots.txt de la raíz apunta al sitemap de la web y no bloquea la app');
   ok(!/Disallow: \/\s*$/m.test(fs.readFileSync(path.join(RAIZ, 'robots.txt'), 'utf8')), 'robots.txt no bloquea todo');
   fs.rmSync(fresca, { recursive: true, force: true });
 }
 
 // La web no toca la app: la dirección de la app sigue siendo la de hoy hasta que el dueño decida el enrutado.
-ok(/const APP_URL = 'https:\/\/www\.palomapp\.es\/'/.test(fs.readFileSync(path.join(RAIZ, 'app.js'), 'utf8')), 'APP_URL de la app sin cambiar');
-ok(S.appUrl === 'https://www.palomapp.es/', 'la web abre la app en su dirección de hoy');
+ok(/const APP_URL = 'https:\/\/www\.palomapp\.es\/app'/.test(fs.readFileSync(path.join(RAIZ, 'app.js'), 'utf8')), 'APP_URL de la app es /app');
+ok(S.appUrl === 'https://www.palomapp.es/app', 'la web abre la app en /app');
+// Redirecciones y rewrites (vercel.json): lo publicado antes sigue funcionando.
+const VJ = JSON.parse(fs.readFileSync(path.join(RAIZ, 'vercel.json'), 'utf8')), red = (s) => VJ.redirects.filter((x) => x.source === s);
+ok(red('/web/:path*').some((x) => x.destination === '/:path*' && x.permanent), '/web/… redirige (308) a la misma ruta en la raíz');
+ok(red('/').some((x) => x.has && x.has[0].key === 'unirse' && /^\/app\?unirse=/.test(x.destination)) && red('/').some((x) => x.has && x.has[0].key === 'soy' && /^\/app\?soy=/.test(x.destination)), 'las invitaciones /?unirse= y /?soy= siguen abriendo la app');
+ok(VJ.rewrites.some((x) => x.source === '/app' && x.destination === '/app.html') && VJ.rewrites[VJ.rewrites.length - 1].source === '/:path*' && VJ.rewrites[VJ.rewrites.length - 1].destination === '/web/:path*', '/app es la app y todo lo demás sale de la web (el rewrite general va el último)');
+ok(!fs.existsSync(path.join(RAIZ, 'index.html')) && fs.existsSync(path.join(RAIZ, 'app.html')) && !fs.existsSync(path.join(RAIZ, 'descargar', 'index.html')), 'en la raíz no queda index.html (la app es app.html)');
+const ah = fs.readFileSync(path.join(RAIZ, 'app.html'), 'utf8');
+ok(/name="robots" content="noindex"/.test(ah) && !/rel="canonical"/.test(ah), 'la app no se indexa');
+const home = fs.readFileSync(path.join(RAIZ, 'web', 'index.html'), 'utf8');
+ok(/location\.replace\('\/app'\+q\+h\)/.test(home) && /access_token/.test(home), 'la portada manda a /app los correos antiguos de confirmar cuenta o contraseña');
+ok(fs.readFileSync(path.join(RAIZ, '404.html'), 'utf8') === fs.readFileSync(path.join(RAIZ, 'web', '404.html'), 'utf8'), '404.html de la raíz = la de la web');
+const man = fs.readFileSync(path.join(RAIZ, 'movil', 'android', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
+ok(/android:path="\/"/.test(man) && /android:pathPrefix="\/app"/.test(man), 'Android abre la app solo con /app y con la raíz exacta (invitaciones antiguas)');
 
 console.log(fails ? fails + ' fallos' : 'Todo bien');
 process.exit(fails ? 1 : 0);

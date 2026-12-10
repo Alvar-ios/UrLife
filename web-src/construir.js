@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Monta la web de PalomApp (fuentes en web-src/) en web/, que se sube al repositorio y Vercel sirve en palomapp.es/web/.
+// Monta la web de PalomApp (fuentes en web-src/) en web/, que se sube al repositorio y Vercel sirve en la raíz de palomapp.es (rewrite a /web/, docs/65).
 // Uso: node web-src/construir.js [--salida=carpeta] [--base=/ruta/]
 //   Por defecto: salida web/ y base /web/. Después de montar, sube también web/ (la prueba 230 lo comprueba).
 // No toca la app.
@@ -10,7 +10,7 @@ function construir(opc) {
   opc = opc || {};
   const WEB = __dirname, RAIZ = path.join(WEB, '..');
   const SALIDA = path.resolve(opc.salida || arg('salida', path.join(RAIZ, 'web')));
-  const BASE = (opc.base || arg('base', '/web/')).replace(/\/?$/, '/');
+  const BASE = (opc.base || arg('base', '/')).replace(/\/?$/, '/');
   const SOLO_ES = (r) => r.startsWith('/legal/') || r === '/accesibilidad/' || r === '/novedades/' || r === '/privacidad/' || r === '/borrar-cuenta/' || r === '/soporte/' || r === '/herramientas/gasolina/' || r === '/herramientas/' || r === '/herramientas/loteria-compartida/';
 
   // Se recargan las piezas cada vez (así una prueba puede montar con otra base, y cada idioma tiene las suyas).
@@ -139,6 +139,8 @@ ${inicioEn.PREGUNTAS.map(([q, a]) => `- ${T.texto(q)} ${T.texto(a)}`).join('\n')
 `);
   // llms.txt también en la raíz del dominio (donde lo buscan las IAs), solo al montar la de verdad.
   if (SALIDA === path.join(RAIZ, 'web')) fs.copyFileSync(path.join(SALIDA, 'llms.txt'), path.join(RAIZ, 'llms.txt'));
+  // Página 404 propia: Vercel usa el 404.html de la raíz cuando no encuentra algo (la web se sirve en la raíz desde el 10/12).
+  if (SALIDA === path.join(RAIZ, 'web')) fs.copyFileSync(path.join(SALIDA, '404.html'), path.join(RAIZ, '404.html'));
   const faltan = [...T.faltan];
   if (faltan.length && !opc.silencio) console.warn('Sin traducir al inglés (' + faltan.length + '):\n  ' + faltan.slice(0, 40).join('\n  ') + (faltan.length > 40 ? '\n  …' : ''));
   return { salida: SALIDA, faltan, paginas: paginas.map((p) => ({ ruta: p.ruta, archivo: archivoDe(p.ruta), noindex: !!p.noindex })), paginasEn: en.paginas.map((p) => ({ ruta: p.ruta, archivo: 'en/' + archivoDe(en.P.rutaEn(p.ruta)), noindex: !!p.noindex })) };

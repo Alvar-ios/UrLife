@@ -2,54 +2,54 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
   <title>Blog de PalomApp</title>
-  <link>https://www.palomapp.es/web/blog/</link>
-  <atom:link href="https://www.palomapp.es/web/blog/rss.xml" rel="self" type="application/rss+xml"/>
+  <link>https://www.palomapp.es/blog/</link>
+  <atom:link href="https://www.palomapp.es/blog/rss.xml" rel="self" type="application/rss+xml"/>
   <description>Ideas para tu dinero: gastos en pareja, en piso y con amigos, presupuesto y ahorro.</description>
   <language>es-es</language>
   <item>
     <title>Lotería de Navidad compartida: cuánto toca a cada uno</title>
-    <link>https://www.palomapp.es/web/blog/loteria-navidad-compartida/</link>
-    <guid>https://www.palomapp.es/web/blog/loteria-navidad-compartida/</guid>
+    <link>https://www.palomapp.es/blog/loteria-navidad-compartida/</link>
+    <guid>https://www.palomapp.es/blog/loteria-navidad-compartida/</guid>
     <pubDate>Thu, 10 Dec 2026 08:00:00 GMT</pubDate>
     <category>Amigos y viajes</category>
     <description>Hacienda se queda el 20 % de lo que pase de 40.000 € por décimo, no por persona. Primero se quita esa parte y lo que queda se reparte según lo que jugó cada uno: con el Gordo, un décimo deja 328.000 €, y entre cuatro a partes iguales son 82.000 € para cada uno.</description>
   </item>
   <item>
     <title>Cómo repartir los gastos en pareja: 3 formas y cuál elegir</title>
-    <link>https://www.palomapp.es/web/blog/repartir-gastos-en-pareja/</link>
-    <guid>https://www.palomapp.es/web/blog/repartir-gastos-en-pareja/</guid>
+    <link>https://www.palomapp.es/blog/repartir-gastos-en-pareja/</link>
+    <guid>https://www.palomapp.es/blog/repartir-gastos-en-pareja/</guid>
     <pubDate>Sun, 29 Nov 2026 08:00:00 GMT</pubDate>
     <category>Pareja y casa</category>
     <description>Hay tres formas habituales de repartir los gastos en pareja: a partes iguales (50/50), en proporción a lo que gana cada uno, o con un fondo común al que cada uno aporta una cantidad fija. Si ganáis parecido, el 50/50 es lo más sencillo; si hay mucha diferencia de sueldo, el reparto proporcional suele sentirse más justo. Lo importante es elegir una, apuntar lo compartido y saldar cada cierto tiempo.</description>
   </item>
   <item>
     <title>Dividir los gastos de un viaje con amigos sin perder la cuenta</title>
-    <link>https://www.palomapp.es/web/blog/dividir-gastos-viaje-amigos/</link>
-    <guid>https://www.palomapp.es/web/blog/dividir-gastos-viaje-amigos/</guid>
+    <link>https://www.palomapp.es/blog/dividir-gastos-viaje-amigos/</link>
+    <guid>https://www.palomapp.es/blog/dividir-gastos-viaje-amigos/</guid>
     <pubDate>Sat, 28 Nov 2026 08:00:00 GMT</pubDate>
     <category>Amigos y viajes</category>
     <description>Para dividir los gastos de un viaje con amigos, decidid antes qué se comparte, apuntad cada gasto en el momento con quién lo pagó y entre quiénes se reparte, y al volver saldad con el menor número de pagos posible. Una app de gastos compartidos hace las cuentas por vosotros y evita que alguien se quede sin cobrar.</description>
   </item>
   <item>
     <title>La regla 50/30/20 explicada con un sueldo español</title>
-    <link>https://www.palomapp.es/web/blog/regla-50-30-20/</link>
-    <guid>https://www.palomapp.es/web/blog/regla-50-30-20/</guid>
+    <link>https://www.palomapp.es/blog/regla-50-30-20/</link>
+    <guid>https://www.palomapp.es/blog/regla-50-30-20/</guid>
     <pubDate>Fri, 27 Nov 2026 08:00:00 GMT</pubDate>
     <category>Ahorro y presupuesto</category>
     <description>La regla 50/30/20 propone repartir lo que ingresas cada mes en tres partes: un 50 % para necesidades (alquiler, facturas, comida, transporte), un 30 % para deseos (ocio, ropa, caprichos) y un 20 % para ahorrar o pagar deudas. Con un sueldo neto de 1.600 €, serían 800 €, 480 € y 320 €. Es un punto de partida, no una norma: si el alquiler se come más de la mitad, se ajustan los porcentajes.</description>
   </item>
   <item>
     <title>Apuntar los gastos automáticamente con los avisos del banco</title>
-    <link>https://www.palomapp.es/web/blog/apuntar-gastos-automaticamente/</link>
-    <guid>https://www.palomapp.es/web/blog/apuntar-gastos-automaticamente/</guid>
+    <link>https://www.palomapp.es/blog/apuntar-gastos-automaticamente/</link>
+    <guid>https://www.palomapp.es/blog/apuntar-gastos-automaticamente/</guid>
     <pubDate>Thu, 26 Nov 2026 08:00:00 GMT</pubDate>
     <category>Que se apunte solo</category>
     <description>Puedes apuntar tus gastos automáticamente sin conectar ninguna app a tu banco: en Android, PalomApp lee en tu móvil los avisos de las apps de banco que elijas y convierte cada pago en un movimiento. En iPhone se hace con la app Atajos: los pagos con Apple Pay en iOS 26 y también los avisos del banco desde iOS 27. El texto del aviso no sale de tu móvil: solo se guarda el movimiento.</description>
   </item>
   <item>
     <title>Gastos de un piso compartido: cómo llevarlos sin discutir</title>
-    <link>https://www.palomapp.es/web/blog/gastos-piso-compartido/</link>
-    <guid>https://www.palomapp.es/web/blog/gastos-piso-compartido/</guid>
+    <link>https://www.palomapp.es/blog/gastos-piso-compartido/</link>
+    <guid>https://www.palomapp.es/blog/gastos-piso-compartido/</guid>
     <pubDate>Wed, 25 Nov 2026 08:00:00 GMT</pubDate>
     <category>Pareja y casa</category>
     <description>En un piso compartido conviene separar tres tipos de gasto: los fijos (alquiler, internet), los variables (luz, agua, gas) y la compra común. Los fijos se suelen repartir según el tamaño de la habitación o a partes iguales; las facturas a partes iguales entre quienes viven ese mes; y la compra solo entre quienes la usan. Apuntadlo todo en un mismo sitio y saldad una vez al mes.</description>

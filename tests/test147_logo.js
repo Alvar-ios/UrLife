@@ -5,7 +5,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 const RAIZ = path.join(__dirname, '..');
 (async () => {
   ['marca/icono.svg', 'marca/icono-32.png', 'marca/icono-180.png'].forEach((f) => ok(fs.existsSync(path.join(RAIZ, f)), 'existe ' + f));
-  ['index.html', 'privacidad.html', 'borrar-cuenta.html'].forEach((f) => { const s = fs.readFileSync(path.join(RAIZ, f), 'utf8');
+  ['app.html', 'privacidad.html', 'borrar-cuenta.html'].forEach((f) => { const s = fs.readFileSync(path.join(RAIZ, f), 'utf8');
     ok(s.includes('rel="icon" href="marca/icono.svg"') && s.includes('rel="apple-touch-icon" href="marca/icono-180.png"'), f + ' lleva el icono en la pestaña'); });
   ok(/cpSync\(path\.join\(raiz, 'marca'\)/.test(fs.readFileSync(path.join(RAIZ, 'movil/scripts/copiar-web.js'), 'utf8')), 'la app de Android se lleva la carpeta marca');
   // menú lateral (en pantalla ancha) y bienvenida nueva

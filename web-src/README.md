@@ -1,11 +1,11 @@
-# La web de PalomApp (fuentes en `web-src/`, publicada en `web/` = palomapp.es/web/)
+# La web de PalomApp (fuentes en `web-src/`, publicada en `web/`, que Vercel sirve en la RAÍZ de palomapp.es desde el 10/12; docs/65)
 
 La web que presenta la app (plan completo en `docs/56-web-corporativa.md`). HTML, CSS y JS a mano, sin frameworks ni dependencias. **No toca la app.**
 
 ## Montarla y verla
 
 ```
-node web-src/construir.js                    # monta la web en web/ (SÚBELA también: Vercel la sirve tal cual en /web/)
+node web-src/construir.js                    # monta la web en web/ (SÚBELA también: Vercel la sirve en la raíz con un rewrite a /web/)
 node web-src/construir.js --salida=/tmp/w --base=/   # en otra carpeta, para verla en la raíz de un servidor local
 node web-src/herramientas/capturas.js        # capturas a 360, 390, 1280 y 1440 px, claro y oscuro, en /tmp/web-capt, y avisos de cosas que se salen
 node web-src/herramientas/capturas.js --og   # rehace la tarjeta para compartir (web-src/img/og.png) desde web-src/img/og.html

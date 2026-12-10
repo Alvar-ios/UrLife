@@ -9,7 +9,7 @@ fs.cpSync(path.join(raiz, 'logos'), path.join(www, 'logos'), { recursive: true }
 fs.cpSync(path.join(raiz, 'marca'), path.join(www, 'marca'), { recursive: true }); // 11/11: logo de PalomApp (pestaña, entrada, bienvenida)
 fs.cpSync(path.join(raiz, 'fonts'), path.join(www, 'fonts'), { recursive: true }); // 11/11: letras dentro de la app
 fs.copyFileSync(require.resolve('@supabase/supabase-js/dist/umd/supabase.js'), path.join(www, 'vendor', 'supabase.js'));
-let html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
+let html = fs.readFileSync(path.join(raiz, 'app.html'), 'utf8');
 html = html.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"><\/script>/, '<script src="vendor/supabase.js"></script>');
 if (!/vendor\/supabase\.js/.test(html)) throw new Error('No encuentro la línea de Supabase en index.html');
 // el puente con Android (atrás, barra de estado, huella) va antes que app.js

@@ -3438,7 +3438,7 @@ function renderMetasInicio() {
    GRUPOS PARA COMPARTIR (Bloque 8.1): crear, invitar por WhatsApp, unirse, salir
    Las reglas de la base de datos deciden qué ve cada uno; aquí solo se muestra.
    ============================================================ */
-const APP_URL = 'https://www.palomapp.es/';
+const APP_URL = 'https://www.palomapp.es/app';
 function gruposDisponible() { return !!(S.db && S.db.grupos && S.db.rpc); }
 function miUid() { return (S.user && S.user.id) || (S.db && S.db.uid && S.db.uid()) || null; }
 function nombreSugerido() {
@@ -17396,7 +17396,7 @@ const H = {
     lsSet('huella', on ? '0' : '1'); { const fid = N.ios; toast(on ? (fid ? 'Ya no se pedirá Face ID' : 'Ya no se pedirá la huella') : (fid ? 'Se pedirá Face ID al abrir' : 'Se pedirá la huella al abrir')); } render();
   },
   desbloquear: () => { if (window.__nativo && window.__nativo.desbloquear) window.__nativo.desbloquear(); }, // 13/11: sin quitar el bloqueo antes (lo quita la huella)
-  abrirPrivacidad: () => abrirExterno(APP_URL + 'privacidad.html' + (window.I18N && I18N.lang !== 'es' ? '?lang=' + I18N.lang : '')),
+  abrirPrivacidad: () => abrirExterno('https://www.palomapp.es/privacidad.html' + (window.I18N && I18N.lang !== 'es' ? '?lang=' + I18N.lang : '')),
   borrarCuentaAbrir: () => { FORM = { kind: 'borrarCuenta' }; openSheet(borrarCuentaHtml()); },
   borrarCuentaOk: () => borrarCuentaOk(),
   nuevaContrasenaOk: async () => {

@@ -4,11 +4,11 @@ module.exports = {
   nombre: 'PalomApp',
   lema: 'Tu dinero y el que compartes',
   dominio: 'https://www.palomapp.es', // donde vive la app (raíz)
-  url: 'https://www.palomapp.es/web', // dirección buena de la web (sin barra al final): la web vive en /web/
+  url: 'https://www.palomapp.es', // dirección buena de la web (sin barra al final): desde el 10/12 la web vive en la raíz (docs/65)
   idioma: 'es',
 
-  // Dónde está la app: en la raíz, como siempre (decisión del dueño, 29/11).
-  appUrl: 'https://www.palomapp.es/',
+  // Dónde está la app: en /app (la web ocupa la raíz desde el 10/12, docs/65).
+  appUrl: 'https://www.palomapp.es/app',
 
   // Tiendas. estado: 'pronto' (sale «Muy pronto», sin enlace) o 'abierta' (sale el enlace).
   tiendas: {
