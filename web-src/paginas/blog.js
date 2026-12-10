@@ -112,12 +112,30 @@ const categorias = CATEGORIAS.filter((c) => ARTS.some((a) => a.categoria === c))
   };
 });
 
+// Vídeo de redes que acompaña a cada artículo: el que diga «video:» arriba del artículo o el de su categoría.
+const TEMA_CAT = { 'Pareja y casa': 'pareja', 'Amigos y viajes': 'amigos', 'Ahorro y presupuesto': 'presupuesto', 'Que se apunte solo': 'apuntar', 'Guías de PalomApp': 'apuntar' };
+const V = require('../videos.js');
+const temaVideo = (a) => (a.video === 'no' ? null : a.video || TEMA_CAT[a.categoria]);
+// El vídeo va antes del segundo apartado (a mitad de lectura); si no hay, al final.
+const conVideo = (html, a) => {
+  const b = temaVideo(a) ? V.bloque(temaVideo(a)) : '';
+  if (!b) return html;
+  const i = html.indexOf('<h2', html.indexOf('<h2') + 1);
+  return i < 0 ? html + b : html.slice(0, i) + b + html.slice(i);
+};
+// Calculadora del artículo («calculadora: /herramientas/…/» arriba): una ficha justo después de la respuesta corta.
+const fichaCalc = (a) => {
+  if (!a.calculadora || EN) return '';
+  const c = require('./calculadoras.js').CATALOGO.reduce((x, g) => x.concat(g.items), []).find((x) => x.r === a.calculadora);
+  return c ? `<a class="calc-ficha art-calc" href="${u(c.r)}">${ic(c.ic)}<span><b>Calculadora: ${c.t}</b><small>${c.d}</small></span>${ic('chevR')}</a>` : '';
+};
+
 const articulos = ARTS.map((a) => {
   const mig = [['Inicio', '/'], ['Blog', '/blog/'], [catTxt(a.categoria), '/blog/' + a.cat + '/'], [a.titulo, a.ruta]];
   const relacionados = ARTS.filter((x) => x !== a).sort((x, y) => (y.categoria === a.categoria) - (x.categoria === a.categoria)).slice(0, 3);
   return {
     ruta: a.ruta, titulo: a.titulo, descripcion: a.descripcion, clase: 'p-fn', tipoOg: 'article',
-    schema: [MIGAS(mig), { '@type': 'Article', headline: a.titulo, description: a.descripcion, datePublished: a.fecha, dateModified: a.fecha, inLanguage: T('es-ES', 'en'), mainEntityOfPage: S.url + a.ruta, author: { '@type': 'Organization', name: 'PalomApp Studios' }, publisher: { '@type': 'Organization', name: 'PalomApp Studios', logo: { '@type': 'ImageObject', url: S.url + '/assets/icono-512.png' } }, image: S.url + '/assets/og.png' }],
+    schema: [MIGAS(mig), { '@type': 'Article', headline: a.titulo, description: a.descripcion, datePublished: a.fecha, dateModified: a.actualizado || a.fecha, inLanguage: T('es-ES', 'en'), mainEntityOfPage: S.url + a.ruta, author: { '@type': 'Organization', name: 'PalomApp Studios' }, publisher: { '@type': 'Organization', name: 'PalomApp Studios', logo: { '@type': 'ImageObject', url: S.url + '/assets/icono-512.png' } }, image: S.url + '/assets/og.png' }].concat(temaVideo(a) ? V.schemaDe(temaVideo(a)) : []),
     cuerpo: () => {
       const md = markdown(a.cuerpoMd);
       return `<div class="env pag art">
@@ -130,7 +148,8 @@ const articulos = ARTS.map((a) => {
   <div class="art-in">
     <article class="prosa art-cuerpo">
       <aside class="art-resp" aria-label="Respuesta corta"><p class="art-resp-t">${ic('bulb')}En corto</p><p>${esc(a.respuesta)}</p></aside>
-      ${propio(md.html)}
+      ${fichaCalc(a)}
+      ${EN ? propio(md.html) : conVideo(md.html, a)}
     </article>
     ${md.indice.length > 2 ? `<nav class="art-indice" aria-label="En este artículo"><p>En este artículo</p><ol>${propio(md.indice.map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join(''))}</ol></nav>` : ''}
   </div>

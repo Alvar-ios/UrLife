@@ -11,7 +11,7 @@ function construir(opc) {
   const WEB = __dirname, RAIZ = path.join(WEB, '..');
   const SALIDA = path.resolve(opc.salida || arg('salida', path.join(RAIZ, 'web')));
   const BASE = (opc.base || arg('base', '/web/')).replace(/\/?$/, '/');
-  const SOLO_ES = (r) => r.startsWith('/legal/') || r === '/accesibilidad/' || r === '/novedades/' || r === '/privacidad/' || r === '/borrar-cuenta/' || r === '/soporte/' || r === '/herramientas/gasolina/';
+  const SOLO_ES = (r) => r.startsWith('/legal/') || r === '/accesibilidad/' || r === '/novedades/' || r === '/privacidad/' || r === '/borrar-cuenta/' || r === '/soporte/' || r === '/herramientas/gasolina/' || r === '/herramientas/' || r === '/herramientas/loteria-compartida/';
 
   // Se recargan las piezas cada vez (así una prueba puede montar con otra base, y cada idioma tiene las suyas).
   function cargar(lang) {
@@ -65,6 +65,8 @@ function construir(opc) {
   copiar(path.join(RAIZ, 'marca', 'icono-512.png'), 'assets/icono-512.png');
   copiar(path.join(WEB, 'img', 'og.png'), 'assets/og.png');
   copiar(path.join(WEB, 'img', 'qr-descargar.svg'), 'assets/qr-descargar.svg');
+  // Vídeos de nuestras redes (web-src/videos/): se sirven desde la propia web, sin reproductores de fuera.
+  for (const f of fs.readdirSync(path.join(WEB, 'videos')).filter((x) => /\.(mp4|jpg)$/.test(x))) copiar(path.join(WEB, 'videos', f), 'assets/videos/' + f);
 
   // Para buscadores e IAs.
   const indexables = paginas.filter((p) => !p.noindex);

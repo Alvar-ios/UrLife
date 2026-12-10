@@ -17,7 +17,7 @@ module.exports = {
   },
 
   // Redes: vacías = no salen. El usuario es Palomapp_es en las dos (decisión del dueño, 29/11).
-  redes: { instagram: 'https://www.instagram.com/Palomapp_es/', tiktok: 'https://www.tiktok.com/@Palomapp_es' },
+  redes: { instagram: 'https://www.instagram.com/Palomapp_es/', tiktok: 'https://www.tiktok.com/@Palomapp_es', youtube: 'https://www.youtube.com/channel/UCIrujuhOOWqDdCo9GI3Nizw' },
 
   // Contacto público (el mismo de «Escríbenos» en la app).
   correo: 'cortex.studio.mkt@gmail.com',

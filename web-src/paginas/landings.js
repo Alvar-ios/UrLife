@@ -8,10 +8,13 @@ const V = require('../vis.js');
 
 const FECHA_COMP = '29 de noviembre de 2026';
 
+// Vídeo de redes de cada landing (docs/64): el del tema que le toca.
+const VIDEO_LAND = { '/gastos-en-pareja/': 'pareja', '/piso-compartido/': 'casa', '/viajes/': 'viajes', '/dividir-gastos/': 'dividir', '/apuntar-gastos-automaticamente/': 'apuntar' };
+const VID = require('../videos.js');
 function landing(L) {
   return {
     ruta: L.ruta, titulo: L.titulo, descripcion: L.desc, clase: 'p-fn p-land',
-    schema: [faqLd(L.faq)],
+    schema: [faqLd(L.faq)].concat(VIDEO_LAND[L.ruta] ? VID.schemaDe(VIDEO_LAND[L.ruta]) : []),
     cuerpo: () => `<div class="env pag fn land">
   <section class="fn-hero land-hero">
     <div class="fn-hero-txt">
@@ -33,6 +36,7 @@ function landing(L) {
     </article>`).join('')}
   </section>
 
+  ${VIDEO_LAND[L.ruta] ? VID.bloque(VIDEO_LAND[L.ruta]) : ''}
   ${faqHtml(L.faq)}
   ${bandaDescarga(L.cta || 'Empieza hoy', 'Gratis, sin anuncios y sin entrar en tu banco. En Android, en iPhone o en el navegador.')}
   ${otrasLandings(L.ruta)}

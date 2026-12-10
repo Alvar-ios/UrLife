@@ -318,4 +318,112 @@
     $$('[data-vuelta]', cg).forEach(function (b) { b.addEventListener('click', function () { gVuelta = +b.getAttribute('data-vuelta'); $$('[data-vuelta]', cg).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); calcG(); }); });
     ponerPrecio(); cargarHoy();
   }
+  // ---- Calculadora «Lotería compartida»: todo en el navegador; los números solo viajan en el enlace que compartes ----
+  var cl = $('[data-loteria]');
+  if (cl) {
+    var PREM = JSON.parse(cl.getAttribute('data-premios'));
+    var lSel = $('[data-premio]', cl), lOtro = $('[data-otro]', cl), lOtroImp = $('[data-otro-imp]', cl), lDec = $('[data-dec]', cl), lPers = $('[data-pers]', cl);
+    var lIg = $('[data-iguales]', cl), lDis = $('[data-distinto]', cl), lFilas = $('[data-filas]', cl), lSuma = $('[data-suma]', cl);
+    var lTit = $('[data-res-tit]', cl), lRes = $('[data-res]', cl), lDet = $('[data-detalle]', cl), lRep = $('[data-reparto]', cl), lWa = $('[data-wa]', cl);
+    var st = { s: 'navidad', p: 'gordo', o: 1000, d: 1, m: 'i', n: 4, g: [['Tú', 10], ['Ana', 5], ['Luis', 5]] };
+    var miles = function (n) { return n.toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' €'; };
+    // Cifras redondas sin «,00» (los premios grandes no caben con céntimos en un móvil pequeño).
+    var eurL = function (n) { return Math.round(n * 100) % 100 ? eur(n) : miles(n); };
+    // Igual que calc-cuentas.js (la prueba 277 lo comprueba): céntimos sueltos a los restos más grandes.
+    var repartir = function (cent, pesos) {
+      var tot = pesos.reduce(function (a, b) { return a + b; }, 0);
+      if (!(tot > 0)) return pesos.map(function () { return 0; });
+      var ex = pesos.map(function (p) { return cent * p / tot; }), base = ex.map(Math.floor);
+      var sobra = cent - base.reduce(function (a, b) { return a + b; }, 0);
+      ex.map(function (x, i) { return [x - base[i], i]; }).sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; }).forEach(function (r) { if (sobra > 0) { base[r[1]]++; sobra--; } });
+      return base;
+    };
+    var premioDe = function () { var f = PREM[st.s].filter(function (x) { return x[0] === st.p; })[0] || PREM[st.s][0]; return f[0] === 'otro' ? st.o : f[2]; };
+    var nombreDe = function () { var f = PREM[st.s].filter(function (x) { return x[0] === st.p; })[0] || PREM[st.s][0]; return f[0] === 'otro' ? 'un premio' : (f[0] === 'gordo' ? 'el Gordo' : f[1].charAt(0).toLowerCase() + f[1].slice(1)); };
+    var opciones = function () {
+      lSel.innerHTML = PREM[st.s].map(function (x) { return '<option value="' + x[0] + '">' + x[1] + (x[2] ? ' · ' + miles(x[2]) : '') + '</option>'; }).join('');
+      if (!PREM[st.s].some(function (x) { return x[0] === st.p; })) st.p = PREM[st.s][0][0];
+      lSel.value = st.p;
+    };
+    var limpiar = function (t) { return String(t).replace(/[<>&"]/g, '').slice(0, 20); };
+    var pintarFilas = function () {
+      lFilas.innerHTML = st.g.map(function (f, i) {
+        return '<li class="calc-persona"><input type="text" maxlength="20" autocomplete="off" value="' + limpiar(f[0]) + '" placeholder="Nombre" aria-label="Nombre de la persona ' + (i + 1) + '" data-nom="' + i + '">' +
+          '<span class="calc-num"><input type="text" inputmode="decimal" autocomplete="off" value="' + String(f[1]).replace('.', ',') + '" aria-label="Lo que puso la persona ' + (i + 1) + '" data-eur="' + i + '"><b>€</b></span>' +
+          (st.g.length > 2 ? '<button type="button" class="calc-quitar" data-quitar="' + i + '" aria-label="Quitar a la persona ' + (i + 1) + '">×</button>' : '') + '</li>';
+      }).join('');
+    };
+    var enlace = function () {
+      var q = 's=' + st.s + '&p=' + st.p + (st.p === 'otro' ? '&o=' + st.o : '') + '&d=' + st.d + '&m=' + st.m + (st.m === 'i' ? '&n=' + st.n : '&g=' + encodeURIComponent(st.g.map(function (f) { return limpiar(f[0]).replace(/[:,]/g, ' ') + ':' + f[1]; }).join(',')));
+      return location.origin + location.pathname + '?' + q;
+    };
+    var calcL = function () {
+      var premio = premioDe(), cP = Math.round(premio * 100);
+      var hacDec = Math.round(Math.max(0, premio - 40000) * 0.2 * 100);
+      var bruto = cP * st.d, hac = hacDec * st.d, neto = bruto - hac;
+      var pesos = st.m === 'i' ? Array.apply(null, Array(st.n)).map(function () { return 1; }) : st.g.map(function (f) { return f[1] > 0 ? f[1] : 0; });
+      var cada = repartir(neto, pesos), totPuesto = pesos.reduce(function (a, b) { return a + b; }, 0);
+      lDec.textContent = st.d; lPers.textContent = st.n;
+      lOtro.hidden = st.p !== 'otro';
+      lIg.hidden = st.m !== 'i'; lDis.hidden = st.m === 'i';
+      var ok = premio > 0 && totPuesto > 0;
+      var det = (st.d > 1 ? st.d + ' décimos · ' : '') + 'Premio ' + miles(bruto / 100) + ' · ' + (hac ? 'Hacienda ' + miles(hac / 100) + ' · Os quedan ' + miles(neto / 100) : 'Sin impuestos: no pasa de 40.000 € por décimo');
+      lDet.textContent = ok ? det : 'Escribe el premio y lo que puso cada uno';
+      if (st.m === 'i') {
+        var min = Math.min.apply(null, cada), mas = cada.filter(function (c) { return c > min; }).length;
+        lTit.textContent = st.n === 1 ? 'Te tocan' : 'A cada uno le tocan';
+        lRes.textContent = ok ? eurL(min / 100) : '— €';
+        if (ok && mas) lDet.textContent += ' · ' + mas + (mas === 1 ? ' persona cobra' : ' personas cobran') + ' 1 céntimo más';
+        lRep.hidden = true;
+      } else {
+        lTit.textContent = 'En total os quedan';
+        lRes.textContent = ok ? eurL(neto / 100) : '— €';
+        lRep.hidden = !ok;
+        lRep.innerHTML = ok ? st.g.map(function (f, i) { return '<li><span><b>' + (limpiar(f[0]) || 'Persona ' + (i + 1)) + '</b><small>puso ' + miles(pesos[i]) + ' · ' + (Math.round(pesos[i] / totPuesto * 1000) / 10).toLocaleString('es-ES') + ' %</small></span><b>' + eurL(cada[i] / 100) + '</b></li>'; }).join('') : '';
+        lSuma.textContent = totPuesto ? 'Entre todos pusisteis ' + miles(totPuesto) + '.' : '';
+      }
+      lWa.hidden = !ok;
+      var txt = '¡Nos ha tocado ' + nombreDe() + '! (' + miles(premio) + ' al décimo' + (st.d > 1 ? ', ' + st.d + ' décimos' : '') + '). ' + (hac ? 'Quitando lo de Hacienda nos quedan ' + miles(neto / 100) : 'Son ' + miles(neto / 100) + ' sin impuestos') +
+        (st.m === 'i' ? (st.n > 1 ? ': ' + eurL(Math.min.apply(null, cada) / 100) + ' para cada uno.' : '.') : ':\n' + st.g.map(function (f, i) { return '· ' + (limpiar(f[0]) || 'Persona ' + (i + 1)) + ': ' + eurL(cada[i] / 100); }).join('\n')) +
+        '\nCuentas hechas en PalomApp: ' + enlace();
+      lWa.href = 'https://wa.me/?text=' + encodeURIComponent(txt);
+      try { history.replaceState(null, '', enlace().replace(location.origin, '')); } catch (e) { /* sin historial: no pasa nada */ }
+    };
+    // Lo que venga en el enlace compartido.
+    (function () {
+      var q = {}; location.search.slice(1).split('&').forEach(function (x) { var k = x.split('='); if (k[0]) q[k[0]] = decodeURIComponent((k[1] || '').replace(/\+/g, ' ')); });
+      if (PREM[q.s]) st.s = q.s;
+      if (q.p) st.p = q.p;
+      var n;
+      if ((n = parseNum(q.o)) > 0) st.o = Math.min(n, 1e8);
+      if ((n = parseInt(q.d, 10)) >= 1) st.d = Math.min(n, 50);
+      if (q.m === 'd' || q.m === 'i') st.m = q.m;
+      if ((n = parseInt(q.n, 10)) >= 1) st.n = Math.min(n, 50);
+      if (q.g) { var g = q.g.split(',').map(function (x) { var k = x.split(':'); return [limpiar(k[0]), Math.max(0, parseNum(k[1]) || 0)]; }).filter(function (f) { return f[0] || f[1]; }).slice(0, 30); if (g.length >= 1) st.g = g; }
+    })();
+    opciones(); pintarFilas();
+    lOtroImp.value = miles(st.o).replace(' €', '');
+    $$('[data-sorteo]', cl).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-sorteo') === st.s)); });
+    $$('[data-modo]', cl).forEach(function (b) { b.setAttribute('aria-pressed', String((b.getAttribute('data-modo') === 'iguales') === (st.m === 'i'))); });
+    $$('[data-sorteo]', cl).forEach(function (b) { b.addEventListener('click', function () { st.s = b.getAttribute('data-sorteo'); $$('[data-sorteo]', cl).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); opciones(); calcL(); }); });
+    $$('[data-modo]', cl).forEach(function (b) { b.addEventListener('click', function () { st.m = b.getAttribute('data-modo') === 'iguales' ? 'i' : 'd'; $$('[data-modo]', cl).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); calcL(); }); });
+    lSel.addEventListener('change', function () { st.p = lSel.value; calcL(); if (st.p === 'otro') lOtroImp.focus(); });
+    lOtroImp.addEventListener('input', function () { var n = parseNum(lOtroImp.value); st.o = isFinite(n) && n > 0 ? Math.min(n, 1e8) : 0; calcL(); });
+    $('[data-dec-mas]', cl).addEventListener('click', function () { if (st.d < 50) { st.d++; calcL(); } });
+    $('[data-dec-menos]', cl).addEventListener('click', function () { if (st.d > 1) { st.d--; calcL(); } });
+    $('[data-mas]', cl).addEventListener('click', function () { if (st.n < 50) { st.n++; calcL(); } });
+    $('[data-menos]', cl).addEventListener('click', function () { if (st.n > 1) { st.n--; calcL(); } });
+    $('[data-anadir]', cl).addEventListener('click', function () { if (st.g.length < 30) { st.g.push(['', 5]); pintarFilas(); calcL(); var u = $$('[data-nom]', lFilas).pop(); if (u) u.focus(); } });
+    lFilas.addEventListener('input', function (e) {
+      var t = e.target, i;
+      if (t.hasAttribute('data-nom')) { i = +t.getAttribute('data-nom'); st.g[i][0] = limpiar(t.value); }
+      else if (t.hasAttribute('data-eur')) { i = +t.getAttribute('data-eur'); var n = parseNum(t.value); st.g[i][1] = isFinite(n) && n > 0 ? Math.min(n, 1e6) : 0; }
+      calcL();
+    });
+    lFilas.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-quitar]') : null;
+      if (!b) return; st.g.splice(+b.getAttribute('data-quitar'), 1); pintarFilas(); calcL();
+    });
+    calcL();
+  }
 })();

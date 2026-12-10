@@ -182,6 +182,8 @@ const cuerpo = `
   </div>
 </section>
 
+${require('../videos.js').cuadricula()}
+
 <section class="sec blog-prox" aria-labelledby="t-blog">
   <div class="env">
     <header class="sec-cab rev"><p class="eti">Blog</p><h2 id="t-blog">Ideas para tu dinero</h2></header>

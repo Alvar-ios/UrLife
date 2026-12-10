@@ -4,7 +4,7 @@
 // si no, sale un precio orientativo y se puede escribir el propio. La dirección y la clave pública de Supabase se leen en el navegador de
 // /config.js (el mismo que usa la app): aquí no se escribe ninguna clave.
 const fs = require('fs'), path = require('path');
-const { ic, u, esc, migas, MIGAS } = require('../plantilla.js');
+const { ic, u, esc, migas, MIGAS, idioma } = require('../plantilla.js');
 const { faqHtml, faqLd, bandaDescarga } = require('./funciones.js');
 
 const FAQ = [
@@ -12,6 +12,7 @@ const FAQ = [
   ['¿Se guarda lo que escribo?', 'No. La cuenta se hace en tu navegador: no se guarda ni se envía a ningún sitio.'],
   ['¿Y si cada uno ha pedido cosas distintas?', 'Para repartir por artículos o llevar la cuenta entre varios gastos, usa Juntos en la app: haces una foto al ticket y cada uno marca lo suyo.'],
 ];
+const HUB = () => (idioma() === 'en' ? [] : [['Calculadoras', '/herramientas/']]);
 const mig = [['Inicio', '/'], ['Herramientas', '/herramientas/dividir-cuenta/'], ['Dividir una cuenta', '/herramientas/dividir-cuenta/']];
 
 // Provincias y combustibles: los mismos de la calculadora de la app (app.js), para que salgan los mismos números.
@@ -34,9 +35,9 @@ const FAQ_G = [
 const dividir = {
   ruta: '/herramientas/dividir-cuenta/', titulo: 'Dividir una cuenta entre amigos: calculadora gratis', clase: 'p-fn',
   descripcion: 'Calcula al momento cuánto paga cada uno de una cuenta de restaurante, con propina y sin descuadres de céntimos. Gratis y sin registrarte.',
-  schema: [MIGAS(mig.slice(0, 1).concat([mig[2]])), faqLd(FAQ), { '@type': 'WebApplication', name: 'Dividir una cuenta', applicationCategory: 'FinanceApplication', operatingSystem: 'Cualquiera con navegador', offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } }],
+  schema: [MIGAS(mig.slice(0, 1).concat(HUB(), [mig[2]])), faqLd(FAQ), { '@type': 'WebApplication', name: 'Dividir una cuenta', applicationCategory: 'FinanceApplication', operatingSystem: 'Cualquiera con navegador', offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } }],
   cuerpo: () => `<div class="env pag">
-  ${migas([mig[0], mig[2]])}
+  ${migas([mig[0]].concat(HUB(), [mig[2]]))}
   <header class="pag-cab"><p class="eti entra">${ic('receipt')}Herramienta gratis</p><h1 class="entra" style="--d:1">Dividir una cuenta</h1><p class="pag-sub entra" style="--d:2">Escribe el total y cuántos sois. Al céntimo, con propina si queréis, y sin registrarte.</p></header>
   <section class="calc entra" style="--d:3" data-dividir aria-label="Calculadora">
     <div class="calc-campos">
@@ -64,9 +65,9 @@ const dividir = {
 const gasolina = {
   ruta: '/herramientas/gasolina/', titulo: 'Gasolina de un viaje: calculadora de lo que cuesta', clase: 'p-fn',
   descripcion: 'Calcula cuánto cuesta la gasolina o el diésel de un viaje en coche, con tu consumo y el precio del litro, y cuánto toca a cada uno. Gratis y sin registrarte.',
-  schema: [MIGAS([['Inicio', '/'], ['Gasolina de un viaje', '/herramientas/gasolina/']]), faqLd(FAQ_G), { '@type': 'WebApplication', name: 'Gasolina de un viaje', applicationCategory: 'FinanceApplication', operatingSystem: 'Cualquiera con navegador', offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } }],
+  schema: [MIGAS([['Inicio', '/']].concat(HUB(), [['Gasolina de un viaje', '/herramientas/gasolina/']])), faqLd(FAQ_G), { '@type': 'WebApplication', name: 'Gasolina de un viaje', applicationCategory: 'FinanceApplication', operatingSystem: 'Cualquiera con navegador', offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } }],
   cuerpo: () => `<div class="env pag">
-  ${migas([['Inicio', '/'], ['Gasolina de un viaje', '/herramientas/gasolina/']])}
+  ${migas([['Inicio', '/']].concat(HUB(), [['Gasolina de un viaje', '/herramientas/gasolina/']]))}
   <header class="pag-cab"><p class="eti entra">${ic('car')}Herramienta gratis</p><h1 class="entra" style="--d:1">Gasolina de un viaje</h1><p class="pag-sub entra" style="--d:2">Pon los kilómetros y el consumo de tu coche. Te decimos cuánto cuesta el combustible y cuánto toca a cada uno.</p></header>
   <section class="calc entra" style="--d:3" data-gasolina data-combustibles="${esc(JSON.stringify(COMBUSTIBLES))}" aria-label="Calculadora">
     <div class="calc-campos">
@@ -100,4 +101,4 @@ const gasolina = {
 </div>`,
 };
 
-module.exports = [dividir, gasolina];
+module.exports = [dividir, gasolina].concat(require('./calculadoras.js'));

@@ -26,7 +26,7 @@ const ponerBase = (b) => { BASE = b; RAIZ = b.replace(/en\/$/, ''); };
 const ponerIdioma = (l) => { LANG = l; };
 const idioma = () => LANG;
 // Páginas que solo existen en español: en inglés se enlazan tal cual (con «(Spanish)» en el texto).
-const soloEs = (r) => S.paginasDeLaApp.includes(r) || r.startsWith('/legal/') || r === '/accesibilidad/' || r === '/novedades/' || r === '/privacidad/' || r === '/borrar-cuenta/' || r === '/soporte/' || r === '/herramientas/gasolina/';
+const soloEs = (r) => S.paginasDeLaApp.includes(r) || r.startsWith('/legal/') || r === '/accesibilidad/' || r === '/novedades/' || r === '/privacidad/' || r === '/borrar-cuenta/' || r === '/soporte/' || r === '/herramientas/gasolina/' || r === '/herramientas/' || r === '/herramientas/loteria-compartida/';
 // Ruta en inglés de cada página (las que no están aquí se llaman igual, como /blog/…).
 const RUTAS_EN = require('./idiomas/rutas.js');
 const EXTRA_EN = {}; // rutas en inglés que añade el blog al cargarse (artículos y categorías en español → su hermano en inglés)
@@ -144,7 +144,7 @@ function cabecera(ruta) {
 
 function pie(ruta) {
   const col = (t, links) => { links = links.filter(([h]) => hay(h)); return links.length ? `<div class="pie-col"><h2>${t}</h2><ul>${links.map(([h, x]) => `<li><a href="${h.startsWith('mailto:') || /^https?:/.test(h) ? esc(h) : u(h)}">${x}</a></li>`).join('')}</ul></div>` : ''; };
-  const redes = Object.entries(S.redes).filter(([, v]) => v).map(([k, v]) => `<a href="${esc(v)}" rel="noopener me">${k === 'tiktok' ? 'TikTok' : 'Instagram'}</a>`).join('');
+  const redes = Object.entries(S.redes).filter(([, v]) => v).map(([k, v]) => `<a href="${esc(v)}" rel="noopener me">${{ tiktok: 'TikTok', youtube: 'YouTube' }[k] || 'Instagram'}</a>`).join('');
   return `<footer class="pie">
   <div class="env pie-in">
     <div class="pie-marca">
@@ -155,7 +155,7 @@ function pie(ruta) {
     <div class="pie-cols">
       ${col('Producto', FUNCIONES.map((f) => [fnHref(f), f.t]).concat([['/descargar/', 'Descargar'], ['/novedades/', 'Novedades']]))}
       ${col('Para quién', PARA_QUIEN.map((q) => [q.r, q.t]).concat([['/alternativa-splitwise/', 'Alternativa a Splitwise'], ['/alternativa-tricount/', 'Alternativa a Tricount']]))}
-      ${col('Recursos', [['/blog/', 'Blog'], ['/ayuda/', 'Ayuda'], ['/seguridad/', 'Seguridad'], ['/herramientas/dividir-cuenta/', 'Dividir una cuenta'], ['/herramientas/gasolina/', 'Gasolina de un viaje'], ['/#preguntas', 'Preguntas']])}
+      ${col('Recursos', [['/blog/', 'Blog'], ['/ayuda/', 'Ayuda'], ['/seguridad/', 'Seguridad'], ['/herramientas/', 'Calculadoras'], ['/herramientas/dividir-cuenta/', 'Dividir una cuenta'], ['/herramientas/loteria-compartida/', 'Lotería compartida'], ['/#preguntas', 'Preguntas']])}
       ${col('Nosotros', [['/sobre-nosotros/', 'Sobre nosotros'], ['/soporte/', 'Soporte'], ['mailto:' + S.correo, 'Escríbenos']])}
       ${col('Legal', [['/privacidad/', 'Privacidad'], ['/legal/terminos/', 'Términos'], ['/legal/cookies/', 'Cookies'], ['/legal/aviso-legal/', 'Aviso legal'], ['/accesibilidad/', 'Accesibilidad'], ['/borrar-cuenta/', 'Borrar mi cuenta']])}
     </div>
@@ -171,7 +171,7 @@ function pie(ruta) {
 </footer>`;
 }
 
-const ORG = () => ({ '@type': 'Organization', '@id': S.url + '/#org', name: S.nombre, url: S.url + '/', logo: S.url + '/assets/icono-512.png', email: S.correo });
+const ORG = () => ({ '@type': 'Organization', '@id': S.url + '/#org', name: S.nombre, url: S.url + '/', logo: S.url + '/assets/icono-512.png', email: S.correo, sameAs: Object.values(S.redes).filter(Boolean) });
 const SITIO = () => ({ '@type': 'WebSite', '@id': S.url + '/#web', name: S.nombre, url: S.url + '/', inLanguage: LANG, publisher: { '@id': S.url + '/#org' } });
 const APP = () => ({ '@type': 'SoftwareApplication', name: S.nombre, applicationCategory: 'FinanceApplication', operatingSystem: 'Android, iOS, Web', url: S.url + '/', description: 'Apunta tus gastos, repártelos con tu pareja y tus amigos y mira cuánto te queda este mes.', publisher: { '@id': S.url + '/#org' } });
 const MIGAS = (items) => ({ '@type': 'BreadcrumbList', itemListElement: items.map(([n, r], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: S.url + (LANG === 'en' ? '/en' + rutaEn(r) : r) })) });

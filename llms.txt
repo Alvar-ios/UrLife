@@ -30,6 +30,7 @@
 - [Amigos y viajes · Blog](https://www.palomapp.es/web/blog/amigos-y-viajes/): Artículos de amigos y viajes en el blog de PalomApp.
 - [Ahorro y presupuesto · Blog](https://www.palomapp.es/web/blog/ahorro-y-presupuesto/): Artículos de ahorro y presupuesto en el blog de PalomApp.
 - [Que se apunte solo · Blog](https://www.palomapp.es/web/blog/que-se-apunte-solo/): Artículos de que se apunte solo en el blog de PalomApp.
+- [Lotería de Navidad compartida: cuánto toca a cada uno](https://www.palomapp.es/web/blog/loteria-navidad-compartida/): Cómo se reparte un décimo compartido, cuánto retiene Hacienda por décimo (con ejemplos y calculadora) y qué hacer para cobrarlo sin problemas.
 - [Cómo repartir los gastos en pareja: 3 formas y cuál elegir](https://www.palomapp.es/web/blog/repartir-gastos-en-pareja/): A partes iguales, según lo que gana cada uno o con un fondo común. Ventajas, inconvenientes y un ejemplo con números de cada forma.
 - [Dividir los gastos de un viaje con amigos sin perder la cuenta](https://www.palomapp.es/web/blog/dividir-gastos-viaje-amigos/): Antes, durante y después del viaje: cómo apuntar quién paga qué, repartir lo que no es para todos y saldar con los menos pagos posibles.
 - [La regla 50/30/20 explicada con un sueldo español](https://www.palomapp.es/web/blog/regla-50-30-20/): Qué es la regla 50/30/20, cómo se calcula con un sueldo neto de 1.600 € y cuándo conviene adaptarla.
@@ -44,6 +45,8 @@
 - [Alternativa a Tricount: gastos compartidos y también los tuyos](https://www.palomapp.es/web/alternativa-tricount/): PalomApp, la alternativa española a Tricount que no es de un banco: reparte gastos con tu gente y lleva también tus gastos personales, tus metas y tus cuentas.
 - [Dividir una cuenta entre amigos: calculadora gratis](https://www.palomapp.es/web/herramientas/dividir-cuenta/): Calcula al momento cuánto paga cada uno de una cuenta de restaurante, con propina y sin descuadres de céntimos. Gratis y sin registrarte.
 - [Gasolina de un viaje: calculadora de lo que cuesta](https://www.palomapp.es/web/herramientas/gasolina/): Calcula cuánto cuesta la gasolina o el diésel de un viaje en coche, con tu consumo y el precio del litro, y cuánto toca a cada uno. Gratis y sin registrarte.
+- [Calculadoras gratis para tu dinero y el que compartes](https://www.palomapp.es/web/herramientas/): Calculadoras gratis y sin registrarte: dividir una cuenta, la gasolina de un viaje, la lotería compartida y más. Hacen la cuenta en tu navegador y no guardan nada.
+- [Lotería compartida: calculadora del premio y Hacienda](https://www.palomapp.es/web/herramientas/loteria-compartida/): Reparte un premio de la Lotería de Navidad o de El Niño entre los que compartís un décimo, a partes iguales o según lo que puso cada uno, sin lo de Hacienda.
 - [Descargar](https://www.palomapp.es/web/descargar/): Descarga PalomApp para Android o iPhone, o úsala en el navegador. Qué hace cada versión y código QR para el móvil.
 - [Términos de uso](https://www.palomapp.es/web/legal/terminos/): Las condiciones para usar PalomApp: qué es, qué te pedimos, qué no hacemos y cómo terminar.
 - [Cookies](https://www.palomapp.es/web/legal/cookies/): Qué guarda la web de PalomApp en tu navegador: sin cookies de publicidad ni de seguimiento.
