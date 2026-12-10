@@ -30,3 +30,10 @@ Voces de ElevenLabs (v4): Pati = «Lucia – Intimate, Soft & Sweet», Alfredo =
 ## Versión 2 (la buena)
 
 Fuentes: `fuente/historia2.html` (gancho, chat, VS, «No era por el dinero»), `fuente/app2.js` (la app), `fuente/sonido2.py` (música con beat y efectos), `fuente/stage.html` (escenario con golpes y monedas). Voces al 110 % de velocidad.
+
+## Versión 3 (10/12, la actual)
+
+- El choque ya no vuelve al chat: «Siempre tengo que ir detrás de ti» y «Pues llévala tú, si tanto te importa» caen como bocadillos sobre la pantalla partida; golpe con eco largo, la imagen se congela, pierde el color y funde a negro.
+- «No era por el dinero» entra con otra música (cajita de música y pads, sin ritmo) y luego explota en la app.
+- Para unir las cifras: tras «Doce euros», Pati dice «Ni la mitad de aquel súper» (texto: «Ni la mitad de aquel súper de 23,40 €»).
+- 39,5 s. Fuentes: `historia3.html`, `app3.js`, `sonido3.py`.
