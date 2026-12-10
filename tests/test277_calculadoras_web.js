@@ -71,18 +71,28 @@ ok(!d.querySelector('[data-filas] img') && !/<img/.test(d.querySelector('[data-f
 
 // --- Vídeos de redes ---
 const inicio = fs.readFileSync(path.join(salida, 'index.html'), 'utf8');
-ok((inicio.match(/<video /g) || []).length === 5 && /id="redes"/.test(inicio), 'la portada tiene la cuadrícula con los 5 vídeos');
+ok((inicio.match(/data-rv="/g) || []).length === 5 && /id="redes"/.test(inicio), 'la portada tiene la cuadrícula con los 5 vídeos');
 ok(!/instagram\.com\/embed|tiktok\.com\/embed|youtube\.com\/embed|<iframe/.test(inicio), 'sin reproductores de fuera (sin cookies)');
-ok(/preload="none"/.test(inicio) && !/preload="auto"/.test(inicio), 'los vídeos no se descargan hasta que se pulsan');
+ok(!/<video/.test(inicio) && (inicio.match(/loading="lazy"/g) || []).length >= 5, 'los vídeos no se descargan hasta que se pulsan y las portadas se cargan al acercarse');
 for (const v of require(path.join(RAIZ, 'web-src', 'videos.js')).VIDEOS) ok(fs.existsSync(path.join(salida, 'assets/videos', v.id + '.mp4')) && fs.existsSync(path.join(salida, 'assets/videos', v.id + '.jpg')), 'existe el vídeo y su póster: ' + v.id);
 const art = fs.readFileSync(path.join(salida, 'blog/loteria-navidad-compartida/index.html'), 'utf8');
-ok(/<video /.test(art) && /"@type":"VideoObject"/.test(art), 'el artículo de la lotería lleva su vídeo y sus datos para Google');
+ok(/data-rv="/.test(art) && /"@type":"VideoObject"/.test(art), 'el artículo de la lotería lleva su vídeo y sus datos para Google');
 ok(/class="calc-ficha art-calc" href="\/web\/herramientas\/loteria-compartida\/"/.test(art), 'el artículo enlaza la calculadora arriba');
-ok(/<video /.test(html) && /"@type":"VideoObject"/.test(html), 'la calculadora de la lotería lleva vídeo');
+ok(/data-rv="/.test(html) && /"@type":"VideoObject"/.test(html), 'la calculadora de la lotería lleva vídeo');
+// Al pulsar la portada sale el vídeo.
+{ const dw = new JSDOM(inicio.replace(/<script[^>]*src=[^>]*><\/script>/g, ''), { url: 'https://www.palomapp.es/web/', runScripts: 'outside-only', pretendToBeVisual: true });
+  dw.window.matchMedia = () => ({ matches: false, addListener() {}, addEventListener() {} });
+  dw.window.IntersectionObserver = function () { return { observe() {}, unobserve() {}, disconnect() {} }; };
+  dw.window.HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
+  dw.window.HTMLMediaElement.prototype.pause = function () {};
+  dw.window.eval(js);
+  dw.window.document.querySelector('[data-rv]').click();
+  const vv = dw.window.document.querySelector('#redes video');
+  ok(vv && /\/web\/assets\/videos\/.+\.mp4$/.test(vv.getAttribute('src')) && vv.controls, 'al pulsar la portada se pone el vídeo en su sitio'); }
 const pareja = fs.readFileSync(path.join(salida, 'blog/repartir-gastos-en-pareja/index.html'), 'utf8');
 ok(/casi-lo-dejamos\.mp4/.test(pareja), 'un artículo de pareja lleva «Casi lo dejamos»');
 const en = fs.readFileSync(path.join(salida, 'en/index.html'), 'utf8');
-ok(!/<video /.test(en), 'en inglés no salen (los vídeos están en español)');
+ok(!/data-rv=/.test(en), 'en inglés no salen (los vídeos están en español)');
 const hub = fs.readFileSync(path.join(salida, 'herramientas/index.html'), 'utf8');
 ok(/"@type":"ItemList"/.test(hub) && (hub.match(/class="calc-ficha"/g) || []).length === 3, 'la página de calculadoras las reúne con su lista para Google');
 ok(/"sameAs":\["https:\/\/www\.instagram\.com/.test(inicio), 'la organización lleva sus redes (sameAs)');

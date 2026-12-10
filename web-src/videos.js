@@ -25,8 +25,10 @@ const RAIZ_URL = () => S.url;
 function tarjeta(v, u, opc) {
   opc = opc || {};
   const red = REDES().map(([k, n, perfil]) => `<a href="${esc(v.enlaces[k] || perfil)}" rel="noopener" target="_blank" aria-label="${n}: ${esc(v.t)}">${n}</a>`).join('');
+  const seg = +(v.dur.match(/\d+/) || [0])[0];
+  // Fachada ligera: solo la portada (que se carga al acercarse) y un botón; el vídeo se crea al pulsar (web.js).
   return `<figure class="rv${opc.ancho ? ' rv-ancho' : ''}">
-      <div class="rv-vid"><video controls playsinline preload="none" poster="${u(ruta(v, 'jpg'))}" aria-label="${esc(v.t)}"><source src="${u(ruta(v, 'mp4'))}" type="video/mp4"></video></div>
+      <div class="rv-vid"><button type="button" class="rv-play" data-rv="${u(ruta(v, 'mp4'))}" aria-label="Ver el vídeo «${esc(v.t)}»"><img src="${u(ruta(v, 'jpg'))}" alt="" width="540" height="960" loading="lazy" decoding="async"><span class="rv-boton" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></svg></span><span class="rv-dur" aria-hidden="true">0:${String(seg).padStart(2, '0')}</span></button></div>
       <figcaption><b>${esc(v.t)}</b>${opc.desc ? `<span>${esc(v.d)}</span>` : ''}<span class="rv-red">${red}</span></figcaption>
     </figure>`;
 }

@@ -389,4 +389,17 @@ if (!b) return; st.g.splice(+b.getAttribute('data-quitar'), 1); pintarFilas(); c
 });
 calcL();
 }
+d.addEventListener('click', function (e) {
+var b = e.target.closest ? e.target.closest('[data-rv]') : null;
+if (!b) return;
+$$('.rv-vid video').forEach(function (v) { v.pause(); });
+var v = d.createElement('video'), img = $('img', b);
+v.src = b.getAttribute('data-rv'); v.controls = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.autoplay = true;
+if (img) v.poster = img.currentSrc || img.src;
+v.setAttribute('aria-label', (b.getAttribute('aria-label') || '').replace(/^Ver el vídeo /, ''));
+b.parentNode.replaceChild(v, b);
+var p = v.play && v.play(); if (p && p.catch) p.catch(function () { /* el navegador no deja empezar solo: queda el botón de play del vídeo */ });
+v.focus({ preventScroll: true });
+});
+d.addEventListener('play', function (e) { if (e.target.tagName === 'VIDEO') $$('.rv-vid video').forEach(function (v) { if (v !== e.target) v.pause(); }); }, true);
 })();
