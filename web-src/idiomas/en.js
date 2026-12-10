@@ -50,6 +50,8 @@ module.exports = {
   "Entrar en la app": "Open the app",
   "Android: muy pronto en Google Play": "Android: coming soon to Google Play",
   "Muy pronto en": "Coming soon to",
+  "Descárgala en": "Download on",
+  "iPhone: App Store": "iPhone: App Store",
   "iPhone: muy pronto en App Store": "iPhone: coming soon to the App Store",
   "Cerrar el menú": "Close the menu",
   "Tu dinero y el que compartes": "Your money, and the money you share",

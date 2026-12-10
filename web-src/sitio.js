@@ -13,7 +13,7 @@ module.exports = {
   // Tiendas. estado: 'pronto' (sale «Muy pronto», sin enlace) o 'abierta' (sale el enlace).
   tiendas: {
     android: { estado: 'pronto', url: 'https://play.google.com/store/apps/details?id=es.palomapp.finanzas' },
-    ios: { estado: 'pronto', url: '' },
+    ios: { estado: 'abierta', url: 'https://apps.apple.com/app/id6838778511' },
   },
 
   // Redes: vacías = no salen. El usuario es Palomapp_es en las dos (decisión del dueño, 29/11).
