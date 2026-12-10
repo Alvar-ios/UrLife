@@ -1,7 +1,7 @@
 import numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter, lfilter, fftconvolve
-SR = 48000; DUR = 35.6; N = int(SR * DUR); BEAT = 60 / 128
+SR = 48000; DUR = 37.9; N = int(SR * DUR); BEAT = 60 / 128
 rng = np.random.default_rng(22)
 def f(m): return 440 * 2 ** ((m - 69) / 12)
 M = np.zeros(N); S = np.zeros(N)
@@ -109,18 +109,18 @@ musica(0.05, 5.2, 1.0, kickv=.0)            # Manolito y el Gordo
 M[int(5.22 * SR):int(7.38 * SR)] = 0        # se corta con el disco rayado
 musica(7.4, 12.15, 1.25, kickv=.55)          # ¡EL GORDO de Navidad! a lo grande
 put(M, acorde([60, 64, 67, 72], 2.2, .05), 7.4)
-musica(12.15, 27.9, .7, mel=False, kickv=.35)  # la calculadora: más suave, sin melodía
-for k, t in enumerate(np.arange(12.15 + 8 * BEAT, 27.9 - .1, 16 * BEAT)): put(M, acorde([64, 67, 72], 1.2, .02), t)
+musica(12.15, 30.2, .7, mel=False, kickv=.35)  # la calculadora: más suave, sin melodía
+for k, t in enumerate(np.arange(12.15 + 8 * BEAT, 30.2 - .1, 16 * BEAT)): put(M, acorde([64, 67, 72], 1.2, .02), t)
 M[int(18.75 * SR):int(19.9 * SR)] *= .25    # baja con el trombón
 # remate en la llamada final
-put(M, acorde([60, 64, 67, 72, 76], 2.6, .055), 27.95)
-for i, m in enumerate([72, 76, 79, 84]): put(M, glock(m + 12, .16), 27.95 + i * .09)
-musica(27.95 + 4 * BEAT * 0, 30.6, .5, mel=False, kickv=0)
-musica(30.6, 30.6 + 8 * BEAT, .75, mel=True, kickv=.3)   # el cierre del logo, con la melodía otra vez
-put(M, acorde([60, 64, 67, 72], 2.4, .05), 30.6 + 8 * BEAT)
-for i, m in enumerate([72, 76, 79, 84]): put(M, glock(m + 12, .14), 30.6 + 8 * BEAT + i * .08)
-put(M, campanilla(84, .12), 30.9); put(M, campanilla(91, .08), 31.4)
-fade = np.ones(N); i0, i1 = int(33.6 * SR), int(35.6 * SR); fade[i0:i1] = np.linspace(1, 0, i1 - i0); fade[i1:] = 0; M *= fade
+put(M, acorde([60, 64, 67, 72, 76], 2.6, .055), 30.25)
+for i, m in enumerate([72, 76, 79, 84]): put(M, glock(m + 12, .16), 30.25 + i * .09)
+musica(30.25, 32.9, .5, mel=False, kickv=0)
+musica(32.9, 32.9 + 8 * BEAT, .75, mel=True, kickv=.3)   # el cierre del logo, con la melodía otra vez
+put(M, acorde([60, 64, 67, 72], 2.4, .05), 32.9 + 8 * BEAT)
+for i, m in enumerate([72, 76, 79, 84]): put(M, glock(m + 12, .14), 32.9 + 8 * BEAT + i * .08)
+put(M, campanilla(84, .12), 33.2); put(M, campanilla(91, .08), 33.7)
+fade = np.ones(N); i0, i1 = int(35.9 * SR), int(37.9 * SR); fade[i0:i1] = np.linspace(1, 0, i1 - i0); fade[i1:] = 0; M *= fade
 
 # --- efectos ---
 for a, b in [(0.3, 2.8), (3.0, 3.6), (6.4, 7.3)]:
@@ -135,14 +135,14 @@ for i, m in enumerate([84, 88, 91, 96]): put(S, campanilla(m, .12), 7.42 + i * .
 put(S, golpe(.45), 8.1); put(S, pop(.25, 300), 8.1)
 put(S, whoosh(.5, .2, True), 9.25)
 put(S, whoosh(.55, .28, True), 11.9)
-for t in [14.15, 14.75, 18.6, 20.3, 21.05]: put(S, clic(.3), t)
+for t in [14.15, 14.75, 18.6, 20.3, 21.05, 24.95, 26.3, 27.6]: put(S, clic(.3), t)
 put(S, kaching(.45), 15.9)
 put(S, trombon(.38), 18.8)
-for t, fr in [(18.75, 600), (20.45, 700), (21.2, 800), (24.57, 600), (25.6, 700), (26.75, 800)]: put(S, pop(.32, fr), t)
-put(S, kaching(.3), 26.8)
+for t, fr in [(18.75, 600), (20.45, 700), (21.2, 800), (25.0, 600), (26.35, 700), (27.65, 800)]: put(S, pop(.32, fr), t)
+put(S, kaching(.3), 27.7)
 put(S, subida(.55, .3), 22.35)
-put(S, golpe(.6), 27.95); put(S, whoosh(.5, .25, False), 27.6)
-put(S, whoosh(.6, .15, False), 30.45)
+put(S, golpe(.6), 30.25); put(S, whoosh(.5, .25, False), 29.95)
+put(S, whoosh(.6, .15, False), 32.75)
 
 wavfile.write('/home/claude/loteria/musica.wav', SR, (M / max(1e-9, np.max(np.abs(M))) * .9).astype(np.float32))
 wavfile.write('/home/claude/loteria/efectos.wav', SR, (S / max(1e-9, np.max(np.abs(S))) * .9).astype(np.float32))

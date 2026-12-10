@@ -36,3 +36,8 @@ La música es «Jingle Bells» (dominio público), arreglada y sintetizada aquí
 - `PalomApp-te-toca-el-gordo.mp4` · con música · `-sin-musica.mp4` · solo voz y efectos
 - `portada.jpg` · el Gordo de cerca con «¿Y si te toca a TI?»
 - `fuente/` · escenario (`stage.html`, se sirve junto a la web montada), grabación (`render.js`), sonido (`sonido.py`) y cierre (`cierre-cta.js`)
+
+
+## Versión 2 (10/12/2026)
+
+Cambios: la pantalla de la calculadora es la nueva (fechas, botón «¿Qué me compro con esto?» con tarjetas); el final dice «Y encima te dice para lo que te da el premio: un GTA 6, un viaje a Tel Aviv… o un paseo en barco con el rey Juan Carlos» y enseña las tarjetas de esas tres cosas (en vez de «tres coches»). Dura 37,9 s. Voz de la cola regrabada con Gerard; `fuente/mezcla.py` rehace la mezcla a partir de la anterior.

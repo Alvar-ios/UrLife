@@ -1,6 +1,6 @@
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 const { spawn } = require('child_process'), fs = require('fs');
-const FIN = 30.6, FPS = 30;
+const FIN = 32.9, FPS = 30;
 const muestras = process.argv.slice(2).map(Number);
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
@@ -9,7 +9,6 @@ const muestras = process.argv.slice(2).map(Number);
   await p.evaluate(() => document.fonts.ready);
   await p.waitForTimeout(500);
   if (muestras.length) {
-    let i = 0;
     for (let f = 0; f <= Math.max(...muestras) * FPS; f++) { const t = f / FPS; await p.evaluate((t) => ir(t), t); if (muestras.some((m) => Math.abs(m - t) < 0.5 / FPS)) await p.screenshot({ path: `/tmp/lot-${t.toFixed(2)}.jpg`, type: 'jpeg', quality: 80 }); }
     await b.close(); return;
   }

@@ -95,9 +95,6 @@ svg{position:absolute;left:0;top:0;overflow:visible}
 <div class="stk" id="sCun">Tu cuñado</div>
 <div class="stk" id="sSue">Tu suegra</div>
 <div class="stk" id="sBar">El del bar</div>
-<div class="stk oro" id="sGta"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5.5" fill="#14162B"/><path d="M7 10.5v4M5 12.5h4" stroke="#FFC93C" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="11.5" r="1.3" fill="#FFC93C"/><circle cx="18.2" cy="13.6" r="1.3" fill="#FFC93C"/></svg>1025 GTA VI</div>
-<div class="stk oro" id="sTlv"><svg viewBox="0 0 24 24"><path d="M2.5 13.5l7-1.5L14 4.5c.6-1 2.2-.6 2 .6L15 12l5.5 1.2c.8.2.8 1.4 0 1.6L15 16l1 6.9c.2 1.2-1.4 1.6-2 .6L9.5 16l-7-1.5c-.7-.2-.7-.8 0-1z" fill="#14162B" transform="rotate(45 12 12) scale(.9) translate(1.3 1.3)"/></svg>91 viajes a Tel Aviv</div>
-<div class="stk oro" id="sCar"><svg viewBox="0 0 24 24"><path d="M4 15l1.6-5.2C6 8.7 7 8 8.2 8h7.6c1.2 0 2.2.7 2.6 1.8L20 15v4h-2.5v-1.8h-11V19H4z" fill="#14162B"/><circle cx="7.5" cy="15" r="1.4" fill="#FFC93C"/><circle cx="16.5" cy="15" r="1.4" fill="#FFC93C"/></svg>3 coches</div>
 <div id="cta"><h2>Pruébalo y<br><span class="y">descúbrelo</span></h2><div class="url">palomapp.es/loteria</div><p>Gratis y sin registrarte</p></div>
 <div id="sub"><span></span></div>
 <div id="flash"></div>
@@ -120,7 +117,7 @@ let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
 // confeti
 const CONF=[];(function(){let h='';const cols=['#FFC93C','#FF5A5F','#fff','#7C5CFF','#2FA36B'];for(let i=0;i<90;i++){CONF.push({x:540+(rnd()-.5)*200,y:860,vx:(rnd()-.5)*1700,vy:-600-rnd()*1300,r:rnd()*360,vr:(rnd()-.5)*900,c:cols[i%5],w:14+rnd()*16,h:8+rnd()*10});h+=`<rect id="cf${i}" width="${CONF[i].w}" height="${CONF[i].h}" fill="${CONF[i].c}" opacity="0"/>`}$('#confeti').innerHTML=h;})();
 
-const SUBS=[[0.42,'A Manolito no le va a tocar el Gordo.'],[3.15,'Pero… ¿y si te toca a ti?'],[5.24,'No, no, no.'],[6.13,'Este gordo no.'],[7.40,'¡El Gordo de Navidad!'],[9.22,'Y si te toca… ¿sabes cuánto te llevarías de verdad?'],[12.23,'Pues hay una calculadora.'],[13.46,'Pones cuántos décimos tienes de un número…'],[15.46,'y ves lo que te llevas, ya sin impuestos.'],[17.0,'(Haciendaaaa…)','peq'],[17.68,'¿Que fuiste a medias con tu cuñado?'],[19.83,'No te va a hacer gracia…'],[21.04,'pero así ya te lo vas imaginando.'],[22.79,'Y encima te dice lo que te da:'],[24.57,'un GTA 6, un viaje a Tel Aviv…'],[26.57,'o tres coches.'],[27.90,'Pruébalo y descúbrelo, en PalomApp.'],[30.2,'']];
+const SUBS=[[0.42,'A Manolito no le va a tocar el Gordo.'],[3.15,'Pero… ¿y si te toca a ti?'],[5.24,'No, no, no.'],[6.13,'Este gordo no.'],[7.40,'¡El Gordo de Navidad!'],[9.22,'Y si te toca… ¿sabes cuánto te llevarías de verdad?'],[12.23,'Pues hay una calculadora.'],[13.46,'Pones cuántos décimos tienes de un número…'],[15.46,'y ves lo que te llevas, ya sin impuestos.'],[17.0,'(Haciendaaaa…)','peq'],[17.68,'¿Que fuiste a medias con tu cuñado?'],[19.83,'No te va a hacer gracia…'],[21.04,'pero así ya te lo vas imaginando.'],[22.74,'Y encima te dice para lo que te da el premio:'],[25.12,'un GTA 6, un viaje a Tel Aviv…'],[27.5,'o un paseo en barco con el rey Juan Carlos.'],[30.25,'Pruébalo y descúbrelo, en PalomApp.'],[32.7,'']];
 let subAct=-1;
 function subtitulo(t){let i=-1;for(let k=0;k<SUBS.length;k++)if(t>=SUBS[k][0])i=k;const s=$('#sub');if(i!==subAct){subAct=i;s.querySelector('span').textContent=i>=0?SUBS[i][1]:'';s.className=i>=0&&SUBS[i][2]?SUBS[i][2]:'';}
  const t0=i>=0?SUBS[i][0]:0;s.style.opacity=i>=0&&SUBS[i][1]?Math.min(1,(t-t0)/.08):0;s.style.transform=`translateY(${(1-eo((t-t0)/.18))*16}px)`;}
@@ -182,7 +179,7 @@ function frame(t){
   // destello
   const fl=Math.max(0,1-Math.abs(t-7.42)/.12)*.9+Math.max(0,1-Math.abs(t-12.15)/.1)*.5;vis($('#flash'),fl);
   // teléfono
-  const tel=$('#tel');if(t>=12.15&&t<28.1){const a=eo(ramp(t,12.15,12.6)),fuera=ei(ramp(t,27.6,28.05));tel.style.opacity=1;let esc=1,ty=(1-a)*1200+fuera*1500;
+  const tel=$('#tel');if(t>=12.15&&t<30.5){const a=eo(ramp(t,12.15,12.6)),fuera=ei(ramp(t,29.95,30.4));tel.style.opacity=1;let esc=1,ty=(1-a)*1200+fuera*1500;
     const zz=eio(ramp(t,22.9,23.4));esc=1+zz*.18;tel.style.transform=`translateY(${ty-zz*120}px) scale(${esc})`;tel.style.transformOrigin='50% 100%';}else tel.style.opacity=0;
   // desplazar la página de la calculadora
   if(t>=scrollT0&&t<=scrollT1+.05){const w=$('#calc').contentWindow;w.scrollTo(0,scrollY0+(scrollY1-scrollY0)*eio((t-scrollT0)/(scrollT1-scrollT0)));}
@@ -192,9 +189,8 @@ function frame(t){
   const hl=$('#hl');if(t>=16.6&&t<17.6&&T.hl){const r=T.hl;hl.style.left=r.x+'px';hl.style.top=r.y+'px';hl.style.width=r.w+'px';hl.style.height=r.h+'px';vis(hl,ramp(t,16.6,16.75)*(1-ramp(t,17.4,17.6)));}else vis(hl,0);
   // pegatinas
   pega('#sCun',18.75,22.75,t,600,1330,-6);pega('#sSue',20.45,22.75,t,640,1440,5);pega('#sBar',21.2,22.75,t,560,1550,-3);
-  pega('#sGta',24.57,27.7,t,110,1300,-5);pega('#sTlv',25.6,27.7,t,330,1420,4);pega('#sCar',26.75,27.7,t,560,1540,-4);
-  // llamada final
-  const ct=$('#cta');const ca=ramp(t,27.95,28.35);vis(ct,t>=27.95?ca:0);ct.style.transform=`scale(${.85+.15*back(ca)})`;
+    // llamada final
+  const ct=$('#cta');const ca=ramp(t,30.25,30.65);vis(ct,t>=30.25?ca:0);ct.style.transform=`scale(${.85+.15*back(ca)})`;
   subtitulo(t);
 }
 function pega(sel,t0,t1,t,x,y,rot){const e=$(sel);if(t<t0||t>=t1){vis(e,0);return;}const a=ramp(t,t0,t0+.22),f=ramp(t,t1-.2,t1);vis(e,a*(1-f));e.style.left=x+'px';e.style.top=y+'px';e.style.transform=`rotate(${rot}deg) scale(${back(a)*(1-f*.3)})`;}
@@ -211,8 +207,25 @@ const EV=[
   [18.6,(t)=>{const d=$('#calc').contentDocument,b=d.querySelector('[data-mas]');const r=rectCalc('[data-mas]');toque(r.x+r.w/2,r.y+r.h/2,t);b.click();}],
   [20.3,(t)=>{const d=$('#calc').contentDocument,b=d.querySelector('[data-mas]');const r=rectCalc('[data-mas]');toque(r.x+r.w/2,r.y+r.h/2,t);b.click();}],
   [21.05,(t)=>{const d=$('#calc').contentDocument,b=d.querySelector('[data-mas]');const r=rectCalc('[data-mas]');toque(r.x+r.w/2,r.y+r.h/2,t);b.click();}],
-  [22.8,(t)=>desplazar(topDe('[data-dapara-txt]',360),t,.55)],
+  [22.8,(t)=>desplazar(topDe('[data-compra-btn]',300),t,.55)],
+  [24.95,(t)=>{const d=$('#calc').contentDocument,r=rectCalc('[data-compra-btn]');toque(r.x+r.w/2,r.y+r.h/2,t);d.querySelector('[data-compra-btn]').click();mostrar('gta');desplazar(topDe('[data-compra-btn]',150),t+.1,.5);}],
+  [26.3,(t)=>{const r=rectCalc('[data-compra-otra]');toque(r.x+r.w/2,r.y+r.h/2,t);mostrar('telaviv');}],
+  [27.6,(t)=>{const r=rectCalc('[data-compra-otra]');toque(r.x+r.w/2,r.y+r.h/2,t);mostrar('barco');}],
 ];
+const FONDOS=['linear-gradient(150deg,#3B2A8E,#1A1050)','linear-gradient(150deg,#8E2A3F,#3A0F1C)','linear-gradient(150deg,#12664C,#06291F)','linear-gradient(150deg,#1B4FA3,#0A1F47)','linear-gradient(150deg,#9A5410,#3F2005)','linear-gradient(150deg,#9A2A6C,#40102D)'];
+// Rellena la tarjeta «¿Qué me compro con esto?» como lo hace la web, pero con la cosa que toca en el guion.
+function mostrar(clave){const d=$('#calc').contentDocument,cl=d.querySelector('[data-loteria]'),COMP=JSON.parse(cl.getAttribute('data-compras')),ruta=cl.getAttribute('data-compras-ruta');
+ const it=clave==='barco'?['barco','paseo en barco con el rey Juan Carlos','un paseo en barco con el rey Juan Carlos',0,'sailboat',3,'Lleva crema solar.','sparkles']:COMP.find(x=>x[0]===clave);
+ const txt=d.querySelector('[data-res]').textContent,amount=parseFloat(txt.replace(/[^\d,]/g,'').replace(',','.'));
+ const miles=(n)=>n.toLocaleString('es-ES',{maximumFractionDigits:2})+' €';
+ const c=it[3]?Math.floor(Math.round(amount*100)/Math.round(it[3]*100)):1,sobra=it[3]?Math.round((amount-c*it[3])*100)/100:0;
+ const q=(s)=>d.querySelector(s);
+ q('[data-compra-tile]').style.background=FONDOS[it[5]];
+ q('[data-compra-tile]').innerHTML='<i class="ct-c ct-c1"></i><i class="ct-c ct-c2"></i><i class="ct-c ct-c3"></i><img class="ct-main" src="'+ruta+it[4]+'.svg" alt="" width="128" height="128">'+(it[7]?'<img class="ct-extra" src="'+ruta+it[7]+'.svg" alt="" width="64" height="64">':'')+'<span class="ct-precio">'+(it[3]?miles(it[3]):'Precio a consultar')+'</span>';
+ q('[data-compra-intro]').textContent='Con tus '+txt.trim()+' te compras';
+ q('[data-compra-nombre]').innerHTML=c>1?'<b>'+c.toLocaleString('es-ES')+' ×</b> '+it[1]:'<b>'+it[2].replace(/^(un|una|el|la) /,'$1&nbsp;')+'</b>';
+ q('[data-compra-nota]').textContent=it[6]+(sobra>=1?' Te sobran '+miles(sobra)+'.':'');
+ q('[data-compra]').hidden=false;}
 let evI=0;
 function eventos(t){while(evI<EV.length&&EV[evI][0]<=t){EV[evI][1](t);evI++;}}
 window.ir=function(t){eventos(t);frame(t);};
