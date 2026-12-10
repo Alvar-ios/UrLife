@@ -2,6 +2,12 @@
 // Lo que no está aquí lo avisa construir.js («Sin traducir al inglés») y falla la prueba 230. Los nombres que no cambian (PalomApp, Android…) van también, igual en los dos lados.
 // Los importes («1.850,00 €» → «€1,850.00») y los porcentajes se pasan solos con reglas (idiomas/traducir.js).
 module.exports = {
+  "Síguenos": "Follow us",
+  "Borrar": "Delete",
+  "Pruébalo tú": "Try it yourself",
+  "Panadería": "Bakery",
+  "Gimnasio": "Gym",
+  "Menú del día": "Set lunch",
   "PalomApp · Tu dinero y el que compartes": "PalomApp · Your money, and the money you share",
   "Apunta tus gastos, repártelos con tu pareja y tus amigos y mira cuánto te queda este mes. Para Android, iPhone y navegador.": "Track your spending, split costs with your partner and friends, and see how much you have left this month. For Android, iPhone and the browser.",
   "Blog de PalomApp": "PalomApp Blog",

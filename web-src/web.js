@@ -9,7 +9,7 @@
   // Idioma de la página (en las de /en/, textos y números en inglés).
   var EN = document.documentElement.lang === 'en';
   var L = function (es, en) { return EN ? en : es; };
-  var eur = function (n) { return EN ? '€' + n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; };
+  var eur = function (n) { return EN ? '€' + n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }) + ' €'; };
 
   // ---- Tema (auto, claro, oscuro) y color ----
   function pintarTema() {
@@ -163,6 +163,98 @@
       es.forEach(function (e) { if (e.isIntersecting) marcar(+e.target.getAttribute('data-paso')); });
     }, { rootMargin: '-45% 0px -45% 0px' });
     pasos.forEach(function (p) { obsP.observe(p); });
+  }
+
+  // ---- Portada viva: gráficos que se dibujan al llegar y al tocarlos ----
+  var vibra = function (ms) { try { if (!quieto && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+  var reanimar = function (el) { el.classList.remove('anima'); void el.offsetWidth; el.classList.add('anima'); };
+  $$('.bento .bt').forEach(function (bt) {
+    if ('IntersectionObserver' in window) {
+      var o = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { reanimar(bt); o.disconnect(); } }); }, { threshold: 0.4 });
+      o.observe(bt);
+    } else bt.classList.add('anima');
+    var ult = 0;
+    var otra = function () { var t = Date.now(); if (t - ult > 1600) { ult = t; reanimar(bt); } };
+    bt.addEventListener('mouseenter', otra);
+    bt.addEventListener('click', otra);
+    bt.addEventListener('focusin', otra);
+  });
+
+  // ---- «Apunta en tres segundos»: el teclado se toca; si nadie lo toca, se apunta solo ----
+  $$('[data-tec]').forEach(function (tec) {
+    var cif = $('[data-v]', tec), cifB = $('.ap-tec-cifra', tec), toast = $('[data-toast]', tec);
+    var chips = $$('.ap-ch', tec), teclas = $$('.ap-k', tec), btnG = $('[data-guardar]', tec);
+    var txt = '12,50', fresco = true, solo = false, tocado = false, ultimo = 0, hecho = 0, guardando = false;
+    var pinta = function () { cif.textContent = txt || '0'; cifB.classList.remove('pop'); void cifB.offsetWidth; cifB.classList.add('pop'); };
+    var teclear = function (k) {
+      if (fresco || solo) { txt = ''; fresco = false; solo = false; }
+      if (k === '⌫') txt = txt.slice(0, -1);
+      else if (k === ',') { if (txt.indexOf(',') < 0) txt = (txt || '0') + ','; }
+      else { var p = txt.split(','); if (p.length > 1 ? p[1].length < 2 : p[0].length < 4) txt = (txt === '0' ? '' : txt) + k; }
+      pinta();
+    };
+    var pulsa = function (el) { el.classList.add('pulsa'); setTimeout(function () { el.classList.remove('pulsa'); }, 150); };
+    var elegir = function (c) { chips.forEach(function (x) { x.classList.toggle('on', x === c); }); };
+    var guardar = function () {
+      if (guardando) return; guardando = true; solo = false; hecho++;
+      var c = chips.filter(function (x) { return x.classList.contains('on'); })[0];
+      toast.textContent = (c ? $('em', c).textContent : '') + ' · −' + (txt || '0') + ' €';
+      tec.classList.add('guardado'); vibra(18);
+      setTimeout(function () { tec.classList.remove('guardado'); txt = ''; cif.textContent = '0'; guardando = false; ultimo = Date.now() - 5500; }, 1700);
+    };
+    teclas.forEach(function (b) { b.addEventListener('click', function () { tocado = true; ultimo = Date.now(); if (guardando) return; teclear(b.getAttribute('data-k')); pulsa(b); vibra(6); }); });
+    chips.forEach(function (c) { c.addEventListener('click', function () { tocado = true; ultimo = Date.now(); elegir(c); pulsa(c); vibra(8); }); });
+    btnG.addEventListener('click', function () { tocado = true; ultimo = Date.now(); if (!txt) { teclear('1'); } guardar(); });
+
+    // Solo: teclea una cifra, elige la categoría y guarda; para en cuanto alguien toca.
+    var GUION = [['2', '3', ',', '4', '0', 0], ['8', ',', '9', '5', 3], ['4', ',', '2', '0', 2], ['1', '2', ',', '5', '0', 1]];
+    var cual = 0, idx = -1, vista = false;
+    var escenaOn = function () { var e = tec.closest ? tec.closest('.hist-esc') : null; return !e || e.classList.contains('on'); };
+    var libre = function () { return !quieto && vista && !d.hidden && escenaOn() && !guardando && Date.now() - ultimo > 6500; };
+    new IntersectionObserver(function (es) { vista = es[0].isIntersecting; }, { threshold: 0.3 }).observe(tec);
+    (function tic() {
+      var espera = 330;
+      if (libre()) {
+        var g = GUION[cual % GUION.length];
+        if (idx < 0) { txt = ''; fresco = false; solo = true; pinta(); idx = 0; espera = 500; }
+        else if (idx < g.length - 1) { var k = g[idx++]; teclas.forEach(function (b) { if (b.getAttribute('data-k') === k) { pulsa(b); } }); var raw = txt; if (k === ',') { if (raw.indexOf(',') < 0) txt = (raw || '0') + ','; } else txt = raw + k; pinta(); espera = 280; }
+        else if (idx === g.length - 1) { elegir(chips[g[idx]]); pulsa(chips[g[idx]]); idx++; espera = 700; }
+        else { guardar(); idx = -1; cual++; espera = 2600; }
+      } else if (idx >= 0 && !guardando) { idx = -1; }
+      setTimeout(tic, espera);
+    })();
+  });
+
+  // ---- «Elige tu color»: el panel se toca ----
+  var gv = $('.gusto-vis');
+  if (gv) {
+    var quedaB = $('[data-queda]', gv), barra = $('[data-barra]', gv), tarj = $('.gusto-tarjeta', gv);
+    var lista = $('[data-lista]', gv), plant = $('template[data-nuevas]', gv), btnA = $('[data-apuntar]', gv), flota = $('.gusto-flota', gv);
+    var queda = 412.3, total = 650, nuevas = plant ? Array.prototype.slice.call(plant.content.children) : [], n = 0;
+    var anchoBarra = function () { if (barra) barra.style.width = Math.max(6, Math.round(queda / total * 100)) + '%'; };
+    anchoBarra();
+    var vista2 = function (k) {
+      $$('[data-gv]', gv).forEach(function (b) { var on = b.getAttribute('data-gv') === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+      $$('.gv', gv).forEach(function (p) {
+        var on = p.getAttribute('data-gvp') === k;
+        if (on && !p.classList.contains('on')) { p.classList.remove('on'); void p.offsetWidth; }
+        p.classList.toggle('on', on);
+      });
+    };
+    $$('[data-gv]', gv).forEach(function (b) { b.addEventListener('click', function () { gv.classList.add('tocado'); vista2(b.getAttribute('data-gv')); vibra(6); }); });
+    if (btnA) btnA.addEventListener('click', function () {
+      gv.classList.add('tocado'); vibra(14);
+      var f = nuevas[n % nuevas.length].cloneNode(true); n++;
+      var imp = parseNum($('.ap-imp', f).textContent.replace('−', '-').replace(/ /g, ' '));
+      var gasto = Math.abs(imp) || 5;
+      f.classList.add('nueva'); lista.insertBefore(f, lista.firstChild);
+      while (lista.children.length > 4) lista.removeChild(lista.lastChild);
+      var de = queda; queda = Math.max(40, queda - gasto); if (n % 6 === 0) queda = 412.3;
+      contar(quedaB, de, queda, 650); anchoBarra();
+      tarj.classList.remove('late'); void tarj.offsetWidth; tarj.classList.add('late');
+      flota.textContent = '−' + eur(gasto); flota.classList.remove('sube'); void flota.offsetWidth; flota.classList.add('sube');
+      if (!$('.gv.on', gv) || $('.gv.on', gv).getAttribute('data-gvp') !== 'lis') vista2('lis');
+    });
   }
 
   // Número escrito a mano. En español «1.234,56»; en inglés «1,234.56». Si se escribe al revés, se entiende igual.

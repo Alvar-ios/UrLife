@@ -25,12 +25,13 @@ const pantallaInicio = `${barraEstado}
 <div class="ap-tabbar" aria-hidden="true">${['home', 'list', 'plus', 'users', 'wallet'].map((n, i) => `<span class="${i === 0 ? 'on' : ''}${n === 'plus' ? ' fab' : ''}">${ic(n)}</span>`).join('')}</div>`;
 
 // Escenas de la historia (teclado, aviso, balance).
-const escenaTeclado = `${barraEstado}<div class="ap-tec">
+const escenaTeclado = `${barraEstado}<div class="ap-tec" data-tec>
   <small class="ap-tec-l">Nuevo gasto</small>
-  <b class="ap-tec-cifra">12,50<span>€</span></b>
-  <div class="ap-chips">${[['cart', 'Súper'], ['fork', 'Comer fuera', 1], ['car', 'Transporte'], ['heart', 'Salud']].map(([i, t, on]) => `<span class="${on ? 'on' : ''}">${ic(i)}${t}</span>`).join('')}</div>
-  <div class="ap-teclas">${['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫'].map((k) => `<span>${k}</span>`).join('')}</div>
-  <span class="ap-guardar">Guardar</span>
+  <b class="ap-tec-cifra"><i data-v>12,50</i><span>€</span></b>
+  <div class="ap-chips">${[['cart', 'Súper'], ['fork', 'Comer fuera', 1], ['car', 'Transporte'], ['heart', 'Salud']].map(([i, t, on]) => `<button type="button" class="ap-ch${on ? ' on' : ''}">${ic(i)}<em>${t}</em></button>`).join('')}</div>
+  <div class="ap-teclas">${['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫'].map((k) => `<button type="button" class="ap-k" data-k="${k}" aria-label="${k === '⌫' ? 'Borrar' : k}">${k}</button>`).join('')}</div>
+  <button type="button" class="ap-guardar" data-guardar><span class="ap-g-t">Guardar</span><span class="ap-g-ok">${ic('check')}</span></button>
+  <div class="ap-toast" aria-live="polite"><span class="ap-toast-ic">${ic('check')}</span><span data-toast></span></div>
 </div>`;
 const escenaAviso = `${barraEstado}<div class="ap-cab"><small>Movimientos</small><b>Noviembre</b></div>
 <div class="ap-aviso ap-aviso-fijo"><span class="ap-aviso-ic">${ic('bank')}</span><span><small>Tu banco · hace 1 min</small><b>Pago con tarjeta en FARMACIA CENTRO por 8,95&nbsp;€</b></span></div>

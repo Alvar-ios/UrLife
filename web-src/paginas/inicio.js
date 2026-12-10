@@ -1,5 +1,5 @@
 // Inicio: la presentación completa en una página (docs/56 §3.2). Todas las cifras y nombres son inventados.
-const { ic, u, esc, tienda, navegador, APP, S } = require('../plantilla.js');
+const { ic, u, esc, tienda, navegador, redesIconos, APP, S } = require('../plantilla.js');
 
 const { movil, barraEstado, fila, pantallaInicio, escenaTeclado, escenaAviso, escenaBalance, donut } = require('../pantallas.js');
 
@@ -57,6 +57,7 @@ const cuerpo = `
       <div class="hero-acc entra" style="--d:3">
         <div class="tiendas">${tienda('android')}${tienda('ios')}</div>
         ${navegador()}
+        ${redesIconos('hero-redes')}
       </div>
     </div>
     <div class="hero-vis">
@@ -141,10 +142,16 @@ const cuerpo = `
       </div>
       <div class="tema gusto-tema" role="group" aria-label="Claro u oscuro"><button type="button" data-tema="auto" aria-pressed="true">Auto</button><button type="button" data-tema="claro" aria-pressed="false">Claro</button><button type="button" data-tema="oscuro" aria-pressed="false">Oscuro</button></div>
     </div>
-    <div class="gusto-vis rev" aria-hidden="true">
-      <div class="gusto-tarjeta"><small>Te queda este mes</small><b>412,30&nbsp;€</b><div class="ap-barra"><i></i></div></div>
-      <div class="gusto-chips"><span class="on">Resumen</span><span>Lista</span><span>Calendario</span></div>
-      <span class="gusto-btn">${ic('plus')}Apuntar</span>
+    <div class="gusto-vis rev" role="group" aria-label="Pruébalo tú">
+      <div class="gusto-tarjeta"><small>Te queda este mes</small><b data-queda>412,30&nbsp;€</b><div class="ap-barra"><i data-barra></i></div></div>
+      <div class="gusto-chips" role="tablist">${[['res', 'Resumen'], ['lis', 'Lista'], ['cal', 'Calendario']].map(([k, t], i) => `<button type="button" role="tab" aria-selected="${i === 0}" class="${i === 0 ? 'on' : ''}" data-gv="${k}">${t}</button>`).join('')}</div>
+      <div class="gusto-cuerpo">
+        <div class="gv on" data-gvp="res">${donut}<div class="gv-ley">${[['var(--c-cat-1)', 'Súper', '38 %'], ['var(--c-cat-2)', 'Comer fuera', '24 %'], ['var(--c-cat-3)', 'Salud', '18 %']].map(([c, t, v]) => `<span><i style="background:${c}"></i>${t}<b>${v}</b></span>`).join('')}</div></div>
+        <div class="gv" data-gvp="lis"><div class="ap-lista" data-lista>${fila('cart', 'var(--c-cat-1)', 'Mercadona', 'Súper', '−23,40&nbsp;€')}${fila('fork', 'var(--c-cat-2)', 'Café', 'Comer fuera', '−2,80&nbsp;€')}${fila('heart', 'var(--c-cat-3)', 'Farmacia', 'Salud', '−8,95&nbsp;€')}</div></div>
+        <div class="gv" data-gvp="cal"><div class="gv-cal">${Array.from({ length: 28 }, (_, n) => `<span class="${n === 11 ? 'hoy' : ''}${[2, 5, 9, 11, 14, 18, 21, 25].includes(n) ? ' con' : ''}">${n + 1}</span>`).join('')}</div></div>
+      </div>
+      <button type="button" class="gusto-btn" data-apuntar>${ic('plus')}Apuntar<span class="gusto-flota" aria-hidden="true"></span></button>
+      <template data-nuevas>${[['car', 'var(--c-cat-4)', 'Taxi', 'Transporte', '−12,90&nbsp;€'], ['fork', 'var(--c-cat-2)', 'Cena', 'Comer fuera', '−28,00&nbsp;€'], ['cart', 'var(--c-cat-1)', 'Panadería', 'Súper', '−2,40&nbsp;€'], ['fork', 'var(--c-cat-2)', 'Menú del día', 'Comer fuera', '−11,50&nbsp;€'], ['heart', 'var(--c-cat-3)', 'Gimnasio', 'Salud', '−9,80&nbsp;€']].map((r) => fila(...r)).join('')}</template>
     </div>
   </div>
 </section>

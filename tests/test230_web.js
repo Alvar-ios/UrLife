@@ -129,5 +129,14 @@ ok(/se ha ido volando/.test(fs.readFileSync(path.join(RAIZ, '404.html'), 'utf8')
 const man = fs.readFileSync(path.join(RAIZ, 'movil', 'android', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
 ok(/android:path="\/"/.test(man) && /android:pathPrefix="\/app"/.test(man), 'Android abre la app solo con /app y con la raíz exacta (invitaciones antiguas)');
 
+// Portada viva: teclado que se toca, panel de color interactivo, gráficos que se animan y redes a la vista
+const inicioHtml = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
+ok(/data-tec/.test(inicioHtml) && /class="ap-k"/.test(inicioHtml) && /data-guardar/.test(inicioHtml), 'el teclado de «Apunta en tres segundos» tiene botones de verdad');
+ok(/data-apuntar/.test(inicioHtml) && /data-gv="lis"/.test(inicioHtml) && /data-gv="cal"/.test(inicioHtml), 'el panel de «Elige tu color» se puede tocar');
+ok(/class="redes-ic hero-redes"/.test(inicioHtml) && /instagram\.com/.test(inicioHtml), 'las redes salen arriba, junto a los botones de descarga');
+const cssWeb = fs.readFileSync(path.join(RAIZ, 'assets', 'estilo.css'), 'utf8');
+ok(/\.movil-hero \.ap-nueva > \.ap-fila \{ padding-top: 0/.test(cssWeb), 'la fila nueva de la portada no deja un trozo a la vista antes de caer el aviso');
+ok(/\.hist-esc \{[^}]*pointer-events: none/.test(cssWeb), 'las pantallas del móvil que no se ven no tapan los botones');
+
 console.log(fails ? fails + ' fallos' : 'Todo bien');
 process.exit(fails ? 1 : 0);
