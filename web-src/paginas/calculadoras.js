@@ -44,6 +44,8 @@ const hub = {
 const eur = (n) => n.toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' €';
 const filaPremio = (sorteo, [k, n, imp]) => { const r = C.loteria({ premio: imp, decimos: 1, partes: [1] }); return `<tr><td>${n}</td><td>${eur(imp)}</td><td>${r.hacienda ? eur(r.hacienda) : 'Nada'}</td><td><b>${eur(r.neto)}</b></td></tr>`; };
 const tablaPremios = (s) => `<div class="tabla-env"><table><thead><tr><th>Premio (por décimo)</th><th>Bruto</th><th>Hacienda</th><th>Te quedas</th></tr></thead><tbody>${C.PREMIOS[s].filter((p) => p[2]).map((p) => filaPremio(s, p)).join('')}</tbody></table></div>`;
+const nfmt = (n) => n.toLocaleString('es-ES');
+const daParaTxt = (euros, quien) => { const l = C.daPara(euros).map(([, c, t]) => `<b>${nfmt(c)}</b> ${t}`); return l.length ? `${quien} ${eur(euros)} te da para ${l.length > 1 ? l.slice(0, -1).join(', ') + ' o ' + l[l.length - 1] : l[0]}.` : ''; };
 const FAQ_L = [
   ['¿Cuánto se queda Hacienda de un décimo premiado?', 'El 20 % de lo que pase de 40.000 € por décimo. Del Gordo de Navidad (400.000 € al décimo) se queda 72.000 € y cobras 328.000 €. Los premios de 40.000 € o menos se cobran enteros.'],
   ['Si compartimos un décimo, ¿los 40.000 € libres son para cada uno?', 'No. Los 40.000 € libres de impuestos son por décimo, y se reparten entre los que lo compartís según lo que jugó cada uno. Por eso da igual hacer la cuenta por persona o por décimo: el resultado es el mismo.'],
@@ -51,6 +53,7 @@ const FAQ_L = [
   ['¿Cómo se cobra un décimo compartido sin problemas?', 'Dejad constancia antes de saber el resultado (por ejemplo, una foto o fotocopia del décimo con los nombres, el DNI y el porcentaje de cada uno, con fecha y firmas) y que en el banco se identifique a todos al cobrar. Si cobra una sola persona y luego reparte, Hacienda puede tomarlo como una donación.'],
   ['¿Dónde y hasta cuándo se cobra?', 'Los premios de menos de 2.000 € por décimo se cobran en cualquier administración de Loterías. Los de 2.000 € o más, en los bancos autorizados. Hay tres meses de plazo desde el día siguiente al sorteo.'],
   ['¿Sirve para participaciones o papeletas?', 'Sí. Pon lo que juega la participación (no el donativo, si lo lleva) como lo que puso cada uno, o el número de décimos y personas si vais a partes iguales.'],
+  ['¿Y lo de «te da para un GTA VI»?', 'Es una forma de imaginarte el premio con cosas del día a día, con precios aproximados de diciembre de 2026. No es una recomendación de en qué gastarlo (aunque el gimnasio, al menos, apúntalo).'],
   ['¿Se guarda lo que escribo?', 'No. La cuenta se hace en tu navegador. Si compartes el enlace, los números van dentro del propio enlace, no en ningún servidor.'],
 ];
 const loteria = {
@@ -61,7 +64,7 @@ const loteria = {
   cuerpo: () => `<div class="env pag">
   ${migas([['Inicio', '/'], ['Calculadoras', '/herramientas/'], ['Lotería compartida', '/herramientas/loteria-compartida/']])}
   <header class="pag-cab"><p class="eti entra">${ic('sparkle')}Calculadora gratis</p><h1 class="entra" style="--d:1">Lotería compartida</h1><p class="pag-sub entra" style="--d:2">Elige el premio, cuántos décimos tenéis y lo que puso cada uno. Te decimos lo que toca a cada uno ya descontado lo de Hacienda: el 20 % de lo que pase de 40.000 € por décimo.</p></header>
-  <section class="calc entra" style="--d:3" data-loteria data-premios="${esc(JSON.stringify(C.PREMIOS))}" aria-label="Calculadora">
+  <section class="calc entra" style="--d:3" data-loteria data-premios="${esc(JSON.stringify(C.PREMIOS))}" data-dapara="${esc(JSON.stringify(C.DA_PARA))}" aria-label="Calculadora">
     <div class="calc-campos">
       <div class="calc-fila"><span id="l-sorteo">Sorteo</span>
         <div class="calc-seg" role="group" aria-labelledby="l-sorteo"><button type="button" data-sorteo="navidad" aria-pressed="true">Navidad</button><button type="button" data-sorteo="nino" aria-pressed="false">El Niño</button></div></div>
@@ -84,6 +87,7 @@ const loteria = {
       <b class="calc-res-largo" data-res>82.000 €</b>
       <p data-detalle>Premio 400.000 € · Hacienda 72.000 € · Os quedan 328.000 €</p>
       <ul class="calc-reparto" data-reparto hidden></ul>
+      <p class="calc-dapara" data-dapara-txt>${daParaTxt(82000, 'Con tus')}</p>
       <a class="btn btn-claro" data-wa href="#" rel="noopener">${ic('send')}Mandarlo por WhatsApp</a>
     </div>
   </section>
@@ -97,6 +101,8 @@ const loteria = {
       ${tablaPremios('navidad')}
       <h3>Sorteo de El Niño</h3>
       ${tablaPremios('nino')}
+      <h3>«Con eso te da para…»</h3>
+      <p>Es para hacerse una idea, con precios redondos: ${C.DA_PARA.map(([, p, t]) => `${t.replace(/ \(.*\)$/, '')} ${eur(p)}`).join(' · ')}. El GTA VI está a su precio oficial (79,99 €); el viaje a Tel Aviv cuenta vuelo de ida y vuelta desde Madrid y cuatro noches de hotel; el resto son precios típicos redondeados.</p>
       <p class="calc-fuente">Datos revisados el 10 de diciembre de 2026. Fuentes: Banco de España (Portal del Cliente Bancario), «¿Te ha tocado? Cinco claves para disfrutar del premio sin sustos»; OCU, «Compartir lotería de Navidad». Es información general: si tu caso es raro, pregunta en tu banco.</p>
     </div>
   </section>

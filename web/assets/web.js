@@ -287,7 +287,7 @@ ponerPrecio(); cargarHoy();
 }
 var cl = $('[data-loteria]');
 if (cl) {
-var PREM = JSON.parse(cl.getAttribute('data-premios'));
+var PREM = JSON.parse(cl.getAttribute('data-premios')), DAP = JSON.parse(cl.getAttribute('data-dapara') || '[]'), lDap = $('[data-dapara-txt]', cl);
 var lSel = $('[data-premio]', cl), lOtro = $('[data-otro]', cl), lOtroImp = $('[data-otro-imp]', cl), lDec = $('[data-dec]', cl), lPers = $('[data-pers]', cl);
 var lIg = $('[data-iguales]', cl), lDis = $('[data-distinto]', cl), lFilas = $('[data-filas]', cl), lSuma = $('[data-suma]', cl);
 var lTit = $('[data-res-tit]', cl), lRes = $('[data-res]', cl), lDet = $('[data-detalle]', cl), lRep = $('[data-reparto]', cl), lWa = $('[data-wa]', cl);
@@ -301,6 +301,19 @@ var ex = pesos.map(function (p) { return cent * p / tot; }), base = ex.map(Math.
 var sobra = cent - base.reduce(function (a, b) { return a + b; }, 0);
 ex.map(function (x, i) { return [x - base[i], i]; }).sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; }).forEach(function (r) { if (sobra > 0) { base[r[1]]++; sobra--; } });
 return base;
+};
+var daPara = function (euros) {
+var it = function (k) { return DAP.filter(function (x) { return x[0] === k; })[0]; };
+var n = function (k) { return Math.floor(Math.round(euros * 100) / Math.round(it(k)[1] * 100)); };
+var out = [];
+var poner = function (k) { if (!k || out.some(function (x) { return x[0] === k; }) || n(k) < 1) return; out.push([k, n(k)]); };
+var big = DAP.filter(function (x) { return x[1] >= 480 && x[0] !== 'telaviv' && n(x[0]) >= 1; })[0];
+poner(big && big[0]); poner(n('telaviv') >= 1 ? 'telaviv' : 'gta'); if (out.length < 2) poner('decimo'); poner('gta'); poner('cafe');
+return out.slice(0, 3).map(function (x) { var i = it(x[0]); return [x[0], x[1], x[1] === 1 ? i[2] : i[3]]; });
+};
+var daParaTxt = function (euros, quien) {
+var l = daPara(euros).map(function (x) { return '<b>' + x[1].toLocaleString('es-ES') + '</b> ' + x[2]; });
+return l.length ? quien + ' ' + miles(euros) + ' te da para ' + (l.length > 1 ? l.slice(0, -1).join(', ') + ' o ' + l[l.length - 1] : l[0]) + '.' : '';
 };
 var premioDe = function () { var f = PREM[st.s].filter(function (x) { return x[0] === st.p; })[0] || PREM[st.s][0]; return f[0] === 'otro' ? st.o : f[2]; };
 var nombreDe = function () { var f = PREM[st.s].filter(function (x) { return x[0] === st.p; })[0] || PREM[st.s][0]; return f[0] === 'otro' ? 'un premio' : (f[0] === 'gordo' ? 'el Gordo' : f[1].charAt(0).toLowerCase() + f[1].slice(1)); };
@@ -346,10 +359,14 @@ lRep.hidden = !ok;
 lRep.innerHTML = ok ? st.g.map(function (f, i) { return '<li><span><b>' + (limpiar(f[0]) || 'Persona ' + (i + 1)) + '</b><small>puso ' + miles(pesos[i]) + ' · ' + (Math.round(pesos[i] / totPuesto * 1000) / 10).toLocaleString('es-ES') + ' %</small></span><b>' + eurL(cada[i] / 100) + '</b></li>'; }).join('') : '';
 lSuma.textContent = totPuesto ? 'Entre todos pusisteis ' + miles(totPuesto) + '.' : '';
 }
+var miParte = st.m === 'i' ? Math.min.apply(null, cada) / 100 : cada[0] / 100, quien = st.m === 'i' || /^t[uú]$/i.test(st.g[0][0]) || !st.g[0][0] ? 'Con tus' : 'Con los';
+var dap = ok ? daParaTxt(miParte, quien) : '';
+if (dap && quien === 'Con los') dap = dap.replace(' te da para', ' de ' + limpiar(st.g[0][0]) + ' da para');
+lDap.innerHTML = dap; lDap.hidden = !dap;
 lWa.hidden = !ok;
 var txt = '¡Nos ha tocado ' + nombreDe() + '! (' + miles(premio) + ' al décimo' + (st.d > 1 ? ', ' + st.d + ' décimos' : '') + '). ' + (hac ? 'Quitando lo de Hacienda nos quedan ' + miles(neto / 100) : 'Son ' + miles(neto / 100) + ' sin impuestos') +
 (st.m === 'i' ? (st.n > 1 ? ': ' + eurL(Math.min.apply(null, cada) / 100) + ' para cada uno.' : '.') : ':\n' + st.g.map(function (f, i) { return '· ' + (limpiar(f[0]) || 'Persona ' + (i + 1)) + ': ' + eurL(cada[i] / 100); }).join('\n')) +
-'\nCuentas hechas en PalomApp: ' + enlace();
+(dap ? '\n' + dap.replace(/<\/?b>/g, '') : '') + '\nCuentas hechas en PalomApp: ' + enlace();
 lWa.href = 'https://wa.me/?text=' + encodeURIComponent(txt);
 try { history.replaceState(null, '', enlace().replace(location.origin, '')); } catch (e) { /* sin historial: no pasa nada */ }
 };

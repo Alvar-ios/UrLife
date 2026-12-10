@@ -25,6 +25,10 @@ ok(Math.round(r.cada.reduce((a, b) => a + b, 0) * 100) === 10000 && r.cada.join(
 r = C.loteria({ premio: 400000, decimos: 3, partes: [1, 1] });
 ok(r.hacienda === 216000 && r.neto === 984000, 'tres décimos: Hacienda por cada décimo');
 
+ok(C.daPara(82000).map((x) => x[0]).join() === 'coche,telaviv,gta' && C.daPara(82000)[1][1] === 91, '«te da para»: 82.000 € → coches, 91 viajes a Tel Aviv, GTA VI');
+ok(C.daPara(20).map((x) => x[0]).join() === 'decimo,cafe' && C.daPara(100).map((x) => x[0]).join() === 'gta,decimo,cafe', '«te da para» con el reintegro y la pedrea');
+ok(C.daPara(0.5).length === 0, '«te da para» no sale con nada');
+
 // --- La página en el navegador ---
 const construir = require(path.join(RAIZ, 'web-src', 'construir.js'));
 const salida = fs.mkdtempSync(path.join(os.tmpdir(), 'web-calc-'));
@@ -41,6 +45,7 @@ const num = (t) => parseFloat(t.replace(/[^\d,]/g, '').replace(',', '.'));
 let w = abrir(), d = w.document;
 const res = () => d.querySelector('[data-res]').textContent;
 ok(num(res()) === 82000, 'de entrada: Gordo, 1 décimo, 4 personas → 82.000 € (' + res() + ')');
+ok(/Con tus 82\.000 € te da para <b>3<\/b> coches nuevos, <b>91<\/b> viajes a Tel Aviv o <b>1025<\/b> GTA VI\./.test(d.querySelector('[data-dapara-txt]').innerHTML), 'la calculadora dice lo que te da (' + d.querySelector('[data-dapara-txt]').textContent + ')');
 d.querySelector('[data-menos]').click();
 ok(Math.abs(num(res()) - C.loteria({ premio: 400000, decimos: 1, partes: [1, 1, 1] }).cada[2]) < 0.001, 'entre 3 da lo mismo que calc-cuentas.js (' + res() + ')');
 ok(/1 céntimo más/.test(d.querySelector('[data-detalle]').textContent), 'avisa de quién cobra un céntimo más');
@@ -62,6 +67,7 @@ d.querySelector('[data-quitar="3"]').click();
 ok(d.querySelectorAll('[data-filas] li').length === 3, 'quitar persona');
 ok(/[?&]m=d/.test(w.location.search) && /[?&]s=nino/.test(w.location.search), 'el enlace lleva los números (' + w.location.search + ')');
 const wa = decodeURIComponent(d.querySelector('[data-wa]').href);
+ok(/te da para/.test(wa) && !/<b>/.test(wa), 'WhatsApp lleva «te da para» sin etiquetas');
 ok(/^https:\/\/wa\.me\/\?text=/.test(d.querySelector('[data-wa]').href) && /loteria-compartida\/\?s=nino/.test(wa), 'WhatsApp lleva el texto y el enlace con los números');
 // Abrir un enlace compartido.
 w = abrir('?s=navidad&p=gordo&d=1&m=d&g=' + encodeURIComponent('Eva:15,Leo:5')); d = w.document;

@@ -8,5 +8,12 @@
       "source": "/bienvenido",
       "destination": "/bienvenido.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/loteria",
+      "destination": "/web/herramientas/loteria-compartida/",
+      "permanent": false
+    }
   ]
 }

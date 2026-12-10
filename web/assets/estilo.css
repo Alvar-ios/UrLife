@@ -702,6 +702,8 @@ a.blog-t:hover { transform: translateY(-3px); border-color: color-mix(in srgb, v
 .calc-reparto small { color: #C9C2F2; font-size: 13px; }
 .calc-reparto li > b { font: 650 20px var(--f-disp); white-space: nowrap; letter-spacing: -.01em; }
 .calc-fuente { color: var(--faint); font-size: 14px; }
+.calc-res .calc-dapara { margin-top: 4px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.08); color: #E6E1FF; font-size: 15px; line-height: 1.5; min-height: 0; }
+.calc-res .calc-dapara b { font: inherit; font-weight: 700; color: #FFC93C; letter-spacing: 0; }
 .calc-res b.calc-res-largo { font-size: clamp(40px, 12vw, 76px); overflow-wrap: anywhere; }
 .redes .sec-sub { color: var(--muted); max-width: 560px; }
 .rv-rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
