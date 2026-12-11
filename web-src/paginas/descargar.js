@@ -19,17 +19,17 @@ const cuerpo = `<div class="env pag">
     <p class="pag-sub entra" style="--d:1">En Android, en iPhone o en el navegador. Entras con la misma cuenta y ves lo mismo en todos.</p>
   </header>
   <div class="plats" data-plats>
-    <article class="plat rev" data-so="android">
-      <div class="plat-cab"><span class="plat-ic">${ic('phone')}</span>${est('android')}</div>
-      <h2>Android</h2>
-      <p>La más completa: los avisos de tu banco se apuntan solos y funciona sin conexión.</p>
-      ${tienda('android', 'tienda-anch')}
-    </article>
-    <article class="plat rev" data-so="ios" style="--d:1">
+    <article class="plat rev" data-so="ios">
       <div class="plat-cab"><span class="plat-ic">${ic('phone')}</span>${est('ios')}</div>
       <h2>iPhone</h2>
       <p>Con Atajos, tus pagos de Apple Pay (y desde iOS 27, los avisos del banco) se apuntan solos.</p>
       ${tienda('ios', 'tienda-anch')}
+    </article>
+    <article class="plat rev" data-so="android" style="--d:1">
+      <div class="plat-cab"><span class="plat-ic">${ic('phone')}</span>${est('android')}</div>
+      <h2>Android</h2>
+      <p>La más completa: los avisos de tu banco se apuntan solos y funciona sin conexión.</p>
+      ${tienda('android', 'tienda-anch')}
     </article>
     <article class="plat rev" style="--d:2">
       <div class="plat-cab"><span class="plat-ic">${ic('home')}</span><span class="est est-ok">Disponible</span></div>

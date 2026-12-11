@@ -10,7 +10,7 @@ const faqHtml = (qs, tit) => `<section class="sec-s faq" aria-labelledby="t-faq"
   <div class="faq-lista">${qs.map(([q, a]) => `<details class="faq-it rev"><summary>${q}<span class="faq-mas" aria-hidden="true"></span></summary><p>${a}</p></details>`).join('')}</div>
 </section>`;
 const bandaDescarga = (t, d) => `<section class="desc-caja fn-desc rev" aria-labelledby="t-desc">
-  <div class="desc-txt"><h2 id="t-desc">${t || 'Pruébala hoy'}</h2><p>${d || 'En Android, en iPhone o en el navegador. Con la misma cuenta en todos.'}</p><div class="tiendas">${tienda('android')}${tienda('ios')}</div><p class="desc-nav">o <a class="enlace" href="${esc(S.appUrl)}">úsala en el navegador${ic('chevR')}</a></p></div>
+  <div class="desc-txt"><h2 id="t-desc">${t || 'Pruébala hoy'}</h2><p>${d || 'En Android, en iPhone o en el navegador. Con la misma cuenta en todos.'}</p><div class="tiendas">${tienda('ios')}${tienda('android')}</div><p class="desc-nav">o <a class="enlace" href="${esc(S.appUrl)}">úsala en el navegador${ic('chevR')}</a></p></div>
   <figure class="qr"><img src="${u('/assets/qr-descargar.svg')}" width="168" height="168" alt="Código QR que abre palomapp.es/descargar" loading="lazy"><figcaption>Escanéalo con la cámara del móvil</figcaption></figure>
 </section>`;
 

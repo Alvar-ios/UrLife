@@ -262,12 +262,6 @@ bS.addEventListener('click', function () { if (!leer()) return; saldado = true; 
 bO.addEventListener('click', function () { saldado = false; bO.hidden = true; bS.hidden = false; inp.value = '60'; pintar(true); inp.focus(); });
 pintar(false);
 }
-var ua = navigator.userAgent || '', so = /android/i.test(ua) ? 'android' : /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : '';
-if (so) {
-var plats = $('[data-plats]');
-if (plats) { var mio = $('.plat[data-so="' + so + '"]', plats); if (mio) { plats.insertBefore(mio, plats.firstChild); mio.classList.add('tuyo'); } }
-$$('.hero .tiendas, .descarga .tiendas').forEach(function (t) { $$('.tienda', t).forEach(function (b) { if (b.getAttribute('data-so') !== so) b.hidden = true; }); });
-}
 var ind = $$('.legal-indice a');
 if (ind.length && 'IntersectionObserver' in window) {
 var obsL = new IntersectionObserver(function (es) {

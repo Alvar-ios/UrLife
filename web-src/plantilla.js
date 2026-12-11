@@ -138,7 +138,7 @@ function cabecera(ruta) {
     ${selectorIdioma(ruta, true)}
   </nav>
   ${redesIconos('hoja-redes')}
-  <div class="hoja-tiendas">${tienda('android')}${tienda('ios')}</div>
+  <div class="hoja-tiendas">${tienda('ios')}${tienda('android')}</div>
   <button type="button" class="hoja-x" data-cerrar aria-label="Cerrar el menú">${ic('close')}</button>
 </div>`;
 }
@@ -160,7 +160,7 @@ function pie(ruta) {
     <div class="pie-marca">
       <a class="marca" href="${u('/')}" aria-label="PalomApp, inicio">${paloma()}<span>PalomApp</span></a>
       <p>${S.lema}.</p>
-      <div class="pie-tiendas">${tienda('android')}${tienda('ios')}</div>
+      <div class="pie-tiendas">${tienda('ios')}${tienda('android')}</div>
     </div>
     <div class="pie-cols">
       ${col('Producto', FUNCIONES.map((f) => [fnHref(f), f.t]).concat([['/descargar/', 'Descargar'], ['/novedades/', 'Novedades']]))}

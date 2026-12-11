@@ -543,7 +543,7 @@ module.exports = {
   "Descargar": "Download",
   "Google Play": "Google Play",
   "App Store": "App Store",
-  "Android · iPhone · Navegador": "Android · iPhone · Browser",
+  "iPhone · Android · Navegador": "iPhone · Android · Browser",
   "Inicio": "Home",
   "Gastado": "Spent",
   "Mercadona": "Mercadona",

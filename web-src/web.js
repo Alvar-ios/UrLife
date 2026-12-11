@@ -294,14 +294,7 @@
     pintar(false);
   }
 
-  // ---- Descargar: pone primero tu móvil ----
-  var ua = navigator.userAgent || '', so = /android/i.test(ua) ? 'android' : /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : '';
-  if (so) {
-    var plats = $('[data-plats]');
-    if (plats) { var mio = $('.plat[data-so="' + so + '"]', plats); if (mio) { plats.insertBefore(mio, plats.firstChild); mio.classList.add('tuyo'); } }
-    // En el móvil, de las dos tiendas se enseña solo la suya (en la portada).
-    $$('.hero .tiendas, .descarga .tiendas').forEach(function (t) { $$('.tienda', t).forEach(function (b) { if (b.getAttribute('data-so') !== so) b.hidden = true; }); });
-  }
+  // ---- Descargar: siempre en el mismo orden (iPhone, Android, navegador); ya no se esconde ninguna tienda ----
 
   // ---- Legales: el índice marca la sección en la que estás ----
   var ind = $$('.legal-indice a');

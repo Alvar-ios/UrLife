@@ -51,11 +51,11 @@ const cuerpo = `
 <section class="hero">
   <div class="env hero-in">
     <div class="hero-txt">
-      <p class="eti entra" style="--d:0">Android · iPhone · Navegador</p>
+      <p class="eti entra" style="--d:0">iPhone · Android · Navegador</p>
       <h1 class="entra" style="--d:1">Tu dinero y el que compartes</h1>
       <p class="hero-sub entra" style="--d:2">Apunta tus gastos, repártelos con tu pareja y tus amigos y mira cuánto te queda este mes.</p>
       <div class="hero-acc entra" style="--d:3">
-        <div class="tiendas">${tienda('android')}${tienda('ios')}</div>
+        <div class="tiendas">${tienda('ios')}${tienda('android')}</div>
         ${navegador()}
         ${redesIconos('hero-redes')}
       </div>
@@ -172,7 +172,7 @@ const cuerpo = `
       <div class="desc-txt">
         <h2 id="t-desc">Llévala contigo</h2>
         <p>En Android, en iPhone o en el navegador. Tus datos, los mismos en todos.</p>
-        <div class="tiendas">${tienda('android')}${tienda('ios')}</div>
+        <div class="tiendas">${tienda('ios')}${tienda('android')}</div>
         <p class="desc-nav">o <a class="enlace" href="${esc(S.appUrl)}">úsala en el navegador${ic('chevR')}</a></p>
       </div>
       <figure class="qr"><img src="${u('/assets/qr-descargar.svg')}" width="168" height="168" alt="Código QR que abre palomapp.es/descargar"><figcaption>Escanéalo con la cámara del móvil</figcaption></figure>
