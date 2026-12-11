@@ -8502,6 +8502,9 @@ function temaResumenHtml(g, t) {
     '<button type="button" class="icon-btn" aria-label="Opciones del tema" ' + act('temaMenu', t.id) + '>' + ic('more') + '</button></div>';
   if (F_temaMenu(t.id)) h += temaMenuHtml(g, t);
   if (FORM && FORM.temaMeter === t.id) return h + temaMeterHtml(g, t);
+  { const pr = temaPropuestos(g.id, t); if (pr.length) h += '<div class="card tema-prop" role="group" aria-label="Gastos de las fechas"><b>' + ic(temaIcono(t)) + ' ' + (pr.length === 1 ? 'Hay 1 gasto de esas fechas sin ' + (temaEsViaje(t) ? 'viaje' : 'tema') : 'Hay ' + pr.length + ' gastos de esas fechas sin ' + (temaEsViaje(t) ? 'viaje' : 'tema')) + '</b>' +
+    '<span class="rec-hint">' + escapeHtml(pr.slice(0, 3).map((c) => c.descripcion || c.categoria || 'Gasto').join(', ') + (pr.length > 3 ? ' y ' + (pr.length - 3) + ' más' : '')) + '</span>' +
+    '<div class="tema-preg-b"><button type="button" class="btn accent" ' + act('temaMeterProp', t.id) + '>Sí, añadir ' + (pr.length === 1 ? 'el gasto' : 'los ' + pr.length) + '</button><button type="button" class="btn ghost" ' + act('temaMeterAbrir', t.id) + '>Elegir</button></div></div>'; }
   if (!t.cerrada && temaCandidatos(g.id, t).length) h += '<button type="button" class="btn ghost block tema-meter-b" ' + act('temaMeterAbrir', t.id) + '>' + ic('plus') + ' Añadir gastos ya apuntados' + (temaEsViaje(t) ? ' al viaje' : '') + '</button>';
   if (FORM && FORM.temaCerrarPre === t.id) { const pend = deudasDe(g.id).length;
     h += '<div class="card tema-cierre"><b>' + (temaEsViaje(t) ? 'Cómo quedó el viaje' : 'Cerrar «' + escapeHtml(t.nombre) + '»') + '</b>' +
@@ -8539,6 +8542,11 @@ function temaFormHtml(g) {
 function temaCandidatos(gid, t) {
   return (S.compartidos || []).filter((c) => c.grupoId === gid && (c.tipo === 'Gasto' || c.tipo === 'Factura') && c.carpetaId !== t.id && puedeEditarComp(c)) // solo lo que puedes cambiar
     .sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+}
+// gastos del grupo con fecha dentro del tema (viaje) que aún no están en ningún tema: se proponen solos
+function temaPropuestos(gid, t) {
+  if (!t || t.cerrada || !t.desde || !t.hasta) return [];
+  return temaCandidatos(gid, t).filter((c) => c.fecha >= t.desde && c.fecha <= t.hasta && !temaPorId(c.carpetaId));
 }
 function temaMeterHtml(g, t) {
   const F = FORM, sel = F.temaSel || {}, todos = temaCandidatos(g.id, t), ext = (d, n) => { const x = parseISO(d); if (!x) return ''; x.setDate(x.getDate() + n); return x.getFullYear() + '-' + pad2(x.getMonth() + 1) + '-' + pad2(x.getDate()); };
@@ -17002,7 +17010,8 @@ const H = {
     } catch (e) { console.error(e); toast(errGrupo(e)); } finally { T.guardando = false; }
   },
   temaCerrarPre: ([id]) => { if (!FORM) return; FORM.temaMenu = null; FORM.temaCerrarPre = id; temaRefrescarGrupo(); setTimeout(() => { const c = $('#sheetHost .tema-cierre'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); },
-  temaMeterAbrir: ([id]) => { if (!FORM) return; FORM.temaMenu = null; FORM.temaMeter = id; FORM.temaSel = {}; FORM.temaVerTodos = false; temaRefrescarGrupo(); },
+  temaMeterAbrir: ([id]) => { if (!FORM) return; FORM.temaMenu = null; FORM.temaMeter = id; FORM.temaSel = {}; { const t0 = temaPorId(id); if (t0) temaPropuestos(t0.grupoId, t0).forEach((c) => { FORM.temaSel[c.id] = true; }); } FORM.temaVerTodos = false; temaRefrescarGrupo(); },
+  temaMeterProp: async ([id]) => { const F = FORM, t = temaPorId(id); if (!F || !t) return; F.temaSel = {}; temaPropuestos(t.grupoId, t).forEach((c) => { F.temaSel[c.id] = true; }); return H.temaMeterOk([id]); },
   temaMeterCerrar: () => { if (!FORM) return; FORM.temaMeter = null; FORM.temaSel = {}; temaRefrescarGrupo(); },
   temaSelTog: ([cid], el) => { if (!FORM) return; FORM.temaSel = FORM.temaSel || {}; FORM.temaSel[cid] = !!(el && el.checked); const t = temaPorId(FORM.temaMeter), g = t && grupoDe(t.grupoId); const b = $('#sheetHost .tema-meter .actions .btn.accent'); const n = Object.keys(FORM.temaSel).filter((k) => FORM.temaSel[k]).length; if (b) { b.disabled = !n; b.textContent = n ? 'Añadir ' + n : 'Elige gastos'; } else if (g) temaRefrescarGrupo(); },
   temaSelTodosFechas: () => { const F = FORM, t = F && temaPorId(F.temaMeter); if (!t) return; const ext = (d, n) => { const x = parseISO(d); x.setDate(x.getDate() + n); return x.getFullYear() + '-' + pad2(x.getMonth() + 1) + '-' + pad2(x.getDate()); };

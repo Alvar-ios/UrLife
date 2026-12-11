@@ -2372,14 +2372,15 @@ html[data-look="nuevo"] .tema-pregunta svg { width: 16px; height: 16px; flex: no
 html[data-look="nuevo"] .tema-preg-b { display: flex; gap: 8px; }
 html[data-look="nuevo"] .tema-preg-b .chip { min-height: 40px; }
 html[data-look="nuevo"] .tema-meter-b { margin: 4px 0 10px; }
-html[data-look="nuevo"] .tema-meter { display: flex; flex-direction: column; gap: 8px; }
-html[data-look="nuevo"] .tema-sel-lista { display: flex; flex-direction: column; }
+html[data-look="nuevo"] .tema-meter { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; }
+html[data-look="nuevo"] .tema-sel-lista { display: flex; flex-direction: column; min-width: 0; width: 100%; }
 html[data-look="nuevo"] .tema-sel-f { display: flex; align-items: center; gap: 10px; padding: 10px 2px; min-height: 48px; }
 html[data-look="nuevo"] .tema-sel-f + .tema-sel-f { border-top: 1px solid var(--line); }
 html[data-look="nuevo"] .tema-sel-f input { width: 20px; height: 20px; flex: none; }
 html[data-look="nuevo"] .tema-sel-x { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 html[data-look="nuevo"] .tema-sel-x b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html[data-look="nuevo"] .tema-sel-x span { font-size: 12.5px; color: var(--text-faint); }
+html[data-look="nuevo"] .tema-sel-x span { font-size: 12.5px; color: var(--text-faint); overflow-wrap: anywhere; }
+html[data-look="nuevo"] .tema-sel-f > .tnum { flex: none; }
 /* 08/11 · docs/32: pulido para el móvil */
 html[data-look="nuevo"] body.en-agenda .tb-volver { display: inline-grid; }
 html[data-look="nuevo"] .inf-ini-1 { padding: 10px 12px; min-height: 56px; align-items: center; }
@@ -3979,3 +3980,8 @@ html[data-look="nuevo"] .popup-btns .btn { flex: 1 1 0; min-width: 0; }
 /* sin su título, «Así vas» y «Estos días» necesitan aire arriba */
 html[data-look="nuevo"] #content .iw-p > .ins-circ:first-child { margin-top: var(--sp-4, 16px); }
 html[data-look="nuevo"] #content .iw-p:first-child > .ins-circ:first-child { margin-top: var(--sp-2, 8px); }
+
+html[data-look="nuevo"] .tema-prop { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; margin: 4px 0 10px; }
+html[data-look="nuevo"] .tema-prop > b { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+html[data-look="nuevo"] .tema-prop .tema-preg-b { display: flex; gap: 8px; }
+html[data-look="nuevo"] .tema-prop .tema-preg-b .btn { flex: 1; min-height: 44px; }
