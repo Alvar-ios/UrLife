@@ -27,7 +27,7 @@ module.exports = {
 
   // Páginas que viven en la raíz del repositorio (junto a la app) y la web enlaza tal cual. Hoy ninguna: privacidad, borrar cuenta y
   // soporte tienen su página en la web (leen el texto de privacidad.html…, que siguen en la raíz para Google Play y la app).
-  paginasDeLaApp: [],
+  paginasDeLaApp: ['/bienvenido.html'],
 
   actualizado: '2026-11-29',
 };

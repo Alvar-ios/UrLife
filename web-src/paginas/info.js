@@ -64,7 +64,7 @@ const seguridad = {
 const AYUDA = [
   { id: 'empezar', t: 'Empezar', qs: [
     ['¿Cuánto cuesta PalomApp?', 'Hoy PalomApp no cuesta nada: no hay límite de gastos, de grupos ni de cuentas, y no hay anuncios. La lectura de tickets con foto tiene un número de lecturas al mes. Si algún día hubiera algo de pago, lo diremos antes y nunca se cobrará sin que lo aceptes.'],
-    ['¿Dónde la descargo?', 'En Android y en iPhone (llegan ya a sus tiendas) y en el navegador, en palomapp.es. Con la misma cuenta en todos.'],
+    ['¿Dónde la descargo?', 'En iPhone, desde la App Store; en Android, la app está en pruebas en Google Play; y en el navegador, en palomapp.es. Con la misma cuenta en todos.'],
     ['¿Necesito crear una cuenta?', 'Sí, con tu correo. Así tus datos están en todos tus aparatos y no se pierden si cambias de móvil.'],
     ['¿Funciona sin internet?', 'En las apps de Android y iPhone, sí: lo que apuntas se guarda en el móvil y se sube cuando vuelve la conexión. La versión del navegador necesita conexión.'],
   ] },

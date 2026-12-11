@@ -60,20 +60,41 @@
     .lead { animation-delay: .06s; } .caja:nth-of-type(1) { animation-delay: .12s; } .caja:nth-of-type(2) { animation-delay: .2s; } .caja:nth-of-type(3) { animation-delay: .28s; }
     @keyframes sube { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
   }
+
+  .marca { color: inherit; text-decoration: none; }
+  main { max-width: 1120px; }
+  .tarjetas { display: grid; gap: 18px; margin: 0 0 18px; }
+  .tarjetas .caja { margin: 0; display: flex; flex-direction: column; }
+  .tarjetas .caja > .gran, .tarjetas .caja > .pasos { margin-top: auto; }
+  .tarjetas .caja > p:not(.nota) { flex: 0 0 auto; }
+  .tarjetas .caja > .nota { margin-top: 12px !important; }
+  .volver.sup { font-size: 15px; white-space: nowrap; }
+  @media (max-width: 560px) { .barra { flex-wrap: wrap; row-gap: 0; } .marca { font-size: 22px; } .marca svg { width: 38px; } .barra > div { width: 100%; justify-content: space-between; } }
+  .volver { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
+  @media (min-width: 900px) {
+    .tarjetas { grid-template-columns: repeat(3, 1fr); align-items: stretch; }
+    h1 { font-size: clamp(38px, 4.4vw, 50px); } .lead { font-size: 18px; margin: 10px 0 22px; max-width: 760px; }
+    .barra { margin-bottom: 18px; }
+    .caja { padding: 20px 18px; } .cab { margin: 0 0 10px; } h2 { font-size: 24px; }
+    .tarjetas .caja p { font-size: 16px; margin: 0 0 12px; }
+    .pasos { gap: 8px; margin-bottom: 0; } .pasos a { min-height: 50px; font-size: 16px; padding: 6px 14px 6px 10px; }
+    .gran { font-size: 18px; min-height: 56px; padding: 10px 18px; text-align: center; }
+  }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <main>
 <div class="barra">
-  <div class="marca"><svg viewBox="70 180 374 206" aria-hidden="true"><path d="M84 238 Q112 202 172 198 Q224 196 256 246 Q288 196 340 194 Q402 194 430 214" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="256" cy="334" r="48" fill="#FFC93C"/></svg>PalomApp</div>
-  <p class="idioma" style="margin:0"><button type="button" data-l="es" aria-pressed="true">Español</button> · <button type="button" data-l="en" aria-pressed="false">English</button></p>
+  <a class="marca" href="/" aria-label="PalomApp: página principal"><svg viewBox="70 180 374 206" aria-hidden="true"><path d="M84 238 Q112 202 172 198 Q224 196 256 246 Q288 196 340 194 Q402 194 430 214" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="256" cy="334" r="48" fill="#FFC93C"/></svg>PalomApp</a>
+  <div style="display:flex;align-items:center;gap:16px"><a class="volver sup" href="/" data-es="Página principal" data-en="Main page">Página principal</a><p class="idioma" style="margin:0"><button type="button" data-l="es" aria-pressed="true">Español</button> · <button type="button" data-l="en" aria-pressed="false">English</button></p></div>
 </div>
 
 <div data-version="es">
   <h1>Ya puedes usar <em>PalomApp</em></h1>
-  <p class="lead">Tus gastos y los que compartes con tu pareja, tu piso o tus amigos, en una sola app. Quién debe a quién, saldar con un toque y foto al ticket para que cada uno pague lo suyo. Elige cómo quieres empezar.</p>
+  <p class="lead">Tus gastos y los que compartes con tu pareja, tu piso o tus amigos, en una sola app. Elige cómo quieres empezar.</p>
 
+  <div class="tarjetas">
   <section class="caja">
     <div class="cab"><span class="ico"><svg class="ico-s" viewBox="0 0 24 24" aria-hidden="true"><path fill="#FFFFFF" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span><div><span class="etq">Ya disponible</span><h2>Tengo iPhone</h2></div></div>
     <p>PalomApp ya está en la App Store. Descárgala y entra con tu cuenta: ves lo mismo que en el navegador y en Android.</p>
@@ -88,7 +109,7 @@
       <li><a href="https://play.google.com/apps/testing/es.palomapp.finanzas" target="_blank" rel="noopener"><span class="num">2</span>Hazte probador<span class="fl" aria-hidden="true">→</span></a></li>
       <li><a href="https://play.google.com/store/apps/details?id=es.palomapp.finanzas" target="_blank" rel="noopener"><span class="num">3</span><span class="lb">Descárgala en <svg class="ico-p" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m22.018 13.298-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594M1.337.924a1.5 1.5 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087zm12.207 10.065 3.258-3.238L3.45.195a1.47 1.47 0 0 0-.946-.179zm0 2.067-11 10.933c.298.036.612-.016.906-.183l13.324-7.54z"/></svg>Google Play</span><span class="fl" aria-hidden="true">→</span></a></li>
     </ol>
-    <p class="nota">Hazlo en este orden y con la cuenta de Google que usas en tu móvil. Google pide que los probadores sigan apuntados 14 días seguidos, así que, si te animas, no te des de baja enseguida y, si puedes, ábrela de vez en cuando.</p>
+    <p class="nota">En este orden y con la cuenta de Google de tu móvil. Google pide 14 días seguidos como probador: no te des de baja enseguida.</p>
   </section>
 
   <section class="caja">
@@ -96,19 +117,21 @@
     <p>Es la misma app, desde el ordenador o desde cualquier móvil. Salvo lo que solo existe en las apps, como las notificaciones del banco con la app cerrada o los widgets.</p>
     <a class="gran" href="https://www.palomapp.es/app">Abrir PalomApp en el navegador</a>
   </section>
+  </div>
 
   <section class="caja">
     <h2>Cuéntame qué no se entiende</h2>
     <p style="margin:0">Si algo falla o queda raro, escríbeme a <a href="mailto:cortex.studio.mkt@gmail.com">cortex.studio.mkt@gmail.com</a>: lo leo todo.</p>
   </section>
 
-  <div class="pie"><p>Hecha en España por una persona. Sin anuncios.</p><p><a href="privacidad.html">Privacidad</a></p></div>
+  <div class="pie"><p>Hecha en España por una persona. Sin anuncios.</p><p><a class="volver" href="/">← Volver a la página principal</a> · <a href="privacidad.html">Privacidad</a></p></div>
 </div>
 
 <div data-version="en" hidden>
   <h1>PalomApp is <em>here</em></h1>
-  <p class="lead">Your own spending and the costs you share with your partner, flatmates or friends, in one app. Who owes whom, settle up in one tap, and snap a receipt so everyone pays their part. Pick how you want to start.</p>
+  <p class="lead">Your own spending and the costs you share with your partner, flatmates or friends, in one app. Pick how you want to start.</p>
 
+  <div class="tarjetas">
   <section class="caja">
     <div class="cab"><span class="ico"><svg class="ico-s" viewBox="0 0 24 24" aria-hidden="true"><path fill="#FFFFFF" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span><div><span class="etq">Available now</span><h2>I have an iPhone</h2></div></div>
     <p>PalomApp is now on the App Store. Download it and sign in: you see the same as in the browser and on Android.</p>
@@ -123,7 +146,7 @@
       <li><a href="https://play.google.com/apps/testing/es.palomapp.finanzas" target="_blank" rel="noopener"><span class="num">2</span>Become a tester<span class="fl" aria-hidden="true">→</span></a></li>
       <li><a href="https://play.google.com/store/apps/details?id=es.palomapp.finanzas" target="_blank" rel="noopener"><span class="num">3</span><span class="lb">Download on <svg class="ico-p" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m22.018 13.298-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594M1.337.924a1.5 1.5 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087zm12.207 10.065 3.258-3.238L3.45.195a1.47 1.47 0 0 0-.946-.179zm0 2.067-11 10.933c.298.036.612-.016.906-.183l13.324-7.54z"/></svg>Google Play</span><span class="fl" aria-hidden="true">→</span></a></li>
     </ol>
-    <p class="nota">Do it in this order, with the Google account you use on your phone. Google asks testers to stay signed up for 14 days in a row, so please don't leave early and, if you can, open the app now and then. Heads-up: the app is in Spanish for now.</p>
+    <p class="nota">In this order, with your phone's Google account. Google asks for 14 days in a row as a tester: please don't leave early. The app is in Spanish for now.</p>
   </section>
 
   <section class="caja">
@@ -131,13 +154,14 @@
     <p>It's the same app, on your computer or any phone. Except for what only exists in the apps, like bank notifications with the app closed, or widgets.</p>
     <a class="gran" href="https://www.palomapp.es/app">Open PalomApp in your browser</a>
   </section>
+  </div>
 
   <section class="caja">
     <h2>Tell me what's unclear</h2>
     <p style="margin:0">If something breaks or feels odd, write to <a href="mailto:cortex.studio.mkt@gmail.com">cortex.studio.mkt@gmail.com</a>: I read everything. Thanks!</p>
   </section>
 
-  <div class="pie"><p>Made in Spain by one person. No ads.</p><p><a href="privacidad.html?lang=en">Privacy</a></p></div>
+  <div class="pie"><p>Made in Spain by one person. No ads.</p><p><a class="volver" href="/en/">← Back to the main page</a> · <a href="privacidad.html?lang=en">Privacy</a></p></div>
 </div>
 </main>
 <script>var TITULOS = { es: 'Descarga PalomApp', en: 'Get PalomApp' };</script>
@@ -151,6 +175,7 @@
     document.querySelectorAll('[data-version]').forEach(function (d) { d.hidden = d.getAttribute('data-version') !== x; });
     document.querySelectorAll('.idioma button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-l') === x ? 'true' : 'false'); });
     document.title = TITULOS[x];
+    document.querySelectorAll('.volver.sup').forEach(function (a) { a.textContent = a.getAttribute('data-' + x); a.setAttribute('href', x === 'en' ? '/en/' : '/'); });
   }
   document.querySelectorAll('.idioma button').forEach(function (b) { b.onclick = function () { poner(b.getAttribute('data-l')); }; });
   poner(l);

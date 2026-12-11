@@ -50,6 +50,6 @@
 - How much does it cost? PalomApp is free today. Reading receipts from a photo has a monthly limit on the number of scans.
 - Does it need access to my bank? No. PalomApp doesn't connect to your bank or ask for its passwords. You add things yourself or, if you turn it on, your bank's notifications are added for you; they are read on your phone.
 - Do my partner or friends have to install it? No. In Together, their name is enough. You send them a WhatsApp link with what they owe and they see it without installing anything.
-- Does it work on iPhone? Yes. There is an iPhone app and an Android app (arriving in their stores now), and it also works in the browser. On iPhone, Apple Pay payments are added automatically with Shortcuts, and from iOS 27 your bank's notifications too.
+- Does it work on iPhone? Yes. The iPhone app is already on the App Store, the Android app is in testing on Google Play, and it also works in the browser. On iPhone, Apple Pay payments are logged automatically with Shortcuts, and from iOS 27 so are bank notifications.
 - Can I delete my data? Yes. In the app, go to You → Your account → "Delete my account". We also explain it on the "Delete my account" page.
 - Can I use it without internet? On the Android and iPhone apps, yes: what you add is saved on your phone and uploaded when you're back online. The browser version needs a connection.

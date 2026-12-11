@@ -2,6 +2,9 @@
 // Lo que no está aquí lo avisa construir.js («Sin traducir al inglés») y falla la prueba 230. Los nombres que no cambian (PalomApp, Android…) van también, igual en los dos lados.
 // Los importes («1.850,00 €» → «€1,850.00») y los porcentajes se pasan solos con reglas (idiomas/traducir.js).
 module.exports = {
+  "Sí. La app de iPhone ya está en la App Store, la de Android está en pruebas en Google Play y también funciona en el navegador. En iPhone, los pagos con Apple Pay se apuntan solos con Atajos, y desde iOS 27 también los avisos del banco.": "Yes. The iPhone app is already on the App Store, the Android app is in testing on Google Play, and it also works in the browser. On iPhone, Apple Pay payments are logged automatically with Shortcuts, and from iOS 27 so are bank notifications.",
+  "En iPhone, desde la App Store; en Android, la app está en pruebas en Google Play; y en el navegador, en palomapp.es. Con la misma cuenta en todos.": "On iPhone, from the App Store; on Android, the app is in testing on Google Play; and in the browser, at palomapp.es. Same account everywhere.",
+  "Empezar a usar PalomApp": "Start using PalomApp",
   "Síguenos": "Follow us",
   "Borrar": "Delete",
   "Pruébalo tú": "Try it yourself",

@@ -60,6 +60,6 @@
 - ¿Cuánto cuesta? Hoy PalomApp no cuesta nada. La lectura de tickets con foto tiene un número de lecturas al mes.
 - ¿Necesita entrar en mi banco? No. PalomApp no se conecta con tu banco ni te pide sus claves. Apuntas tú o, si lo activas, lo apuntan los avisos de tu banco, que se leen en tu móvil.
 - ¿Mi pareja o mis amigos tienen que instalarla? No. En Juntos basta con su nombre. Le mandas por WhatsApp un enlace con lo que le toca y lo ve sin instalar nada.
-- ¿Funciona en iPhone? Sí. Hay app de iPhone y de Android (llegan ya a sus tiendas) y también funciona en el navegador. En iPhone, los pagos con Apple Pay se apuntan solos con Atajos, y desde iOS 27 también los avisos del banco.
+- ¿Funciona en iPhone? Sí. La app de iPhone ya está en la App Store, la de Android está en pruebas en Google Play y también funciona en el navegador. En iPhone, los pagos con Apple Pay se apuntan solos con Atajos, y desde iOS 27 también los avisos del banco.
 - ¿Puedo borrar mis datos? Sí. En la app, en Tú → Tu cuenta → «Borrar mi cuenta». También te lo explicamos en la página «Borrar mi cuenta».
 - ¿Se puede usar sin internet? En las apps de Android y iPhone, sí: lo que apuntas se guarda en el móvil y se sube cuando vuelve la conexión. La versión del navegador necesita conexión.
