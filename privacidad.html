@@ -28,7 +28,7 @@
 <p class="idioma"><button type="button" data-l="es">Español</button> · <button type="button" data-l="en">English</button></p>
 <div data-version="es">
 <h1>Privacidad en PalomApp</h1>
-<p class="sub">Última actualización: 29 de noviembre de 2026</p>
+<p class="sub">Última actualización: 14 de diciembre de 2026</p>
 
 <p>PalomApp es una app para llevar tu dinero, tus planes y los gastos que compartes con otras personas. Esta página explica qué datos guarda, para qué y qué puedes hacer con ellos. Lo resumimos así: <b>tus datos son tuyos, no los vendemos, no hay publicidad ni seguimiento, y puedes borrarlo todo cuando quieras.</b></p>
 
@@ -46,9 +46,12 @@
 <tr><td>Foto del grupo, si alguien la pone</td><td>Reconocer el grupo de un vistazo</td><td>Las personas de ese grupo</td></tr>
 <tr><td>Tareas y agenda</td><td>Organizarte</td><td>Solo a quien tú se la compartas</td></tr>
 <tr><td>Si activas los avisos del banco: un identificador de tu móvil, su idioma y su zona horaria</td><td>Guardar en tu cuenta lo que leen tus avisos del banco</td><td>Nadie</td></tr>
+<tr><td>Mensajes y comentarios en un grupo</td><td>Hablar de los gastos con el grupo</td><td>Las personas de ese grupo. Se borran a los 12 meses.</td></tr>
+<tr><td>El enlace de tu calendario, si lo creas</td><td>Ver tus tareas y planes en el calendario del móvil</td><td>Quien tenga el enlace ve los títulos, sitios y notas. Lo puedes anular cuando quieras.</td></tr>
 <tr><td>El tipo de aparato desde el que usas la app (Android, iPhone o web) y el último día que lo usaste</td><td>Saber qué versiones tenemos que mantener</td><td>Nadie</td></tr>
 </table></div>
-<p>No pedimos tu ubicación, ni tus contactos, ni accedemos a tu banco. Los extractos que importas se leen en tu móvil y solo se guardan los movimientos que eliges.</p>
+<p>No pedimos tu ubicación ni tus contactos. Los extractos que importas se leen en tu móvil y solo se guardan los movimientos que eliges.</p>
+<p><b>Conexión con el banco (prueba, solo por invitación).</b> Solo para personas invitadas a la prueba: si das permiso en la web de tu banco, el servicio Enable Banking (open banking regulado por la normativa europea PSD2) nos deja leer tus saldos y movimientos, sin poder mover dinero, durante 90 días como mucho. Nunca vemos tus claves del banco. Puedes desconectarlo cuando quieras. Al resto de personas PalomApp no se conecta con su banco.</p>
 <h2>Avisos del banco (opcional)</h2>
 <p>Viene apagado. Si lo activas, PalomApp lee <b>en tu móvil</b> los avisos de las apps de banco que elijas para apuntar cada gasto o ingreso. El texto del aviso se lee y se descarta en el móvil: a tu cuenta solo pasa el movimiento (importe, comercio, fecha y cuenta). El movimiento se guarda en tu cuenta <b>aunque PalomApp esté cerrada</b>: para eso tu móvil tiene una clave propia, que se retira al apagar los avisos, al cerrar sesión o al borrar tu cuenta. Cada aviso apuntado así trae un botón «Deshacer». En un Bizum o una transferencia no se guarda el nombre de la otra persona. No miramos mensajes, WhatsApp ni redes sociales: solo apps de bancos y de pagos. Para proponerte un banco que falte, de esas apps solo se anota el nombre de la que avisa de un pago, nunca lo que dice. Nunca leemos códigos de verificación y no nos conectamos con tu banco. Solo se lee mientras tienes la sesión abierta en PalomApp. Lo leído y aún no apuntado se queda en tu móvil 7 días como mucho y se borra al apagarlo, al cerrar sesión o al borrar tu cuenta (al cerrar sesión, además, se apaga). Puedes apagarlo cuando quieras en Tú → Avisos, y quitar el permiso en los ajustes de Android.</p>
 <p>En iPhone, PalomApp no puede leer los avisos de otras apps. Si tú lo preparas en la app Atajos de Apple, cada aviso del banco que elijas o cada pago con Apple Pay se manda a PalomApp. El texto se guarda solo en tu iPhone, fuera de las copias de seguridad, hasta que abres PalomApp; entonces se lee en el móvil, se apunta el movimiento (importe, comercio, fecha y cuenta) y el texto se borra. Solo se aceptan avisos de los bancos de la lista y de Apple Pay. Lo que no se ha apuntado se borra a los 7 días, al cerrar sesión o al borrar tu cuenta. Para dejar de usarlo, borra la automatización en Atajos.</p>
@@ -59,23 +62,25 @@
 <ul>
 <li><b>Supabase</b>: guarda tu cuenta y tus datos.</li>
 <li><b>Vercel</b>: sirve la versión web.</li>
-<li><b>Apple</b>: distribuye la app de iPhone. Si usas Atajos o Apple Pay, eso ocurre en tu iPhone y Apple no recibe nada de PalomApp.</li>
+<li><b>Apple</b>: distribuye la app de iPhone y, en ella, entrega los avisos de Juntos con la app cerrada. Para eso recibe un identificador del móvil y el texto de ese aviso (quién apuntó o pagó, qué y cuánto), no el resto de lo que apuntas. Si usas Atajos o Apple Pay, eso ocurre en tu iPhone y Apple no recibe nada de PalomApp.</li>
+<li><b>Enable Banking</b>: solo en la prueba de conexión con el banco, por invitación (ver arriba).</li>
 <li><b>Firebase (Google)</b>: en la app de Android, entrega los avisos de Juntos con la app cerrada. Recibe un identificador del móvil y el texto de ese aviso (quién apuntó o pagó, qué y cuánto), no el resto de lo que apuntas.</li>
 <li><b>Cloudflare Turnstile</b>: al entrar o crear la cuenta comprueba que no eres un robot (ve datos técnicos del navegador, no tu correo ni tus datos de la app).</li>
 <li><b>Anthropic</b>: si usas «Leer un ticket con una foto», la foto se envía para leerla. La foto no se guarda: solo los artículos que confirmas.<br>Para sugerir la categoría de un gasto que la app no reconoce, se envía a Anthropic solo el nombre del comercio (sin importes, fechas ni datos personales; nunca de Bizum ni transferencias). Puedes desactivarlo en Tú.</li>
-<li><b>OpenRouteService</b>: si usas «Calcular km» en la calculadora de trayecto, recibe los dos sitios que escribes. No se guardan.</li>
+<li><b>OpenRouteService</b>: si usas la calculadora de trayecto, recibe los sitios que escribes. Si no responde, se usan OpenStreetMap (Nominatim) y OSRM, que reciben lo mismo. No se guardan.</li>
 <li><b>EODHD y CoinGecko</b>: reciben solo el nombre de un activo cuando lo buscas, sin ningún dato tuyo.</li>
 <li><b>Google Fonts, jsDelivr y cdnjs</b>: en la versión web, sirven tipos de letra y librerías, y pueden ver tu dirección IP.</li>
 </ul>
+<p><b>Dónde están tus datos.</b> Supabase los guarda en la Unión Europea (Irlanda). Algunos servicios de la lista (Vercel, Apple, Google, Cloudflare y Anthropic) pueden tratar datos fuera de la Unión Europea, con las garantías que pide la normativa europea (cláusulas contractuales tipo o el Marco de Privacidad de Datos UE-EE. UU.).</p>
 
 <h2>Copia en tu móvil (apps de Android y iPhone)</h2>
 <p>Para que la app funcione sin conexión, guarda en tu móvil una copia de tus movimientos, tareas y ajustes, de tus grupos y de los gastos, metas y planes compartidos que ves (con los nombres de las personas de esos grupos), y los cambios que aún no se han subido. Esta copia está cifrada. La clave se guarda en la zona segura de tu móvil, no sale de él y no se envía a nuestros servidores. Para poder abrir la app sin conexión, el móvil recuerda también, sin cifrar, un identificador de tu cuenta y tu correo. Todo se borra cuando cierras sesión o borras tu cuenta desde esa app. Si tu sesión caduca sola, la copia se queda en ese móvil hasta que vuelvas a entrar o desinstales la app. La versión web no guarda esta copia.</p>
 
 <h2>Cuánto tiempo los guardamos</h2>
-<p>Mientras tengas la cuenta. Hacemos una copia de seguridad cifrada cada semana, que se guarda 90 días: por eso, después de borrar tu cuenta, tus datos pueden seguir en esas copias hasta 90 días y luego desaparecen. Los datos de tu móvil para los avisos del banco se borran al apagarlos, al cerrar sesión o al borrar tu cuenta. La copia de tu móvil dura hasta que cierras sesión o borras la cuenta.</p>
+<p>Mientras tengas la cuenta. Hacemos una copia de seguridad cifrada cada día y guardamos las de los últimos 30 días: por eso, después de borrar tu cuenta, tus datos pueden seguir en esas copias hasta 30 días y luego desaparecen. El historial de cambios de un grupo se guarda 6 meses y los mensajes de un grupo, 12 meses. Los datos de tu móvil para los avisos del banco se borran al apagarlos, al cerrar sesión o al borrar tu cuenta. La copia de tu móvil dura hasta que cierras sesión o borras la cuenta.</p>
 
 <h2>Tus derechos</h2>
-<p>Puedes ver, corregir y descargar tus datos desde la app (Tú → Traer y guardar). Puedes <b>borrar tu cuenta y tus datos</b> desde Tú → Tu cuenta → «Borrar mi cuenta», o como se explica en <a href="borrar-cuenta.html">esta página</a>. También puedes escribirnos para ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad, y reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
+<p>Puedes ver, corregir y descargar tus datos desde la app (Tú → Traer y guardar). Puedes <b>borrar tu cuenta y tus datos</b> desde Tú → Tu cuenta → «Borrar mi cuenta», o como se explica en <a href="borrar-cuenta.html">esta página</a>. Los gastos que compartiste en un grupo se quedan en ese grupo, para que las cuentas de los demás sigan cuadrando. También puedes escribirnos para ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad, y reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
 
 <h2>Menores</h2>
 <p>PalomApp no está pensada para menores de 14 años.</p>
@@ -85,7 +90,7 @@
 </div>
 <div data-version="en" lang="en" hidden>
 <h1>Privacy in PalomApp</h1>
-<p class="sub">Last updated: 29 November 2026</p>
+<p class="sub">Last updated: 14 December 2026</p>
 
 <p>PalomApp is an app to keep track of your money, your plans and the expenses you share with other people. This page explains what data it keeps, what for and what you can do with it. In short: <b>your data is yours, we don't sell it, there are no ads or tracking, and you can delete everything whenever you want.</b></p>
 
@@ -100,9 +105,12 @@
 <tr><td>Transactions, accounts and balances, goals, debts, investments and settings</td><td>It's what the app does</td><td>Nobody</td></tr>
 <tr><td>Shared expenses, goals and plans and their history</td><td>Keeping accounts with other people</td><td>The people in that group</td></tr>
 <tr><td>Tasks and agenda</td><td>Getting organised</td><td>Only whoever you share it with</td></tr>
+<tr><td>Messages and comments in a group</td><td>Talking about expenses with the group</td><td>The people in that group. They are deleted after 12 months.</td></tr>
+<tr><td>Your calendar link, if you create one</td><td>Seeing your tasks and plans in your phone's calendar</td><td>Whoever has the link sees the titles, places and notes. You can cancel it whenever you want.</td></tr>
 <tr><td>The type of device you use the app on (Android, iPhone or web) and the last day you used it</td><td>Knowing which versions we need to maintain</td><td>Nobody</td></tr>
 </table></div>
-<p>We don't ask for your location or your contacts, and we don't access your bank. The statements you import are read on your phone and only the transactions you choose are saved.</p>
+<p>We don't ask for your location or your contacts. The statements you import are read on your phone and only the transactions you choose are saved.</p>
+<p><b>Bank connection (trial, invitation only).</b> Only for people invited to the trial: if you give permission on your bank's website, the Enable Banking service (open banking regulated by the European PSD2 rules) lets us read your balances and transactions, without being able to move money, for 90 days at most. We never see your bank passwords. You can disconnect it whenever you want. For everyone else PalomApp doesn't connect to their bank.</p>
 <h2>Bank notifications (optional)</h2>
 <p>It comes switched off. If you turn it on, PalomApp reads <b>on your phone</b> the notifications from the bank apps you choose, to add each expense or income. The notification text is read and discarded on the phone: only the transaction (amount, shop, date and account) goes to your account. For a Bizum or a transfer, the other person's name isn't saved. We don't look at messages, WhatsApp or social media: only bank and payment apps. To suggest a missing bank, from those apps we only note the name of the one that notifies a payment, never what it says. We never read verification codes and we don't connect to your bank. It's only read while you're logged in to PalomApp. What's been read and not yet added stays on your phone for 7 days at most and is deleted when you turn it off, log out or delete your account (logging out also turns it off). You can turn it off whenever you want in You → Notifications, and remove the permission in Android settings.</p>
 <p>On iPhone, PalomApp can't read other apps' notifications. If you set it up in Apple's Shortcuts app, each notification from the bank you choose or each Apple Pay payment is sent to PalomApp. The text is stored only on your iPhone, outside backups, until you open PalomApp; then it's read on the phone, the transaction (amount, shop, date and account) is added and the text is deleted. Only notifications from the banks on the list and Apple Pay are accepted. Anything not yet added is deleted after 7 days, when you log out or when you delete your account. To stop using it, delete the automation in Shortcuts.</p>
@@ -113,23 +121,25 @@
 <ul>
 <li><b>Supabase</b>: stores your account and your data.</li>
 <li><b>Vercel</b>: serves the web version.</li>
-<li><b>Apple</b>: distributes the iPhone app. If you use Shortcuts or Apple Pay, that happens on your iPhone and Apple receives nothing from PalomApp.</li>
+<li><b>Apple</b>: distributes the iPhone app and, in it, delivers Together notifications while the app is closed. For that it receives a device identifier and the text of that notification (who added or paid, what and how much), not the rest of what you record. If you use Shortcuts or Apple Pay, that happens on your iPhone and Apple receives nothing from PalomApp.</li>
+<li><b>Enable Banking</b>: only in the bank connection trial, by invitation (see above).</li>
 <li><b>Firebase (Google)</b>: in the Android app, it delivers Shared notifications when the app is closed. It receives a phone identifier and the text of that notification (who added or paid, what and how much), not the rest of what you enter.</li>
 <li><b>Cloudflare Turnstile</b>: when you sign in or sign up it checks that you're not a robot (it sees technical browser data, not your email or your app data).</li>
 <li><b>Anthropic</b>: if you use «Read a receipt with a photo», the photo is sent to be read. The photo isn't saved: only the items you confirm.<br>To suggest a category for an expense the app doesn't recognise, only the merchant name is sent to Anthropic (no amounts, dates or personal data; never for Bizum or transfers). You can turn it off in You.</li>
-<li><b>OpenRouteService</b>: if you use «Work out km» in the trip calculator, it receives the two places you type. They aren't saved.</li>
+<li><b>OpenRouteService</b>: if you use the trip calculator, it receives the places you type. If it doesn't respond, OpenStreetMap (Nominatim) and OSRM are used and receive the same. They aren't saved.</li>
 <li><b>EODHD and CoinGecko</b>: they only receive the name of an asset when you search for it, without any of your data.</li>
 <li><b>Google Fonts, jsDelivr and cdnjs</b>: in the web version, they serve typefaces and libraries, and may see your IP address.</li>
 </ul>
+<p><b>Where your data is.</b> Supabase stores it in the European Union (Ireland). Some of the services listed (Vercel, Apple, Google, Cloudflare and Anthropic) may process data outside the European Union, with the safeguards required by European law (standard contractual clauses or the EU-US Data Privacy Framework).</p>
 
 <h2>Copy on your phone (Android and iPhone apps)</h2>
 <p>So the app can work offline, it keeps on your phone a copy of your transactions, tasks and settings, of your groups, and of the shared expenses, goals and plans you can see (including the names of the people in those groups), plus changes not yet uploaded. This copy is encrypted. The key is kept in your phone's secure storage, never leaves it and is not sent to our servers. To open the app offline, the phone also remembers, unencrypted, an identifier of your account and your email. Everything is deleted when you log out or delete your account from that app. If your session expires on its own, the copy stays on that phone until you log in again or uninstall the app. The web version does not keep this copy.</p>
 
 <h2>How long we keep it</h2>
-<p>As long as you have the account. We make an encrypted backup every week, kept for 90 days: so, after you delete your account, your data may remain in those backups for up to 90 days and then disappears. The copy on your phone lasts until you log out or delete your account.</p>
+<p>As long as you have the account. We make an encrypted backup every day and keep the last 30 days' worth: so, after you delete your account, your data may remain in those backups for up to 30 days and then disappears. A group's change history is kept for 6 months and a group's messages for 12 months. The copy on your phone lasts until you log out or delete your account.</p>
 
 <h2>Your rights</h2>
-<p>You can see, correct and download your data from the app (You → Import and save). You can <b>delete your account and your data</b> from You → Your account → «Delete my account», or as explained on <a href="borrar-cuenta.html?lang=en">this page</a>. You can also write to us to exercise your rights of access, rectification, erasure, objection, restriction and portability, and complain to the Spanish Data Protection Agency (aepd.es).</p>
+<p>You can see, correct and download your data from the app (You → Import and save). You can <b>delete your account and your data</b> from You → Your account → «Delete my account», or as explained on <a href="borrar-cuenta.html?lang=en">this page</a>. The expenses you shared in a group stay in that group, so everyone else's accounts still add up. You can also write to us to exercise your rights of access, rectification, erasure, objection, restriction and portability, and complain to the Spanish Data Protection Agency (aepd.es).</p>
 
 <h2>Children</h2>
 <p>PalomApp isn't meant for children under 14.</p>
