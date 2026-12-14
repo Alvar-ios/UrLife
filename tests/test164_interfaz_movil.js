@@ -62,7 +62,7 @@ const kind = (e) => (e.A.form() || {}).kind;
   e.S.carpetas = [{ id: 't1', grupoId: 'g1', nombre: 'Cena inventada', icono: 'plane', desde: T.diasAtras(2), hasta: T.diasAtras(-2), cerrada: null, createdAt: '2026-10-01T09:00:00Z' }];
   H.grupoVer(['g1']); await sleep(60);
   H.temaVer(['t1']); await sleep(60);
-  ok(kind(e) === 'grupo' && e.A.form().temaVer === 't1' && !!e.doc.querySelector('#sheetHost .tema-cab'), 'se abre el tema dentro del grupo');
+  ok(kind(e) === 'grupo' && e.A.form().temaVer === 't1' && !!e.doc.querySelector('#sheetHost .tema-hero'), 'se abre el tema dentro del grupo');
   atras(e); await sleep(80);
   ok(abierta(e) && kind(e) === 'grupo' && !e.A.form().temaVer, 'desde un tema, atrás vuelve al grupo');
   atras(e); await sleep(300);

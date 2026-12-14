@@ -792,9 +792,9 @@
     conmigo: function () { return q(sb.rpc('agendas_conmigo', {})); }
   };
   /* ---- temas de un grupo (23/10; en la base de datos, «carpetas»). Nunca se borran de verdad: «borrado» y se pueden recuperar ---- */
-  var carpetas = tablaCompartida('grupo_carpetas', ['id', 'grupoId', 'nombre', 'icono', 'desde', 'hasta', 'cerrada'], function (r) {
+  var carpetas = tablaCompartida('grupo_carpetas', ['id', 'grupoId', 'nombre', 'icono', 'desde', 'hasta', 'cerrada', 'foto'], function (r) {
     return { id: r.id, grupoId: r.grupo_id, nombre: r.nombre, icono: r.icono || 'tag', desde: r.desde || null, hasta: r.hasta || null, cerrada: r.cerrada || null,
-      creadoPor: r.creado_por, createdAt: r.created_at };
+      foto: r.foto || null, fotoCol: Object.prototype.hasOwnProperty.call(r, 'foto'), creadoPor: r.creado_por, createdAt: r.created_at };
   }, ['grupo_id']);
   carpetas.restaurar = conRed(function (id) {
     return q(sb.from('grupo_carpetas').update({ borrado: null }).eq('id', id).select().single()).then(function (r) { return r ? { id: r.id, grupoId: r.grupo_id, nombre: r.nombre, icono: r.icono || 'tag', desde: r.desde || null, hasta: r.hasta || null, cerrada: r.cerrada || null, creadoPor: r.creado_por, createdAt: r.created_at } : null; });

@@ -71,7 +71,7 @@ const mas = (n) => { const x = new Date(d); x.setDate(x.getDate() + n); return i
   ok(/Meter el gasto de esos días/.test(sh().textContent), 'con fechas: «Meter el gasto de esos días» (el agua)');
   await H.temaFormGuardar([]); await sleep(30);
   ok(rpcs.some(([fn, p]) => fn === 'poner_carpeta' && p.p_ids.join() === 'k2'), 'mete ese gasto con poner_carpeta');
-  ok(/Escapada/.test(sh().textContent) && sh().querySelector('.tema-cab'), 'y abre el tema nuevo');
+  ok(/Escapada/.test(sh().textContent) && sh().querySelector('.tema-hero'), 'y abre el tema nuevo');
   // borrar con «Deshacer»
   H.temaMenu([A.S.carpetas.find((t) => t.nombre === 'Escapada').id]); await sleep(10);
   ok(/Cerrar tema/.test(sh().textContent) && /Borrar tema/.test(sh().textContent), 'menú del tema: cambiar, cerrar y borrar');

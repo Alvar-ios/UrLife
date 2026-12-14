@@ -3198,6 +3198,15 @@ function gcMosaicoHtml(d) {
     return '<button type="button" aria-pressed="' + (S._gcAbierta === t.n) + '" class="gc-ficha' + (abiertaEsFicha ? (S._gcAbierta === t.n ? ' sel' : ' off') : '') + (grande ? ' g' : media ? ' m' : ' p') + '" data-gc="' + escapeHtml(t.n) + '" style="left:' + t.x.toFixed(2) + '%;top:' + (t.y / H * 100).toFixed(2) + '%;width:' + t.w.toFixed(2) + '%;height:' + (t.h / H * 100).toFixed(2) + '%;--cc:' + t.color + ';animation-delay:' + (i * 0.05).toFixed(2) + 's" ' + act('gcAbrir', t.n) + ' aria-label="' + escapeHtml(t.otras ? 'Otras' : t.l) + ', ' + money(t.v) + '">' +
       '<span class="gc-ficha-in">' + (!media ? '<span class="gf-ic" aria-hidden="true">' + (t.otras ? ic('more') : ic(iconoCat('Gasto', t.n))) + '</span>' : '') + (media ? '<span class="gf-n">' + escapeHtml(t.otras ? 'Otras' : t.l) + '</span>' : '') + '<b class="tnum">' + agrupar(Math.round(t.v).toLocaleString(LOC())) + ' ' + sym() + '</b>' + (grande ? '<span class="gf-p">' + Math.round(t.v / d.total * 100) + ' %</span>' : '') + '</span></button>'; }).join('');
 }
+// 14/12: largo de cada trozo de un anillo con un mínimo visible (lo bastante para dibujarlo redondeado como los demás).
+// Lo que se da a los trozos pequeños se quita, a partes proporcionales, de lo que les sobra a los grandes. Solo cambia el dibujo, no las cifras.
+function arcosMin(vals, C, minLen) {
+  const tot = vals.reduce((a, b) => a + b, 0); if (!tot) return vals.map(() => 0);
+  const L = vals.map((v) => v / tot * C); if (vals.length < 2) return L;
+  const falta = L.reduce((a, l) => a + (l < minLen ? minLen - l : 0), 0); if (!falta) return L;
+  const sobra = L.reduce((a, l) => a + (l < minLen ? 0 : l - minLen), 0); if (sobra <= falta) return vals.map(() => C / vals.length);
+  return L.map((l) => (l < minLen ? minLen : l - (l - minLen) * falta / sobra));
+}
 // «Gira» (4/12, docs/62 A3): al tocar un trozo el anillo gira hasta dejarlo abajo y debajo solo queda esa categoría; al tocar otra, se pone a su lado (hasta 3).
 function gcGira() { return versionDe('movResumen') === 'anillo' && versionDe('movGira') === 'gira'; } // la variante nueva solo reemplaza al anillo
 function gcGiraOrden(d) {
@@ -3206,8 +3215,9 @@ function gcGiraOrden(d) {
 }
 function gcGiraGeom(d) {
   const R = 60, C = 2 * Math.PI * R, SW = 14, HUECO = 3.2, { sel, orden } = gcGiraOrden(d); let ini = 0, selLen = 0;
-  const arcos = orden.map((f) => {
-    const len = f.v / d.total * C, redondo = len > SW + HUECO + 1, unico = d.filas.length === 1;
+  const LL = arcosMin(orden.map((f) => f.v), C, SW + HUECO + 1.5);
+  const arcos = orden.map((f, i) => {
+    const len = LL[i], redondo = len > SW + HUECO + 1, unico = d.filas.length === 1;
     const vis = unico ? C : redondo ? len - HUECO - SW : Math.max(0.6, len - HUECO), off = unico ? 0 : ini + (redondo ? (HUECO + SW) / 2 : HUECO / 2);
     ini += len; if (sel.indexOf(f) >= 0) selLen += len; return { f, vis, off, redondo: redondo && !unico };
   });
@@ -3262,8 +3272,9 @@ function gcAnilloDraw(animar) {
   const d = gcDatos(S.anioSel, S.mesSel); if (!d.total) { wrap.innerHTML = ''; return; }
   const R = 60, C = 2 * Math.PI * R, SW = 14, HUECO = 3.2, sel = d.filas.find((f) => f.n === S._gcAbierta);
   let ini = 0, arcos = '', fuera = '';
-  d.filas.forEach((f) => {
-    const len = f.v / d.total * C, redondo = len > SW + HUECO + 1, unico = d.filas.length === 1;
+  const LL = arcosMin(d.filas.map((f) => f.v), C, SW + HUECO + 1.5);
+  d.filas.forEach((f, i) => {
+    const len = LL[i], redondo = len > SW + HUECO + 1, unico = d.filas.length === 1;
     const vis = unico ? C : redondo ? len - HUECO - SW : Math.max(0.6, len - HUECO), off = unico ? 0 : ini + (redondo ? (HUECO + SW) / 2 : HUECO / 2);
     const th = (ini + len / 2) / R, on = sel && sel.n === f.n, dx = on ? (Math.cos(th) * 4).toFixed(2) : 0, dy = on ? (Math.sin(th) * 4).toFixed(2) : 0;
     arcos += '<circle class="dn-s' + (sel ? (on ? ' sel' : ' off') : '') + '" data-vis="' + vis.toFixed(2) + '" cx="80" cy="80" r="' + R + '" fill="none" stroke="' + f.color + '" stroke-width="' + SW + '" stroke-linecap="' + (redondo && !unico ? 'round' : 'butt') + '" stroke-dasharray="' + vis.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" style="transform:translate(' + dx + 'px,' + dy + 'px)" ' + act('gcAbrir', f.n) + ' role="button" aria-label="' + escapeHtml(f.l) + '"><title>' + escapeHtml(f.l) + '</title></circle>';
@@ -5813,6 +5824,7 @@ const VERSIONES = {
   inicioEd: { txt: 'Editar Inicio', desde: '2026-11-28', variantes: [['nueva', 'Nueva'], ['antes', 'Antes']] }, // 28/11 (docs/53 E): editar en la propia pantalla, arrastrando; «Antes» = la hoja con lista
   balance: { txt: 'Mes cerrado', desde: '2026-10-29', variantes: [['nueva', 'Balance'], ['antes', 'Antes']] },
   importe: { txt: 'Apuntar importe', desde: '2026-10-22', cerrada: '2026-10-29', def: 0, variantes: [['teclado', 'Teclado'], ['antes', 'Antes']] },
+  presupuestos: { txt: 'Presupuestos', desde: '2026-12-14', def: 0, variantes: [['nueva', 'Con barras'], ['antes', 'Antes']] }, // 14/12: barras deslizantes, total y propuesta según lo que gastas
   bienvenida: { txt: 'Bienvenida', desde: '2026-12-14', cerrada: '2026-12-14', def: 4, variantes: [['pasos', 'Antes'], ['nueva', '2 pantallas'], ['antes', '4 pasos'], ['v2', 'Por objetivos'], ['v3', 'Nueva (dic)']] }, // 14/12: v3 = «¿Qué te trae por aquí?», objetivo y privacidad (def 4). 13/11 (docs/45): def 3 = «Por objetivos» (la nueva, también al repetirla desde Tú); «Antes» = la de por pasos de esta mañana. // 13/11: Hola → Qué quieres usar → Permisos (solo Android) → Tu banco → Listo; «2 pantallas» = la de docs/38 (10/11) // docs/38 §6: 2 pantallas (1 con invitación) y «Lo básico»; «antes» = la de 4 pasos para todos (solo para las pruebas antiguas)
 };
 function seccionVersion() {
@@ -8258,10 +8270,10 @@ function grupoHtmlV4(g) {
   if (tab === 'gastos') {
     const gastos = cs.filter((c) => c.tipo !== 'Liquidación'), tot = gastos.reduce((a, c) => a + num(c.importe), 0), mia = gastos.reduce((a, c) => a + miParte(c), 0);
     const temaAbierto = temasDisponible() && F.temaVer ? temaPorId(F.temaVer) : null;
-    if (temaAbierto && temaAbierto.grupoId === g.id) return h + temaResumenHtml(g, temaAbierto) + '<div class="actions jv-gacc"><button class="btn ghost block" ' + act('closeSheet') + '>Cerrar</button><button class="btn accent block" ' + act('compRapidoTema', g.id, temaAbierto.id) + '>' + ic('plus') + ' Añadir gasto</button></div>';
-    if (temasDisponible()) h += temasDe(g.id).length ? porTemasHtml(g, F).replace('<div class="tema-por-t">Por temas', '<div class="tema-por-t">Temas<button type="button" class="link tema-nuevo" aria-label="Nuevo tema" ' + act('temaFormAbrir', g.id, '') + '>' + ic('plus') + '</button>') : (cs.length ? '<button type="button" class="chip tema-mas-suelto" ' + act('temaFormAbrir', g.id, '') + '>' + ic('plus') + ' Tema' + badge('temas') + '</button>' : '');
+    if (temaAbierto && temaAbierto.grupoId === g.id) return '<div class="handle"></div>' + temaResumenHtml(g, temaAbierto) + (FORM && FORM.temaInforme === temaAbierto.id ? '' : '<div class="actions jv-gacc"><button class="btn ghost block" ' + act('closeSheet') + '>Cerrar</button><button class="btn accent block" ' + act('compRapidoTema', g.id, temaAbierto.id) + '>' + ic('plus') + ' Añadir gasto</button></div>');
+    if (temasDisponible()) h += temaCarruselHtml(g, F, cs.length);
     const lista = cs.slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || (b.createdAt || '').localeCompare(a.createdAt || '')), n = F.verTodos ? lista.length : 8;
-    h += lista.length ? '<div class="list">' + lista.slice(0, n).map(compRowGrupo).join('') + '</div>' + (lista.length > n ? '<button type="button" class="link" style="margin-top:8px;" ' + act('compVerTodos', g.id) + '>Ver todos (' + lista.length + ')</button>' : '') : '';
+    h += lista.length ? (lista.length > 1 ? '<div class="section-title jv-gas-t">Últimos gastos</div>' : '') + compPorDiaHtml(lista.slice(0, n)) + (lista.length > n ? '<button type="button" class="link" style="margin-top:8px;" ' + act('compVerTodos', g.id) + '>Ver todos (' + lista.length + ')</button>' : '') : '';
     if (basico() && !descubierta('trayecto') && gastos.some((c) => c.categoria === 'Transporte' || /gasolina/.test(normDesc(c.descripcion || '')))) h += '<button type="button" class="link jv-tray" ' + act('descProbar', 'trayecto') + '>' + ic('coche2') + ' ¿Ibais en coche? Calcula la gasolina ' + ic('chevR') + '</button>'; // docs/38 §3.2
     if (gastos.length) h += '<div class="jv-gtot jv-gtot-pie">Entre todos <b class="tnum">' + money(tot) + '</b> · tu parte <b class="tnum">' + money(mia) + '</b></div>';
     return h + pie;
@@ -8270,15 +8282,7 @@ function grupoHtmlV4(g) {
   if (tab === 'stats') return h + '<button type="button" class="link jv5-volver" ' + act('grupoTab', 'mas') + '>' + ic('chevL') + ' Más</button>' + grupoStatsHtml(g) + pie;
   if (tab === 'planes') return h + '<button type="button" class="link jv5-volver" ' + act('grupoTab', 'mas') + '>' + ic('chevL') + ' Más</button>' + planesGrupoHtml(g) + '<div class="actions jv-gacc"><button class="btn ghost block" ' + act('planGrupoNuevo', g.id, 'tarea') + '>' + ic('check') + ' Tarea</button><button class="btn accent block" ' + act('planGrupoNuevo', g.id, 'plan') + '>' + ic('plus') + ' Plan</button></div>';
   if (tab === 'mas') {
-    const fila = (a, icono, t, extra) => '<button type="button" class="jv5-link tappable" ' + a + '>' + ic(icono) + '<span>' + t + '</span>' + (extra || '') + ic('chevR') + '</button>';
-    h += '<div class="card jv5-links">' +
-      (agendaDisponible() ? fila(act('grupoTab', 'planes'), 'calendar', 'Planes y tareas', badgeDot('planes')) : '') +
-      (S.db && S.db.rpc && g.miembros.length > 1 ? fila(act('grupoTab', 'chat'), 'chat', 'Chat del grupo') : '') +
-      (cs.length ? fila(act('grupoTab', 'stats'), 'chart', 'Estadísticas del grupo') : '') +
-      fila(act('saldosIniAbrir', g.id), 'swap', 'Empezar con saldos') + fila(act('swAbrir', g.id), 'fileIn', 'Importar de Splitwise') +
-      (cs.length && historialOn() ? fila(act('histVer', g.id), 'history', 'Historial de cambios', masN ? '<span class="jv-nuevas">' + (masN === 1 ? '1 nuevo' : masN + ' nuevos') + '</span>' : '') : '') +
-      (cs.length ? fila(act('origenVer', g.id), 'info', '¿De dónde sale cada cifra?') : '') +
-      (herrOn('trayecto') ? fila(act('grupoTray', g.id), 'coche2', 'Calcular la gasolina de un viaje') : '') + '</div>';
+    h += grupoMasHtml(g, cs, masN);
     h += objetivosGrupoHtml(g);
     return h + pie;
   }
@@ -8497,9 +8501,8 @@ function temaResumenHtml(g, t) {
   let cs = Object.entries(cats).sort((a, b) => b[1] - a[1]); if (cs.length > 5) cs = cs.slice(0, 4).concat([['Otros', cs.slice(4).reduce((a, x) => a + x[1], 0)]]);
   const entre = g.miembros.length <= 2 ? 'entre los dos' : 'entre todos';
   const dias = temaDias(t);
-  let h = '<div class="tema-cab"><button type="button" class="icon-btn" aria-label="Volver" ' + act('temaVer', '') + '>' + ic('chevL') + '</button><span class="tema-fila-ic">' + ic(temaIcono(t)) + '</span>' +
-    '<div class="tema-cab-t"><b>' + escapeHtml(t.nombre) + '</b><span>' + escapeHtml([nombreDestino(g), temaFechasTxt(t), gs.length + (gs.length === 1 ? ' gasto' : ' gastos'), t.cerrada ? 'cerrado' : ''].filter(Boolean).join(' · ')) + '</span></div>' +
-    '<button type="button" class="icon-btn" aria-label="Opciones del tema" ' + act('temaMenu', t.id) + '>' + ic('more') + '</button></div>';
+  if (FORM && FORM.temaInforme === t.id) return temaInformeHtml(g, t);
+  let h = temaHeroHtml(g, t, gs);
   if (F_temaMenu(t.id)) h += temaMenuHtml(g, t);
   if (FORM && FORM.temaMeter === t.id) return h + temaMeterHtml(g, t);
   { const pr = temaPropuestos(g.id, t); if (pr.length) h += '<div class="card tema-prop" role="group" aria-label="Gastos de las fechas"><b>' + ic(temaIcono(t)) + ' ' + (pr.length === 1 ? 'Hay 1 gasto de esas fechas sin ' + (temaEsViaje(t) ? 'viaje' : 'tema') : 'Hay ' + pr.length + ' gastos de esas fechas sin ' + (temaEsViaje(t) ? 'viaje' : 'tema')) + '</b>' +
@@ -8511,6 +8514,7 @@ function temaResumenHtml(g, t) {
       (pend ? '<span class="tema-cierre-av">' + ic('alert') + ' Aún ' + (pend === 1 ? 'hay 1 pago' : 'hay ' + pend + ' pagos') + ' para quedar en paz en el grupo. <button type="button" class="link" ' + act('grupoTab', 'saldos') + '>Ver saldos</button></span>' : '<span class="tema-cierre-ok">' + ic('checkCircle') + ' Estáis en paz en el grupo.</span>') +
       '<span class="tema-cierre-n">Al cerrarlo ya no sale al apuntar gastos. Se puede volver a abrir.</span>' +
       '<div class="actions"><button class="btn ghost block" ' + act('temaCerrarNo') + '>Ahora no</button><button class="btn accent block" ' + act('temaCerrar', t.id) + '>' + (temaEsViaje(t) ? 'Cerrar el viaje' : 'Cerrar tema') + '</button></div></div>'; }
+  if (!(FORM && FORM.temaCerrarPre === t.id) && gs.length) h += '<button type="button" class="btn block tema-fin-b' + (t.cerrada ? ' ghost' : ' accent') + '" ' + act('temaInformeAbrir', t.id) + '>' + ic(t.cerrada ? 'chart' : 'flag') + (t.cerrada ? ' Ver el informe' : temaEsViaje(t) ? ' Finalizar viaje' : ' Finalizar plan') + '</button>';
   h += '<div class="tema-cifras"><div><span>Gastado ' + entre + '</span><b class="tnum">' + money(tot) + '</b></div><div><span>Tu parte</span><b class="tnum">' + money(mia) + '</b></div></div>';
   if (dias > 1 && tot > 0) h += '<div class="rec-hint tema-dia">' + ic('calendar') + ' Unos <b class="tnum">' + Math.round(tot / dias).toLocaleString(LOC()) + ' €</b> al día · ' + dias + ' días' + (Math.abs(mia) > 0.004 ? ' · tu parte, ' + Math.round(mia / dias).toLocaleString(LOC()) + ' € al día' : '') + '</div>';
   if (quien.length && tot > 0) h += '<div class="tema-sec">Quién pagó qué</div><div class="tema-quien">' + quien.map((u) => '<div class="tema-q"><span>' + escapeHtml(esMio(g.id, u) ? 'Tú' : nombreDe(g.id, u)) + '</span><span class="tema-q-bar"><i style="width:' + (pagos[u] / tot * 100).toFixed(1) + '%;background:' + colorPersona(u) + '"></i></span><b class="tnum">' + money(pagos[u]) + '</b></div>').join('') + '</div>';
@@ -8521,10 +8525,107 @@ function temaResumenHtml(g, t) {
   h += lista.length ? '<div class="list">' + lista.map(compRowGrupo).join('') + '</div>' : '<div class="jv-tuyo paz">' + ic('tag') + '<span>Aún no hay gastos en este tema.</span></div>';
   return h;
 }
+/* 14/12 · Planes y viajes en tarjetas (con foto si el grupo la pone), cabecera grande de cada uno e informe al finalizar */
+const TEMA_COLOR = { plane: '#4F8CFF', cart: '#22A06B', home: '#8B5CF6', fork: '#F08A24', gift: '#E2559B', car: '#0EA5C4', ball: '#16A37F', film: '#E5484D', heart: '#F43F5E', tag: '#7C8696' };
+function temaColor(t) { return TEMA_COLOR[temaIcono(t)] || TEMA_COLOR.tag; }
+function temaEstado(t) {
+  if (t.cerrada) return { k: 'cerrado', t: 'Cerrado' };
+  const hoy = todayISO();
+  if (t.desde && hoy < t.desde) { const d = daysUntil(t.desde); return { k: 'prox', t: d === 1 ? 'Mañana' : 'En ' + d + ' días' }; }
+  if (t.hasta && hoy > t.hasta) return { k: 'fin', t: temaEsViaje(t) ? 'Terminado' : 'Acabado' };
+  if (t.desde || t.hasta) return { k: 'ahora', t: temaEsViaje(t) ? 'De viaje' : 'En curso' };
+  return { k: '', t: '' };
+}
+function temaPortadaHtml(t, cls) {
+  const f = t.foto && fotoValida(t.foto) ? t.foto : '';
+  return '<span class="tema-portada' + (cls ? ' ' + cls : '') + (f ? ' con-foto' : '') + '" style="--tc:' + temaColor(t) + '" aria-hidden="true">' + (f ? '<img src="' + f + '" alt="">' : '<span class="tema-portada-ic">' + ic(temaIcono(t)) + '</span>') + '</span>';
+}
+function temaCarruselHtml(g, F, hayGastos) {
+  const ts = temasDe(g.id), cerr = temasDe(g.id, true).filter((t) => t.cerrada), ver = F.temasCerrados ? ts.concat(cerr) : ts;
+  if (!ts.length && !cerr.length && !hayGastos) return '';
+  const card = (t) => { const gs = gastosDeTema(g.id, t.id), tot = gs.reduce((a, c) => a + num(c.importe), 0), e = temaEstado(t);
+    return '<button type="button" class="tema-card tappable' + (t.cerrada ? ' cerrado' : '') + '" ' + act('temaVer', t.id) + ' style="--tc:' + temaColor(t) + '">' + temaPortadaHtml(t) +
+      (e.t ? '<span class="tema-card-est ' + e.k + '">' + escapeHtml(e.t) + '</span>' : '') +
+      '<span class="tema-card-x"><b>' + escapeHtml(t.nombre) + '</b><span>' + escapeHtml([temaFechasTxt(t), gs.length ? gs.length + (gs.length === 1 ? ' gasto' : ' gastos') : 'sin gastos'].filter(Boolean).join(' · ')) + '</span>' +
+      (tot > 0 ? '<b class="tema-card-tot tnum">' + money(tot) + '</b>' : '') + '</span></button>'; };
+  return '<div class="tema-sec-cab"><div class="section-title">Planes y viajes' + badge('temas') + '</div>' + (cerr.length ? '<button type="button" class="link" ' + act('temasCerrados') + '>' + (F.temasCerrados ? 'Ocultar cerrados' : 'Cerrados · ' + cerr.length) + '</button>' : '') + '</div>' +
+    '<div class="tema-carrusel">' + ver.map(card).join('') +
+    '<button type="button" class="tema-card nuevo tappable" ' + act('temaFormAbrir', g.id, '') + '><span class="tema-nuevo-ic">' + ic('plus') + '</span><b>' + (ts.length ? 'Nuevo plan o viaje' : 'Crea un plan o un viaje') + '</b><span>Separa sus gastos y mira cuánto costó</span></button></div>';
+}
+function temaHeroHtml(g, t, gs) {
+  const e = temaEstado(t);
+  return '<div class="tema-hero" style="--tc:' + temaColor(t) + '">' + temaPortadaHtml(t, 'grande') +
+    '<div class="tema-hero-top"><button type="button" class="icon-btn tema-hero-b" aria-label="Volver" ' + act('temaVer', '') + '>' + ic('chevL') + '</button><span></span>' +
+    (t.fotoCol ? '<label class="icon-btn tema-hero-b" aria-label="' + (t.foto ? 'Cambiar la foto' : 'Poner una foto') + '">' + ic('camera') + '<input type="file" accept="image/*" hidden ' + onChange('temaFoto', t.id) + '></label>' : '') +
+    '<button type="button" class="icon-btn tema-hero-b" aria-label="Opciones" ' + act('temaMenu', t.id) + '>' + ic('more') + '</button></div>' +
+    '<div class="tema-hero-t">' + (e.t ? '<span class="tema-card-est ' + e.k + '">' + escapeHtml(e.t) + '</span>' : '') + '<h3>' + escapeHtml(t.nombre) + '</h3><span>' + escapeHtml([temaFechasTxt(t), gs.length + (gs.length === 1 ? ' gasto' : ' gastos')].filter(Boolean).join(' · ')) + '</span></div></div>';
+}
+function compPorDiaHtml(lista) {
+  const out = []; let dia = null, filas = [];
+  const cierra = () => { if (filas.length) out.push('<div class="jv-dia-t">' + escapeHtml(diaTitulo(dia)) + '</div><div class="list">' + filas.join('') + '</div>'); filas = []; };
+  lista.forEach((c) => { if (c.fecha !== dia) { cierra(); dia = c.fecha; } filas.push(compRowGrupo(c)); }); cierra();
+  return out.join('');
+}
+function diaTitulo(iso) {
+  const h = todayISO(); if (iso === h) return 'Hoy'; if (iso === uAdd(h, -1)) return 'Ayer';
+  const d = parseISO(iso); if (!d) return '';
+  return DIAS_LARGO[dowMon(d)] + ' ' + d.getDate() + ' ' + MESES_ABR[d.getMonth()].toLowerCase();
+}
+// «Más» del grupo, ordenado: tarjetas para lo de usar a menudo y dos bloques de filas
+function grupoMasHtml(g, cs, masN) {
+  const tile = (a, icono, c, t, d, extra) => '<button type="button" class="jv-tile tappable" ' + a + '><span class="jv-tile-ic ob2-fic ' + c + '">' + ic(icono) + '</span><b>' + t + '</b><span>' + d + '</span>' + (extra || '') + '</button>';
+  const fila = (a, icono, t, d, extra) => '<button type="button" class="jv5-link jv-mas-f tappable" ' + a + '>' + ic(icono) + '<span class="jv-mas-x"><b>' + t + '</b>' + (d ? '<small>' + d + '</small>' : '') + '</span>' + (extra || '') + ic('chevR') + '</button>';
+  const chat = S.db && S.db.rpc && g.miembros.length > 1, tiles = [];
+  if (agendaDisponible()) tiles.push(tile(act('grupoTab', 'planes'), 'calendar', 'b', 'Planes y tareas', 'Quién hace qué y cuándo', badgeDot('planes')));
+  if (chat) tiles.push(tile(act('grupoTab', 'chat'), 'chat', 'v', 'Chat', 'Hablad de los gastos'));
+  if (cs.length) tiles.push(tile(act('grupoTab', 'stats'), 'chart', 'a', 'Estadísticas', 'En qué y quién gasta'));
+  if (herrOn('trayecto')) tiles.push(tile(act('grupoTray', g.id), 'coche2', 'r', 'Gasolina', 'Lo que cuesta ir en coche'));
+  let h = tiles.length ? '<div class="jv-tiles">' + tiles.join('') + '</div>' : '';
+  const cuentas = (cs.length && historialOn() ? fila(act('histVer', g.id), 'history', 'Historial de cambios', 'Quién apuntó, cambió o borró', masN ? '<span class="jv-nuevas">' + (masN === 1 ? '1 nuevo' : masN + ' nuevos') + '</span>' : '') : '') +
+    (cs.length ? fila(act('origenVer', g.id), 'info', '¿De dónde sale cada cifra?', 'Tu saldo, línea a línea') : '');
+  if (cuentas) h += '<div class="section-title">Las cuentas, claras</div><div class="card jv5-links">' + cuentas + '</div>';
+  h += '<div class="section-title">Traer lo de antes</div><div class="card jv5-links">' + fila(act('saldosIniAbrir', g.id), 'swap', 'Empezar con saldos', 'Si ya os debíais algo') + fila(act('swAbrir', g.id), 'fileIn', 'Importar de Splitwise', 'Tus gastos y saldos de allí') + '</div>';
+  return h;
+}
+// Informe del viaje (o del plan): lo que sale al pulsar «Finalizar viaje», con el botón de cerrarlo
+function temaInformeHtml(g, t) {
+  const gs = gastosDeTema(g.id, t.id), tot = gs.reduce((a, c) => a + num(c.importe), 0), mia = gs.reduce((a, c) => a + miParte(c), 0), viaje = temaEsViaje(t);
+  const dias = Math.max(1, temaDias(t) || new Set(gs.map((c) => c.fecha)).size), pers = Math.max(1, g.miembros.length);
+  const pag = {}, toca = {};
+  gs.forEach((c) => { const u = aliasDe(g.id, c.pagadoPor); pag[u] = (pag[u] || 0) + num(c.importe); Object.keys(c.reparto || {}).forEach((x) => { const v = aliasDe(g.id, x); toca[v] = (toca[v] || 0) + num(c.reparto[x]); }); });
+  const us = Array.from(new Set(Object.keys(pag).concat(Object.keys(toca)))).sort((a, b) => (pag[b] || 0) - (pag[a] || 0)), maxU = Math.max(1, ...us.map((u) => Math.max(pag[u] || 0, toca[u] || 0)));
+  const cats = {}; gs.forEach((c) => { const k = c.categoria || 'Otros'; cats[k] = (cats[k] || 0) + num(c.importe); });
+  let cl = Object.entries(cats).sort((a, b) => b[1] - a[1]); if (cl.length > 5) cl = cl.slice(0, 4).concat([['Otras', cl.slice(4).reduce((a, x) => a + x[1], 0)]]);
+  const porDia = {}; gs.forEach((c) => { porDia[c.fecha] = (porDia[c.fecha] || 0) + num(c.importe); });
+  const ds = Object.keys(porDia).sort(), maxD = Math.max(1, ...ds.map((d) => porDia[d])), topDia = ds.slice().sort((a, b) => porDia[b] - porDia[a])[0];
+  const grande = gs.slice().sort((a, b) => num(b.importe) - num(a.importe))[0], pend = deudasDe(g.id).length, e = temaEstado(t);
+  const nom = (u) => (esMio(g.id, u) ? 'Tú' : nombreDe(g.id, u));
+  let h = '<div class="tema-inf-cab" style="--tc:' + temaColor(t) + '"><button type="button" class="icon-btn" aria-label="Volver" ' + act('temaInformeCerrar') + '>' + ic('chevL') + '</button>' + temaPortadaHtml(t, 'mini') +
+    '<div class="tema-inf-cab-t"><small>' + (viaje ? 'Informe del viaje' : 'Informe') + '</small><b>' + escapeHtml(t.nombre) + '</b><span>' + escapeHtml([temaFechasTxt(t), dias + (dias === 1 ? ' día' : ' días'), e.k === 'cerrado' ? 'cerrado' : ''].filter(Boolean).join(' · ')) + '</span></div></div>';
+  h += '<div class="tema-inf-hero" style="--tc:' + temaColor(t) + '"><span>Gastasteis ' + (g.miembros.length <= 2 ? 'entre los dos' : 'entre todos') + '</span><b class="tnum">' + money(tot) + '</b></div>';
+  h += '<div class="tema-inf-kpis"><div><span>Al día</span><b class="tnum">' + money(tot / dias) + '</b></div><div><span>Por persona</span><b class="tnum">' + money(tot / pers) + '</b></div><div><span>Tu parte</span><b class="tnum">' + money(mia) + '</b></div></div>';
+  if (ds.length > 1) h += '<div class="tema-sec">Día a día</div><div class="tema-inf-dias" aria-hidden="true">' + ds.map((d) => { const x = parseISO(d); return '<span class="' + (d === topDia ? 'top' : '') + '"><i style="height:' + Math.max(6, porDia[d] / maxD * 100).toFixed(0) + '%"></i><small>' + (x ? x.getDate() : '') + '</small></span>'; }).join('') + '</div>' +
+    '<div class="rec-hint">El día que más: <b>' + escapeHtml(diaTitulo(topDia).toLowerCase()) + '</b>, ' + money(porDia[topDia]) + '.</div>';
+  if (us.length) h += '<div class="tema-sec">Quién pagó y cuánto le tocaba</div><div class="tema-inf-pers">' + us.map((u) => { const p = pag[u] || 0, tc = toca[u] || 0, dif = p - tc;
+    return '<div class="tema-inf-p">' + caraHtml(u, nombreDe(g.id, u), 'mini') + '<div class="tema-inf-p-x"><div class="tema-inf-p-t"><b>' + escapeHtml(nom(u)) + '</b><span class="tnum ' + (dif > 0.004 ? 'pos' : dif < -0.004 ? 'neg' : '') + '">' + (Math.abs(dif) < 0.005 ? 'justo lo suyo' : 'puso ' + money(Math.abs(dif)) + (dif > 0 ? ' de más' : ' de menos')) + '</span></div>' +
+      '<span class="tema-inf-bar"><i style="width:' + (p / maxU * 100).toFixed(1) + '%;background:' + colorPersona(u) + '"></i></span><span class="tema-inf-bar fino"><i style="width:' + (tc / maxU * 100).toFixed(1) + '%"></i></span>' +
+      '<small>Pagó <b class="tnum">' + money(p) + '</b> · le tocaba <b class="tnum">' + money(tc) + '</b></small></div></div>'; }).join('') + '</div>';
+  if (cl.length && tot > 0) h += '<div class="tema-sec">En qué se fue</div><div class="tema-cats" aria-hidden="true">' + cl.map(([k, v]) => '<i style="flex:' + (v / tot).toFixed(4) + ';background:' + colorCat(k) + '"></i>').join('') + '</div>' +
+    '<div class="tema-cats-l">' + cl.map(([k, v]) => '<span><i style="background:' + colorCat(k) + '"></i>' + escapeHtml(k) + ' ' + Math.round(v / tot * 100) + ' %</span>').join('') + '</div>';
+  if (grande) h += '<div class="tema-inf-dato">' + ic('estrella') + '<span>El gasto más grande: <b>' + escapeHtml(grande.descripcion || grande.categoria || 'Gasto') + '</b>, ' + money(num(grande.importe)) + '.</span></div>';
+  h += '<div class="tema-inf-dato ' + (pend ? 'aviso' : 'ok') + '">' + ic(pend ? 'alert' : 'checkCircle') + '<span>' + (pend ? 'Para quedar en paz en el grupo ' + (pend === 1 ? 'queda 1 pago' : 'quedan ' + pend + ' pagos') + '. <button type="button" class="link" ' + act('grupoTab', 'saldos') + '>Ver saldos</button>' : 'Estáis en paz en el grupo.') + '</span></div>';
+  h += '<button type="button" class="btn ghost block tema-inf-wa" ' + act('temaInformeWa', t.id) + '>' + ic('send') + ' Mandar el resumen por WhatsApp</button>';
+  h += '<div class="actions jv-gacc"><button class="btn ghost block" ' + act('temaInformeCerrar') + '>Volver</button>' + (t.cerrada ? '<button class="btn accent block" ' + act('temaAbrirDeNuevo', t.id) + '>Volver a abrir</button>' : '<button class="btn accent block" ' + act('temaCerrar', t.id) + '>' + ic('checkCircle') + (viaje ? ' Cerrar el viaje' : ' Cerrar el plan') + '</button>') + '</div>';
+  return h;
+}
+function temaInformeTexto(g, t) {
+  const gs = gastosDeTema(g.id, t.id), tot = gs.reduce((a, c) => a + num(c.importe), 0), dias = Math.max(1, temaDias(t) || new Set(gs.map((c) => c.fecha)).size), pers = Math.max(1, g.miembros.length);
+  return (temaEsViaje(t) ? 'Resumen del viaje «' : 'Resumen de «') + t.nombre + '»' + (temaFechasTxt(t) ? ' (' + temaFechasTxt(t) + ')' : '') + ': gastamos ' + money(tot) + ' entre ' + pers + ', unos ' + money(tot / dias) + ' al día y ' + money(tot / pers) + ' por persona. Lo tenemos en PalomApp.';
+}
 function F_temaMenu(id) { return FORM && FORM.temaMenu === id; }
 function temaMenuHtml(g, t) {
   const b = (accion, icono, txt, cls) => '<button type="button" class="tema-menu-b' + (cls ? ' ' + cls : '') + '" ' + act(accion, t.id) + '>' + ic(icono) + '<span>' + txt + '</span></button>';
-  return '<div class="card tema-menu">' + b('temaEditar', 'edit', 'Cambiar nombre, icono o fechas') + (t.cerrada ? b('temaAbrirDeNuevo', 'repeat', 'Volver a abrir') : b('temaCerrarPre', 'checkCircle', temaEsViaje(t) ? 'Cerrar el viaje' : 'Cerrar tema')) + b('temaBorrar', 'trash', 'Borrar tema', 'peligro') + '</div>';
+  return '<div class="card tema-menu">' + b('temaEditar', 'edit', 'Cambiar nombre, icono o fechas') + (t.fotoCol ? '<label class="tema-menu-b">' + ic('camera') + '<span>' + (t.foto ? 'Cambiar la foto' : 'Poner una foto') + '</span><input type="file" accept="image/*" hidden ' + onChange('temaFoto', t.id) + '></label>' + (t.foto ? b('temaFotoQuitar', 'trash', 'Quitar la foto') : '') : '') + (t.cerrada ? b('temaAbrirDeNuevo', 'repeat', 'Volver a abrir') : b('temaCerrarPre', 'checkCircle', temaEsViaje(t) ? 'Cerrar el viaje' : 'Cerrar tema')) + b('temaBorrar', 'trash', 'Borrar tema', 'peligro') + '</div>';
 }
 // hoja «Nuevo tema» / «Cambiar tema» dentro del grupo
 function temaFormHtml(g) {
@@ -11746,8 +11847,9 @@ function drawDonut() {
   const prev = _donutPrev && _donutPrev.conjunto === conjunto && _donutPrev.per === S.movPeriodo ? _donutPrev.sel : null;
   _donutPrev = { conjunto, per: S.movPeriodo, sel: partes ? null : (sel ? sel.n : '') };
   let ini = 0;
+  const LL = arcosMin(anillo.map((x) => x.v), C, SW + HUECO + 1.5);
   const arcos = anillo.map((x, i) => {
-    const len = x.v / totAnillo * C, redondo = len > SW + HUECO + 1;
+    const len = LL[i], redondo = len > SW + HUECO + 1;
     const vis = anillo.length === 1 ? C : redondo ? len - HUECO - SW : Math.max(0.6, len - HUECO);
     const off = anillo.length === 1 ? 0 : ini + (redondo ? (HUECO + SW) / 2 : HUECO / 2);
     const th = (ini + len / 2) / R, dx = (Math.cos(th) * 7).toFixed(2), dy = (Math.sin(th) * 7).toFixed(2);
@@ -15939,6 +16041,7 @@ function extraFieldHtml(key, i, def, value) {
 }
 const AVISO_CAT_PERS = 'Las personalizadas son solo tuyas: es posible que otras personas no las tengan y no podrás compartir gastos con ellas. Si encaja en una estándar, usa esa y apunta el detalle (p. ej. «Salud y cuidado personal · Uñas»).';
 function catsEditorHtml() {
+  if (versionDe('presupuestos') === 'nueva') return presEditorHtml();
   const lista = catsGasto(), pers = lista.filter((c) => !c.std);
   const pres = (c) => '<input class="amt" type="text" inputmode="decimal" autocomplete="off" placeholder="' + sym() + '/mes" aria-label="Presupuesto al mes de ' + escapeHtml(c.nombre) + '" value="' + importeCampo(c.presupuesto) + '" ' + onChange('catPres', c.nombre) + '>';
   return '<div class="handle"></div><h2>Categorías y presupuestos</h2>' +
@@ -15950,6 +16053,49 @@ function catsEditorHtml() {
       '<button class="rm" aria-label="Borrar ' + escapeHtml(c.nombre) + '" ' + act('catQuitar', c.nombre) + '>' + ic('trash') + '</button></div>').join('') + '</div>' : '') +
     '<div class="cat-aviso" style="margin:10px 0;">' + ic('alert') + '<span>' + AVISO_CAT_PERS + '</span></div>' +
     '<div class="row2" style="display:flex;gap:8px;"><input id="catNuevaIn" placeholder="Nueva categoría personalizada" style="flex:1;"><button class="btn ghost" ' + act('catNueva') + '>' + ic('plus') + ' Añadir</button></div>' +
+    '<div class="actions"><button class="btn accent block" ' + act('closeSheet') + '>Listo</button></div>';
+}
+/* 14/12 · Presupuestos con barras: total arriba, una barra por categoría, «Sueles gastar X» (media de los 3 meses anteriores con gastos)
+   y «Proponer según lo que gasto». Guarda al soltar la barra o al escribir la cifra (igual que antes: guardarCats). */
+function presMedias() {
+  const ma = mesActual(), key = ma.y + '-' + ma.m + ':' + (S.movimientos || []).length;
+  if (S._presMed && S._presMed.key === key) return S._presMed;
+  const suma = {}; let meses = 0;
+  for (let i = 1; i <= 3; i++) { const d = new Date(ma.y, ma.m - 1 - i, 1), map = gastoPorCategoria(kpisMes(d.getFullYear(), d.getMonth() + 1).movs); let algo = false;
+    Object.keys(map).forEach((n) => { if (map[n] > 0.004) { suma[n] = (suma[n] || 0) + map[n]; algo = true; } }); if (algo) meses++; }
+  const med = {}; Object.keys(suma).forEach((n) => { med[normName(n)] = suma[n] / Math.max(1, meses); });
+  return (S._presMed = { key, med, meses });
+}
+function presMedia(n) { return presMedias().med[normName(n)] || 0; }
+function presRedondeo(v) { if (!(v > 0)) return 0; const p = v < 100 ? 5 : v < 500 ? 10 : 50; return Math.ceil(v / p) * p; }
+function presMax(n, pres) { const base = Math.max(presMedia(n) * 2, num(pres) * 1.5, 100), pasos = [100, 150, 200, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000]; return pasos.find((x) => x >= base) || Math.ceil(base / 1000) * 1000; }
+function presPaso(max) { return max <= 300 ? 5 : max <= 1000 ? 10 : 50; }
+function presTotal() { return catsGasto().reduce((a, c) => a + (num(c.presupuesto) > 0 ? num(c.presupuesto) : 0), 0); }
+function presFilaHtml(c) {
+  const pres = num(c.presupuesto) > 0 ? num(c.presupuesto) : 0, max = presMax(c.nombre, pres), med = presMedia(c.nombre), s = c.std ? catStd(c.nombre) : null, col = colorCat(c.nombre), k = escapeHtml(c.nombre);
+  const pc = Math.min(100, pres / max * 100), medPc = med > 0 ? Math.min(100, med / max * 100) : -1;
+  return '<div class="pr-fila' + (pres ? ' con' : '') + '" data-cat="' + k + '" style="--cc:' + col + '">' +
+    '<div class="pr-top"><span class="mov-ic t-cat" style="--cc:' + col + '" aria-hidden="true">' + ic(s ? s.ic : iconoCat('Gasto', c.nombre)) + '</span>' +
+    (c.std ? '<b class="pr-n">' + k + '</b>' : '<input class="pr-n pr-n-in" value="' + k + '" aria-label="Nombre de la categoría" ' + onChange('catRenombrar', c.nombre) + '>') +
+    '<label class="pr-cifra"><input class="pr-num tnum" type="text" inputmode="decimal" autocomplete="off" placeholder="—" aria-label="Presupuesto al mes de ' + k + '" value="' + (pres ? importeCampo(pres) : '') + '" ' + onChange('presCifra', c.nombre) + '><span>' + escapeHtml(sym()) + '</span></label>' +
+    (c.std ? '' : '<button type="button" class="icon-btn pr-borrar" aria-label="Borrar ' + k + '" ' + act('catQuitar', c.nombre) + '>' + ic('trash') + '</button>') + '</div>' +
+    '<div class="pr-barra"><input type="range" class="pr-slider" min="0" max="' + max + '" step="' + presPaso(max) + '" value="' + Math.round(pres) + '" aria-label="Presupuesto de ' + k + '" style="--p:' + pc.toFixed(1) + '%" ' + onInput('presDesliza', c.nombre) + ' ' + onChange('presSuelta', c.nombre) + '>' +
+    (medPc >= 0 ? '<i class="pr-media" style="left:' + medPc.toFixed(1) + '%" aria-hidden="true"></i>' : '') + '</div>' +
+    '<div class="pr-pie"><span class="pr-estado">' + (pres ? '' : 'Sin presupuesto') + '</span>' + (med > 0 ? '<span class="pr-suele">Sueles gastar <b class="tnum">' + moneyShort(Math.round(med)) + '</b></span>' : '') + '</div></div>';
+}
+function presEditorHtml() {
+  const lista = catsGasto(), std = lista.filter((c) => c.std), pers = lista.filter((c) => !c.std), M = presMedias();
+  const sinPres = lista.filter((c) => !(num(c.presupuesto) > 0) && presMedia(c.nombre) > 0).length;
+  return '<div class="handle"></div><h2>Presupuestos</h2>' +
+    '<div class="pr-resumen"><span class="pr-res-l">Al mes, en total</span><b class="pr-total tnum" id="prTotal">' + money(presTotal()) + '</b>' +
+    (M.meses ? '<span class="pr-res-s">Sueles gastar <b class="tnum">' + moneyShort(Math.round(Object.keys(M.med).reduce((a, k) => a + M.med[k], 0))) + '</b> al mes' + infoI('Es la media de lo que gastaste en los ' + (M.meses === 1 ? 'último mes' : M.meses + ' meses anteriores') + ' con gastos. La rayita de cada barra marca lo que sueles gastar en esa categoría.') + '</span>' : '') +
+    (M.meses ? '<button type="button" class="btn sm accent pr-proponer" ' + act('presProponer') + '>' + ic('sparkle') + (sinPres ? ' Proponer según lo que gasto' : ' Ajustar a lo que gasto') + '</button>' : '') + '</div>' +
+    infoSola('Sobre las categorías', 'Las estándar son iguales para todos y no se pueden borrar: así un gasto compartido cae en la misma categoría para cada uno. Arrastra la barra o escribe la cifra; a cero, sin presupuesto.') +
+    '<div class="pr-lista">' + std.map(presFilaHtml).join('') + '</div>' +
+    '<div class="section-title">Tus categorías</div>' +
+    (pers.length ? '<div class="pr-lista">' + pers.map(presFilaHtml).join('') + '</div>' : '') +
+    '<div class="pr-nueva"><input id="catNuevaIn" type="text" maxlength="40" autocomplete="off" placeholder="Nueva categoría, por ejemplo «Niños»" aria-label="Nueva categoría personalizada"><button type="button" class="btn accent pr-anadir" ' + act('catNueva') + '>' + ic('plus') + ' Añadir</button></div>' +
+    infoSola('Categorías tuyas', AVISO_CAT_PERS) +
     '<div class="actions"><button class="btn accent block" ' + act('closeSheet') + '>Listo</button></div>';
 }
 // Guarda: de las estándar solo el presupuesto (si lo tienen); las personalizadas, enteras
@@ -16073,7 +16219,7 @@ const ATRAS_VOLVER = [
   '[data-click^="grupoAjustesSalir|"]', // Grupo / Persona → Ajustes
   '[data-click^="histVolver|"]', // Grupo → Historial
   '.jv5-volver[data-click="grupoTab|mas"]', // Grupo → Más → Planes
-  '[data-click="temaFormCerrar"]', '.tema-cab [data-click="temaVer|"]', // Grupo → nuevo tema / un tema
+  '[data-click="temaFormCerrar"]', '.tema-cab [data-click="temaVer|"]', '.tema-hero [data-click="temaVer|"]', '[data-click="temaInformeCerrar"]', // Grupo → nuevo tema / un tema
   '[data-click^="impVolver|"]', // Importar → Columnas / Revisar
   '[data-click="recCuandoVolver"]', // Cobro o pago fijo → «Cuándo»
   '[data-click="festivosCerrar"]',
@@ -17121,9 +17267,18 @@ const H = {
         const grupos = {}; ids.forEach((k) => { const a = antes[k] || ''; (grupos[a] = grupos[a] || []).push(k); });
         try { for (const a of Object.keys(grupos)) { for (const tr of tandas(grupos[a])) await S.db.rpc('poner_carpeta', { p_ids: tr, p_carpeta: a || null }); (S.compartidos || []).forEach((c) => { if (grupos[a].indexOf(c.id) >= 0) c.carpetaId = a || null; }); } temaRefrescarGrupo(); render(); } catch (e) { console.error(e); toast(errGrupo(e)); } } });
     } catch (e) { console.error(e); toast(errGrupo(e)); } finally { F._metiendo = false; } },
+  temaInformeAbrir: ([id]) => { if (!FORM) return; FORM.temaMenu = null; FORM.temaInforme = id; temaRefrescarGrupo(); const sh = $('#sheetHost .sheet'); if (sh) sh.scrollTop = 0; },
+  temaInformeCerrar: () => { if (!FORM) return; FORM.temaInforme = null; temaRefrescarGrupo(); },
+  temaInformeWa: ([id]) => { const t = temaPorId(id), g = t && grupoDe(t.grupoId); if (!g) return; abrirExterno('https://wa.me/?text=' + encodeURIComponent(temaInformeTexto(g, t))); },
+  temaFoto: async ([id], el) => {
+    const f = el && el.files && el.files[0]; if (el) el.value = ''; if (!f) return; if (!/^image\//.test(f.type || '')) return toast('Elige una imagen');
+    const d = await recortarFoto(f, { titulo: 'Recorta la foto', forma: 'cuadrado' }); if (!d) return;
+    try { const t = await S.db.carpetas.editar(id, { foto: d }); temaAplicarLocal(t); if (FORM) FORM.temaMenu = null; toast('Foto puesta'); temaRefrescarGrupo(); } catch (e) { console.error(e); toast(errGrupo(e)); }
+  },
+  temaFotoQuitar: async ([id]) => { try { const t = await S.db.carpetas.editar(id, { foto: null }); temaAplicarLocal(t); if (FORM) FORM.temaMenu = null; toast('Foto quitada'); temaRefrescarGrupo(); } catch (e) { console.error(e); toast(errGrupo(e)); } },
   temaCerrarNo: () => { if (!FORM) return; FORM.temaCerrarPre = null; temaRefrescarGrupo(); },
   temaCerrar: async ([id]) => { const t0 = temaPorId(id), viaje = temaEsViaje(t0), paz = t0 && !deudasDe(t0.grupoId).length;
-    try { const t = await S.db.carpetas.editar(id, { cerrada: new Date().toISOString() }); temaAplicarLocal(t); if (FORM) { FORM.temaMenu = null; FORM.temaVer = ''; FORM.temaCerrarPre = null; } if (viaje && paz) sentir('ok'); toast(viaje ? 'Viaje cerrado: ya no sale al apuntar gastos' : 'Tema cerrado: ya no sale al apuntar gastos'); temaRefrescarGrupo(); } catch (e) { console.error(e); toast(errGrupo(e)); } },
+    try { const t = await S.db.carpetas.editar(id, { cerrada: new Date().toISOString() }); temaAplicarLocal(t); if (FORM) { FORM.temaMenu = null; FORM.temaVer = ''; FORM.temaCerrarPre = null; FORM.temaInforme = null; } if (viaje && paz) sentir('ok'); toast(viaje ? 'Viaje cerrado: ya no sale al apuntar gastos' : 'Tema cerrado: ya no sale al apuntar gastos'); temaRefrescarGrupo(); } catch (e) { console.error(e); toast(errGrupo(e)); } },
   temaAbrirDeNuevo: async ([id]) => { try { const t = await S.db.carpetas.editar(id, { cerrada: null }); temaAplicarLocal(t); if (FORM) FORM.temaMenu = null; toast('Tema abierto otra vez'); temaRefrescarGrupo(); } catch (e) { console.error(e); toast(errGrupo(e)); } },
   temaBorrar: async ([id]) => {
     const t = temaPorId(id); if (!t) return;
@@ -17947,6 +18102,21 @@ const H = {
     render();
   },
   // más
+  presDesliza: ([n], el) => { // mientras arrastras: cifra, relleno y total (sin guardar)
+    const f = el && el.closest('.pr-fila'); if (!f) return; const v = Number(el.value) || 0, num_ = f.querySelector('.pr-num');
+    el.style.setProperty('--p', (v / Number(el.max) * 100).toFixed(1) + '%'); if (num_) num_.value = v ? importeCampo(v) : ''; f.classList.toggle('con', v > 0);
+    const est = f.querySelector('.pr-estado'); if (est) est.textContent = v ? '' : 'Sin presupuesto';
+    const t = $('#prTotal'); if (t) t.textContent = money(catsGasto().reduce((a, c) => a + (c.nombre === n ? v : num(c.presupuesto) > 0 ? num(c.presupuesto) : 0), 0));
+    const paso = Math.floor(v / (Number(el.step) || 5)); if (paso !== el._paso) { el._paso = paso; sentir('tic'); }
+  },
+  presSuelta: ([n], el) => { const v = Number(el.value) || 0; guardarCats(catsGasto().map((c) => (c.nombre === n ? Object.assign({}, c, { presupuesto: v > 0 ? v : null }) : c))); },
+  presCifra: ([n], el) => { const v = importeOpcional(el.value); if (Number.isNaN(v) || (v != null && (!isFinite(v) || v < 0))) return toast('Revisa el presupuesto');
+    guardarCats(catsGasto().map((c) => (c.nombre === n ? Object.assign({}, c, { presupuesto: v > 0 ? v : null }) : c))); setTimeout(() => { if (FORM && FORM.kind === 'list') updateSheet(presEditorHtml()); }, 30); },
+  presProponer: () => { const antes = catsGasto().map((c) => ({ nombre: c.nombre, presupuesto: c.presupuesto }));
+    const soloVacias = catsGasto().some((c) => !(num(c.presupuesto) > 0) && presMedia(c.nombre) > 0);
+    const nuevas = catsGasto().map((c) => { const m = presMedia(c.nombre); return m > 0 && !(soloVacias && num(c.presupuesto) > 0) ? Object.assign({}, c, { presupuesto: presRedondeo(m) }) : c; });
+    guardarCats(nuevas); sentir('ok'); setTimeout(() => { if (FORM && FORM.kind === 'list') updateSheet(presEditorHtml()); }, 30);
+    toast('Presupuestos según lo que sueles gastar', { deshacer: () => { guardarCats(catsGasto().map((c) => { const a = antes.find((x) => x.nombre === c.nombre); return a ? Object.assign({}, c, { presupuesto: a.presupuesto }) : c; })); setTimeout(() => { if (FORM && FORM.kind === 'list') updateSheet(presEditorHtml()); }, 30); } }); },
   catPres: ([n], el) => { const v = importeOpcional(el.value); if (Number.isNaN(v)) return toast('Revisa el presupuesto'); if (v != null && !isFinite(v)) return toast('Revisa el presupuesto'); guardarCats(catsGasto().map((c) => (c.nombre === n ? Object.assign({}, c, { presupuesto: v }) : c))); },
   catRenombrar: ([n], el) => {
     const v = el.value.trim(); if (!v || v === n) return;
@@ -18693,7 +18863,7 @@ async function main() {
   });
 }
 
-window.__APP__ = {  caraHtml, iwPapeleraPreguntar: (i) => IW_PAPELERA.preguntar(i), bkPintar: () => updateSheet(bkHtml()), cuadrarPistas, msgCargar, msgEst, msgKey, swLeer, swPlan, swCat, rendimientosDe, esRendimiento, savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+window.__APP__ = {  caraHtml, arcosMin, temaInformeTexto, grupoDe, temaPorId, iwPapeleraPreguntar: (i) => IW_PAPELERA.preguntar(i), bkPintar: () => updateSheet(bkHtml()), cuadrarPistas, msgCargar, msgEst, msgKey, swLeer, swPlan, swCat, rendimientosDe, esRendimiento, savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
 Object.assign(window.__APP__, { movsFiltrados, colorPersona, caraHtml, cargarPerfilesPub, perfilPubSync, perfilPubDatos, fotoPersona, degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
 if (!window.__NO_AUTOSTART__) main();
 })();
