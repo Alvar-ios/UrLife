@@ -5813,7 +5813,7 @@ const VERSIONES = {
   inicioEd: { txt: 'Editar Inicio', desde: '2026-11-28', variantes: [['nueva', 'Nueva'], ['antes', 'Antes']] }, // 28/11 (docs/53 E): editar en la propia pantalla, arrastrando; «Antes» = la hoja con lista
   balance: { txt: 'Mes cerrado', desde: '2026-10-29', variantes: [['nueva', 'Balance'], ['antes', 'Antes']] },
   importe: { txt: 'Apuntar importe', desde: '2026-10-22', cerrada: '2026-10-29', def: 0, variantes: [['teclado', 'Teclado'], ['antes', 'Antes']] },
-  bienvenida: { txt: 'Bienvenida', desde: '2026-11-13', cerrada: '2026-11-13', def: 3, variantes: [['pasos', 'Antes'], ['nueva', '2 pantallas'], ['antes', '4 pasos'], ['v2', 'Por objetivos']] }, // 13/11 (docs/45): def 3 = «Por objetivos» (la nueva, también al repetirla desde Tú); «Antes» = la de por pasos de esta mañana. // 13/11: Hola → Qué quieres usar → Permisos (solo Android) → Tu banco → Listo; «2 pantallas» = la de docs/38 (10/11) // docs/38 §6: 2 pantallas (1 con invitación) y «Lo básico»; «antes» = la de 4 pasos para todos (solo para las pruebas antiguas)
+  bienvenida: { txt: 'Bienvenida', desde: '2026-12-14', cerrada: '2026-12-14', def: 4, variantes: [['pasos', 'Antes'], ['nueva', '2 pantallas'], ['antes', '4 pasos'], ['v2', 'Por objetivos'], ['v3', 'Nueva (dic)']] }, // 14/12: v3 = «¿Qué te trae por aquí?», objetivo y privacidad (def 4). 13/11 (docs/45): def 3 = «Por objetivos» (la nueva, también al repetirla desde Tú); «Antes» = la de por pasos de esta mañana. // 13/11: Hola → Qué quieres usar → Permisos (solo Android) → Tu banco → Listo; «2 pantallas» = la de docs/38 (10/11) // docs/38 §6: 2 pantallas (1 con invitación) y «Lo básico»; «antes» = la de 4 pasos para todos (solo para las pruebas antiguas)
 };
 function seccionVersion() {
   if (S.tab === 'inicio' && S.inicioEd && (S.inicioVista || 'hoy') === 'hoy') return 'inicioEd';
@@ -15156,7 +15156,8 @@ function renderOnboarding() {
    · I2 («¿Eres tú alguno de estos?») NO está: con las funciones de Supabase de hoy, quien ya es miembro no puede ocupar el sitio
      de una persona sin cuenta (reclamar_sin_cuenta da «ya_es_miembro»). Necesitaría una función nueva (Datos y Seguridad).
    ============================================================ */
-function bienvV2(ob) { return !!ob && versionDe('bienvenida') === 'v2'; }
+function bienvV2(ob) { const v = versionDe('bienvenida'); return !!ob && (v === 'v2' || v === 'v3'); }
+function bv3(ob) { return !!ob && versionDe('bienvenida') === 'v3'; }
 const BV_TOPE = 10;
 const BV_RECORTE = ['T1', 'D1', 'M2', 'G3', 'M1', 'J2', 'J3', 'J1', 'G2']; // 24/11 (docs/47): G5 ya no se recorta // desde el final: Agenda, Deudas, M2 (se funde con M1)…
 const BV_OBJ = [
@@ -15173,6 +15174,41 @@ const BV_METAS = [['viaje', 'plane', 'Viaje', 1200, 'maleta'], ['colchon', 'shie
 const BV_DEUDAS = [['coche', 'car', 'Préstamo del coche', '🚗'], ['hipoteca', 'home', 'Hipoteca', '🏠'], ['tarjeta', 'card', 'Tarjeta', '💳'], ['persona', 'users', 'A una persona', '🤝']];
 const BV_GRUPOS = [['pareja', 'heart', 'Pareja', 1], ['casa', 'home', 'Casa', 3], ['viaje', 'plane', 'Viaje', 3], ['amigos', 'users', 'Amigos', 3]];
 const BV_TAREAS = ['Pagar el alquiler', 'Pedir cita', 'Comprar regalo'];
+/* 14/12 · Bienvenida v3: «¿Qué te trae por aquí?» (frases en primera persona → objetivos de BV_OBJ), «¿Cuál es tu objetivo?» (uno, opcional),
+   «Tus datos son tuyos» y «Probar sin mi banco». Usa todo lo de la v2 (ramas, guardado, Primeros pasos): solo cambian estas pantallas y el aspecto. */
+const BV3_TRAE = [
+  ['finmes', 'wallet', 'Llego justo a fin de mes', 'gastos', 'a'], ['saber', 'pie', 'No sé en qué se me va el dinero', 'gastos', 'a'],
+  ['pareja', 'heart', 'Comparto gastos en pareja o en casa', 'juntos', 'b'], ['viaje', 'plane', 'Me voy de viaje con amigos', 'juntos', 'b'],
+  ['ahorrar', 'target', 'Quiero ahorrar para algo', 'metas', 'v'], ['deuda', 'deuda', 'Estoy pagando un préstamo o la tarjeta', 'deudas', 'r'],
+  ['invertir', 'trendUp', 'Tengo dinero invertido', 'inversiones', 'v'], ['organizar', 'calendar', 'Me cuesta organizarme', 'agenda', 'b'],
+];
+const BV3_OBJ = [
+  ['finmes', 'wallet', 'Llegar a fin de mes con margen', 'Ver cada día cuánto te queda', 'gastos', ['finmes'], 'a'],
+  ['saber', 'pie', 'Saber en qué se me va', 'Tus gastos por categorías, sin esfuerzo', 'gastos', ['saber', 'finmes'], 'a'],
+  ['ahorrar', 'target', 'Ahorrar para algo concreto', 'Un viaje, un colchón, la entrada de casa', 'metas', ['ahorrar'], 'v'],
+  ['cuentas', 'users', 'Tener las cuentas claras', 'Quién debe a quién, sin discutir', 'juntos', ['pareja'], 'b'],
+  ['viaje', 'plane', 'Que el viaje salga redondo', 'Cada gasto en su sitio y cuentas al volver', 'juntos', ['viaje'], 'b'],
+  ['deuda', 'deuda', 'Acabar de pagar lo que debo', 'Y saber cuándo terminas', 'deudas', ['deuda'], 'r'],
+  ['invertir', 'trendUp', 'Ver cómo crece lo que invierto', 'Cuánto ganas de verdad', 'inversiones', ['invertir'], 'v'],
+  ['orden', 'calendar', 'No olvidarme de nada', 'Pagos, tareas y planes con su día', 'agenda', ['organizar'], 'b'],
+];
+const BV3_PRIV = [['shield', 'v', 'No vendo tus datos', 'Ni hay publicidad ni seguimiento.'], ['candado', 'b', 'No te pido las claves de tu banco', 'Tus cifras las pones tú, a mano o importando.'],
+  ['ojoNo', 'a', 'Puedes probarla sin poner nada real', 'Todo lo que te pregunto se puede saltar.'], ['trash', 'r', 'Lo borras todo con un botón', 'Desde Tú, cuando quieras.']];
+function bv3ObjDisp(k) { const o = bvObjDef(k); try { return !o || !o.disp || o.disp(); } catch (e) { return false; } }
+function bv3TraeDisp() { return BV3_TRAE.filter((t) => bv3ObjDisp(t[3])); }
+// los objetivos que tocan según lo elegido en «¿Qué te trae?» (si no eligió nada, cuatro de siempre); como mucho 6
+function bv3Objetivos(ob) {
+  const tr = Object.keys(ob.trae || {}).filter((k) => ob.trae[k]), ds = BV3_OBJ.filter((o) => bv3ObjDisp(o[4]));
+  const L = tr.length ? ds.filter((o) => o[5].some((k) => tr.indexOf(k) >= 0)) : ds.filter((o) => ['finmes', 'saber', 'ahorrar', 'cuentas'].indexOf(o[0]) >= 0);
+  if (ob.objetivo && !L.some((o) => o[0] === ob.objetivo)) { const o = BV3_OBJ.find((x) => x[0] === ob.objetivo); if (o) L.unshift(o); }
+  return L.slice(0, 6);
+}
+function bv3TraeObjs(ob) { // objetivos de BV_OBJ que salen de las frases elegidas (más lo que ya venía fijo: un grupo al que se ha unido)
+  const o = {}; BV3_TRAE.forEach((t) => { if (ob.trae[t[0]]) o[t[3]] = true; });
+  if (ob.grupoId || lsGet('soy')) o.juntos = true;
+  if (ob.objetivo) { const x = BV3_OBJ.find((y) => y[0] === ob.objetivo); if (x) o[x[4]] = true; }
+  ob.objs = o;
+}
 function bvObjDisp() { return BV_OBJ.filter((o) => { try { return !o.disp || o.disp(); } catch (e) { return false; } }); }
 function bvObjDef(k) { return BV_OBJ.find((o) => o.k === k); }
 // objetivos guardados (para «Primeros pasos» y el % fuera de la bienvenida)
@@ -15182,7 +15218,8 @@ function bvIniciar(ob) {
   Object.assign(ob, { bv: true, objs: {}, afinar: {}, hist: [], paso: null, bancos: [], bancosMas: false, bancoQ: '', vals: {}, tecCampo: null, saldosPuestos: [],
     mesModo: mesCfg().modo === 'cobro' ? 'cobro' : 'natural', mesDia: mesCfg().modo === 'cobro' ? mesCfg().dia : 28, jCamino: '', gPlant: '', gNombre: '', gPers: ['', '', ''],
     metaPlant: '', metaNombre: '', metaMeses: 12, deudaPlant: '', tarea: '', tareaDia: 'hoy', enlace: '', sellosIni: {} });
-  if (!ob.manual && !bvInvActiva(ob)) ob.objs.gastos = true;
+  if (bv3(ob)) { ob.trae = {}; ob.objetivo = null; ob.sinBanco = false; }
+  else if (!ob.manual && !bvInvActiva(ob)) ob.objs.gastos = true;
   if (lsGet('soy')) ob.objs.juntos = true; // 14/11: viene a ocupar su sitio en un grupo → «Compartir gastos» marcado // docs/45 §2: sin invitación, «Controlar mis gastos» sale marcado; al invitado, sin marcar
   if (ob.manual) ob.sellosIni = bvSellosGanados(ob); // al repetirla, lo que ya tenía no «cae» otra vez
   return ob;
@@ -15202,7 +15239,8 @@ function bvG5() { return !!(avNat() || atajosNat()); } // 24/11 (docs/47): la gu
 function bvLista(ob, conTodo) {
   const L = [], unidoAlEmpezar = !!ob.grupoId && !ob.invJ3;
   L.push(bvInvActiva(ob) && !ob.invJ3 || unidoAlEmpezar ? 'I1' : 'hola', 'obj');
-  if (bvRama(ob, 'gastos')) L.push('G1', 'G2', 'G3');
+  if (bv3(ob)) L.push('O3', 'P3');
+  if (bvRama(ob, 'gastos') && !ob.sinBanco) L.push('G1', 'G2', 'G3');
   if (bvG5(ob)) L.push('G5');
   if (bvRama(ob, 'juntos') && !unidoAlEmpezar) {
     if (ob.grupoId) L.push('I1'); // se unió con el enlace de J3: la invitación se queda en su sitio
@@ -15218,7 +15256,7 @@ function bvLista(ob, conTodo) {
   return L.filter((c) => rec.indexOf(c) < 0);
 }
 function bvCuenta(L) { return L.filter((c) => c !== 'I1' && c !== 'I2').length; }
-function bvRecortes(L) { const l = L.slice(), rec = []; for (const c of BV_RECORTE) { if (bvCuenta(l) <= BV_TOPE) break; const i = l.indexOf(c); if (i >= 0) { l.splice(i, 1); rec.push(c); } } return rec; }
+function bvRecortes(L) { const l = L.slice(), rec = [], tope = L.indexOf('P3') >= 0 ? BV_TOPE + 2 : BV_TOPE; for (const c of BV_RECORTE) { if (bvCuenta(l) <= tope) break; const i = l.indexOf(c); if (i >= 0) { l.splice(i, 1); rec.push(c); } } return rec; }
 function bvPaso(ob) { if (!ob.paso) ob.paso = bvLista(ob)[0]; return ob.paso; }
 function bvSiguiente(ob) {
   const L = bvLista(ob), p = bvPaso(ob), i = L.indexOf(p);
@@ -15271,7 +15309,8 @@ function bvSalirObj(ob) {
     if (Object.keys(c).length) herrPoner(c);
   }
   const objsYa = ob.manual ? (cfg().bienv || {}).objetivos || [] : []; // 14/11: al repetirla, se suman a los de antes
-  bvGuardarBienv({ objetivos: BV_OBJ.filter((o) => ob.objs[o.k] || objsYa.indexOf(o.k) >= 0).map((o) => o.k), recortadas: ob.recortadas, _recortadasExactas: true });
+  bvGuardarBienv(Object.assign({ objetivos: BV_OBJ.filter((o) => ob.objs[o.k] || objsYa.indexOf(o.k) >= 0).map((o) => o.k), recortadas: ob.recortadas, _recortadasExactas: true },
+    bv3(ob) ? { trae: Object.keys(ob.trae || {}).filter((k) => ob.trae[k]), objetivo: ob.objetivo || null } : {}));
 }
 function bvGuardarBancos(ob) {
   if (!ob.bancos.length) return;
@@ -15389,6 +15428,7 @@ async function bvFin(despues) {
 function bvReanudar(b) {
   const ob = bvIniciar(freshOnboardingState(false));
   ob.objs = {}; (b.objetivos || []).forEach((k) => { ob.objs[k] = true; });
+  if (bv3(ob)) { ob.trae = {}; (b.trae || []).forEach((k) => { ob.trae[k] = true; }); ob.objetivo = b.objetivo || null; ob.sinBanco = !!b.sinBanco; }
   ob.objPasado = Array.isArray(b.objetivos); if (ob.objPasado) ob.recortadas = (b.recortadas || []).slice();
   if (b.grupoCreado) { ob.grupoCreado = b.grupoCreado; ob.jCamino = 'crear'; }
   const L = bvLista(ob); ob.paso = L.indexOf(b.paso) >= 0 && b.paso !== 'I1' ? b.paso : ob.objPasado ? L[L.indexOf('obj') + 1] || 'F' : L[0];
@@ -15399,7 +15439,8 @@ function bvReanudar(b) {
 async function bvSig(ob) {
   const p = bvPaso(ob);
   if (p === 'hola') obGuardarHola(ob);
-  else if (p === 'obj') bvSalirObj(ob);
+  else if (p === 'obj') { if (bv3(ob)) { if (!Object.keys(ob.trae).some((k) => ob.trae[k]) && !ob.grupoId) ob.trae.finmes = true; bv3TraeObjs(ob); } bvSalirObj(ob); }
+  else if (p === 'O3') { bv3TraeObjs(ob); bvSalirObj(ob); }
   else if (p === 'G1') bvGuardarBancos(ob);
   else if (p === 'G2') bvGuardarSaldos(ob);
   else if (p === 'G3') bvGuardarMes(ob);
@@ -15434,6 +15475,7 @@ function bvSaltar(ob) {
   if (p === 'hola') { if (ob.manual) return doObFinish(''); ob.confSaltar = true; render(); return; }
   if (p === 'I1') return H.bvInvAplazar([]);
   if (p === 'obj') { ob.objSaltada = true; ob.objs = ob.grupoId ? { juntos: true } : {}; bvSalirObj(ob); bvGuardarBienv({ saltadas: ['obj'] }); return bvIr(ob, bvSiguiente(ob)); }
+  if (p === 'O3') { ob.objetivo = null; bv3TraeObjs(ob); bvSalirObj(ob); }
   if (p === 'J1') ob.jCamino = 'luego';
   if ((p === 'J2' && ob.grupoCreado) || (p === 'M2' && ob.metaCreada)) return bvIr(ob, bvSiguiente(ob)); // ya hecho: no cuenta como saltado
   if (p === 'M1') { ob.metaPlant = ''; }
@@ -15459,6 +15501,7 @@ function bvTecPulsar(ob, k) {
 
 /* ---- piezas de las pantallas ---- */
 function bvTopHtml(ob) {
+  if (bv3(ob)) return bv3TopHtml(ob);
   const p = bvPaso(ob), L = bvLista(ob), atras = ob.hist.length && !(ob.hist[ob.hist.length - 1] === 'I1' && ob.grupoId), pct = bvPct(ob);
   const sal = p === 'F' ? '<span class="ob2-ic"></span>' : '<button type="button" class="ob2-saltar" ' + act('bvSaltar') + '>' + (p === 'I1' ? 'Ahora no' : 'Saltar') + '</button>';
   const ts = BV_TRAMOS.filter(([k]) => L.some((c) => bvTramo(ob, c) === k)), seg = Math.max(1, ts.length - 1);
@@ -15471,7 +15514,15 @@ function bvTopHtml(ob) {
     '<span class="bv-pal" id="bvPaloma" style="left:' + (ob._palX != null ? ob._palX : x) + '%">' + marcaHtml(26) + '</span>' +
     '<div class="bv-tramos" aria-hidden="true">' + ts.map((t, i) => '<span class="' + (bvTramo(ob, p) === t[0] ? 'on' : '') + (t[0] === 'listo' ? ' fin' : '') + '" style="' + (t[0] === 'listo' ? 'right:0' : 'left:' + Math.round(i / seg * 1000) / 10 + '%') + '">' + t[1] + '</span>').join('') + '</div></div>';
 }
-function bvTramo(ob, c) { if (c === 'hola' || c === 'obj' || c === 'I2') return 'tu'; if (c === 'I1') return ob.invJ3 ? 'juntos' : 'tu'; if (c[0] === 'G') return 'dinero'; if (c[0] === 'J') return 'juntos'; if (c === 'F') return 'listo'; return 'planes'; }
+function bv3TopHtml(ob) {
+  const p = bvPaso(ob), L = bvLista(ob).filter((c) => c !== 'I1' && c !== 'I2'), i = L.indexOf(p), atras = ob.hist.length && !(ob.hist[ob.hist.length - 1] === 'I1' && ob.grupoId);
+  const sal = p === 'F' || p === 'hola' && !ob.confSaltar ? '<span class="ob2-ic"></span>' : '<button type="button" class="ob2-saltar" ' + act('bvSaltar') + '>' + (p === 'I1' ? 'Ahora no' : 'Saltar') + '</button>';
+  const n = Math.max(1, L.length), hecho = i < 0 ? n : i + 1;
+  return '<div class="bv-top bv3-top">' + (atras ? '<button type="button" class="ob2-ic" aria-label="Atrás" ' + act('bvAtras') + '>' + ic('chevL') + '</button>' : '<span class="ob2-ic"></span>') +
+    '<div class="bv3-seg" role="progressbar" aria-valuemin="1" aria-valuemax="' + n + '" aria-valuenow="' + hecho + '" aria-label="Paso ' + hecho + ' de ' + n + '">' +
+    L.map((c, j) => '<i class="' + (j < i || i < 0 ? 'ya' : j === i ? 'on' : '') + '"></i>').join('') + '</div>' + sal + '</div>';
+}
+function bvTramo(ob, c) { if (c === 'hola' || c === 'obj' || c === 'I2' || c === 'O3' || c === 'P3') return 'tu'; if (c === 'I1') return ob.invJ3 ? 'juntos' : 'tu'; if (c[0] === 'G') return 'dinero'; if (c[0] === 'J') return 'juntos'; if (c === 'F') return 'listo'; return 'planes'; }
 function bvCifraHtml(t) { return '<span class="bv-cifra-n tnum' + (t ? '' : ' vacio') + '">' + (t ? tecMiles(t) : '0') + '</span><span class="bv-cifra-e">' + escapeHtml(sym()) + '</span>'; }
 function bvTecHtml() {
   const k = (v, l, aria, cls) => '<button type="button" class="tec-k bv-k' + (cls ? ' ' + cls : '') + '" ' + act('bvTec', v) + (aria ? ' aria-label="' + aria + '"' : '') + '>' + l + '</button>';
@@ -15523,6 +15574,33 @@ function bvAfinarHtml(ob) {
 }
 
 /* ---- cada pantalla ---- */
+function bv3PortadaHtml(ob) {
+  if (ob.confSaltar) return bvHolaHtml(ob);
+  const chip = (i, c, t, d) => '<span class="bv3-chip ' + c + '" style="--d:' + d + 'ms"><span class="ob2-fic ' + c + '">' + ic(i) + '</span>' + t + '</span>';
+  return '<div class="bv3-hero"><div class="bv3-halo" aria-hidden="true">' + marcaHtml(128, 'marca-ob bv-paloma entra') + '</div>' +
+    '<h1 class="ob2-h bv3-titulo">' + (ob.manual ? 'Tu PalomApp, <span>a tu gusto</span>' : 'Hola, soy <span>PalomApp</span>') + '</h1>' +
+    '<p class="ob2-p">' + (ob.manual ? 'Aquí no se borra nada: solo añades lo que te falte.' : 'Tu dinero, lo que compartes y tus planes, en un solo sitio. Te la dejo a tu gusto en dos minutos.') + '</p>' +
+    '<div class="bv3-chips" aria-hidden="true">' + chip('wallet', 'a', 'Tu mes', 0) + chip('users', 'b', 'Juntos', 120) + chip('target', 'v', 'Metas', 240) + '</div></div>' +
+    '<div class="field bv-nombre bv3-nombre"><label for="obNombre">¿Cómo te llamo? <span class="hint">opcional</span></label><input id="obNombre" type="text" maxlength="40" autocomplete="given-name" placeholder="' + escapeHtml(nombreSugerido()) + '" value="' + escapeHtml(ob.nombre || '') + '" ' + onInput('obSet', 'nombre') + '></div>';
+}
+function bv3TraeHtml(ob) {
+  const n = String(cfg().nombre || ob.nombre || '').trim().split(' ')[0];
+  const t = (x) => { const bloq = x[3] === 'juntos' && ob.grupoId, on = bloq || !!ob.trae[x[0]];
+    return '<button type="button" class="bv3-op tappable' + (on ? ' on' : '') + (ob._objToque === x[0] ? ' rebota' : '') + '" role="checkbox" aria-checked="' + on + '" ' + (bloq ? 'aria-disabled="true"' : act('bvTrae', x[0])) + '>' +
+      '<span class="ob2-fic ' + x[4] + '">' + ic(x[1]) + '</span><b>' + x[2] + '</b><span class="bv3-ck">' + (on ? ic('check') : '') + '</span></button>'; };
+  return '<div class="bv3-previa">' + bvPreviaHtml(ob, false) + '</div><h1 class="ob2-h">' + (n ? escapeHtml(n) + ', ¿qué' : '¿Qué') + ' te trae por aquí?</h1><p class="ob2-p">Elige todo lo que vaya contigo.</p>' +
+    '<div class="bv3-ops">' + bv3TraeDisp().map(t).join('') + '</div>';
+}
+function bv3ObjHtml(ob) {
+  const L = bv3Objetivos(ob);
+  return '<h1 class="ob2-h">¿Qué quieres conseguir primero?</h1><p class="ob2-p">Elige uno. Te preparo la app para ello.</p><div class="bv3-objs" role="radiogroup" aria-label="Tu objetivo">' +
+    L.map((o) => { const on = ob.objetivo === o[0]; return '<button type="button" class="bv3-obj tappable' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" ' + act('bvObjetivo', o[0]) + '><span class="ob2-fic ' + o[6] + '">' + ic(o[1]) + '</span><span class="bv3-obj-t"><b>' + o[2] + '</b><span>' + o[3] + '</span></span><span class="bv3-radio"></span></button>'; }).join('') + '</div>';
+}
+function bv3PrivHtml() {
+  return '<div class="bv3-escudo" aria-hidden="true"><span>' + ic('shield') + '</span></div><h1 class="ob2-h">Tus datos son tuyos</h1><p class="ob2-p">Antes de preguntarte nada de dinero, lo importante:</p>' +
+    '<div class="ob2-filas bv-filas bv3-priv">' + BV3_PRIV.map(([i, c, t, d], j) => '<div class="ob2-fila" style="--d:' + (j * 90) + 'ms"><span class="ob2-fic ' + c + '">' + ic(i) + '</span><span><b>' + t + '</b><span>' + d + '</span></span></div>').join('') + '</div>' +
+    '<button type="button" class="link bv3-leer" ' + act('abrirPrivacidad') + '>Leer la privacidad completa</button>';
+}
 function bvHolaHtml(ob) {
   if (ob.confSaltar) return '<div class="bv-centro">' + marcaHtml(96, 'marca-ob bv-paloma') + '<h1 class="ob2-h">¿Saltamos la bienvenida?</h1><p class="ob2-p">Podrás hacerlo luego desde <b>Primeros pasos</b>, en Inicio.</p></div>';
   return '<div class="bv-centro">' + marcaHtml(96, 'marca-ob bv-paloma entra') + '<h1 class="ob2-h">' + (ob.manual ? 'Tu PalomApp a tu gusto' : '¡Hola! Soy PalomApp') + '</h1><p class="ob2-p">' + (ob.manual ? 'Aquí no se borra nada: solo añades lo que te falte.' : 'Te dejo la app a tu gusto en unos dos minutos.') + '</p></div>' +
@@ -15647,6 +15725,7 @@ function bvN1Html(ob) {
     (ok ? '<div class="ob2-ok">' + ic('checkCircle') + '<span>Avisos permitidos</span></div>' : no ? '<div class="ob2-ayuda">El móvil no ha dado el permiso. Puedes activarlo más tarde en Tú → Avisos.</div>' : '' + infoSola('Sobre los avisos', 'Nada de noche y sin cifras con el móvil bloqueado. Los eliges uno a uno en Tú → Avisos.') + '');
 }
 function bvFHtml(ob) {
+  if (bv3(ob)) return bv3FHtml(ob);
   const n = String(cfg().nombre || ob.nombre || '').trim().split(' ')[0], P = bvPiezas(ob), pct = bvPct(ob), hizo = P.some(([k, v]) => v && k !== 'gusto');
   const g = bvSellosGanados(ob), sellos = BV_SELLOS.filter(([k]) => g[k]);
   const falta = bvPpPendientes().slice(0, 2).map((f) => f.corto), ap = bvApagadas();
@@ -15658,8 +15737,22 @@ function bvFHtml(ob) {
     (falta.length ? '<div class="bv-falta-l">' + ic('clock') + '<span><span>Te falta:</span> ' + falta.map((x) => '<b>' + escapeHtml(x) + '</b>').join(' · ') + '</span></div>' : '') +
     (ap.length ? '<div class="bv-esperan">' + ic('sparkle') + '<span><b>' + ap.length + (ap.length === 1 ? ' herramienta más esperando' : ' herramientas más esperando') + ':</b> ' + ap.slice(0, 3).map((d) => '<span>' + d.n + '</span>').join(' · ') + (ap.length > 3 ? ' …' : '') + '</span><button type="button" class="link" ' + act('bvAfinar') + '>Encender</button></div>' : '');
 }
+function bv3FHtml(ob) {
+  const n = String(cfg().nombre || ob.nombre || '').trim().split(' ')[0], o = BV3_OBJ.find((x) => x[0] === ob.objetivo), pp = bvPpPendientes().slice(0, 3);
+  return '<div class="bv-centro bv3-fin">' + marcaHtml(72, 'marca-ob bv-paloma aterriza') + '<h1 class="ob2-h">' + (n ? '¡Lista, <span>' + escapeHtml(n) + '</span>!' : '¡Todo listo!') + '</h1><p class="ob2-p">Tu PalomApp ya es tuya.</p></div>' +
+    (o ? '<div class="bv3-meta"><span class="ob2-fic ' + o[6] + '">' + ic(o[1]) + '</span><span><small>Tu objetivo</small><b>' + o[2] + '</b></span></div>' : '') +
+    '<div class="bv3-fin-previa">' + bvPreviaHtml(ob, true) + '</div>' +
+    (pp.length ? '<div class="bv3-pasos"><small>Te espero en Inicio con</small>' + pp.map((f, i) => '<span class="bv3-paso" style="--d:' + (300 + i * 110) + 'ms"><i>' + ic(f.ic) + '</i>' + escapeHtml(f.t) + '</span>').join('') + '</div>' : '');
+}
 function bvPieHtml(ob) {
   const p = bvPaso(ob), sig = (t, extra) => '<button class="btn accent block" ' + act('bvSig') + (extra || '') + '>' + t + '</button>', dos = (t, a) => '<div class="ob2-dos"><button class="btn ghost" ' + act('bvSaltar') + '>Ahora no</button><button class="btn accent block" ' + a + '>' + t + '</button></div>';
+  if (bv3(ob)) {
+    if (p === 'hola' && !ob.confSaltar) return sig(ob.manual ? 'Empezar' : 'Empezar') + (ob.manual ? '' : '<button type="button" class="link ob2-ir" ' + act('bvSaltarTodo') + '>Solo quiero mirar</button>');
+    if (p === 'obj') { const nn = Object.keys(ob.trae).filter((k) => ob.trae[k]).length; return sig(nn ? 'Seguir' : 'Seguir sin elegir'); }
+    if (p === 'O3') return sig(ob.objetivo ? 'Seguir' : 'Ahora no, seguir');
+    if (p === 'P3') return sig('Entendido');
+    if (p === 'G1') return '<div class="ob2-dos"><button class="btn ghost" ' + act('bvSinBanco') + '>Probar sin mi banco</button>' + sig('Seguir') + '</div>';
+  }
   if (p === 'hola') return ob.confSaltar ? '<div class="ob2-dos"><button class="btn ghost" ' + act('bvNoSaltar') + '>Seguir</button><button class="btn accent block" ' + act('bvSaltarTodo') + '>Sí, saltar</button></div>' : sig(ob.manual ? 'Empezar' : 'Empezar');
   if (p === 'I1') { const I = ob.invite || {}; if (I.cargando) return ''; return I.info && I.info.valida ? '<button class="btn accent block" ' + act('bvUnirse') + '>' + (I.info.tipo === 'directo' ? 'Aceptar' : 'Unirme') + '</button>' : '<button class="btn accent block" ' + act('bvInvAplazar', I.info && I.info.motivo === 'red' ? '' : 'mal') + '>Seguir sin unirme</button>'; }
   if (p === 'obj') { const L = bvLista(ob, true), rec = bvRecortes(L), Lr = L.filter((c) => rec.indexOf(c) < 0), n = Lr.length - Lr.indexOf('obj') - 1; return sig(n > 1 ? 'Seguir (unas ' + n + ' pantallas)' : 'Seguir'); }
@@ -15679,16 +15772,17 @@ function bvPieHtml(ob) {
       : '<button class="btn accent block" ' + act('bvFin', 'gasto') + '>' + ic('plus') + ' Apuntar mi primer gasto</button><button type="button" class="link ob2-ir" ' + act('bvFin', '') + '>Ir a Inicio</button>'; }
   return sig('Seguir');
 }
+function bv3Tono(p) { return p === 'P3' ? 'v' : p[0] === 'G' ? 'a' : p[0] === 'J' || p === 'I1' ? 'b' : p[0] === 'M' ? 'v' : p[0] === 'D' ? 'r' : p === 'F' ? 'f' : 'a'; }
 function renderBienvV2(ob) {
   bvIniciar(ob);
   const p = bvPaso(ob), quieto = ob._pintado === p;
-  const body = p === 'hola' ? bvHolaHtml(ob) : p === 'I1' ? obInviteHtml(ob) : p === 'obj' ? bvObjHtml(ob) : p === 'G1' ? bvG1Html(ob) : p === 'G2' ? bvG2Html(ob) : p === 'G3' ? bvG3Html(ob) : p === 'G5' ? bvG5Html(ob)
+  const v3 = bv3(ob), body = p === 'hola' ? (v3 ? bv3PortadaHtml(ob) : bvHolaHtml(ob)) : p === 'I1' ? obInviteHtml(ob) : p === 'obj' ? (v3 ? bv3TraeHtml(ob) : bvObjHtml(ob)) : p === 'O3' ? bv3ObjHtml(ob) : p === 'P3' ? bv3PrivHtml(ob) : p === 'G1' ? bvG1Html(ob) : p === 'G2' ? bvG2Html(ob) : p === 'G3' ? bvG3Html(ob) : p === 'G5' ? bvG5Html(ob)
     : p === 'J1' ? bvJ1Html(ob) : p === 'J2' ? bvJ2Html(ob) : p === 'J3' ? bvJ3Html(ob) : p === 'M1' ? bvM1Html(ob) : p === 'M2' ? bvM2Html(ob) : p === 'D1' ? bvD1Html(ob) : p === 'T1' ? bvT1Html(ob) : p === 'N1' ? bvN1Html(ob) : bvFHtml(ob);
   const sello = ob.selloCae ? BV_SELLOS.find((x) => x[0] === ob.selloCae) : null; ob.selloCae = null;
   const foco = document.activeElement && document.activeElement.id && quieto ? document.activeElement : null, sel = foco && foco.selectionStart != null ? [foco.selectionStart, foco.selectionEnd] : null; // al repintar (p. ej. llegan datos) no se pierde lo que estás escribiendo
   // la hoja («Afinar») y los avisos viven fuera de lo que se repinta: así un repintado no los cierra
   let raiz = $('#bvRaiz'); if (!raiz) { $('#app').innerHTML = '<div id="bvRaiz"></div><div id="sheetHost"></div><div class="toast" id="toast" role="status"></div><div id="bvSelloHost"></div>'; raiz = $('#bvRaiz'); }
-  raiz.innerHTML = '<div class="ob2 bv"><div class="ob2-in">' + bvTopHtml(ob) + '<div class="ob2-body bv-body bv-p-' + p + (quieto ? ' quieto' : '') + '">' + body + '</div><div class="ob2-pie">' + bvPieHtml(ob) + '</div></div></div>';
+  raiz.innerHTML = '<div class="ob2 bv' + (v3 ? ' bv3 bv3-t-' + bv3Tono(p) + (quieto ? ' bv-quieto' : '') : '') + '"><div class="ob2-in">' + bvTopHtml(ob) + '<div class="ob2-body bv-body bv-p-' + p + (quieto ? ' quieto' : '') + '">' + body + '</div><div class="ob2-pie">' + bvPieHtml(ob) + '</div></div></div>';
   if (sello) { const sh = $('#bvSelloHost'); if (sh) { sh.innerHTML = '<div class="bv-sello-cae" role="status"><i>' + ic(sello[1]) + '</i><span>Sello: <b>' + sello[2] + '</b></span></div>'; clearTimeout(S._bvSelloT); S._bvSelloT = setTimeout(() => { const h2 = $('#bvSelloHost'); if (h2) h2.innerHTML = ''; }, 2800); } }
   if (!quieto) window.scrollTo(0, 0);
   if (foco) { const el = document.getElementById(foco.id); if (el && el !== foco) { try { el.focus(); if (sel) el.setSelectionRange(sel[0], sel[1]); } catch (e) { /* */ } } }
@@ -17971,6 +18065,10 @@ const H = {
   bvSaltarTodo: () => { const ob = S.onboarding; if (ob) bvSaltarTodo(ob); },
   bvNoSaltar: () => { const ob = S.onboarding; if (!ob) return; ob.confSaltar = false; render(); },
   bvAtras: () => { const ob = S.onboarding; if (ob) bvAtras(ob); },
+  bvTrae: ([k]) => { const ob = S.onboarding; if (!ob || !bv3(ob) || !BV3_TRAE.some((t) => t[0] === k)) return; ob.trae[k] = !ob.trae[k]; const t = BV3_TRAE.find((x) => x[0] === k); bv3TraeObjs(ob); ob._objNuevo = ob.trae[k] ? t[3] : null; ob._objToque = k; sentir('tic'); render(); },
+  bvObjetivo: ([k]) => { const ob = S.onboarding; if (!ob || !bv3(ob) || !BV3_OBJ.some((o) => o[0] === k)) return; ob.objetivo = ob.objetivo === k ? null : k; bv3TraeObjs(ob); sentir('tic'); render(); },
+  bvSinBanco: () => { const ob = S.onboarding; if (!ob) return; const L = bvLista(ob), u = Math.max(L.lastIndexOf('G1'), L.lastIndexOf('G2'), L.lastIndexOf('G3')), sig = L[u + 1] || 'F';
+    ob.sinBanco = true; ob.bancos = []; bvGuardarBienv({ saltadas: ['G1', 'G2', 'G3'], sinBanco: true }); bvIr(ob, sig); },
   bvObj: ([k]) => { const ob = S.onboarding; if (!ob || !bvObjDef(k) || (k === 'juntos' && ob.grupoId)) return; ob.objs[k] = !ob.objs[k]; ob._objNuevo = ob.objs[k] ? k : null; ob._objToque = k; sentir('tic'); render(); },
   bvAfinar: () => { FORM = { kind: 'bvAfinar' }; openSheet(bvAfinarHtml(S.onboarding)); },
   bvAfinarCambiar: ([k]) => {
@@ -17979,7 +18077,7 @@ const H = {
     sentir('tic'); if (FORM && FORM.kind === 'bvAfinar') updateSheet(bvAfinarHtml(ob)); render();
   },
   bvEncender: ([k]) => { if (!herrDef(k)) return; herrPoner({ [k]: true }); sentir('ok'); toast('Herramienta encendida'); if (FORM && FORM.kind === 'descubre') updateSheet(descubreHtml()); render(); },
-  bvBanco: ([k]) => { const ob = S.onboarding; if (!ob) return; const i = ob.bancos.indexOf(k); if (i >= 0) ob.bancos.splice(i, 1); else ob.bancos.push(k); sentir('tic'); if (ob.bancosMas) { ob.bancosMas = false; ob.bancoQ = ''; } render(); },
+  bvBanco: ([k]) => { const ob = S.onboarding; if (!ob) return; ob.sinBanco = false; const i = ob.bancos.indexOf(k); if (i >= 0) ob.bancos.splice(i, 1); else ob.bancos.push(k); sentir('tic'); if (ob.bancosMas) { ob.bancosMas = false; ob.bancoQ = ''; } render(); },
   bvBancosMas: () => { const ob = S.onboarding; if (!ob) return; ob.bancosMas = !ob.bancosMas; ob.bancoQ = ''; render(); if (ob.bancosMas) setTimeout(() => { const el = $('#bvBcoQ'); if (el) el.focus(); }, 60); },
   bvBancoBuscar: (_a, el) => { const ob = S.onboarding; if (!ob) return; ob.bancoQ = el.value; const r = $('#bvBcoRes'), tmp = document.createElement('div'); if (!r) return; tmp.innerHTML = bvG1Html(ob); const n = tmp.querySelector('#bvBcoRes'); if (n) r.innerHTML = n.innerHTML; },
   bvTec: ([k]) => { const ob = S.onboarding; if (ob) bvTecPulsar(ob, k); },

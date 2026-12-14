@@ -3,7 +3,7 @@
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
 const ARG = {}; process.argv.slice(2).forEach((a) => { const m = /^--([a-z0-9-]+)(?:=(.*))?$/.exec(a); if (m) ARG[m[1]] = m[2] === undefined ? true : m[2]; });
-const RAIZ = path.join(__dirname, '..', '..'), URL_APP = 'file://' + path.join(RAIZ, 'index.html'), SAL = ARG.capturas || '/tmp/guia-avisos';
+const RAIZ = path.join(__dirname, '..', '..'), URL_APP = 'file://' + path.join(RAIZ, 'app.html'), SAL = ARG.capturas || '/tmp/guia-avisos';
 const DATOS = fs.readFileSync(path.join(__dirname, 'datos-falsos.js'), 'utf8') + `;(function(){var D=window.Data;D.recargar=D.recargar||function(){};D.carburantes=D.carburantes||{ultimos:async function(){return []}};})();`;
 const [W, Hh] = String(ARG.vp || '390x844').split('x').map(Number);
 const NOTIF = 'notif:{permiso:async()=>"granted",pedir:async()=>"granted",programar:async()=>0,ahora:async()=>0}';

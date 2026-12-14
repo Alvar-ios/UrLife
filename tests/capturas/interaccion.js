@@ -22,7 +22,7 @@ const VPS = String(ARG.vp || '390x844,360x740').split(',').map((s) => s.split('x
 const PARTES = new Set(String(ARG.partes || 'pantallas,botones,hojas,doble,anim,atras,guardar,recorridos').split(','));
 const NIVEL2 = ARG.nivel2 == null ? 40 : Number(ARG.nivel2);
 const TEMA = ARG.oscuro ? 'dark' : 'light';
-const URL_APP = 'file://' + path.join(RAIZ, 'index.html');
+const URL_APP = 'file://' + path.join(RAIZ, 'app.html');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- datos: los de datos-falsos.js + funciones que allí faltan y contadores de escrituras ----------

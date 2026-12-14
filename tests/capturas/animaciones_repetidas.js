@@ -3,7 +3,7 @@
 // Uso: node tests/capturas/animaciones_repetidas.js
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
-const RAIZ = path.join(__dirname, '..', '..'), URL_APP = 'file://' + path.join(RAIZ, 'index.html');
+const RAIZ = path.join(__dirname, '..', '..'), URL_APP = 'file://' + path.join(RAIZ, 'app.html');
 const DATOS = fs.readFileSync(path.join(__dirname, 'datos-falsos.js'), 'utf8') + `;(function(){var D=window.Data;D.recargar=D.recargar||function(){};D.carburantes=D.carburantes||{ultimos:async function(){return null}};})();`;
 const PANT = [
   ['inicio', 'S.tab="inicio";S.inicioVista="hoy"'],

@@ -286,7 +286,7 @@ function revisarPagina() {
       if (/supabase|config\.js$|auth-signup\.js$|fonts\.g/.test(u)) return r.fulfill({ body: '', contentType: /css|fonts/.test(u) ? 'text/css' : 'text/javascript' });
       return r.continue();
     });
-    await p.goto('file://' + path.join(RAIZ, 'index.html'));
+    await p.goto('file://' + path.join(RAIZ, 'app.html'));
     await p.waitForFunction(() => window.__APP__ && document.querySelector('#app').textContent.length > 50, null, { timeout: 15000 });
     await p.waitForTimeout(600);
     // 25/11 · --tienda: capturas para la App Store. Datos inventados más «normales» (una nómina este mes y el anterior, y gastos del mes pasado)
@@ -325,7 +325,7 @@ function revisarPagina() {
         if (/supabase|config\.js$|auth-signup\.js$|fonts\.g/.test(u)) return r.fulfill({ body: '', contentType: /css|fonts/.test(u) ? 'text/css' : 'text/javascript' });
         return r.continue();
       });
-      await p.goto('file://' + path.join(RAIZ, 'index.html') + '#' + variante);
+      await p.goto('file://' + path.join(RAIZ, 'app.html') + '#' + variante);
       await p.waitForFunction(() => window.__APP__ && document.querySelector('#app').textContent.length > 50, null, { timeout: 15000 });
       await p.waitForTimeout(700);
       try { await p.evaluate((code) => { const A = window.__APP__; eval(code); }, js); } catch (e) { errores.push(id + ': ' + e.message); }
