@@ -49,6 +49,28 @@
       comp = [{ id: 'k1', grupoId: G1, fecha: dia(0), tipo: 'Gasto', categoria: 'Restaurantes', descripcion: 'Cena de bienvenida', importe: 147, pagadoPor: ANA, reparto: { [YO]: 49, [ANA]: 49, [BEA]: 49 }, modo: 'igual', creadoPor: ANA, createdAt: ts(0) }];
     } else { grupos = []; miembros = []; comp = []; }
   }
+  // 25/11 · capturas y vídeos de la App Store (tienda.js pone window.__TIENDA__): una nómina este mes y el anterior, y gastos del mes pasado
+  if (window.__TIENDA__ && cfg.app) {
+    Object.keys(movs).forEach(function (k) { if (movs[k].tipo === 'Ingreso' && movs[k].categoria === 'Nómina') delete movs[k]; });
+    var ini = new Date(hoy.getFullYear(), hoy.getMonth(), 1, 12), ant = function (n) { return iso(new Date(hoy.getFullYear(), hoy.getMonth() - 1, n, 12)); };
+    movs['t-n1'] = { tipo: 'Ingreso', categoria: 'Nómina', importe: 2350, fecha: iso(ini), descripcion: 'Nómina', metodoPago: 'Transferencia' };
+    movs['t-n0'] = { tipo: 'Ingreso', categoria: 'Nómina', importe: 2350, fecha: ant(1), descripcion: 'Nómina', metodoPago: 'Transferencia' };
+    [['Hogar', 620, 2, 'Alquiler'], ['Supermercado', 286.4, 9, 'Supermercado'], ['Restaurantes', 94.5, 15, 'Cenas'], ['Transporte', 61.2, 20, 'Gasolina']]
+      .forEach(function (x, i) { movs['t-g' + i] = { tipo: 'Gasto', categoria: x[0], importe: x[1], fecha: ant(x[2]), descripcion: x[3], metodoPago: 'Tarjeta' }; });
+    cfg.app.nombre = 'Álex';
+  }
+  // 14/12 · ficha en inglés (tienda.js con TIENDA_EN=1 pone window.__TIENDA_EN__): lo que escribe el «usuario», en inglés.
+  // Las categorías de la app no se cambian (las traduce i18n en pantalla); solo textos propios, nombres y la meta.
+  var EN = { 'Nómina de la empresa con un nombre bastante largo': 'Salary', 'Compra semanal en el súper del barrio': 'Weekly shop', 'Cena': 'Dinner', 'Cenas': 'Dinners', 'Gasolina': 'Fuel',
+    'Cine y palomitas': 'Cinema and popcorn', 'Alquiler': 'Rent', 'Música': 'Music', 'Farmacia': 'Pharmacy', 'Zapatillas de correr muy cómodas': 'Running shoes', 'Mercado': 'Market', 'Desayuno': 'Breakfast',
+    'Súper': 'Groceries', 'Viaje a Japón': 'Trip to Japan', 'Fondo indexado': 'Index fund', 'Llamar al seguro del coche para revisar la póliza': 'Call the car insurance about the policy',
+    'Comprar regalo': 'Buy a present', 'Pagar comunidad': 'Pay building fees', 'Álex Prueba': 'Alex', 'Álex': 'Alex', 'Ana': 'Anna', 'Beatriz': 'Beth', 'Cuenta nómina': 'Main account', 'Ahorro': 'Savings',
+    'Préstamo del coche': 'Car loan', 'Piso compartido de la calle Mayor': 'Our shared flat', 'Compra grande del mes para la casa': 'Big monthly shop for the flat',
+    'Taxi al aeropuerto de madrugada': 'Early taxi to the airport', 'Cena de bienvenida': 'Welcome dinner', 'Viaje a Lisboa con todo el piso': 'Lisbon trip with the flatmates' };
+  var aEn = function (o) { if (typeof o === 'string') return Object.prototype.hasOwnProperty.call(EN, o) ? EN[o] : o; if (Array.isArray(o)) return o.map(aEn);
+    if (o && typeof o === 'object') { var r = {}; Object.keys(o).forEach(function (k) { r[k] = (k === 'categoria' && o[k] !== 'Viaje a Japón' && o[k] !== 'Fondo indexado') || (k === 'tipo') ? o[k] : aEn(o[k]); }); return r; } return o; };
+  if (window.__TIENDA_EN__) { if (cfg.app) cfg.app.idioma = 'en'; movs = aEn(movs); tareas = aEn(tareas); cfg = aEn(cfg); grupos = aEn(grupos); miembros = aEn(miembros); comp = aEn(comp); hist = aEn(hist); }
+  var tx = window.__TIENDA_EN__ ? aEn : function (o) { return o; };
   var store = { movimientos: movs, tareas: tareas, golf: {} };
   var vacio = function (next) { setTimeout(function () { next([]); }, 0); return function () {}; };
   var lista = function (o) { return Object.keys(o).map(function (id) { return { id: id, data: function () { return o[id]; } }; }); };
@@ -60,7 +82,7 @@
       add: async function (d) { var id = 'n' + Date.now(); o[id] = d; return { id: id }; }, doc: function (id) { return { id: id, set: async function (d) { o[id] = d; }, update: async function (d) { o[id] = Object.assign({}, o[id], d); }, delete: async function () { delete o[id]; } }; } }; },
     grupos: { listar: async function () { return { grupos: grupos, miembros: miembros, sinCuenta: [] }; }, invitaciones: async function () { return []; } },
     compartidos: { suscribir: function (next) { setTimeout(function () { next(comp); }, 0); return function () {}; }, crear: async function (o) { return o; }, editar: async function (id, o) { return o; }, borrar: async function () { return true; } },
-    objetivos: { suscribir: vacio }, aportes: { suscribir: vacio }, carpetas: { suscribir: function (next) { setTimeout(function () { next([{ id: 'tv1', grupoId: G1, nombre: 'Viaje a Lisboa con todo el piso', icono: 'plane', desde: dia(-6), hasta: dia(-1), cerrada: null, createdAt: ts(7) }]); }, 0); return function () {}; } },
+    objetivos: { suscribir: vacio }, aportes: { suscribir: vacio }, carpetas: { suscribir: function (next) { setTimeout(function () { next([{ id: 'tv1', grupoId: G1, nombre: tx('Viaje a Lisboa con todo el piso'), icono: 'plane', desde: dia(-6), hasta: dia(-1), cerrada: null, createdAt: ts(7) }]); }, 0); return function () {}; } },
     agenda: { suscribir: vacio }, agendaPermisos: { listar: async function () { return []; }, ocultas: async function () { return []; }, conmigo: async function () { return []; }, deOtro: async function () { return []; } },
     divisas: { cambio: async function (m) { return m === 'USD' ? { fecha: dia(-1), porEur: 1.0811 } : null; } },
     rpc: async function (fn) { if (fn === 'historial_grupo') return hist; return []; },

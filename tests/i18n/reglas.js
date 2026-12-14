@@ -14,6 +14,13 @@
   [/^(.+): llevas el (.+)$/, '$1: you\'re at $2'],
   [/^¡Meta conseguida: (.+)!$/, 'Goal reached: $1!'],
   [/^(.+) te debe (.+)$/, '$1 owes you $2'],
+  [/^(.+), ¿qué te trae por aquí\?$/, '$1, what brings you here?'], // 14/12 · bienvenida v3
+  [/^¡Lista, (.+)!$/, 'All set, $1!'],
+  [/^(.+), con novedades$/, '$1, with news'],
+  [/^Resumen del viaje «(.+)»$/, 'Summary of the trip «$1»'],
+  [/^Resumen de «(.+)»$/, 'Summary of «$1»'],
+  [/^(.+) debe$/, '$1 owes'], // 14/12 · «Beth debe 39 € a Ana» (el importe va en otra etiqueta)
+  [/^· \+(\d+) cosas? más · (.+)$/, '· +$1 more · $2'], // 14/12 · historial del grupo
   [/^Le debes (.+) a (.+)$/, 'You owe $2 $1'],
   [/^Debes (.+) a (.+)$/, 'You owe $2 $1'],
   [/^Le debes (.+)$/, 'You owe them $1'],
