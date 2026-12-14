@@ -8620,7 +8620,7 @@ function temaInformeHtml(g, t) {
 }
 function temaInformeTexto(g, t) {
   const gs = gastosDeTema(g.id, t.id), tot = gs.reduce((a, c) => a + num(c.importe), 0), dias = Math.max(1, temaDias(t) || new Set(gs.map((c) => c.fecha)).size), pers = Math.max(1, g.miembros.length);
-  return (temaEsViaje(t) ? 'Resumen del viaje «' : 'Resumen de «') + t.nombre + '»' + (temaFechasTxt(t) ? ' (' + temaFechasTxt(t) + ')' : '') + ': gastamos ' + money(tot) + ' entre ' + pers + ', unos ' + money(tot / dias) + ' al día y ' + money(tot / pers) + ' por persona. Lo tenemos en PalomApp.';
+  return (temaEsViaje(t) ? 'Resumen del viaje «' : 'Resumen de «') + t.nombre + '»' + (temaFechasTxt(t) ? ' (' + temaFechasTxt(t) + ')' : '') + ': gastamos ' + money(tot) + ' entre ' + pers + ', unos ' + money(tot / dias) + ' al día y ' + money(tot / pers) + ' por persona. Está todo en PalomApp.';
 }
 function F_temaMenu(id) { return FORM && FORM.temaMenu === id; }
 function temaMenuHtml(g, t) {
@@ -16081,7 +16081,7 @@ function presFilaHtml(c) {
     (c.std ? '' : '<button type="button" class="icon-btn pr-borrar" aria-label="Borrar ' + k + '" ' + act('catQuitar', c.nombre) + '>' + ic('trash') + '</button>') + '</div>' +
     '<div class="pr-barra"><input type="range" class="pr-slider" min="0" max="' + max + '" step="' + presPaso(max) + '" value="' + Math.round(pres) + '" aria-label="Presupuesto de ' + k + '" style="--p:' + pc.toFixed(1) + '%" ' + onInput('presDesliza', c.nombre) + ' ' + onChange('presSuelta', c.nombre) + '>' +
     (medPc >= 0 ? '<i class="pr-media" style="left:' + medPc.toFixed(1) + '%" aria-hidden="true"></i>' : '') + '</div>' +
-    '<div class="pr-pie"><span class="pr-estado">' + (pres ? '' : 'Sin presupuesto') + '</span>' + (med > 0 ? '<span class="pr-suele">Sueles gastar <b class="tnum">' + moneyShort(Math.round(med)) + '</b></span>' : '') + '</div></div>';
+    '<div class="pr-pie"><span class="pr-estado">' + (pres ? '' : 'Sin presupuesto') + '</span>' + (med > 0 ? '<span class="pr-suele">Sueles gastar <b class="tnum">' + agrupar(Math.round(med).toLocaleString(LOC())) + ' ' + escapeHtml(sym()) + '</b></span>' : '') + '</div></div>';
 }
 function presEditorHtml() {
   const lista = catsGasto(), std = lista.filter((c) => c.std), pers = lista.filter((c) => !c.std), M = presMedias();
