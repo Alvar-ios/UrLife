@@ -1,0 +1,207 @@
+{
+  "app_info": [
+    {
+      "locale": "en-US",
+      "name": "PalomApp: gastos y tareas",
+      "subtitle": "Tu dinero y el que compartes",
+      "privacy_policy_url": "https://urlife-zeta.vercel.app/privacidad.html",
+      "privacy_choices_url": null
+    },
+    {
+      "locale": "es-ES",
+      "name": "PalomApp: gastos y tareas",
+      "subtitle": "Tu dinero y el que compartes",
+      "privacy_policy_url": "https://urlife-zeta.vercel.app/privacidad.html",
+      "privacy_choices_url": null
+    }
+  ],
+  "categorias": [
+    "FINANCE",
+    "PRODUCTIVITY"
+  ],
+  "version": {
+    "estado": "PREPARE_FOR_SUBMISSION",
+    "copyright": "2026 PalomApp",
+    "build": "42"
+  },
+  "version_loc": [
+    {
+      "locale": "es-ES",
+      "description": "Tu dinero y el que compartes, en una sola app.\n\nPalomApp junta tus finanzas, los gastos que compartes con tu pareja, tu piso o tus amigos, y tus tareas. Lo que pagas en un grupo cuenta también en tus cuentas, sin hojas de cálculo y sin ir saltando de una app a otra.\n\nAPUNTAR EN SEGUNDOS\n• Gastos e ingresos con un teclado propio: escribes la cifra, eliges la categoría y listo.\n• «Repetir» los gastos de siempre con un toque.\n• Haz una foto al ticket: la app lo lee y te deja repartirlo artículo por artículo.\n• ¿Pagaste en otra moneda? Se convierte a euros.\n\nQUE SE APUNTEN SOLOS\n• Con la app Atajos, cada pago con Apple Pay o cada aviso de tu banco puede apuntarse solo en PalomApp.\n• El texto del aviso se lee en tu iPhone y no sale de él: solo se guarda el movimiento (importe, comercio, fecha y cuenta).\n• Cada movimiento apuntado así trae «Deshacer».\n• Una guía con dibujos te lo explica paso a paso.\n\nTU MES, CLARO\n• Lo que te queda este mes, de un vistazo, y en qué se va tu dinero.\n• «Tu mes» puede empezar el día que cobras, no solo el día 1.\n• Varias cuentas con su saldo, traspasos entre ellas y cobros y pagos fijos.\n• Un resumen de cada mes y de cada año, e informes para ver cómo vas.\n\nJUNTOS: GASTOS COMPARTIDOS\n• Grupos para la casa, el piso o un viaje.\n• Comparte un gasto con alguien aunque no tenga la app: basta con su nombre, y le mandas el detalle por WhatsApp.\n• Reparte a partes iguales o como queráis.\n• «¿De dónde sale?»: cada saldo explicado línea a línea.\n• «Saldar todo» con una persona de una vez, y pedir lo que te deben.\n• Historial del grupo: si alguien borra un gasto, se puede recuperar.\n\nMETAS, DEUDAS E INVERSIONES\n• Metas de ahorro con hitos: míralas como camino, tarros o anillos.\n• Lo que tienes: cuentas e inversiones menos deudas.\n• Deudas con su cuota y lo que te queda por pagar.\n\nAGENDA\n• Tareas y calendario en la misma app.\n• Comparte tareas o tu agenda con tu pareja o tu grupo: quién hace qué y cuándo.\n• Recordatorios en el móvil de tus pagos fijos y tus tareas.\n\nEN TU PANTALLA DE INICIO\n• Widget «Te queda este mes»: tu cifra del mes sin abrir la app.\n• Widget «Apuntar gasto»: un toque y estás escribiendo el importe.\n\nPRIVADA Y TUYA\n• Abre la app con Face ID.\n• Oculta las cifras cuando quieras, por ejemplo en público.\n• Sin anuncios y sin seguimiento.\n• No es un banco: no mueve dinero, no presta y no te vende productos financieros.\n• No se conecta con tu banco ni te pide sus claves: apuntas tú, se apunta solo con Atajos o importas el extracto.\n• La foto del ticket se lee y no se guarda: solo los artículos que confirmas.\n• Descarga tus movimientos en Excel o haz una copia de seguridad cuando quieras.\n• Puedes borrar tu cuenta y todos tus datos desde la propia app.\n\nY ADEMÁS\n• Importa el extracto de tu banco o tu Excel de gastos, sin duplicados.\n• Calculadora de lo que cuesta un trayecto en coche.\n• Empieza con lo básico y descubre el resto cuando lo necesites.\n• Modo oscuro y varios colores a elegir.\n• Incluye 10 lecturas de tickets con foto al mes.\n\nHecha en España, en español.\n\nLo tuyo, lo nuestro, todo claro.",
+      "keywords": "dividir,compartidos,presupuesto,ahorro,dinero,tickets,piso,viaje,amigos,deudas,agenda,metas,hogar",
+      "promotional_text": "Apunta un gasto en segundos, repártelo con tu pareja, tu piso o tus amigos aunque no tengan la app, y mira de un vistazo lo que te queda este mes.",
+      "whats_new": "• Una bienvenida nueva: cuéntame qué te trae por aquí y preparo la app para ello. Todo se puede saltar.\n• Viajes y planes con amigos: tarjetas con foto, los gastos de las fechas del viaje se proponen solos y, al terminar, un informe con lo que gastasteis y quién pagó qué.\n• Presupuestos más fáciles: barras para ajustarlos y una propuesta según lo que sueles gastar.\n• Movimientos más claros y gráficos más cuidados.\n• Mejoras de seguridad y de privacidad.",
+      "support_url": "https://www.palomapp.es/soporte/",
+      "marketing_url": "https://www.palomapp.es/",
+      "capturas": {
+        "APP_IPHONE_DUO": [
+          {
+            "archivo": "es-ES_APP_IPHONE_DUO_1.png",
+            "w": 2007,
+            "h": 2853
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_DUO_2.png",
+            "w": 2007,
+            "h": 2853
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_DUO_3.png",
+            "w": 2007,
+            "h": 2853
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_DUO_4.png",
+            "w": 2007,
+            "h": 2853
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_DUO_5.png",
+            "w": 2007,
+            "h": 2853
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_DUO_6.png",
+            "w": 2007,
+            "h": 2853
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_DUO_7.png",
+            "w": 2007,
+            "h": 2853
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_DUO_8.png",
+            "w": 2007,
+            "h": 2853
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_DUO_9.png",
+            "w": 2007,
+            "h": 2853
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_DUO_10.png",
+            "w": 2007,
+            "h": 2853
+          }
+        ],
+        "APP_IPHONE_61": [
+          {
+            "archivo": "es-ES_APP_IPHONE_61_1.png",
+            "w": 1206,
+            "h": 2622
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_61_2.png",
+            "w": 1206,
+            "h": 2622
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_61_3.png",
+            "w": 1206,
+            "h": 2622
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_61_4.png",
+            "w": 1206,
+            "h": 2622
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_61_5.png",
+            "w": 1206,
+            "h": 2622
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_61_6.png",
+            "w": 1206,
+            "h": 2622
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_61_7.png",
+            "w": 1206,
+            "h": 2622
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_61_8.png",
+            "w": 1206,
+            "h": 2622
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_61_9.png",
+            "w": 1206,
+            "h": 2622
+          },
+          {
+            "archivo": "es-ES_APP_IPHONE_61_10.png",
+            "w": 1206,
+            "h": 2622
+          }
+        ],
+        "APP_IPAD_PRO_3GEN_129": [
+          {
+            "archivo": "es-ES_APP_IPAD_PRO_3GEN_129_1.png",
+            "w": 2064,
+            "h": 2752
+          },
+          {
+            "archivo": "es-ES_APP_IPAD_PRO_3GEN_129_2.png",
+            "w": 2064,
+            "h": 2752
+          },
+          {
+            "archivo": "es-ES_APP_IPAD_PRO_3GEN_129_3.png",
+            "w": 2064,
+            "h": 2752
+          },
+          {
+            "archivo": "es-ES_APP_IPAD_PRO_3GEN_129_4.png",
+            "w": 2064,
+            "h": 2752
+          },
+          {
+            "archivo": "es-ES_APP_IPAD_PRO_3GEN_129_5.png",
+            "w": 2064,
+            "h": 2752
+          },
+          {
+            "archivo": "es-ES_APP_IPAD_PRO_3GEN_129_6.png",
+            "w": 2064,
+            "h": 2752
+          },
+          {
+            "archivo": "es-ES_APP_IPAD_PRO_3GEN_129_7.png",
+            "w": 2064,
+            "h": 2752
+          },
+          {
+            "archivo": "es-ES_APP_IPAD_PRO_3GEN_129_8.png",
+            "w": 2064,
+            "h": 2752
+          },
+          {
+            "archivo": "es-ES_APP_IPAD_PRO_3GEN_129_9.png",
+            "w": 2064,
+            "h": 2752
+          },
+          {
+            "archivo": "es-ES_APP_IPAD_PRO_3GEN_129_10.png",
+            "w": 2064,
+            "h": 2752
+          }
+        ]
+      }
+    },
+    {
+      "locale": "en-US",
+      "description": "Tu dinero y el que compartes, en una sola app.\n\nPalomApp junta tus finanzas, los gastos que compartes con tu pareja, tu piso o tus amigos, y tus tareas. Lo que pagas en un grupo cuenta también en tus cuentas, sin hojas de cálculo y sin ir saltando de una app a otra.\n\nAPUNTAR EN SEGUNDOS\n• Gastos e ingresos con un teclado propio: escribes la cifra, eliges la categoría y listo.\n• «Repetir» los gastos de siempre con un toque.\n• Haz una foto al ticket: la app lo lee y te deja repartirlo artículo por artículo.\n• ¿Pagaste en otra moneda? Se convierte a euros.\n\nQUE SE APUNTEN SOLOS\n• Con la app Atajos, cada pago con Apple Pay o cada aviso de tu banco puede apuntarse solo en PalomApp.\n• El texto del aviso se lee en tu iPhone y no sale de él: solo se guarda el movimiento (importe, comercio, fecha y cuenta).\n• Cada movimiento apuntado así trae «Deshacer».\n• Una guía con dibujos te lo explica paso a paso.\n\nTU MES, CLARO\n• Lo que te queda este mes, de un vistazo, y en qué se va tu dinero.\n• «Tu mes» puede empezar el día que cobras, no solo el día 1.\n• Varias cuentas con su saldo, traspasos entre ellas y cobros y pagos fijos.\n• Un resumen de cada mes y de cada año, e informes para ver cómo vas.\n\nJUNTOS: GASTOS COMPARTIDOS\n• Grupos para la casa, el piso o un viaje.\n• Comparte un gasto con alguien aunque no tenga la app: basta con su nombre, y le mandas el detalle por WhatsApp.\n• Reparte a partes iguales o como queráis.\n• «¿De dónde sale?»: cada saldo explicado línea a línea.\n• «Saldar todo» con una persona de una vez, y pedir lo que te deben.\n• Historial del grupo: si alguien borra un gasto, se puede recuperar.\n\nMETAS, DEUDAS E INVERSIONES\n• Metas de ahorro con hitos: míralas como camino, tarros o anillos.\n• Lo que tienes: cuentas e inversiones menos deudas.\n• Deudas con su cuota y lo que te queda por pagar.\n\nAGENDA\n• Tareas y calendario en la misma app.\n• Comparte tareas o tu agenda con tu pareja o tu grupo: quién hace qué y cuándo.\n• Recordatorios en el móvil de tus pagos fijos y tus tareas.\n\nEN TU PANTALLA DE INICIO\n• Widget «Te queda este mes»: tu cifra del mes sin abrir la app.\n• Widget «Apuntar gasto»: un toque y estás escribiendo el importe.\n\nPRIVADA Y TUYA\n• Abre la app con Face ID.\n• Oculta las cifras cuando quieras, por ejemplo en público.\n• Sin anuncios y sin seguimiento.\n• No es un banco: no mueve dinero, no presta y no te vende productos financieros.\n• No se conecta con tu banco ni te pide sus claves: apuntas tú, se apunta solo con Atajos o importas el extracto.\n• La foto del ticket se lee y no se guarda: solo los artículos que confirmas.\n• Descarga tus movimientos en Excel o haz una copia de seguridad cuando quieras.\n• Puedes borrar tu cuenta y todos tus datos desde la propia app.\n\nY ADEMÁS\n• Importa el extracto de tu banco o tu Excel de gastos, sin duplicados.\n• Calculadora de lo que cuesta un trayecto en coche.\n• Empieza con lo básico y descubre el resto cuando lo necesites.\n• Modo oscuro y varios colores a elegir.\n• Incluye 10 lecturas de tickets con foto al mes.\n\nHecha en España, en español.\n\nLo tuyo, lo nuestro, todo claro.",
+      "keywords": "dividir,compartidos,presupuesto,ahorro,dinero,tickets,piso,viaje,amigos,deudas,agenda,metas,hogar",
+      "promotional_text": "Apunta un gasto en segundos, repártelo con tu pareja, tu piso o tus amigos aunque no tengan la app, y mira de un vistazo lo que te queda este mes.",
+      "whats_new": "• Una bienvenida nueva: cuéntame qué te trae por aquí y preparo la app para ello. Todo se puede saltar.\n• Viajes y planes con amigos: tarjetas con foto, los gastos de las fechas del viaje se proponen solos y, al terminar, un informe con lo que gastasteis y quién pagó qué.\n• Presupuestos más fáciles: barras para ajustarlos y una propuesta según lo que sueles gastar.\n• Movimientos más claros y gráficos más cuidados.\n• Mejoras de seguridad y de privacidad.",
+      "support_url": "https://www.palomapp.es/soporte/",
+      "marketing_url": "https://www.palomapp.es/",
+      "capturas": {
+      }
+    }
+  ]
+}
