@@ -1,4 +1,4 @@
--- 14/12/2026 · Foto de un plan o viaje (tabla grupo_carpetas). SIN APLICAR: espera el «sí» del dueño.
+-- 14/12/2026 · Foto de un plan o viaje (tabla grupo_carpetas). APLICADA el 14/12 con el «sí» del dueño.
 -- Igual que la foto del grupo (2026-11-23_grupos_foto): una miniatura JPEG/WEBP en la propia fila, como mucho 60 000 caracteres.
 -- Solo AÑADE una columna opcional; no toca datos. La puede cambiar quien ya puede editar el tema (regla carpetas_editar de siempre).
 -- La app la enseña solo si la columna existe (fotoCol): antes de aplicarla no cambia nada.
