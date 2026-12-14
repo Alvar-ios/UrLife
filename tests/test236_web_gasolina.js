@@ -23,7 +23,7 @@ for (const [ruta, f, frase] of [['privacidad', 'privacidad.html', 'Avisos del ba
   ok(fs.existsSync(path.join(RAIZ, f)) && raiz(f).includes(frase), f + ' sigue en la raíz con su texto (Google Play y la app lo enlazan)');
   ok(h.includes(frase) && (h.match(/<h1[\s>]/g) || []).length === 1 && h.includes('class="cab"'), '/' + ruta + '/ está en la web con su cabecera y el mismo texto');
 }
-ok(/<table>/.test(leer('privacidad')) && leer('privacidad').includes('Última actualización: 29 de noviembre de 2026'), 'privacidad: conserva la tabla de datos y la fecha');
+ok(/<table>/.test(leer('privacidad')) && leer('privacidad').includes('Última actualización: 14 de diciembre de 2026'), 'privacidad: conserva la tabla de datos y la fecha');
 ok(!/Última actualización/.test(leer('borrar-cuenta')), 'borrar cuenta: no inventa una fecha de actualización');
 ok(leer('borrar-cuenta').includes('href="/web/privacidad/"') && !/href="privacidad\.html"/.test(leer('borrar-cuenta')), 'los enlaces de dentro apuntan a las páginas de la web');
 ok(/FAQPage/.test(leer('soporte')) && leer('soporte').includes('mailto:' + S.correo), 'soporte: preguntas para Google y el correo de contacto');
