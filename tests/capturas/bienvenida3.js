@@ -17,6 +17,15 @@ const PANT = [
   ['objetivo-todo', IR('obj', 'ob.hist=["hola"];') + ';["finmes","saber","pareja","viaje","ahorrar","deuda","invertir","organizar"].forEach((k)=>A.H.bvTrae([k]));A.H.bvSig([])'],
   ['privacidad', IR('P3', 'ob.hist=["hola","obj","O3"];ob.objs={gastos:true};')],
   ['banco', IR('G1', 'ob.hist=["hola","obj","O3","P3"];ob.objs={gastos:true};ob.bancos=["bbva"];')],
+  ['saldo', 'A.S.config=Object.assign({},A.S.config,{cuentas:[{id:"c1",nombre:"BBVA",banco:"bbva",tipo:"corriente",saldo:null,fecha:"2026-12-14",principal:true}]});' + IR('G2', 'ob.hist=["hola","obj","O3","P3","G1"];ob.objs={gastos:true};ob.vals={"saldo:c1":"1234,5"};ob.tecCampo="saldo:c1";')],
+  ['mes', IR('G3', 'ob.hist=["hola","obj","O3","P3","G1","G2"];ob.objs={gastos:true};')],
+  ['grupo', IR('J1', 'ob.hist=["hola","obj","O3","P3"];ob.objs={juntos:true};')],
+  ['grupo-crear', IR('J2', 'ob.hist=["hola","obj","O3","P3","J1"];ob.objs={juntos:true};ob.jCamino="crear";')],
+  ['meta', IR('M1', 'ob.hist=["hola","obj","O3","P3"];ob.objs={metas:true};ob.metaPlant="viaje";')],
+  ['meta-cifra', IR('M2', 'ob.hist=["hola","obj","O3","P3","M1"];ob.objs={metas:true};ob.metaPlant="viaje";ob.vals={meta:"1200"};ob.tecCampo="meta";')],
+  ['deuda', IR('D1', 'ob.hist=["hola","obj","O3","P3"];ob.objs={deudas:true};ob.tecCampo="dq";')],
+  ['tarea', IR('T1', 'ob.hist=["hola","obj","O3","P3"];ob.objs={agenda:true};')],
+  ['invitacion', 'const ob=A.S.onboarding;ob.invite={token:"x",info:{valida:true,tipo:"grupo",nombre:"Piso de la calle Mayor",invita:"Ana",miembros:3}};ob.paso="I1";ob._pintado=null;A.render()'],
   ['final', IR('F', 'ob.hist=["hola","obj"];ob.objs={gastos:true,metas:true};ob.objetivo="ahorrar";ob.nombre="Lucía";')],
 ];
 (async () => {
