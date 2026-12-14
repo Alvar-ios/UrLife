@@ -1,0 +1,5 @@
+• A new welcome: tell me what brings you here and I'll set up the app for it. Everything can be skipped.
+• Trips and plans with friends: cards with a photo, expenses from the trip dates suggested automatically and, at the end, a report with what you spent and who paid what.
+• Easier budgets: sliders to adjust them and a suggestion based on what you usually spend.
+• Clearer transactions and more polished charts.
+• Security and privacy improvements.
