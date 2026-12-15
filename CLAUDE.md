@@ -15,6 +15,9 @@ Habla siempre en **español sencillo**, sin jerga: el dueño no es programador.
 7. **Publicar:** trabaja siempre en una rama y **déjala sin fusionar**. Todo lo que entra en `main` sale publicado en la web para los usuarios reales en un par de minutos, así que **solo se fusiona a `main` cuando el dueño dice «publica»**, nunca por iniciativa propia ni porque las pruebas pasen. Al terminar, di en qué rama está y qué falta. Los documentos de `docs/` son la excepción: no afectan a la web y pueden ir directos a `main`.
 8. Al terminar cada tarea: resumen corto en español de qué cambia para el usuario y qué no se ha probado. Sin recapitular los pasos.
 
+### Blog: siempre en español y en inglés
+Todo artículo nuevo de `web-src/blog/` lleva su pareja en inglés en `web-src/blog-en/` (escrita en inglés, con `es: <nombre del archivo en español>` arriba), y se publican a la vez. La prueba `test283` falla si falta alguna. Orden del dueño, 15/12/2026.
+
 ### «Cerramos día»
 Solo cuando el dueño lo diga:
 - Añadir una entrada nueva **al principio** de `NOVEDADES` en `app.js` («Parche N · título», `id` con la fecha `AAAA-MM-DD`), con 2 destacados y unos 6 puntos, en lenguaje muy simple.

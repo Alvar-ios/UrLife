@@ -70,7 +70,7 @@ for (const base of ['/']) {
   for (const pg of r.paginasEn) {
     const html = fs.readFileSync(path.join(salida, pg.archivo), 'utf8'), q = 'en ' + pg.archivo;
     ok(/<html lang="en"/.test(html), q + ': idioma en');
-    ok(!/[áéíóúñ¿¡]/.test(html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<a class="idioma"[^>]*>[^<]*<\/a>/g, '').replace(/Lavapiés|Lucía/g, '')), q + ': sin español colado');
+    ok(!/[áéíóúñ¿¡]/.test(html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<a class="idioma"[^>]*>[^<]*<\/a>/g, '').replace(/Lavapiés|Lucía|El Niño/g, '')), q + ': sin español colado');
     ok(!/<!--\/?en-->/.test(html), q + ': sin marcas internas');
     ok((html.match(/<h1[\s>]/g) || []).length === 1, q + ': un solo h1');
     ok(/class="idioma"[^>]*hreflang="es"/.test(html), q + ': selector de idioma hacia el español');

@@ -176,7 +176,7 @@ const articulos = ARTS.map((a) => {
   </header>
   <div class="art-in">
     <article class="prosa art-cuerpo">
-      ${a.imagen ? `<figure class="art-fig"><img src="${u('/assets/blog/' + a.imagen)}" width="1200" height="630" alt="${esc(a.imagenAlt || a.titulo)}" fetchpriority="high"></figure>` : ''}
+      ${a.imagen ? `${EN ? '<!--en-->' : ''}<figure class="art-fig"><img src="${u('/assets/blog/' + a.imagen)}" width="1200" height="630" alt="${esc(a.imagenAlt || a.titulo)}" fetchpriority="high"></figure>${EN ? '<!--/en-->' : ''}` : ''}
       <aside class="art-resp" aria-label="Respuesta corta"><p class="art-resp-t">${ic('bulb')}En corto</p><p>${esc(a.respuesta)}</p></aside>
       ${fichaCalc(a)}
       ${EN ? propio(md.html) : conVideo(md.html, a)}

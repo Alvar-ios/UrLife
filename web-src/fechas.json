@@ -24,7 +24,7 @@
   "f": "2026-12-11"
  },
  "blog/actualidad/index.html": {
-  "h": "f5e155bdd2d0",
+  "h": "814ee17c5b1b",
   "f": "2026-12-15"
  },
  "blog/ahorro-y-presupuesto/index.html": {
@@ -52,11 +52,11 @@
   "f": "2026-12-15"
  },
  "blog/loteria-navidad-compartida/index.html": {
-  "h": "7a689072f93d",
+  "h": "285d71912555",
   "f": "2026-12-15"
  },
  "blog/nuevos-billetes-de-euro-rios-y-aves/index.html": {
-  "h": "57a31dd8d1f4",
+  "h": "a9251dafd4a6",
   "f": "2026-12-15"
  },
  "blog/pareja-y-casa/index.html": {
@@ -100,44 +100,56 @@
   "f": "2026-12-11"
  },
  "en/blog/50-30-20-rule-explained/index.html": {
-  "h": "98b1d36d8c1b",
-  "f": "2026-12-11"
+  "h": "33f58ae8155e",
+  "f": "2026-12-15"
  },
  "en/blog/automatic-tracking/index.html": {
-  "h": "7dc9764077c1",
-  "f": "2026-12-11"
+  "h": "09fd82d30557",
+  "f": "2026-12-15"
  },
  "en/blog/couples-and-home/index.html": {
-  "h": "e20bc4a9e2f8",
-  "f": "2026-12-11"
+  "h": "44f481faaaf5",
+  "f": "2026-12-15"
  },
  "en/blog/friends-and-trips/index.html": {
-  "h": "d034b4814020",
-  "f": "2026-12-11"
+  "h": "de00d465a81c",
+  "f": "2026-12-15"
  },
  "en/blog/how-to-split-expenses-as-a-couple/index.html": {
-  "h": "90008eeef9a7",
-  "f": "2026-12-11"
+  "h": "92b7cd4cd90d",
+  "f": "2026-12-15"
  },
  "en/blog/index.html": {
-  "h": "aa2e41a67041",
-  "f": "2026-12-11"
+  "h": "d2dc5922b625",
+  "f": "2026-12-15"
+ },
+ "en/blog/new-euro-banknotes-rivers-and-birds/index.html": {
+  "h": "37c7c0691d50",
+  "f": "2026-12-15"
+ },
+ "en/blog/news/index.html": {
+  "h": "00f8d51bd25c",
+  "f": "2026-12-15"
  },
  "en/blog/savings-and-budgeting/index.html": {
-  "h": "b1cef6610b10",
-  "f": "2026-12-11"
+  "h": "640cb997b09b",
+  "f": "2026-12-15"
+ },
+ "en/blog/shared-christmas-lottery-how-much-each-gets/index.html": {
+  "h": "591d7cab4251",
+  "f": "2026-12-15"
  },
  "en/blog/shared-flat-expenses-without-arguments/index.html": {
-  "h": "7328eb984214",
-  "f": "2026-12-11"
+  "h": "3f5a3eb07bfa",
+  "f": "2026-12-15"
  },
  "en/blog/split-trip-expenses-with-friends/index.html": {
-  "h": "2177094b5b05",
-  "f": "2026-12-11"
+  "h": "b5af4ddf8cec",
+  "f": "2026-12-15"
  },
  "en/blog/track-expenses-automatically-bank-notifications/index.html": {
-  "h": "5d8dc89be52f",
-  "f": "2026-12-11"
+  "h": "a23e84c9edef",
+  "f": "2026-12-15"
  },
  "en/couples-expenses/index.html": {
   "h": "23a23dd2809e",
@@ -184,7 +196,7 @@
   "f": "2026-12-11"
  },
  "en/index.html": {
-  "h": "479179c6ac1a",
+  "h": "0723fe0f239a",
   "f": "2026-12-15"
  },
  "en/security/index.html": {
