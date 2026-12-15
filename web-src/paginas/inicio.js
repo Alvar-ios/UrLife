@@ -43,7 +43,7 @@ const PREGUNTAS = [
 ];
 
 const BLOG = require('./blog.js');
-const ULTIMOS = BLOG.ARTS.slice(0, 3);
+const ULTIMOS = BLOG.ARTS.slice(0, 8); // el visor enseña 3 a la vez y se desliza con las flechas o con el dedo
 
 const PALETAS = [['violeta', 'Violeta'], ['cobalto', 'Cobalto'], ['turquesa', 'Turquesa'], ['frambuesa', 'Frambuesa'], ['esmeralda', 'Esmeralda']];
 
@@ -193,9 +193,12 @@ ${require('../videos.js').cuadricula()}
 
 <section class="sec blog-prox" aria-labelledby="t-blog">
   <div class="env">
-    <header class="sec-cab rev"><p class="eti">Blog</p><h2 id="t-blog">Ideas para tu dinero</h2></header>
-    <div class="blog-tarjetas blog-lista">
-      ${ULTIMOS.map((a, n) => `<a class="blog-t rev" href="${u(a.ruta)}" style="--d:${n}"><p class="blog-cat">${esc(BLOG.catTxt(a.categoria))}</p><h3>${esc(a.titulo)}</h3><p class="blog-pie">${BLOG.propio(BLOG.minLectura(a.minutos))}</p></a>`).join('')}
+    <header class="sec-cab sec-cab-fl rev"><div><p class="eti">Blog</p><h2 id="t-blog">Últimos artículos</h2></div>
+      <div class="vis-flechas" data-vis-fl><button type="button" class="vis-fl" data-vis="-1" aria-label="Artículos anteriores" disabled>${ic('chevL')}</button><button type="button" class="vis-fl" data-vis="1" aria-label="Más artículos">${ic('chevR')}</button></div></header>
+    <div class="visor rev" data-visor role="region" aria-label="Últimos artículos del blog" tabindex="0">
+      <div class="visor-pista">
+      ${ULTIMOS.map((a, n) => `<a class="blog-t visor-t" href="${u(a.ruta)}"><p class="blog-cat">${esc(BLOG.catTxt(a.categoria))}</p><h3>${esc(a.titulo)}</h3><p class="blog-desc">${esc(a.descripcion)}</p><p class="blog-pie">${BLOG.propio(BLOG.minLectura(a.minutos))}</p></a>`).join('')}
+      </div>
     </div>
     <p class="seg-mas rev"><a class="enlace" href="${u('/blog/')}">Ver todos los artículos${ic('chevR')}</a></p>
   </div>

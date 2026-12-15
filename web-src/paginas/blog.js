@@ -31,6 +31,16 @@ const slugCat = (c) => (EN ? CAT_SLUG_EN[c] : slug(c));
 const catTxt = (c) => (EN ? CAT_EN[c] : c);
 const propio = (h) => (EN ? '<!--en-->' + h + '<!--/en-->' : h);
 
+const IMG = /^!\[([^\]]*)\]\((\/assets\/[^)\s]+)(?:\s+"([^"]*)")?\)\s*$/;
+// Tamaño real de una imagen del blog (JPG o PNG), para dar a la página su ancho y su alto sin saltos al cargar.
+function tamanoImg(src) {
+  const f = path.join(__dirname, '..', 'img', 'blog', src.replace(/^\/assets\/blog\//, ''));
+  if (!fs.existsSync(f)) throw new Error('Falta la imagen del artículo: ' + f);
+  const b = fs.readFileSync(f);
+  if (b[0] === 0x89) return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+  for (let i = 2; i < b.length - 9;) { if (b[i] !== 0xFF) { i++; continue; } const m = b[i + 1]; if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) }; i += 2 + b.readUInt16BE(i + 2); }
+  throw new Error('No sé el tamaño de ' + src);
+}
 // --- Markdown sencillo: ##/###, párrafos, listas (- y 1.), tablas, **negrita**, *cursiva*, [enlace](url) ---
 function enLinea(t) {
   return esc(t)
@@ -51,9 +61,14 @@ function markdown(md) {
       if (n === 2) ids.push([id, m[2]]);
       out.push(`<h${n} id="${id}">${enLinea(m[2])}</h${n}>`); i++; continue;
     }
-    if (/^!\[[^\]]*\]\(\/assets\/[^)\s]+\)\s*$/.test(l)) { // imagen en su línea; las que van seguidas forman una galería
-      const figs = []; while (i < L.length && /^!\[[^\]]*\]\(\/assets\/[^)\s]+\)\s*$/.test(L[i])) { const [, alt, src] = L[i++].match(/^!\[([^\]]*)\]\((\/assets\/[^)\s]+)\)/); figs.push(`<figure><img src="${u(src)}" width="864" height="1080" alt="${esc(alt)}" loading="lazy"></figure>`); }
-      out.push(`<div class="art-galeria${figs.length === 1 ? ' una' : ''}">${figs.join('')}</div>`); continue;
+    if (IMG.test(l)) { // imagen en su línea (con pie opcional entre comillas); las que van seguidas forman una galería
+      const figs = []; let apais = true;
+      while (i < L.length && IMG.test(L[i])) {
+        const [, alt, src, pie] = L[i++].match(IMG), t = tamanoImg(src);
+        if (!(t.w > t.h)) apais = false;
+        figs.push(`<figure><img src="${u(src)}" width="${t.w}" height="${t.h}" alt="${esc(alt)}" loading="lazy">${pie ? `<figcaption>${enLinea(pie)}</figcaption>` : ''}</figure>`);
+      }
+      out.push(`<div class="art-galeria${figs.length === 1 ? ' una' : ''}${apais ? ' apaisada' : ''}">${figs.join('')}</div>`); continue;
     }
     if (/^\|/.test(l)) {
       const filas = []; while (i < L.length && /^\|/.test(L[i])) filas.push(L[i++]);

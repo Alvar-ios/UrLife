@@ -513,6 +513,21 @@ if (!b) return; st.g.splice(+b.getAttribute('data-quitar'), 1); pintarFilas(); c
 });
 calcL();
 }
+$$('[data-visor]').forEach(function (v) {
+var sec = v.parentNode, fls = $$('[data-vis]', sec), caja = $('[data-vis-fl]', sec);
+var pasos = function () { var t = $('.visor-t', v); return t ? t.getBoundingClientRect().width + 14 : v.clientWidth; };
+var pintar = function () {
+var max = v.scrollWidth - v.clientWidth - 2;
+if (caja) caja.hidden = max <= 0;
+fls.forEach(function (b) { b.disabled = +b.getAttribute('data-vis') < 0 ? v.scrollLeft <= 2 : v.scrollLeft >= max; });
+};
+fls.forEach(function (b) {
+b.addEventListener('click', function () { var n = Math.max(1, Math.round(v.clientWidth / pasos())); v.scrollBy({ left: +b.getAttribute('data-vis') * n * pasos(), behavior: quieto ? 'auto' : 'smooth' }); });
+});
+v.addEventListener('scroll', function () { window.requestAnimationFrame(pintar); }, { passive: true });
+v.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); v.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * pasos(), behavior: quieto ? 'auto' : 'smooth' }); } });
+window.addEventListener('resize', pintar); pintar();
+});
 d.addEventListener('click', function (e) {
 var b = e.target.closest ? e.target.closest('[data-rv]') : null;
 if (!b) return;
