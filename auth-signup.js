@@ -41,7 +41,7 @@
     card.innerHTML =
       '<div class="auth-head"><div class="auth-title">Crear cuenta</div><div class="auth-subtitle">PalomApp</div></div>' +
       '<div class="field"><label>Correo</label><input id="signupEmail" type="email" autocomplete="email" placeholder="tu@correo.com"></div>' +
-      '<div class="field"><label>Contraseña</label><input id="signupPassword" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres"></div>' +
+      '<div class="field"><label>Contraseña</label><input id="signupPassword" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></div>' +
       '<div class="field"><label>Repite la contraseña</label><input id="signupPassword2" type="password" autocomplete="new-password" placeholder="Repite tu contraseña"></div>' +
       '<div class="captcha" id="signupCaptcha"></div>' + // 13/11: CAPTCHA (captcha.js), con permiso del dueño
       '<div id="signupMsg"></div>' +
@@ -61,7 +61,7 @@
     const password = document.getElementById('signupPassword')?.value || '';
     const password2 = document.getElementById('signupPassword2')?.value || '';
     if (!email || !password || !password2) return showMessage('Completa todos los campos.');
-    if (password.length < 6) return showMessage('La contraseña debe tener al menos 6 caracteres.');
+    if (password.length < 8) return showMessage('La contraseña debe tener al menos 8 caracteres.');
     if (password !== password2) return showMessage('Las contraseñas no coinciden.');
 
     const b = document.getElementById('signupSubmit');

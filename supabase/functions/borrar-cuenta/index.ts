@@ -40,6 +40,8 @@ Deno.serve(async (req) => {
   await sb.from('mensajes_grupo').delete().eq('autor', id); // 4/12: chat y comentarios (el borrado suave no dispara cascadas)
   await sb.from('calendario_enlaces').delete().eq('user_id', id); // 4/12: enlace .ics de la agenda
   await sb.from('marcas_ia_uso').delete().eq('user_id', id); // 4/12: consultas de categorías con IA (si la tabla aún no existe, da error y se sigue)
+  await sb.from('avisos_enviados').delete().eq('user_id', id); // 15/12: registro de avisos ya mandados
+  await sb.from('trayecto_uso').delete().eq('user_id', id); // 15/12: usos de la calculadora de trayecto
   await sb.from('perfiles_publicos').delete().eq('user_id', id); // 30/11: foto y color de perfil visibles en grupos (si la tabla aún no existe, da error y se sigue)
 
   // Cuenta: borrado suave (true). NUNCA false: borraría la fila y, en cascada, sus filas de los grupos.
@@ -53,6 +55,8 @@ Deno.serve(async (req) => {
   await sb.from('mensajes_grupo').delete().eq('autor', id); // 4/12: chat y comentarios (el borrado suave no dispara cascadas)
   await sb.from('calendario_enlaces').delete().eq('user_id', id); // 4/12: enlace .ics de la agenda
   await sb.from('marcas_ia_uso').delete().eq('user_id', id); // 4/12: consultas de categorías con IA (si la tabla aún no existe, da error y se sigue)
+  await sb.from('avisos_enviados').delete().eq('user_id', id); // 15/12: registro de avisos ya mandados
+  await sb.from('trayecto_uso').delete().eq('user_id', id); // 15/12: usos de la calculadora de trayecto
   await sb.from('perfiles_publicos').delete().eq('user_id', id); // 30/11: foto y color de perfil visibles en grupos (si la tabla aún no existe, da error y se sigue)
 
   return json({ ok: true, borrado: r.borrado, grupos_baja: r.grupos_baja });
