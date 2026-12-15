@@ -4306,25 +4306,34 @@ html[data-look="nuevo"] .sd-p b { font-size: 14px; max-width: 100%; overflow: hi
 html[data-look="nuevo"] .sd-neto { text-align: center; font-size: 13px; color: var(--text-muted); line-height: 1.3; max-width: 150px; }
 html[data-look="nuevo"] .sd-neto b { display: block; font-size: 22px; letter-spacing: -.01em; }
 html[data-look="nuevo"] .sd-neto.te b { color: var(--income); } html[data-look="nuevo"] .sd-neto.de b { color: var(--expense); }
-html[data-look="nuevo"] .sd-barra { position: relative; display: block; width: 100%; margin: 14px 0 0; padding: 8px 0 4px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-html[data-look="nuevo"] .sd-eje { position: absolute; left: 50%; top: 2px; bottom: 30px; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--line-strong, var(--line)); z-index: 1; }
-html[data-look="nuevo"] .sd-filas { position: relative; display: block; min-height: 16px; }
-html[data-look="nuevo"] .sd-f { position: relative; display: block; height: 0; transition: height .5s cubic-bezier(.3,.8,.3,1); }
-html[data-look="nuevo"] .sd-seg { position: absolute; top: 0; height: 16px; width: var(--w); background: var(--c); border-radius: 5px; left: calc(50% + var(--o)); box-shadow: 0 0 0 1px var(--paper-raised, var(--paper));
-  transition: left .5s cubic-bezier(.3,.8,.3,1), top .5s cubic-bezier(.3,.8,.3,1); transition-delay: calc(var(--i) * 30ms); }
+html[data-look="nuevo"] .sd-barra { position: relative; display: block; width: 100%; margin: 16px 0 0; padding: 6px 0 2px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+/* 15/12 (2.ª vuelta): una pista redondeada de fondo; los trozos son cuadrados por dentro y redondos solo por fuera.
+   Abierta: cada fila es «nombre ······ frase» y debajo su propia pista con su marca en el centro (la línea ya no cruza los textos). */
+html[data-look="nuevo"] .sd-filas { position: relative; display: block; min-height: 14px; --alto: 14px; --cur: cubic-bezier(.32,.72,0,1); }
+html[data-look="nuevo"] .sd-pista { position: absolute; left: 0; right: 0; top: 0; height: var(--alto); border-radius: 999px; background: var(--line); transition: opacity .3s; }
+html[data-look="nuevo"] .sd-pista::after, html[data-look="nuevo"] .sd-f::after { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--text-faint); opacity: .55; }
+html[data-look="nuevo"] .sd-f { position: relative; display: block; height: 0; transition: height .55s var(--cur); }
+html[data-look="nuevo"] .sd-f::before { content: ""; position: absolute; left: 0; right: 0; top: 34px; height: var(--alto); border-radius: 999px; background: var(--line); opacity: 0; transition: opacity .3s; }
+html[data-look="nuevo"] .sd-f::after { top: 30px; bottom: auto; height: calc(var(--alto) + 8px); opacity: 0; transition: opacity .3s; }
+html[data-look="nuevo"] .sd-seg { position: absolute; z-index: 1; top: 0; height: var(--alto); width: var(--w); background: var(--c); border-radius: 0; left: calc(50% + var(--o));
+  transition: left .55s var(--cur), top .55s var(--cur), border-radius .55s var(--cur); transition-delay: calc(var(--i) * 35ms); }
 html[data-look="nuevo"] .sd-f.te .sd-seg { left: calc(50% - var(--o) - var(--w)); }
-html[data-look="nuevo"] .sd-f-t { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; opacity: 0; transform: translateY(-4px); transition: opacity .3s, transform .4s; pointer-events: none; white-space: nowrap; }
-html[data-look="nuevo"] .sd-f-t b { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-html[data-look="nuevo"] .sd-f-t > .tnum { color: var(--text-faint); font-size: 12px; }
-html[data-look="nuevo"] .sd-f-t em { margin-left: auto; font-style: normal; color: var(--text-muted); font-size: 12.5px; }
+html[data-look="nuevo"] .sd-f.te.ext .sd-seg { border-radius: 999px 0 0 999px; }
+html[data-look="nuevo"] .sd-f.de.ext .sd-seg { border-radius: 0 999px 999px 0; }
+html[data-look="nuevo"] .sd-f-t { position: absolute; left: 0; right: 0; top: 0; height: 24px; display: flex; align-items: center; gap: 8px; font-size: 13.5px; opacity: 0; transform: translateY(-6px); transition: opacity .3s, transform .45s var(--cur); pointer-events: none; }
+html[data-look="nuevo"] .sd-f-t b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-look="nuevo"] .sd-f-t em { flex: none; font-style: normal; color: var(--text-muted); font-size: 12.5px; white-space: nowrap; }
 html[data-look="nuevo"] .sd-f.te .sd-f-t em b { color: var(--income); } html[data-look="nuevo"] .sd-f.de .sd-f-t em b { color: var(--expense); }
 html[data-look="nuevo"] .sd-pto { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
-html[data-look="nuevo"] .sd.abierto .sd-f { height: 54px; }
-html[data-look="nuevo"] .sd.abierto .sd-seg { top: 26px; }
-html[data-look="nuevo"] .sd.abierto .sd-f.te .sd-seg { left: calc(50% - var(--w)); }
-html[data-look="nuevo"] .sd.abierto .sd-f.de .sd-seg { left: 50%; }
-html[data-look="nuevo"] .sd.abierto .sd-f-t { opacity: 1; transform: none; transition-delay: calc(.15s + var(--i) * 30ms); }
-html[data-look="nuevo"] .sd.abierto .sd-filas { min-height: 0; }
+html[data-look="nuevo"] .sd.abierto .sd-pista { opacity: 0; }
+html[data-look="nuevo"] .sd.abierto .sd-f { height: 64px; }
+html[data-look="nuevo"] .sd.abierto .sd-f:last-child { height: 52px; }
+html[data-look="nuevo"] .sd.abierto .sd-f::before, html[data-look="nuevo"] .sd.abierto .sd-f::after { opacity: 1; transition-delay: .2s; }
+html[data-look="nuevo"] .sd.abierto .sd-f::after { opacity: .55; }
+html[data-look="nuevo"] .sd.abierto .sd-seg { top: 34px; }
+html[data-look="nuevo"] .sd.abierto .sd-f.te .sd-seg { left: calc(50% - var(--w)); border-radius: 999px 0 0 999px; }
+html[data-look="nuevo"] .sd.abierto .sd-f.de .sd-seg { left: 50%; border-radius: 0 999px 999px 0; }
+html[data-look="nuevo"] .sd.abierto .sd-f-t { opacity: 1; transform: none; transition-delay: calc(.12s + var(--i) * 35ms); }
 html[data-look="nuevo"] .sd-ver { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--accent); }
 html[data-look="nuevo"] .sd-ver .i { width: 16px; height: 16px; transition: transform .3s; }
 html[data-look="nuevo"] .sd.abierto .sd-ver .i { transform: rotate(180deg); }

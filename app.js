@@ -8378,15 +8378,19 @@ function saldosDosHtml(g, F) {
   const tr = saldosDosTrozos(g, modo), neto = total[yo] || 0, pos = tr.filter((x) => x.v > 0).reduce((a, x) => a + x.v, 0), neg = tr.filter((x) => x.v < 0).reduce((a, x) => a - x.v, 0);
   const escala = Math.max(pos, neg, 1), nOt = escapeHtml(String(otro.nombre || '').split(' ')[0] || 'La otra persona');
   const frase = (v) => (v > 0 ? nOt + ' te debe ' : v < 0 ? 'Le debes a ' + nOt + ' ' : 'En paz') + (v ? '<b class="tnum">' + money(Math.abs(v) / 100) + '</b>' : '');
+  // 15/12 (2.ª vuelta): por planes, verde si ese trozo te lo deben y rojo si lo debes tú (tonos distintos para separarlos); por categorías, su color
+  const VERDES = ['#2FBF71', '#5ED69A', '#1E9E5A', '#8BE3B5', '#178048'], ROJOS = ['#F06A5F', '#F59A8F', '#D9483D', '#F8BDB5', '#B5362C'];
+  if (modo === 'planes') { let iv = 0, ir = 0; tr.forEach((x) => { x.color = x.v > 0 ? VERDES[iv++ % VERDES.length] : ROJOS[ir++ % ROJOS.length]; }); }
+  const ultP = tr.filter((x) => x.v > 0).pop(), ultN = tr.filter((x) => x.v < 0).pop();
   let accP = 0, accN = 0;
   const filas = tr.map((x, i) => { const w = Math.abs(x.v) / escala * 50, off = (x.v > 0 ? accP : accN) / escala * 50; if (x.v > 0) accP += x.v; else accN -= x.v;
-    return '<span class="sd-f' + (x.v > 0 ? ' te' : ' de') + '" style="--w:' + w.toFixed(3) + '%;--o:' + off.toFixed(3) + '%;--c:' + x.color + ';--i:' + i + '">' +
+    return '<span class="sd-f' + (x.v > 0 ? ' te' : ' de') + (x === ultP || x === ultN ? ' ext' : '') + '" style="--w:' + w.toFixed(3) + '%;--o:' + off.toFixed(3) + '%;--c:' + x.color + ';--i:' + i + '">' +
       '<span class="sd-f-t"><span class="sd-pto"></span><b>' + escapeHtml(x.nombre) + '</b><em>' + frase(x.v) + '</em></span><i class="sd-seg"></i></span>'; }).join('');
   const cab = (p) => '<div class="sd-p' + (p.uid === yo ? ' yo' : '') + '">' + caraHtml(p.uid, p.nombre) + '<b>' + escapeHtml(p.uid === yo ? 'Tú' : p.nombre) + '</b></div>';
   return '<div class="card sd' + (abierto ? ' abierto' : '') + '" id="saldosDos" data-modo="' + modo + '">' +
     '<div class="sd-top"><span class="sd-tit">Saldo</span><div class="segmented sm sd-modo">' + [['planes', 'Planes'], ['cats', 'Categorías']].map(([k, l]) => '<button type="button" class="' + (modo === k ? 'active' : '') + '" aria-pressed="' + (modo === k) + '" ' + act('saldoSeg', k) + '>' + l + '</button>').join('') + '</div></div>' +
     '<div class="sd-cols">' + cab(ps.find((p) => p.uid === yo)) + '<div class="sd-neto ' + (neto > 0 ? 'te' : neto < 0 ? 'de' : 'paz') + '">' + frase(neto) + '</div>' + cab(otro) + '</div>' +
-    (tr.length ? '<button type="button" class="sd-barra tappable" aria-expanded="' + abierto + '" aria-controls="saldosDosFilas" ' + act('saldoAbrir') + '><span class="sd-eje"></span><span class="sd-filas" id="saldosDosFilas">' + filas + '</span>' +
+    (tr.length ? '<button type="button" class="sd-barra tappable" aria-expanded="' + abierto + '" aria-controls="saldosDosFilas" ' + act('saldoAbrir') + '><span class="sd-filas" id="saldosDosFilas"><span class="sd-pista"></span>' + filas + '</span>' +
       '<span class="sd-ver">' + (abierto ? 'Ocultar' : 'Ver por ' + (modo === 'cats' ? 'categorías' : 'planes')) + ic('chevD') + '</span></button>' : '<div class="sd-vacio">Aún no hay nada que repartir.</div>') +
     infoSola('Cómo se lee', 'La barra va hacia quien tiene que cobrar: a tu lado, ' + nOt + ' te debe; al suyo, le debes tú. Cada trozo es lo que dejó un plan o una categoría; los pagos que os habéis hecho van aparte. Todos juntos suman el saldo de arriba.') + '</div>';
 }

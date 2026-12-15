@@ -23,9 +23,9 @@ const FOTO = (() => { // JPEG cuadrado inventado: franja roja arriba, verde abaj
     const c = (id, cat, imp, pag, rep, tid, d) => ({ id, grupoId: 'g1', tipo: 'Gasto', categoria: cat, descripcion: id, importe: imp, pagadoPor: pag, reparto: rep, modo: 'igual', creadoPor: pag, createdAt: '2026-12-11T10:00:00Z', fecha: iso(d), carpetaId: tid });
     S.compartidos = [c('Cena en el puerto', 'Restaurantes y bares', 96, yo, { [yo]: 48, uA: 48 }, 't1', -3), c('Pintxos', 'Restaurantes y bares', 38.5, 'uA', { [yo]: 19.25, uA: 19.25 }, 't1', -2),
       c('Surf', 'Deporte', 120, 'uA', { [yo]: 60, uA: 60 }, 't1', -2), c('Gasolina', 'Transporte', 64, 'uA', { [yo]: 32, uA: 32 }, 't1', -4), c('Imán', 'Regalos', 12, yo, { [yo]: 6, uA: 6 }, 't1', -2),
-      c('Luz', 'Suministros', 70, yo, { [yo]: 35, uA: 35 }, null, -10)];
+      c('Luz', 'Suministros', 70, yo, { [yo]: 35, uA: 35 }, null, -10), c('Hotel Cádiz', 'Viajes', 240, yo, { [yo]: 120, uA: 120 }, 't2', -30), c('Cena larga en la terraza del puerto de Cádiz', 'Restaurantes y bares', 90, yo, { [yo]: 45, uA: 45 }, 't2', -29), c('Super', 'Supermercado', 160, 'uA', { [yo]: 80, uA: 80 }, null, -6)];
     S.objetivos = []; S.aportes = [];
-    S.carpetas = [{ id: 't1', grupoId: 'g1', nombre: 'Viaje a Hondarribia', icono: 'plane', desde: iso(-4), hasta: iso(-2), cerrada: null, foto: FOTO, fotoCol: true, createdAt: '2026-12-10T09:00:00Z' }];
+    S.carpetas = [{ id: 't2', grupoId: 'g1', nombre: 'Viaje a Cádiz', icono: 'plane', desde: iso(-31), hasta: iso(-28), cerrada: null, createdAt: '2026-11-01T09:00:00Z' }, { id: 't1', grupoId: 'g1', nombre: 'Viaje a Hondarribia', icono: 'plane', desde: iso(-4), hasta: iso(-2), cerrada: null, foto: FOTO, fotoCol: true, createdAt: '2026-12-10T09:00:00Z' }];
     S.db = Object.assign(S.db || {}, { carpetas: { suscribir: () => () => {}, editar: async () => ({}) }, grupos: Object.assign({}, S.db && S.db.grupos, { listar: async () => { throw new Error('x'); }, invitaciones: async () => [] }) });
     A.H.grupoVer(['g1']); }, FOTO);
   await p.waitForTimeout(500);
