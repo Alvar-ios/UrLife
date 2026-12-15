@@ -3980,6 +3980,9 @@ html[data-look="nuevo"] .popup-btns .btn { flex: 1 1 0; min-width: 0; }
 /* sin su título, «Así vas» y «Estos días» necesitan aire arriba */
 html[data-look="nuevo"] #content .iw-p > .ins-circ:first-child { margin-top: var(--sp-4, 16px); }
 html[data-look="nuevo"] #content .iw-p:first-child > .ins-circ:first-child { margin-top: var(--sp-2, 8px); }
+/* 15/12 · «Estos días» ya no lleva título en Inicio (iwSinTitulo) y con él perdió su separación: tocaba a la pieza de arriba. Mismo aire que las demás piezas. */
+html[data-look="nuevo"] #content .iw-p > .dias-lista, html[data-look="nuevo"] #content .iw-p > .dias-vacio { margin-top: var(--sp-4, 16px); }
+html[data-look="nuevo"] #content .iw-p:first-child > .dias-lista, html[data-look="nuevo"] #content .iw-p:first-child > .dias-vacio { margin-top: var(--sp-2, 8px); }
 
 html[data-look="nuevo"] .tema-prop { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; margin: 4px 0 10px; }
 html[data-look="nuevo"] .tema-prop > b { display: flex; align-items: center; gap: 8px; font-size: 14px; }
