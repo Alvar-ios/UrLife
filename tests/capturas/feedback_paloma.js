@@ -50,6 +50,11 @@ const FOTO = (() => { // JPEG cuadrado inventado: franja roja arriba, verde abaj
   await p.screenshot({ path: path.join(D, '8-saldo-abierto' + (OSC ? '-osc' : '') + '.png') });
   await p.evaluate(() => { window.__APP__.H.saldoSeg(['cats']); const c = document.querySelector('#saldosDos'); c && c.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(500);
   await p.screenshot({ path: path.join(D, '9-saldo-cats' + (OSC ? '-osc' : '') + '.png') });
+  // 15/12: tocar un trozo enseña sus movimientos
+  await p.evaluate(() => { window.__APP__.H.saldoSeg(['planes']); }); await p.waitForTimeout(400);
+  await p.evaluate(() => { const f = document.querySelector('#saldosDos .sd-f'); f && f.click(); const m = document.querySelector('#sdMovs'); m && m.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(700);
+  console.log('movs', await p.evaluate(() => { const m = document.querySelector('#sdMovs'); return m ? m.querySelectorAll('.list > *').length : -1; }));
+  await p.screenshot({ path: path.join(D, '10-saldo-movs' + (OSC ? '-osc' : '') + '.png') });
   console.log('desborde', await p.evaluate(() => document.documentElement.scrollWidth - innerWidth));
   await browser.close();
 })();

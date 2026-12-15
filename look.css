@@ -4340,3 +4340,15 @@ html[data-look="nuevo"] .sd.abierto .sd-ver .i { transform: rotate(180deg); }
 html[data-look="nuevo"] .sd-vacio { margin-top: 12px; text-align: center; color: var(--text-faint); font-size: 13.5px; }
 @media (prefers-reduced-motion: reduce) { html[data-look="nuevo"] .sd-f, html[data-look="nuevo"] .sd-seg, html[data-look="nuevo"] .sd-f-t { transition: none; } }
 
+
+/* 15/12 · Saldos de dos: al tocar un trozo se ven sus movimientos */
+html[data-look="nuevo"] .sd.abierto .sd-f { cursor: pointer; }
+html[data-look="nuevo"] .sd-f.apag { opacity: .45; }
+html[data-look="nuevo"] .sd-pista-t { margin-top: 10px; text-align: center; color: var(--text-faint); font-size: 12.5px; }
+html[data-look="nuevo"] .sd-movs { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+html[data-look="nuevo"] .sd-movs-c { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; min-width: 0; }
+html[data-look="nuevo"] .sd-movs-c > span { display: flex; align-items: center; gap: 8px; min-width: 0; }
+html[data-look="nuevo"] .sd-movs-c > span b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-look="nuevo"] .sd-movs-c i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+html[data-look="nuevo"] .sd-movs-s { margin: 4px 0 8px 18px; color: var(--text-faint); font-size: 13px; }
+html[data-look="nuevo"] .sd-movs .list { margin-top: 4px; }

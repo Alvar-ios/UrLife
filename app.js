@@ -8369,6 +8369,11 @@ function saldosDosTrozos(g, modo) {
   return orden.map((k) => { const x = grupos.get(k), sal = saldosDe(g.id, x.cs); return Object.assign(x, { v: sal[yo] || 0, tot: x.cs.filter((c) => c.tipo !== 'Liquidación').reduce((a, c) => a + num(c.importe), 0) }); })
     .filter((x) => x.v !== 0).sort((a, b) => (a.k === '_pagos') - (b.k === '_pagos') || Math.abs(b.v) - Math.abs(a.v));
 }
+function saldosDosMovsHtml(x, frase) {
+  const lista = x.cs.slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+  return '<div class="sd-movs" id="sdMovs"><div class="sd-movs-c"><span><i style="background:' + x.color + '"></i><b>' + escapeHtml(x.nombre) + '</b> · ' + lista.length + (lista.length === 1 ? ' movimiento' : ' movimientos') + '</span><button type="button" class="link" ' + act('saldoFila', x.k) + '>Quitar</button></div>' +
+    '<div class="sd-movs-s">' + frase(x.v) + '</div><div class="list">' + lista.map(compRowGrupo).join('') + '</div></div>';
+}
 function saldosDosHtml(g, F) {
   const ps = saldosDosPersonas(g), yo = aliasDe(g.id, miUid());
   if (ps.length !== 2 || !ps.some((p) => p.uid === yo)) return '';
@@ -8381,17 +8386,19 @@ function saldosDosHtml(g, F) {
   // 15/12 (2.ª vuelta): por planes, verde si ese trozo te lo deben y rojo si lo debes tú (tonos distintos para separarlos); por categorías, su color
   const VERDES = ['#2FBF71', '#5ED69A', '#1E9E5A', '#8BE3B5', '#178048'], ROJOS = ['#F06A5F', '#F59A8F', '#D9483D', '#F8BDB5', '#B5362C'];
   if (modo === 'planes') { let iv = 0, ir = 0; tr.forEach((x) => { x.color = x.v > 0 ? VERDES[iv++ % VERDES.length] : ROJOS[ir++ % ROJOS.length]; }); }
+  const sel = abierto && F.saldoSel && tr.find((x) => x.k === F.saldoSel) || null; // 15/12: al tocar un trozo se ven sus movimientos
   const ultP = tr.filter((x) => x.v > 0).pop(), ultN = tr.filter((x) => x.v < 0).pop();
   let accP = 0, accN = 0;
   const filas = tr.map((x, i) => { const w = Math.abs(x.v) / escala * 50, off = (x.v > 0 ? accP : accN) / escala * 50; if (x.v > 0) accP += x.v; else accN -= x.v;
-    return '<span class="sd-f' + (x.v > 0 ? ' te' : ' de') + (x === ultP || x === ultN ? ' ext' : '') + '" style="--w:' + w.toFixed(3) + '%;--o:' + off.toFixed(3) + '%;--c:' + x.color + ';--i:' + i + '">' +
+    return '<span class="sd-f' + (x.v > 0 ? ' te' : ' de') + (x === ultP || x === ultN ? ' ext' : '') + (sel ? (sel === x ? ' sel' : ' apag') : '') + '" ' + act('saldoFila', x.k) + ' style="--w:' + w.toFixed(3) + '%;--o:' + off.toFixed(3) + '%;--c:' + x.color + ';--i:' + i + '">' +
       '<span class="sd-f-t"><span class="sd-pto"></span><b>' + escapeHtml(x.nombre) + '</b><em>' + frase(x.v) + '</em></span><i class="sd-seg"></i></span>'; }).join('');
   const cab = (p) => '<div class="sd-p' + (p.uid === yo ? ' yo' : '') + '">' + caraHtml(p.uid, p.nombre) + '<b>' + escapeHtml(p.uid === yo ? 'Tú' : p.nombre) + '</b></div>';
   return '<div class="card sd' + (abierto ? ' abierto' : '') + '" id="saldosDos" data-modo="' + modo + '">' +
     '<div class="sd-top"><span class="sd-tit">Saldo</span><div class="segmented sm sd-modo">' + [['planes', 'Planes'], ['cats', 'Categorías']].map(([k, l]) => '<button type="button" class="' + (modo === k ? 'active' : '') + '" aria-pressed="' + (modo === k) + '" ' + act('saldoSeg', k) + '>' + l + '</button>').join('') + '</div></div>' +
     '<div class="sd-cols">' + cab(ps.find((p) => p.uid === yo)) + '<div class="sd-neto ' + (neto > 0 ? 'te' : neto < 0 ? 'de' : 'paz') + '">' + frase(neto) + '</div>' + cab(otro) + '</div>' +
     (tr.length ? '<button type="button" class="sd-barra tappable" aria-expanded="' + abierto + '" aria-controls="saldosDosFilas" ' + act('saldoAbrir') + '><span class="sd-filas" id="saldosDosFilas"><span class="sd-pista"></span>' + filas + '</span>' +
-      '<span class="sd-ver">' + (abierto ? 'Ocultar' : 'Ver por ' + (modo === 'cats' ? 'categorías' : 'planes')) + ic('chevD') + '</span></button>' : '<div class="sd-vacio">Aún no hay nada que repartir.</div>') +
+      '<span class="sd-ver" ' + act('saldoAbrir') + '>' + (abierto ? 'Ocultar' : 'Ver por ' + (modo === 'cats' ? 'categorías' : 'planes')) + ic('chevD') + '</span></button>' : '<div class="sd-vacio">Aún no hay nada que repartir.</div>') +
+    (sel ? saldosDosMovsHtml(sel, frase) : abierto && tr.length ? '<div class="sd-pista-t">Toca un trozo para ver sus movimientos.</div>' : '') +
     infoSola('Cómo se lee', 'La barra va hacia quien tiene que cobrar: a tu lado, ' + nOt + ' te debe; al suyo, le debes tú. Cada trozo es lo que dejó un plan o una categoría; los pagos que os habéis hecho van aparte. Todos juntos suman el saldo de arriba.') + '</div>';
 }
 function saldosFilasHtml(g, sal, cls) {
@@ -17408,8 +17415,10 @@ const H = {
   },
   compRapidoTema: ([gid, tid]) => { S._volverGrupo = gid; S._volverPersona = null; S._temaVolver = { gid, tid }; abrirCompRapido('g:' + gid); if (temaPorId(tid)) { FORM.tema = tid; FORM.temaTocado = true; updateSheet(compRapidoHtml()); } },
   temaVer: ([id]) => { if (!FORM || FORM.kind !== 'grupo') return; if (id) verBadge('temas'); FORM.temaVer = id || ''; FORM.temaMenu = null; FORM.temaCat = null; FORM.grupoTab = 'gastos'; sentir('tic'); updateSheet(grupoHtml(FORM.id)); },
-  saldoSeg: ([k]) => { if (!FORM || FORM.kind !== 'grupo') return; FORM.saldoSeg = k === 'cats' ? 'cats' : 'planes'; sentir('tic'); temaRefrescarGrupo(); },
-  saldoAbrir: () => { if (!FORM || FORM.kind !== 'grupo') return; FORM.saldoAbierto = !FORM.saldoAbierto; sentir('tic'); // sin repintar: así se ve la transición
+  saldoFila: ([k]) => { if (!FORM || FORM.kind !== 'grupo') return; if (!FORM.saldoAbierto) return H.saldoAbrir(); FORM.saldoSel = FORM.saldoSel === k ? null : k; sentir('tic'); temaRefrescarGrupo();
+    if (FORM.saldoSel) setTimeout(() => { const f = $('#sdMovs'); if (f && f.scrollIntoView) try { f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* */ } }, 60); },
+  saldoSeg: ([k]) => { if (!FORM || FORM.kind !== 'grupo') return; FORM.saldoSeg = k === 'cats' ? 'cats' : 'planes'; FORM.saldoSel = null; sentir('tic'); temaRefrescarGrupo(); },
+  saldoAbrir: () => { if (!FORM || FORM.kind !== 'grupo') return; FORM.saldoAbierto = !FORM.saldoAbierto; const hab = FORM.saldoSel; if (!FORM.saldoAbierto) FORM.saldoSel = null; sentir('tic'); if (hab && !FORM.saldoAbierto) return temaRefrescarGrupo(); // sin repintar: así se ve la transición
     const c = $('#saldosDos'); if (!c) return; c.classList.toggle('abierto', FORM.saldoAbierto); const b = c.querySelector('.sd-barra'); if (b) b.setAttribute('aria-expanded', String(FORM.saldoAbierto));
     const v = c.querySelector('.sd-ver'); if (v) v.innerHTML = (FORM.saldoAbierto ? 'Ocultar' : 'Ver por ' + (c.dataset.modo === 'cats' ? 'categorías' : 'planes')) + ic('chevD'); },
   saldosVer: ([k]) => { if (!FORM || FORM.kind !== 'grupo') return; FORM.saldosVer = k === 'planes' ? 'planes' : 'todo'; sentir('tic'); temaRefrescarGrupo(); },
