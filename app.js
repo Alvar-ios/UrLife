@@ -8314,7 +8314,7 @@ function saldosPorPlanesHtml(g) {
   const bloque = (icono, nombre, sub, gs, tid) => { const tot = gs.reduce((a, c) => a + num(c.importe), 0);
     const cab = '<span class="tema-fila-ic">' + ic(icono) + '</span><span class="tema-fila-x"><b>' + escapeHtml(nombre) + '</b><span>' + escapeHtml(sub) + '</span></span><b class="tnum">' + money(tot) + '</b>';
     return '<div class="jv-plan-sal">' + (tid ? '<button type="button" class="jv-plan-sal-t tappable" ' + act('saldosPlanVer', tid) + '>' + cab + ic('chevR') + '</button>' : '<div class="jv-plan-sal-t">' + cab + '</div>') + saldosFilasHtml(g, saldosDe(g.id, gs), 'jv-saldos jv-saldos-plan') + '</div>'; };
-  let h = infoSola('Por planes solo cuenta lo que se gastó en cada plan o viaje: + es lo que pusiste de más y − lo que te toca poner. Los pagos para quedar en paz no son de ningún plan, así que el saldo de verdad es el de «Todo».');
+  let h = infoSola('Cómo se calcula', 'Por planes solo cuenta lo que se gastó en cada plan o viaje: + es lo que pusiste de más y − lo que te toca poner. Los pagos para quedar en paz no son de ningún plan, así que el saldo de verdad es el de «Todo».');
   temasDe(g.id, true).forEach((t) => { const gs = gastosDeTema(g.id, t.id); if (gs.length) h += bloque(temaIcono(t), t.nombre, [temaFechasTxt(t), gs.length + (gs.length === 1 ? ' gasto' : ' gastos'), t.cerrada ? 'cerrado' : ''].filter(Boolean).join(' · '), gs, t.id); });
   const sin = gastosDeTema(g.id, '_sin');
   if (sin.length) h += bloque('tag', 'Fuera de planes', sin.length + (sin.length === 1 ? ' gasto' : ' gastos'), sin, '');
@@ -14069,7 +14069,7 @@ function bkHtml() {
     (c.cuentas || []).map((a, i) => '<div class="field"><label for="bkCta' + i + '">Apuntar los de la cuenta ' + (a.fin ? '…' + escapeHtml(a.fin) : (i + 1)) + ' en</label><select id="bkCta' + i + '" ' + onChange('bkCuenta', i) + '>' + opt('', 'No apuntar', !a.cuentaId) + cs.map((x) => opt(x.id, x.nombre, x.id === a.cuentaId)).join('') + '</select></div>').join('') +
     (c.error ? '<div class="av-nota">' + ic('alert') + ' La última lectura falló. Prueba otra vez o vuelve a conectar.</div>' : '') +
     '<div class="m">' + escapeHtml(bkUltimoTxt(c)) + (c.n ? ' · ' + c.n + ' apuntados en total' : '') + '</div>' +
-    infoSola('Los pagos con tarjeta salen en el banco cuando los contabiliza: normalmente al día siguiente, y los del fin de semana el lunes. No lo puedo adelantar. Para tenerlos al momento, activa las notificaciones del banco. Si ya lo habías apuntado tú, no lo repito aunque el banco lo llame de otra forma.') + '</div>' +
+    infoSola('Por qué tarda un día', 'Los pagos con tarjeta salen en el banco cuando los contabiliza: normalmente al día siguiente, y los del fin de semana el lunes. No lo puedo adelantar. Para tenerlos al momento, activa las notificaciones del banco. Si ya lo habías apuntado tú, no lo repito aunque el banco lo llame de otra forma.') + '</div>' +
     bkRepetidosHtml() +
     '<div class="card menu">' +
     op('bkLeer', 'repeat', 'Apuntar lo nuevo ahora', 'No hace falta esperar a la próxima vez que abras la app.') +
@@ -14088,7 +14088,7 @@ function bkHtml() {
 function bkRepetidosHtml() {
   const l = bkRepetidos(); if (!l.length) return '';
   const lin = (m, que) => '<span class="bk-rep-l"><small>' + que + '</small><b>' + escapeHtml(m.descripcion || m.categoria || 'Gasto') + '</b><span>' + escapeHtml(fmtDateShort(m.fecha)) + '</span></span>';
-  return '<div class="section-title">Posibles repetidos · ' + l.length + '</div><div class="card bk-rep">' + infoSola('Mismo importe y fechas cercanas: uno lo apuntaste tú y el otro llegó del banco. Si son el mismo gasto, borra el del banco.') +
+  return '<div class="section-title">Posibles repetidos · ' + l.length + '</div><div class="card bk-rep">' + infoSola('Qué es esto', 'Mismo importe y fechas cercanas: uno lo apuntaste tú y el otro llegó del banco. Si son el mismo gasto, borra el del banco.') +
     l.slice(0, 20).map((x) => '<div class="bk-rep-f"><div class="bk-rep-par">' + lin(x.tuyo, 'Tuyo') + lin(x.banco, 'Del banco') + '<b class="tnum neg">−' + money(x.banco.importe) + '</b></div>' +
       '<div class="bk-rep-b"><button type="button" class="btn sm ghost" ' + act('bkRepNo', x.banco.id) + '>Son distintos</button><button type="button" class="btn sm" ' + act('bkRepBorrar', x.banco.id) + '>' + ic('trash') + ' Borrar el del banco</button></div></div>').join('') + '</div>';
 }

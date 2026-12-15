@@ -1,0 +1,40 @@
+// 15/12/2026 · Capturas del feedback de Paloma (datos inventados, no va en `npm test`): viaje con foto y categoría elegida, Saldos por planes
+// y «Posibles repetidos» del banco. Uso: node tests/capturas/feedback_paloma.js [--oscuro]
+const path = require('path'), fs = require('fs');
+const { chromium } = require('playwright');
+const OSC = process.argv.includes('--oscuro');
+const RAIZ = path.join(__dirname, '..', '..'), URL_APP = 'file://' + path.join(RAIZ, 'app.html');
+const DATOS = fs.readFileSync(path.join(__dirname, 'datos-falsos.js'), 'utf8') + `;(function(){var D=window.Data;D.recargar=D.recargar||function(){};D.carburantes=D.carburantes||{ultimos:async function(){return null}};})();`;
+const FOTO = (() => { // JPEG cuadrado inventado: franja roja arriba, verde abajo (si se ven las dos franjas recortadas por igual, la foto ocupa todo)
+  const { execFileSync } = require('child_process'); try { return execFileSync('python3', ['-c', "import base64,io\nfrom PIL import Image,ImageDraw\nim=Image.new('RGB',(400,400),(217,160,102));d=ImageDraw.Draw(im);d.rectangle([0,0,400,60],fill=(192,57,43));d.rectangle([0,340,400,400],fill=(39,174,96));d.ellipse([110,110,290,290],fill=(245,214,180))\nb=io.BytesIO();im.save(b,'JPEG',quality=80);print('data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode())"]).toString().trim(); } catch (e) { return ''; } })();
+(async () => {
+  const browser = await chromium.launch(); const D = '/tmp/fbp'; fs.mkdirSync(D, { recursive: true });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: OSC ? 'dark' : 'light', locale: 'es-ES' });
+  const p = await ctx.newPage();
+  await p.route('**/*', (r) => { const u = r.request().url();
+    if (/data-layer\.js$/.test(u)) return r.fulfill({ body: DATOS, contentType: 'text/javascript' });
+    if (/supabase|config\.js$|auth-signup\.js$|captcha\.js$|fonts\.g/.test(u)) return r.fulfill({ body: '', contentType: 'text/javascript' });
+    if (u.startsWith('file:') || u.startsWith('data:') || u.startsWith('blob:')) return r.continue(); return r.abort(); });
+  await p.goto(URL_APP);
+  await p.waitForFunction(() => window.__APP__ && window.__APP__.S && window.__APP__.S.config && document.querySelector('#app').textContent.length > 50, null, { timeout: 15000 });
+  await p.evaluate((FOTO) => { const A = window.__APP__, S = A.S, yo = A.S.user && A.S.user.id || 'uYo'; S.user = Object.assign({}, S.user, { id: yo });
+    const m = (u, nm) => ({ user_id: u, nombre: nm, rol: 'miembro' }), hoy = new Date(), iso = (n) => { const x = new Date(hoy); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+    S.grupos = [{ id: 'g1', nombre: 'Nosotros', tipo: 'grupo', alias: {}, miembros: [m(yo, 'Lucía'), m('uA', 'Tete')], todos: [m(yo, 'Lucía'), m('uA', 'Tete')] }];
+    const c = (id, cat, imp, pag, rep, tid, d) => ({ id, grupoId: 'g1', tipo: 'Gasto', categoria: cat, descripcion: id, importe: imp, pagadoPor: pag, reparto: rep, modo: 'igual', creadoPor: pag, createdAt: '2026-12-11T10:00:00Z', fecha: iso(d), carpetaId: tid });
+    S.compartidos = [c('Cena en el puerto', 'Restaurantes y bares', 96, yo, { [yo]: 48, uA: 48 }, 't1', -3), c('Pintxos', 'Restaurantes y bares', 38.5, 'uA', { [yo]: 19.25, uA: 19.25 }, 't1', -2),
+      c('Surf', 'Deporte', 120, 'uA', { [yo]: 60, uA: 60 }, 't1', -2), c('Gasolina', 'Transporte', 64, 'uA', { [yo]: 32, uA: 32 }, 't1', -4), c('Imán', 'Regalos', 12, yo, { [yo]: 6, uA: 6 }, 't1', -2),
+      c('Luz', 'Suministros', 70, yo, { [yo]: 35, uA: 35 }, null, -10)];
+    S.objetivos = []; S.aportes = [];
+    S.carpetas = [{ id: 't1', grupoId: 'g1', nombre: 'Viaje a Hondarribia', icono: 'plane', desde: iso(-4), hasta: iso(-2), cerrada: null, foto: FOTO, fotoCol: true, createdAt: '2026-12-10T09:00:00Z' }];
+    S.db = Object.assign(S.db || {}, { carpetas: { suscribir: () => () => {}, editar: async () => ({}) }, grupos: Object.assign({}, S.db && S.db.grupos, { listar: async () => { throw new Error('x'); }, invitaciones: async () => [] }) });
+    A.H.grupoVer(['g1']); }, FOTO);
+  await p.waitForTimeout(500);
+  await p.evaluate(() => { window.__APP__.H.temaVer(['t1']); }); await p.waitForTimeout(500);
+  await p.screenshot({ path: path.join(D, '1-viaje' + (OSC ? '-osc' : '') + '.png') });
+  await p.evaluate(() => { window.__APP__.H.temaCatVer(['t1', 'Restaurantes y bares']); }); await p.waitForTimeout(600);
+  await p.screenshot({ path: path.join(D, '2-categoria' + (OSC ? '-osc' : '') + '.png') });
+  await p.evaluate(() => { const H = window.__APP__.H; H.temaVer(['']); H.grupoTab(['saldos']); H.saldosVer(['planes']); }); await p.waitForTimeout(500);
+  await p.screenshot({ path: path.join(D, '3-saldos-planes' + (OSC ? '-osc' : '') + '.png') });
+  console.log('desborde', await p.evaluate(() => document.documentElement.scrollWidth - innerWidth));
+  await browser.close();
+})();
