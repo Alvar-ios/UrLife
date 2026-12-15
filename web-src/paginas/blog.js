@@ -16,11 +16,12 @@ const CAT_DESC = {
   'Ahorro y presupuesto': ['Cómo hacer un presupuesto sencillo y ahorrar cada mes, con la regla 50/30/20 explicada con números reales y consejos que se pueden aplicar hoy.', 'How to build a simple budget and save every month: the 50/30/20 rule explained with real numbers and tips you can use today.'],
   'Que se apunte solo': ['Cómo apuntar tus gastos sin esfuerzo: con los avisos de tu banco, con una foto del ticket o con tres toques, y sin dar las claves de tu banco a nadie.', 'How to track your spending without effort: from your bank notifications, a photo of the receipt or three taps, without handing your bank login to anyone.'],
   'Guías de PalomApp': ['Guías paso a paso para sacar partido a PalomApp: apuntar, repartir y ver todo tu dinero.', 'Step-by-step guides to get the most out of PalomApp: track, split and see all your money.'],
+  'Actualidad': ['Noticias que tocan a tu dinero, contadas con calma y con enlaces a las fuentes oficiales: el euro, los billetes, los pagos y lo que cambia.', 'News that touches your money, explained calmly and linked to the official sources: the euro, banknotes, payments and what changes.'],
 };
-const CAT_EN = { 'Pareja y casa': 'Couples & home', 'Amigos y viajes': 'Friends & trips', 'Ahorro y presupuesto': 'Savings & budgeting', 'Que se apunte solo': 'Automatic tracking', 'Guías de PalomApp': 'PalomApp guides' };
-const CAT_SLUG_EN = { 'Pareja y casa': 'couples-and-home', 'Amigos y viajes': 'friends-and-trips', 'Ahorro y presupuesto': 'savings-and-budgeting', 'Que se apunte solo': 'automatic-tracking', 'Guías de PalomApp': 'palomapp-guides' };
-const CATEGORIAS = ['Pareja y casa', 'Amigos y viajes', 'Ahorro y presupuesto', 'Que se apunte solo', 'Guías de PalomApp'];
-const ICONO_CAT = { 'Pareja y casa': 'heart', 'Amigos y viajes': 'plane', 'Ahorro y presupuesto': 'piggy', 'Que se apunte solo': 'bell', 'Guías de PalomApp': 'book' };
+const CAT_EN = { 'Pareja y casa': 'Couples & home', 'Amigos y viajes': 'Friends & trips', 'Ahorro y presupuesto': 'Savings & budgeting', 'Que se apunte solo': 'Automatic tracking', 'Guías de PalomApp': 'PalomApp guides', 'Actualidad': 'News' };
+const CAT_SLUG_EN = { 'Pareja y casa': 'couples-and-home', 'Amigos y viajes': 'friends-and-trips', 'Ahorro y presupuesto': 'savings-and-budgeting', 'Que se apunte solo': 'automatic-tracking', 'Guías de PalomApp': 'palomapp-guides', 'Actualidad': 'news' };
+const CATEGORIAS = ['Pareja y casa', 'Amigos y viajes', 'Ahorro y presupuesto', 'Que se apunte solo', 'Guías de PalomApp', 'Actualidad'];
+const ICONO_CAT = { 'Pareja y casa': 'heart', 'Amigos y viajes': 'plane', 'Ahorro y presupuesto': 'piggy', 'Que se apunte solo': 'bell', 'Guías de PalomApp': 'book', 'Actualidad': 'bulb' };
 const slug = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const MESES_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -50,6 +51,10 @@ function markdown(md) {
       if (n === 2) ids.push([id, m[2]]);
       out.push(`<h${n} id="${id}">${enLinea(m[2])}</h${n}>`); i++; continue;
     }
+    if (/^!\[[^\]]*\]\(\/assets\/[^)\s]+\)\s*$/.test(l)) { // imagen en su línea; las que van seguidas forman una galería
+      const figs = []; while (i < L.length && /^!\[[^\]]*\]\(\/assets\/[^)\s]+\)\s*$/.test(L[i])) { const [, alt, src] = L[i++].match(/^!\[([^\]]*)\]\((\/assets\/[^)\s]+)\)/); figs.push(`<figure><img src="${u(src)}" width="864" height="1080" alt="${esc(alt)}" loading="lazy"></figure>`); }
+      out.push(`<div class="art-galeria${figs.length === 1 ? ' una' : ''}">${figs.join('')}</div>`); continue;
+    }
     if (/^\|/.test(l)) {
       const filas = []; while (i < L.length && /^\|/.test(L[i])) filas.push(L[i++]);
       const celdas = (f) => f.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
@@ -63,7 +68,7 @@ function markdown(md) {
       out.push(`<${ord ? 'ol' : 'ul'}>${items.map((x) => `<li>${enLinea(x)}</li>`).join('')}</${ord ? 'ol' : 'ul'}>`);
       continue;
     }
-    const p = []; while (i < L.length && L[i].trim() && !/^(#{2,3}\s|\||- |\d+\. )/.test(L[i])) p.push(L[i++]);
+    const p = []; while (i < L.length && L[i].trim() && !/^(#{2,3}\s|\||!\[|- |\d+\. )/.test(L[i])) p.push(L[i++]);
     out.push(`<p>${enLinea(p.join(' '))}</p>`);
   }
   return { html: out.join('\n'), indice: ids };
@@ -163,7 +168,7 @@ const articulos = ARTS.map((a) => {
     </article>
     ${md.indice.length > 2 ? `<nav class="art-indice" aria-label="En este artículo"><p>En este artículo</p><ol>${propio(md.indice.map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join(''))}</ol></nav>` : ''}
   </div>
-  ${bandaDescarga('Llévalo a la práctica', 'Prueba PalomApp en Android, en iPhone o en el navegador.')}
+  ${a.sinbanda ? '' : bandaDescarga('Llévalo a la práctica', 'Prueba PalomApp en Android, en iPhone o en el navegador.')}
   ${relacionados.length ? `<section class="sec-s" aria-labelledby="t-rel"><h2 id="t-rel" class="rev art-rel-t">Sigue leyendo</h2><div class="blog-tarjetas blog-lista">${relacionados.map(tarjeta).join('')}</div></section>` : ''}
 </div>`;
     },
