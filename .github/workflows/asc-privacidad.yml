@@ -1,0 +1,23 @@
+name: Privacidad es-ES en palomapp.es
+on:
+  push:
+    branches: [asc/revisar-2]
+    paths: [movil/ios/App/fastlane/privacidad_es.rb, .github/workflows/asc-privacidad.yml]
+
+jobs:
+  privacidad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: '3.3' }
+      - run: gem install fastlane --no-document -q
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          VERSION: '1.1.1'
+        run: |
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/k.p8"
+          ASC_KEY_PATH="$RUNNER_TEMP/k.p8" ruby movil/ios/App/fastlane/privacidad_es.rb
+          rm -f "$RUNNER_TEMP/k.p8"
