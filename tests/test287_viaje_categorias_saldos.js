@@ -37,22 +37,28 @@ const mas = (n) => { const x = new Date(d); x.setDate(x.getDate() + n); return i
   H.temaCatVer(['t1', 'Restaurantes y bares']); H.temaVer(['']); H.temaVer(['t1']); await sleep(20);
   ok(filas().length === 3, 'al salir y volver a entrar en el viaje, sin filtro');
 
-  // 2. Saldos: «Todo | Por planes»
+  // 2. Saldos de un grupo de dos (boceto del dueño): una barra que se reparte por planes o categorías y se despliega
   H.temaVer(['']); H.grupoTab(['saldos']); await sleep(20);
-  ok(sh().querySelector('.jv-sal-ver') && /Todo/.test(sh().querySelector('.jv-sal-ver').textContent) && /Por planes/.test(sh().querySelector('.jv-sal-ver').textContent), 'Saldos: selector «Todo | Por planes»');
-  // todo: Lucía pagó 60+30 = 90, le toca 30+10+20+15 = 75, recibió 5 → +10
-  ok(/Tú\s*\+10,00/.test(txt()), 'Todo: tu saldo de verdad (+10 €, con el pago incluido)');
+  const sd = () => sh().querySelector('#saldosDos'), t2 = () => sd().textContent.replace(/\s+/g, ' ');
+  ok(sd() && sd().querySelectorAll('.sd-p').length === 2 && /Tú/.test(sd().querySelector('.sd-p.yo').textContent) && /Ana/.test(sd().querySelectorAll('.sd-p')[1].textContent), 'grupo de dos: las dos personas en columnas (tú a la izquierda)');
+  ok(/Ana te debe 10,00/.test(sd().querySelector('.sd-neto').textContent), 'en medio, el saldo de verdad: Ana te debe 10 € (con el pago incluido)');
+  ok(!sh().querySelector('.jv-sal-ver') && !sh().querySelector('.jv-saldos'), 'en grupos de dos ya no salen las barras de antes ni «Todo | Por planes»');
+  const trozos = () => [...sd().querySelectorAll('.sd-f')].map((f) => f.querySelector('.sd-f-t b').textContent + (f.classList.contains('te') ? '+' : '-') + f.querySelector('em').textContent.replace(/\s+/g, ' '));
+  ok(sd().dataset.modo === 'planes' && trozos().join('|') === 'Fuera de planes+Ana te debe 15,00 €|Pagos entre vosotros-Le debes a Ana 5,00 €', 'por planes: Roma queda en paz (no sale), fuera de planes +15 y los pagos −5 (suman los 10): ' + trozos().join('|'));
+  const seg = sd().querySelector('.sd-f.te'); ok(/--w:50\.000%/.test(seg.getAttribute('style')) && /--o:0\.000%/.test(seg.getAttribute('style')), 'el trozo más largo llena medio lado; empiezan en el centro');
+  ok(!sd().classList.contains('abierto'), 'al entrar, una sola barra');
+  H.saldoAbrir([]); ok(sd().classList.contains('abierto') && sd().querySelector('.sd-barra').getAttribute('aria-expanded') === 'true' && /Ocultar/.test(t2()), 'al tocarla se despliega (sin repintar, para que se vea la transición)');
+  H.saldoAbrir([]); ok(!sd().classList.contains('abierto') && /Ver por planes/.test(t2()), 'otra vez: se recoge');
+  H.saldoSeg(['cats']); await sleep(20);
+  ok(sd().dataset.modo === 'cats' && trozos().join('|') === 'Restaurantes y bares+Ana te debe 20,00 €|Transporte-Le debes a Ana 20,00 €|Suministros+Ana te debe 15,00 €|Pagos entre vosotros-Le debes a Ana 5,00 €', 'por categorías: ' + trozos().join('|'));
+  // grupo de tres: sigue lo de antes
+  S.grupos[0].miembros.push(m('uB', 'Bea')); S.grupos[0].todos.push(m('uB', 'Bea')); H.grupoTab(['saldos']); await sleep(20);
+  ok(!sh().querySelector('#saldosDos') && sh().querySelector('.jv-sal-ver'), 'con tres personas siguen «Todo | Por planes» y las barras de cada uno');
   H.saldosVer(['planes']); await sleep(20);
   const bloques = [...sh().querySelectorAll('.jv-plan-sal')].map((b) => b.textContent.replace(/\s+/g, ' '));
-  ok(bloques.length === 2 && /Roma/.test(bloques[0]) && /Fuera de planes/.test(bloques[1]), 'Por planes: un bloque por plan y «Fuera de planes»');
-  // Roma: Lucía pagó 60, le toca 30+10+20 = 60 → en paz; Ana pagó 60, le toca 60 → en paz
-  ok(/Aquí estáis en paz/.test(bloques[0]) && /120,00/.test(bloques[0]), 'Roma: 120 € gastados y en paz');
-  ok(/Tú\s*\+15,00/.test(bloques[1]) && /Ana\s*−15,00/.test(bloques[1]), 'Fuera de planes: la luz (+15 tú, −15 Ana); el pago no cuenta en ningún plan');
+  ok(bloques.length === 2 && /Roma/.test(bloques[0]) && /Fuera de planes/.test(bloques[1]), 'Por planes (3 personas): un bloque por plan y «Fuera de planes»');
   H.saldosPlanVer(['t1']); await sleep(20);
   ok(sh().querySelector('.tema-hero h3') && /Roma/.test(sh().querySelector('.tema-hero h3').textContent), 'tocar el plan abre el viaje');
-  // sin planes con gastos no sale el selector
-  S.compartidos.forEach((x) => { x.carpetaId = null; }); H.temaVer(['']); H.grupoTab(['saldos']); await sleep(20);
-  ok(!sh().querySelector('.jv-sal-ver'), 'sin planes con gastos no sale el selector');
 
   // 3. foto del plan a toda la cabecera
   const css = fs.readFileSync(path.join(__dirname, '..', 'look.css'), 'utf8');

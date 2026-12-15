@@ -40,6 +40,16 @@ const FOTO = (() => { // JPEG cuadrado inventado: franja roja arriba, verde abaj
   await p.evaluate(() => { const A = window.__APP__; A.H.closeSheet && A.H.closeSheet([]); A.H.compNuevoEn(['g1']); }); await p.waitForTimeout(500);
   await p.evaluate(() => { const A = window.__APP__; const i = document.querySelector('#fImporte'); if (i) i.value = '48,50'; A.H.compModo(['invito']); const s = document.querySelector('#compField'); s && s.scrollIntoView(); }); await p.waitForTimeout(400);
   await p.screenshot({ path: path.join(D, '5-invito-form' + (OSC ? '-osc' : '') + '.png') });
+  // saldos de un grupo de dos (boceto del dueño): cerrado, a mitad de la transición y abierto; luego por categorías
+  await p.evaluate(() => { const A = window.__APP__; A.H.closeSheet && A.H.closeSheet([]); A.S.compartidos.push({ id: 'Pago', grupoId: 'g1', tipo: 'Liquidación', categoria: 'Liquidación', importe: 20, pagadoPor: 'uA', reparto: { [A.S.user.id]: 20 }, modo: 'igual', creadoPor: 'uA', createdAt: '2026-12-12T10:00:00Z', fecha: new Date().toISOString().slice(0, 10) });
+    A.H.grupoVer(['g1']); A.H.grupoTab(['saldos']); const c = document.querySelector('#saldosDos'); c && c.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(500);
+  await p.screenshot({ path: path.join(D, '6-saldo-cerrado' + (OSC ? '-osc' : '') + '.png') });
+  await p.evaluate(() => window.__APP__.H.saldoAbrir([])); await p.waitForTimeout(220);
+  await p.screenshot({ path: path.join(D, '7-saldo-mitad' + (OSC ? '-osc' : '') + '.png') });
+  await p.waitForTimeout(700);
+  await p.screenshot({ path: path.join(D, '8-saldo-abierto' + (OSC ? '-osc' : '') + '.png') });
+  await p.evaluate(() => { window.__APP__.H.saldoSeg(['cats']); const c = document.querySelector('#saldosDos'); c && c.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(500);
+  await p.screenshot({ path: path.join(D, '9-saldo-cats' + (OSC ? '-osc' : '') + '.png') });
   console.log('desborde', await p.evaluate(() => document.documentElement.scrollWidth - innerWidth));
   await browser.close();
 })();

@@ -8335,13 +8335,60 @@ function grupoHtmlV4(g) {
     return h + pie;
   }
   // 15/12 (Paloma): «Todo» | «Por planes»: lo que dejó cada plan o viaje y lo que no es de ninguno, para entender de dónde sale el saldo
-  const conPlanes = temasDe(g.id, true).some((t) => gastosDeTema(g.id, t.id).length), verPlanes = conPlanes && F.saldosVer === 'planes';
+  const dos = saldosDosHtml(g, F); // 15/12 (boceto del dueño): grupos de dos, una barra que se reparte por planes o categorías
+  if (dos) { h += dos; }
+  const conPlanes = !dos && temasDe(g.id, true).some((t) => gastosDeTema(g.id, t.id).length), verPlanes = conPlanes && F.saldosVer === 'planes';
   if (conPlanes) h += '<div class="segmented jv-sal-ver">' + [['todo', 'Todo'], ['planes', 'Por planes']].map(([k, l]) => '<button class="' + ((k === 'planes') === verPlanes ? 'active' : '') + '" aria-pressed="' + ((k === 'planes') === verPlanes) + '" ' + act('saldosVer', k) + '>' + l + '</button>').join('') + '</div>';
   if (verPlanes) return h + saldosPorPlanesHtml(g) + pie;
-  h += saldosFilasHtml(g, saldosDe(g.id), 'jv-saldos');
+  if (!dos) h += saldosFilasHtml(g, saldosDe(g.id), 'jv-saldos');
   if (ds.length) h += '<div class="section-title">Para quedar en paz · ' + ds.length + (ds.length === 1 ? ' pago' : ' pagos') + '</div><div class="card jv-pagos">' + ds.slice().sort((a, b) => (esMio(g.id, b.de) || esMio(g.id, b.a)) - (esMio(g.id, a.de) || esMio(g.id, a.a))).map((d) => { const mio = esMio(g.id, d.de) || esMio(g.id, d.a);
     return '<div class="jv-pago' + (mio ? ' mio' : '') + '"><span>' + deudaTxt(d, g.id) + '</span>' + (mio ? '<button type="button" class="jv-btn ' + (esMio(g.id, d.de) ? 'saldar' : 'pedir') + '" ' + act('saldarAbrir', g.id, d.de, d.a, d.importe) + '>' + (esMio(g.id, d.de) ? 'Saldar' : 'Me ha pagado') + '</button>' : '') + '</div>'; }).join('') + '</div>';
   return h + pie;
+}
+/* ---- Saldos de un grupo de dos (boceto del dueño, 15/12) ----
+   Arriba, las dos personas en columnas (tú a la izquierda). Debajo, UNA barra que sale del centro hacia quien gana (a quien le deben)
+   y va cortada en trozos según lo elegido arriba a la derecha: «Planes» (cada plan, fuera de planes y pagos) o «Categorías».
+   Al tocarla, cada trozo baja a su propia fila con su barra (transición de alto y de posición: los trozos «se separan» de la barra).
+   Los trozos suman exactamente el saldo de verdad (los pagos para quedar en paz van en su propio trozo). */
+const SEG_COLS = ['#4F8CFF', '#F59E0B', '#10B981', '#EC4899', '#8B5CF6', '#06B6D4', '#EF4444', '#84CC16'];
+function saldosDosPersonas(g) {
+  const vistos = new Set(), out = [];
+  (g.miembros || []).forEach((m) => { if (!m || m.baja) return; const u = aliasDe(g.id, m.user_id); if (!vistos.has(u)) { vistos.add(u); out.push({ uid: u, nombre: m.nombre || nombreDe(g.id, u) }); } });
+  return out;
+}
+function saldosDosTrozos(g, modo) {
+  const cs = (S.compartidos || []).filter((c) => c.grupoId === g.id && !c.borrado), yo = aliasDe(g.id, miUid()), grupos = new Map(), orden = [];
+  const meter = (k, nombre, color, c) => { if (!grupos.has(k)) { grupos.set(k, { k, nombre, color, cs: [] }); orden.push(k); } grupos.get(k).cs.push(c); };
+  const planes = temasDe(g.id, true); let iPlan = 0; const colPlan = {}; planes.forEach((t) => { colPlan[t.id] = SEG_COLS[iPlan++ % SEG_COLS.length]; });
+  cs.forEach((c) => {
+    if (c.tipo === 'Liquidación') return meter('_pagos', 'Pagos entre vosotros', 'var(--text-faint)', c);
+    if (modo === 'cats') { const k = c.categoria || c.tipo || 'Otros'; return meter('c:' + k, k, colorCat(k), c); }
+    const t = c.carpetaId && temaPorId(c.carpetaId); if (t && (c.tipo === 'Gasto' || c.tipo === 'Factura')) return meter('t:' + t.id, t.nombre, colPlan[t.id] || SEG_COLS[0], c);
+    meter('_fuera', 'Fuera de planes', '#94A3B8', c);
+  });
+  return orden.map((k) => { const x = grupos.get(k), sal = saldosDe(g.id, x.cs); return Object.assign(x, { v: sal[yo] || 0, tot: x.cs.filter((c) => c.tipo !== 'Liquidación').reduce((a, c) => a + num(c.importe), 0) }); })
+    .filter((x) => x.v !== 0).sort((a, b) => (a.k === '_pagos') - (b.k === '_pagos') || Math.abs(b.v) - Math.abs(a.v));
+}
+function saldosDosHtml(g, F) {
+  const ps = saldosDosPersonas(g), yo = aliasDe(g.id, miUid());
+  if (ps.length !== 2 || !ps.some((p) => p.uid === yo)) return '';
+  const total = saldosDe(g.id); if (Object.keys(total).some((u) => !ps.some((p) => p.uid === u))) return '';
+  const otro = ps.find((p) => p.uid !== yo), conPlanes = temasDe(g.id, true).some((t) => gastosDeTema(g.id, t.id).length);
+  const modo = F.saldoSeg === 'cats' || (!conPlanes && F.saldoSeg !== 'planes') ? 'cats' : 'planes', abierto = !!F.saldoAbierto;
+  const tr = saldosDosTrozos(g, modo), neto = total[yo] || 0, pos = tr.filter((x) => x.v > 0).reduce((a, x) => a + x.v, 0), neg = tr.filter((x) => x.v < 0).reduce((a, x) => a - x.v, 0);
+  const escala = Math.max(pos, neg, 1), nOt = escapeHtml(String(otro.nombre || '').split(' ')[0] || 'La otra persona');
+  const frase = (v) => (v > 0 ? nOt + ' te debe ' : v < 0 ? 'Le debes a ' + nOt + ' ' : 'En paz') + (v ? '<b class="tnum">' + money(Math.abs(v) / 100) + '</b>' : '');
+  let accP = 0, accN = 0;
+  const filas = tr.map((x, i) => { const w = Math.abs(x.v) / escala * 50, off = (x.v > 0 ? accP : accN) / escala * 50; if (x.v > 0) accP += x.v; else accN -= x.v;
+    return '<span class="sd-f' + (x.v > 0 ? ' te' : ' de') + '" style="--w:' + w.toFixed(3) + '%;--o:' + off.toFixed(3) + '%;--c:' + x.color + ';--i:' + i + '">' +
+      '<span class="sd-f-t"><span class="sd-pto"></span><b>' + escapeHtml(x.nombre) + '</b><em>' + frase(x.v) + '</em></span><i class="sd-seg"></i></span>'; }).join('');
+  const cab = (p) => '<div class="sd-p' + (p.uid === yo ? ' yo' : '') + '">' + caraHtml(p.uid, p.nombre) + '<b>' + escapeHtml(p.uid === yo ? 'Tú' : p.nombre) + '</b></div>';
+  return '<div class="card sd' + (abierto ? ' abierto' : '') + '" id="saldosDos" data-modo="' + modo + '">' +
+    '<div class="sd-top"><span class="sd-tit">Saldo</span><div class="segmented sm sd-modo">' + [['planes', 'Planes'], ['cats', 'Categorías']].map(([k, l]) => '<button type="button" class="' + (modo === k ? 'active' : '') + '" aria-pressed="' + (modo === k) + '" ' + act('saldoSeg', k) + '>' + l + '</button>').join('') + '</div></div>' +
+    '<div class="sd-cols">' + cab(ps.find((p) => p.uid === yo)) + '<div class="sd-neto ' + (neto > 0 ? 'te' : neto < 0 ? 'de' : 'paz') + '">' + frase(neto) + '</div>' + cab(otro) + '</div>' +
+    (tr.length ? '<button type="button" class="sd-barra tappable" aria-expanded="' + abierto + '" aria-controls="saldosDosFilas" ' + act('saldoAbrir') + '><span class="sd-eje"></span><span class="sd-filas" id="saldosDosFilas">' + filas + '</span>' +
+      '<span class="sd-ver">' + (abierto ? 'Ocultar' : 'Ver por ' + (modo === 'cats' ? 'categorías' : 'planes')) + ic('chevD') + '</span></button>' : '<div class="sd-vacio">Aún no hay nada que repartir.</div>') +
+    infoSola('Cómo se lee', 'La barra va hacia quien tiene que cobrar: a tu lado, ' + nOt + ' te debe; al suyo, le debes tú. Cada trozo es lo que dejó un plan o una categoría; los pagos que os habéis hecho van aparte. Todos juntos suman el saldo de arriba.') + '</div>';
 }
 function saldosFilasHtml(g, sal, cls) {
   const us = Object.keys(sal).filter((u) => Math.abs(sal[u]) > 0 || cls === 'jv-saldos'), max = Math.max(1, ...us.map((u) => Math.abs(sal[u])));
@@ -17357,6 +17404,10 @@ const H = {
   },
   compRapidoTema: ([gid, tid]) => { S._volverGrupo = gid; S._volverPersona = null; S._temaVolver = { gid, tid }; abrirCompRapido('g:' + gid); if (temaPorId(tid)) { FORM.tema = tid; FORM.temaTocado = true; updateSheet(compRapidoHtml()); } },
   temaVer: ([id]) => { if (!FORM || FORM.kind !== 'grupo') return; if (id) verBadge('temas'); FORM.temaVer = id || ''; FORM.temaMenu = null; FORM.temaCat = null; FORM.grupoTab = 'gastos'; sentir('tic'); updateSheet(grupoHtml(FORM.id)); },
+  saldoSeg: ([k]) => { if (!FORM || FORM.kind !== 'grupo') return; FORM.saldoSeg = k === 'cats' ? 'cats' : 'planes'; sentir('tic'); temaRefrescarGrupo(); },
+  saldoAbrir: () => { if (!FORM || FORM.kind !== 'grupo') return; FORM.saldoAbierto = !FORM.saldoAbierto; sentir('tic'); // sin repintar: así se ve la transición
+    const c = $('#saldosDos'); if (!c) return; c.classList.toggle('abierto', FORM.saldoAbierto); const b = c.querySelector('.sd-barra'); if (b) b.setAttribute('aria-expanded', String(FORM.saldoAbierto));
+    const v = c.querySelector('.sd-ver'); if (v) v.innerHTML = (FORM.saldoAbierto ? 'Ocultar' : 'Ver por ' + (c.dataset.modo === 'cats' ? 'categorías' : 'planes')) + ic('chevD'); },
   saldosVer: ([k]) => { if (!FORM || FORM.kind !== 'grupo') return; FORM.saldosVer = k === 'planes' ? 'planes' : 'todo'; sentir('tic'); temaRefrescarGrupo(); },
   saldosPlanVer: ([tid]) => { if (!FORM || FORM.kind !== 'grupo') return; FORM.temaVer = tid; FORM.temaCat = null; FORM.temaMenu = null; FORM.grupoTab = 'gastos'; sentir('tic'); updateSheet(grupoHtml(FORM.id)); },
   temaCatVer: ([tid, k]) => { if (!FORM || FORM.kind !== 'grupo') return; FORM.temaCat = FORM.temaCat && FORM.temaCat.t === tid && FORM.temaCat.k === k ? null : { t: tid, k }; sentir('tic'); temaRefrescarGrupo();
