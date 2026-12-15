@@ -3744,9 +3744,9 @@ function movsPersonales() {
 function compAplicarLocal(c, quitarId) { S.compartidos = (S.compartidos || []).filter((x) => x.id !== c.id && x.id !== quitarId).concat([c]); }
 function compQuitarLocal(id) { S.compartidos = (S.compartidos || []).filter((x) => x.id !== id); }
 /* ---- quién debe a quién (en céntimos, para que cuadre exacto) ---- */
-function saldosDe(grupoId) {
+function saldosDe(grupoId, lista) { // lista: solo esos gastos (saldos por plan); sin lista, todo el grupo
   const s = {}, al = (u) => aliasDe(grupoId, u);
-  (S.compartidos || []).forEach((c) => {
+  (lista || S.compartidos || []).forEach((c) => {
     if (c.grupoId !== grupoId) return;
     const p = al(c.pagadoPor); s[p] = (s[p] || 0) + cents(c.importe);
     Object.keys(c.reparto || {}).forEach((u0) => { const u = al(u0); s[u] = (s[u] || 0) - cents(c.reparto[u0]); });
@@ -3847,6 +3847,9 @@ function compFormDesde(c) {
   ks.forEach((u) => { cp.incl[u] = rep[u] > 0; });
   if (cp.modo === 'porcentaje') { const p = pctsCuadrados(ks.map((u) => ({ u, x: rep[u] }))); ks.forEach((u) => { cp.vals[u] = String(p[u]); }); }
   else ks.forEach((u) => { cp.vals[u] = String(r2(rep[u])); });
+  // 15/12 (Paloma): al abrir un gasto ya guardado «Por importe», el reparto que tenía se respeta. Antes, al pintar la cifra
+  // (tecSync → onImporteInput) se repartía a partes iguales y al guardar quedaba a medias. Si cambias el total, se escala en proporción.
+  if (cp.modo === 'importe') cp.base = { tot: cents(num(c.importe)) };
   return cp;
 }
 function claseComp(tipo) { return TIPO_OBJ[tipo] || 'gasto'; }
@@ -3885,6 +3888,12 @@ function compRepartirResto() {
   const cp = FORM.comp, ms = miembrosComp(), tot = cents(importeForm());
   if (cp.modo !== 'importe' || !(tot > 0)) return [];
   cp.tocados = cp.tocados || {}; cp.vals = cp.vals || {};
+  if (cp.base && !Object.keys(cp.tocados).length) { // reparto ya guardado: igual si el total no cambia; en proporción si cambia
+    if (tot === cp.base.tot) return [];
+    const ids = ms.map((m) => m.uid).filter((u) => cents(Math.max(0, numCampo(cp.vals[u]))) > 0), antes = ids.reduce((a, u) => a + cents(numCampo(cp.vals[u])), 0);
+    if (antes > 0) { let acum = 0; ids.forEach((u, i) => { const c = i === ids.length - 1 ? tot - acum : Math.round(tot * cents(numCampo(cp.vals[u])) / antes); acum += c; cp.vals[u] = c > 0 ? String(c / 100) : ''; });
+      cp.base.tot = tot; return ids; }
+  }
   const fijos = ms.filter((m) => cp.tocados[m.uid]), libres = ms.filter((m) => !cp.tocados[m.uid]);
   if (!libres.length) return [];
   const usado = fijos.reduce((a, m) => a + cents(Math.max(0, numCampo(cp.vals[m.uid]))), 0);
@@ -8286,12 +8295,30 @@ function grupoHtmlV4(g) {
     h += objetivosGrupoHtml(g);
     return h + pie;
   }
-  const sal = saldosDe(g.id), us = Object.keys(sal), max = Math.max(1, ...us.map((u) => Math.abs(sal[u])));
-  h += '<div class="card jv-saldos">' + (us.length ? us.sort((a, b) => sal[b] - sal[a]).map((u) => { const v = sal[u] / 100, w = Math.min(50, Math.abs(sal[u]) / max * 50).toFixed(1);
-    return '<div class="jv-s">' + caraHtml(aliasDe(g.id, u), nombreDe(g.id, u), 'mini') + '<span class="jv-s-n">' + escapeHtml(esMio(g.id, u) ? 'Tú' : nombreDe(g.id, u)) + '</span><span class="jv-s-bar"><i class="' + (v >= 0 ? 'te' : 'de') + '" style="width:' + w + '%"></i></span><b class="tnum" style="color:' + saldoColor(v) + '">' + (v >= 0.005 ? '+' : v <= -0.005 ? '−' : '') + money(Math.abs(v)) + '</b></div>'; }).join('') : '<div style="color:var(--text-faint);font-size:13.5px;">Aún no hay saldos.</div>') + '</div>';
+  // 15/12 (Paloma): «Todo» | «Por planes»: lo que dejó cada plan o viaje y lo que no es de ninguno, para entender de dónde sale el saldo
+  const conPlanes = temasDe(g.id, true).some((t) => gastosDeTema(g.id, t.id).length), verPlanes = conPlanes && F.saldosVer === 'planes';
+  if (conPlanes) h += '<div class="segmented jv-sal-ver">' + [['todo', 'Todo'], ['planes', 'Por planes']].map(([k, l]) => '<button class="' + ((k === 'planes') === verPlanes ? 'active' : '') + '" aria-pressed="' + ((k === 'planes') === verPlanes) + '" ' + act('saldosVer', k) + '>' + l + '</button>').join('') + '</div>';
+  if (verPlanes) return h + saldosPorPlanesHtml(g) + pie;
+  h += saldosFilasHtml(g, saldosDe(g.id), 'jv-saldos');
   if (ds.length) h += '<div class="section-title">Para quedar en paz · ' + ds.length + (ds.length === 1 ? ' pago' : ' pagos') + '</div><div class="card jv-pagos">' + ds.slice().sort((a, b) => (esMio(g.id, b.de) || esMio(g.id, b.a)) - (esMio(g.id, a.de) || esMio(g.id, a.a))).map((d) => { const mio = esMio(g.id, d.de) || esMio(g.id, d.a);
     return '<div class="jv-pago' + (mio ? ' mio' : '') + '"><span>' + deudaTxt(d, g.id) + '</span>' + (mio ? '<button type="button" class="jv-btn ' + (esMio(g.id, d.de) ? 'saldar' : 'pedir') + '" ' + act('saldarAbrir', g.id, d.de, d.a, d.importe) + '>' + (esMio(g.id, d.de) ? 'Saldar' : 'Me ha pagado') + '</button>' : '') + '</div>'; }).join('') + '</div>';
   return h + pie;
+}
+function saldosFilasHtml(g, sal, cls) {
+  const us = Object.keys(sal).filter((u) => Math.abs(sal[u]) > 0 || cls === 'jv-saldos'), max = Math.max(1, ...us.map((u) => Math.abs(sal[u])));
+  return '<div class="card ' + cls + '">' + (us.length ? us.sort((a, b) => sal[b] - sal[a]).map((u) => { const v = sal[u] / 100, w = Math.min(50, Math.abs(sal[u]) / max * 50).toFixed(1);
+    return '<div class="jv-s">' + caraHtml(aliasDe(g.id, u), nombreDe(g.id, u), 'mini') + '<span class="jv-s-n">' + escapeHtml(esMio(g.id, u) ? 'Tú' : nombreDe(g.id, u)) + '</span><span class="jv-s-bar"><i class="' + (v >= 0 ? 'te' : 'de') + '" style="width:' + w + '%"></i></span><b class="tnum" style="color:' + saldoColor(v) + '">' + (v >= 0.005 ? '+' : v <= -0.005 ? '−' : '') + money(Math.abs(v)) + '</b></div>'; }).join('') : '<div style="color:var(--text-faint);font-size:13.5px;">' + (cls === 'jv-saldos' ? 'Aún no hay saldos.' : 'Aquí estáis en paz.') + '</div>') + '</div>';
+}
+// Saldos de cada plan o viaje y de lo que no es de ninguno. Los pagos para quedar en paz no son de ningún plan: cuentan solo en «Todo».
+function saldosPorPlanesHtml(g) {
+  const bloque = (icono, nombre, sub, gs, tid) => { const tot = gs.reduce((a, c) => a + num(c.importe), 0);
+    const cab = '<span class="tema-fila-ic">' + ic(icono) + '</span><span class="tema-fila-x"><b>' + escapeHtml(nombre) + '</b><span>' + escapeHtml(sub) + '</span></span><b class="tnum">' + money(tot) + '</b>';
+    return '<div class="jv-plan-sal">' + (tid ? '<button type="button" class="jv-plan-sal-t tappable" ' + act('saldosPlanVer', tid) + '>' + cab + ic('chevR') + '</button>' : '<div class="jv-plan-sal-t">' + cab + '</div>') + saldosFilasHtml(g, saldosDe(g.id, gs), 'jv-saldos jv-saldos-plan') + '</div>'; };
+  let h = infoSola('Por planes solo cuenta lo que se gastó en cada plan o viaje: + es lo que pusiste de más y − lo que te toca poner. Los pagos para quedar en paz no son de ningún plan, así que el saldo de verdad es el de «Todo».');
+  temasDe(g.id, true).forEach((t) => { const gs = gastosDeTema(g.id, t.id); if (gs.length) h += bloque(temaIcono(t), t.nombre, [temaFechasTxt(t), gs.length + (gs.length === 1 ? ' gasto' : ' gastos'), t.cerrada ? 'cerrado' : ''].filter(Boolean).join(' · '), gs, t.id); });
+  const sin = gastosDeTema(g.id, '_sin');
+  if (sin.length) h += bloque('tag', 'Fuera de planes', sin.length + (sin.length === 1 ? ' gasto' : ' gastos'), sin, '');
+  return h;
 }
 /* ---- compartir un gasto en una sola pantalla: con quién, cuánto, qué fue, quién pagó y para quién ---- */
 function compRapidoHtml() {
@@ -8518,10 +8545,15 @@ function temaResumenHtml(g, t) {
   h += '<div class="tema-cifras"><div><span>Gastado ' + entre + '</span><b class="tnum">' + money(tot) + '</b></div><div><span>Tu parte</span><b class="tnum">' + money(mia) + '</b></div></div>';
   if (dias > 1 && tot > 0) h += '<div class="rec-hint tema-dia">' + ic('calendar') + ' Unos <b class="tnum">' + Math.round(tot / dias).toLocaleString(LOC()) + ' €</b> al día · ' + dias + ' días' + (Math.abs(mia) > 0.004 ? ' · tu parte, ' + Math.round(mia / dias).toLocaleString(LOC()) + ' € al día' : '') + '</div>';
   if (quien.length && tot > 0) h += '<div class="tema-sec">Quién pagó qué</div><div class="tema-quien">' + quien.map((u) => '<div class="tema-q"><span>' + escapeHtml(esMio(g.id, u) ? 'Tú' : nombreDe(g.id, u)) + '</span><span class="tema-q-bar"><i style="width:' + (pagos[u] / tot * 100).toFixed(1) + '%;background:' + colorPersona(u) + '"></i></span><b class="tnum">' + money(pagos[u]) + '</b></div>').join('') + '</div>';
-  if (cs.length && tot > 0) h += '<div class="tema-sec">En qué se fue</div><div class="tema-cats" aria-hidden="true">' + cs.map(([k, v]) => '<i style="flex:' + (v / tot).toFixed(4) + ';background:' + colorCat(k) + '"></i>').join('') + '</div>' +
-    '<div class="tema-cats-l">' + cs.map(([k, v]) => '<span><i style="background:' + colorCat(k) + '"></i>' + escapeHtml(k) + ' ' + Math.round(v / tot * 100) + ' %</span>').join('') + '</div>';
+  // 15/12 (Paloma): cada categoría se puede tocar y la lista de abajo se queda solo con sus gastos (otra vez = todos)
+  const top = cs.map(([k]) => k), catSel = FORM && FORM.temaCat && FORM.temaCat.t === t.id && top.includes(FORM.temaCat.k) ? FORM.temaCat.k : '';
+  const agrupado = Object.keys(cats).length > 5, deCat = (c, k) => { const x = c.categoria || 'Otros'; return agrupado && k === 'Otros' ? !top.slice(0, 4).includes(x) : x === k; };
+  if (cs.length && tot > 0) h += '<div class="tema-sec">En qué se fue</div><div class="tema-cats' + (catSel ? ' con-sel' : '') + '" aria-hidden="true">' + cs.map(([k, v]) => '<i style="flex:' + (v / tot).toFixed(4) + ';background:' + colorCat(k) + '"' + (k === catSel ? ' class="on"' : '') + ' ' + act('temaCatVer', t.id, k) + '></i>').join('') + '</div>' +
+    '<div class="tema-cats-l' + (catSel ? ' con-sel' : '') + '">' + cs.map(([k, v]) => '<button type="button" class="tema-cat-b' + (k === catSel ? ' on' : '') + '" aria-pressed="' + (k === catSel) + '" ' + act('temaCatVer', t.id, k) + '><i style="background:' + colorCat(k) + '"></i>' + escapeHtml(k) + ' ' + Math.round(v / tot * 100) + ' %</button>').join('') + '</div>';
   h += '<div class="rec-hint tema-saldos">Quién debe a quién, en <button type="button" class="link" ' + act('grupoTab', 'saldos') + '>Saldos</button>.</div>';
-  const lista = gs.slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+  let lista = gs.slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+  if (catSel) { lista = lista.filter((c) => deCat(c, catSel));
+    h += '<div class="tema-cat-filtro" id="temaCatFiltro"><span><i style="background:' + colorCat(catSel) + '"></i><b>' + escapeHtml(catSel) + '</b> · ' + lista.length + (lista.length === 1 ? ' gasto' : ' gastos') + ' · <b class="tnum">' + money(lista.reduce((a, c) => a + num(c.importe), 0)) + '</b></span><button type="button" class="link" ' + act('temaCatVer', t.id, catSel) + '>Ver todos</button></div>'; }
   h += lista.length ? '<div class="list">' + lista.map(compRowGrupo).join('') + '</div>' : '<div class="jv-tuyo paz">' + ic('tag') + '<span>Aún no hay gastos en este tema.</span></div>';
   return h;
 }
@@ -13924,10 +13956,25 @@ const BK_MCC = [[5411, 5411, 'Supermercado', 'Supermercado'], [5412, 5499, 'Alim
   [7832, 7833, 'Cine', 'Ocio'], [7922, 7922, 'Espectáculos', 'Ocio'], [7991, 7999, 'Ocio', 'Ocio'], [5945, 5945, 'Juguetes y juegos', 'Ocio'], [5992, 5992, 'Floristería', 'Regalos'], [5947, 5947, 'Tienda de regalos', 'Regalos'],
   [742, 742, 'Veterinario', 'Mascotas'], [5995, 5995, 'Mascotas', 'Mascotas'], [6011, 6011, 'Cajero', ''], [5999, 5999, 'Tienda', 'Compras'], [5300, 5399, 'Tienda', 'Compras'], [5900, 5999, 'Tienda', 'Compras']];
 function bkMcc(c) { const n = parseInt(c, 10); if (!(n >= 0)) return null; const x = BK_MCC.find((r) => n >= r[0] && n <= r[1]); return x ? { nombre: x[2], cat: x[3] } : null; }
+/* 15/12 (vídeo de Paloma, Sabadell): el concepto llega como «COMPRA TARJ. 5402XXXXXXXX1234 BAR PEPE S.L. HONDARRI-GUIPUZCOA».
+   Se queda el comercio («Bar Pepe»): fuera la operación, la tarjeta tapada, la forma de la empresa, la localidad y las mayúsculas. */
+const BK_MINUS = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'e', 'en', 'a', 'al', 'por', 'con']);
+function bkNombre(x) {
+  let t = String(x || '').replace(/\s+/g, ' ').trim();
+  t = t.replace(/^(compra|pago|cargo|adeudo|operaci[oó]n)\s+((con|en|de)\s+)?(tarj(eta)?\.?\s*)?((de\s+)?(cr[eé]dito|d[eé]bito)\.?\s*)?/i, '');
+  t = t.replace(/\b\d{4,6}[x*•·]{3,}\d{0,4}\b/gi, ' ').replace(/\b\d{4}\*+\d*\b|\b\d{5,}\b/g, ' ').replace(/^\d{4}\s+/, '');
+  t = t.replace(/^(sumup|zettle|ztl|sq|paypal|izettle|stripe|myp)\s*\*\s*/i, '').replace(/\s+/g, ' ').trim();
+  // la localidad del final («MAJADAHONDA-MADRID», «HONDARRI-GUIPUZCOA-ESP») si queda algo delante
+  const sinLugar = t.replace(/\s+[A-Za-zÀ-ÿ.]+(-[A-Za-zÀ-ÿ.]+)+$/, '').trim(); if (sinLugar && sinLugar !== t && /[a-zà-ÿ]{3}/i.test(sinLugar)) t = sinLugar;
+  const sinCalle = t.replace(/\s+(avda|av|c\/|cl|pza|ctra|pso|pg|crta)\.?(\s.*)?$/i, '').trim(); if (sinCalle && /[a-zà-ÿ]{3}/i.test(sinCalle)) t = sinCalle; // «MERCADONA AVDA ESPANA»
+  t = t.replace(/[,\s]+(s\.?\s?l\.?\s?u?\.?|s\.?\s?a\.?\s?u?\.?|s\.?\s?c\.?|s\.?|c\.?\s?b\.?)$/i, '').replace(/[\s.,*\-]+$/, '').trim();
+  if (t && t === t.toUpperCase() && /[A-ZÀ-Ý]{2}/.test(t)) t = t.toLowerCase().split(' ').map((w, i) => (i && BK_MINUS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+  return t.slice(0, 40).trim();
+}
 function bkAMov(m, cuentaId, banco) {
   const todo = (String(m.texto || '') + ' ' + String(m.contraparte || '') + ' ' + String(m.tipoBanco || '')).toLowerCase(), entra = m.signo === 'CRDT';
   const tipo = /bizum/.test(todo) ? 'bizum' : /n[oó]mina|salario|haberes/.test(todo) ? 'nomina' : /transfer/.test(todo) ? 'transferencia' : /cajero|reintegro/.test(todo) ? 'cajero' : /devoluci/.test(todo) ? 'devolucion' : /compra|tarj|pago/.test(todo) ? 'tarjeta' : '';
-  const limpia = (x) => String(x || '').replace(/^(compra|pago)\s+(con\s+)?(tarj(eta)?\.?\s*)?/i, '').replace(/^\d{4}\s+/, '').replace(/\b\d{4}\*+\d*\b|\b\d{5,}\b/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const limpia = bkNombre;
   const comercio = limpia(m.contraparte || m.texto || m.tipoBanco) || String(m.contraparte || m.texto || m.tipoBanco || '').trim().slice(0, 40); // si al limpiar no queda nada («Pago con tarjeta»), se deja tal cual
   const mc = !entra && bkMcc(m.mcc), tipo2 = mc && mc.nombre === 'Cajero' ? 'cajero' : tipo || (mc ? 'tarjeta' : '');
   // sin nombre del comercio, el nombre es lo que dice el código («Restaurante», «Gasolinera»…)
@@ -13938,13 +13985,34 @@ function bkAMov(m, cuentaId, banco) {
   if (cuentaId) data.cuentaId = cuentaId;
   return data;
 }
+/* 15/12: lo que apuntaste a mano (o te llegó por una notificación) suele aparecer en el banco 1-3 días después, con otro nombre
+   («Cena» ↔ «Bar Pepe»). Es el mismo si: mismo tipo e importe exacto, el banco lo trae entre 1 día antes y 5 después, la cuenta no choca
+   y aún no se ha emparejado con otro del banco (usados). Si hay varios, el de nombre parecido o el de fecha más cercana. */
+function bkGemelo(data, usados) {
+  const tk = new Set(tokensDesc(data.descripcion)), corto = (id) => String(id).replace(/-/g, '').slice(0, 10), tipos = data.tipo === 'Gasto' ? ['Gasto', 'Factura'] : [data.tipo];
+  const cand = S.movimientos.filter((m) => { if (m.origen === 'banco' || !m.fecha || !tipos.includes(m.tipo) || Math.abs(num(m.importe) - data.importe) >= 0.005 || (usados && usados.has(corto(m.id)))) return false;
+    const d = daysBetweenISO(data.fecha, m.fecha); if (d < -1 || d > 5) return false;
+    return !(data.cuentaId && m.cuentaId && m.cuentaId !== data.cuentaId); });
+  if (!cand.length) return null;
+  const parecido = (m) => tokensDesc(m.descripcion || '').some((w) => tk.has(w)) ? 1 : 0;
+  return cand.sort((a, b) => parecido(b) - parecido(a) || Math.abs(daysBetweenISO(data.fecha, a.fecha)) - Math.abs(daysBetweenISO(data.fecha, b.fecha)))[0];
+}
+// Los que ya entraron repetidos (antes de este arreglo): uno del banco y otro tuyo con el mismo importe y fechas cercanas
+function bkRepetidos() {
+  const usados = new Set(), out = [], c = bkCon(), no = new Set((c && c.noRep) || []);
+  S.movimientos.filter((m) => m.origen === 'banco' && !no.has(String(m.id).replace(/-/g, '').slice(0, 10))).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')).forEach((b) => {
+    const g = bkGemelo({ tipo: b.tipo, importe: num(b.importe), fecha: b.fecha, descripcion: b.descripcion || '', cuentaId: b.cuentaId }, usados);
+    if (g) { usados.add(String(g.id).replace(/-/g, '').slice(0, 10)); out.push({ banco: b, tuyo: g }); }
+  });
+  return out;
+}
 function bkUltimoTxt(c) { return c.ultimaHora ? 'Última lectura: ' + fmtDateShort(isoLocal(c.ultimaHora)) + ' ' + new Date(c.ultimaHora).toTimeString().slice(0, 5) : 'Aún no he leído nada.'; }
 async function bkSync(manual) {
   const c = bkCon(); if (!c || !S.user || !S.loaded || !S.loaded.mov || !S.loaded.cfg || S._bkBusy) return null;
   if (!manual && Date.now() - (S._bkUlt || 0) < 20 * 60e3) return null;
   S._bkBusy = true; S._bkUlt = Date.now();
   let nuevos = 0, ya = 0, leidos = 0, fallo = '';
-  const vistos = new Set(c.vistos || []), corto = (id) => id.replace(/-/g, '').slice(0, 10);
+  const vistos = new Set(c.vistos || []), usados = new Set(c.usados || []), corto = (id) => String(id).replace(/-/g, '').slice(0, 10);
   try {
     for (const a of c.cuentas || []) {
       if (!a.cuentaId) continue;
@@ -13958,13 +14026,14 @@ async function bkSync(manual) {
         const base = m.ref || [m.fecha, m.importe, m.signo, m.texto, m.contraparte].join('|'); veces[base] = (veces[base] || 0) + 1;
         const id = await bkId(a.uid + '|' + base + '|' + veces[base]); if (!id || vistos.has(corto(id)) || S.movimientos.some((x) => x.id === id)) continue;
         const data = bkAMov(m, a.cuentaId, c.banco);
-        if (avisoYaEsta(data, id, 'banco')) { ya++; vistos.add(corto(id)); continue; }
+        const gemelo = bkGemelo(data, usados);
+        if (gemelo || avisoYaEsta(data, id, 'banco')) { ya++; vistos.add(corto(id)); if (gemelo) usados.add(corto(gemelo.id)); continue; }
         if (await guardarMovAlInstante(id, data, null, true)) { nuevos++; vistos.add(corto(id)); }
       }
     }
   } catch (e) { fallo = String((e && e.message) || e).slice(0, 40); }
   S._bkBusy = false;
-  const cur = bkCon(); if (cur) saveConfig({ bancoConexion: Object.assign({}, cur, { ultima: todayISO(), ultimaHora: Date.now(), n: (cur.n || 0) + nuevos, error: fallo, vistos: Array.from(vistos).slice(-400) }) });
+  const cur = bkCon(); if (cur) saveConfig({ bancoConexion: Object.assign({}, cur, { ultima: todayISO(), ultimaHora: Date.now(), n: (cur.n || 0) + nuevos, error: fallo, vistos: Array.from(vistos).slice(-400), usados: Array.from(usados).slice(-300) }) });
   if (nuevos) render();
   if (manual) toast(fallo ? 'No he podido leer el banco.' : 'Leí ' + leidos + (leidos === 1 ? ' movimiento' : ' movimientos') + ': ' + (nuevos === 1 ? 'apunté 1' : 'apunté ' + nuevos) + (ya ? ' · ' + ya + (ya === 1 ? ' ya lo tenías' : ' ya los tenías') : ''));
   else if (nuevos) toast(nuevos === 1 ? 'Apuntado 1 movimiento de tu banco' : 'Apuntados ' + nuevos + ' movimientos de tu banco', { sens: 'ok' });
@@ -13999,7 +14068,9 @@ function bkHtml() {
     '<p class="bk-que">Cada vez que abres PalomApp miro tu banco y apunto solo los movimientos nuevos. Lo que ya tienes no se repite.</p>' +
     (c.cuentas || []).map((a, i) => '<div class="field"><label for="bkCta' + i + '">Apuntar los de la cuenta ' + (a.fin ? '…' + escapeHtml(a.fin) : (i + 1)) + ' en</label><select id="bkCta' + i + '" ' + onChange('bkCuenta', i) + '>' + opt('', 'No apuntar', !a.cuentaId) + cs.map((x) => opt(x.id, x.nombre, x.id === a.cuentaId)).join('') + '</select></div>').join('') +
     (c.error ? '<div class="av-nota">' + ic('alert') + ' La última lectura falló. Prueba otra vez o vuelve a conectar.</div>' : '') +
-    '<div class="m">' + escapeHtml(bkUltimoTxt(c)) + (c.n ? ' · ' + c.n + ' apuntados en total' : '') + '</div></div>' +
+    '<div class="m">' + escapeHtml(bkUltimoTxt(c)) + (c.n ? ' · ' + c.n + ' apuntados en total' : '') + '</div>' +
+    infoSola('Los pagos con tarjeta salen en el banco cuando los contabiliza: normalmente al día siguiente, y los del fin de semana el lunes. No lo puedo adelantar. Para tenerlos al momento, activa las notificaciones del banco. Si ya lo habías apuntado tú, no lo repito aunque el banco lo llame de otra forma.') + '</div>' +
+    bkRepetidosHtml() +
     '<div class="card menu">' +
     op('bkLeer', 'repeat', 'Apuntar lo nuevo ahora', 'No hace falta esperar a la próxima vez que abras la app.') +
     (c.antes ? '' : op('bkAntes', 'calendar', 'Traer también el último mes', 'Apunto los movimientos de los últimos 30 días que aún no tengas.')) +
@@ -14009,10 +14080,17 @@ function bkHtml() {
     const l = FORM.bkVer === 'cargando' ? null : FORM.bkVer;
     h += '<div class="section-title">' + (l ? 'Así lo apuntaría' : 'Leyendo tu banco…') + '</div>';
     if (l && !l.length) h += '<div class="card"><div class="m">No hay movimientos en el banco.</div></div>';
-    else if (l) h += '<div class="card bk-lista">' + l.map((m) => { const d = bkAMov(m, '', c.banco), ya = avisoYaEsta(d, '', 'banco');
+    else if (l) h += '<div class="card bk-lista">' + l.map((m) => { const d = bkAMov(m, '', c.banco), ya = avisoYaEsta(d, '', 'banco') || !!bkGemelo(d, null);
       return '<div class="bk-fila"><span class="bk-fila-ic">' + ic(iconoCat(d.tipo, d.categoria, d.descripcion)) + '</span><span class="bk-fila-t"><b>' + escapeHtml(d.descripcion) + '</b><small>' + escapeHtml(fmtDateShort(m.fecha)) + ' · ' + escapeHtml(d.categoria) + (ya ? ' · ya lo tienes' : '') + '</small></span><b class="tnum ' + (d.tipo === 'Ingreso' ? 'pos' : 'neg') + '">' + (d.tipo === 'Ingreso' ? '+' : '−') + money(d.importe) + '</b></div>'; }).join('') + '</div>';
   }
   return h;
+}
+function bkRepetidosHtml() {
+  const l = bkRepetidos(); if (!l.length) return '';
+  const lin = (m, que) => '<span class="bk-rep-l"><small>' + que + '</small><b>' + escapeHtml(m.descripcion || m.categoria || 'Gasto') + '</b><span>' + escapeHtml(fmtDateShort(m.fecha)) + '</span></span>';
+  return '<div class="section-title">Posibles repetidos · ' + l.length + '</div><div class="card bk-rep">' + infoSola('Mismo importe y fechas cercanas: uno lo apuntaste tú y el otro llegó del banco. Si son el mismo gasto, borra el del banco.') +
+    l.slice(0, 20).map((x) => '<div class="bk-rep-f"><div class="bk-rep-par">' + lin(x.tuyo, 'Tuyo') + lin(x.banco, 'Del banco') + '<b class="tnum neg">−' + money(x.banco.importe) + '</b></div>' +
+      '<div class="bk-rep-b"><button type="button" class="btn sm ghost" ' + act('bkRepNo', x.banco.id) + '>Son distintos</button><button type="button" class="btn sm" ' + act('bkRepBorrar', x.banco.id) + '>' + ic('trash') + ' Borrar el del banco</button></div></div>').join('') + '</div>';
 }
 function bkAbrir() { FORM = { bk: true }; openSheet(bkHtml()); }
 // iPhone: la web (index.html) devuelve el código a la app con palomapp://banco?code=…&state=…; nativo-src.js lo pasa aquí.
@@ -16361,6 +16439,9 @@ const H = {
   guiaAbrirApp: async () => { const n = avNat(); if (n) await (n.abrirApp ? n.abrirApp('app') : n.abrirAjustes()).catch(() => {}); },
   guiaBatHecho: () => { const G = guiaActual(); if (!G) return; lsSet('guiaBat', '1'); G.paso = 'prueba'; sentir('ok'); guiaPintar(); },
   avBorrar: ([id]) => borrarMovConDeshacer(id),
+  bkRepBorrar: async ([id]) => { await borrarMovConDeshacer(id); if (FORM && FORM.bk && $('#sheetBackdrop')) setTimeout(() => updateSheet(bkHtml()), 60); },
+  bkRepNo: ([id]) => { const c = bkCon(); if (!c) return; const k = String(id).replace(/-/g, '').slice(0, 10); // no se vuelve a proponer
+    saveConfig({ bancoConexion: Object.assign({}, c, { noRep: (c.noRep || []).filter((x) => x !== k).concat([k]).slice(-200) }) }); sentir('tic'); if (FORM && FORM.bk && $('#sheetBackdrop')) updateSheet(bkHtml()); },
   avVale: () => { saveConfig({ avisosVisto: Date.now() }); render(); },
   avRec: ([k]) => { const a = avisosCfg(); a[k] = !a[k]; saveConfig({ avisos: a }); programarRecordatoriosPronto(); if (k === 'juntos' && a[k]) pushPreparar(true); if (a[k] && notifNat()) notifNat().pedir().then(() => avisosAbrir()); else avisosAbrir(); },
   avPermisoNotif: async () => { const nn = notifNat(); if (!nn) return; const r = await nn.pedir().catch(() => 'denied'); // 13/11: si Android ya no pregunta, a los ajustes
@@ -17224,7 +17305,11 @@ const H = {
     catch (e) { console.error(e); toast(errGrupo(e)); } finally { F.creandoTema = false; }
   },
   compRapidoTema: ([gid, tid]) => { S._volverGrupo = gid; S._volverPersona = null; S._temaVolver = { gid, tid }; abrirCompRapido('g:' + gid); if (temaPorId(tid)) { FORM.tema = tid; FORM.temaTocado = true; updateSheet(compRapidoHtml()); } },
-  temaVer: ([id]) => { if (!FORM || FORM.kind !== 'grupo') return; if (id) verBadge('temas'); FORM.temaVer = id || ''; FORM.temaMenu = null; FORM.grupoTab = 'gastos'; sentir('tic'); updateSheet(grupoHtml(FORM.id)); },
+  temaVer: ([id]) => { if (!FORM || FORM.kind !== 'grupo') return; if (id) verBadge('temas'); FORM.temaVer = id || ''; FORM.temaMenu = null; FORM.temaCat = null; FORM.grupoTab = 'gastos'; sentir('tic'); updateSheet(grupoHtml(FORM.id)); },
+  saldosVer: ([k]) => { if (!FORM || FORM.kind !== 'grupo') return; FORM.saldosVer = k === 'planes' ? 'planes' : 'todo'; sentir('tic'); temaRefrescarGrupo(); },
+  saldosPlanVer: ([tid]) => { if (!FORM || FORM.kind !== 'grupo') return; FORM.temaVer = tid; FORM.temaCat = null; FORM.temaMenu = null; FORM.grupoTab = 'gastos'; sentir('tic'); updateSheet(grupoHtml(FORM.id)); },
+  temaCatVer: ([tid, k]) => { if (!FORM || FORM.kind !== 'grupo') return; FORM.temaCat = FORM.temaCat && FORM.temaCat.t === tid && FORM.temaCat.k === k ? null : { t: tid, k }; sentir('tic'); temaRefrescarGrupo();
+    if (FORM.temaCat) setTimeout(() => { const f = $('#temaCatFiltro'); if (f && f.scrollIntoView) try { f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* */ } }, 60); },
   temasTodos: () => { if (FORM) { FORM.temasTodos = !FORM.temasTodos; temaRefrescarGrupo(); } },
   temasCerrados: () => { if (FORM) { FORM.temasCerrados = !FORM.temasCerrados; temaRefrescarGrupo(); } },
   temaMenu: ([id]) => { if (FORM) { FORM.temaMenu = FORM.temaMenu === id ? null : id; temaRefrescarGrupo(); } },
@@ -18863,7 +18948,7 @@ async function main() {
   });
 }
 
-window.__APP__ = {  caraHtml, arcosMin, temaInformeTexto, grupoDe, temaPorId, iwPapeleraPreguntar: (i) => IW_PAPELERA.preguntar(i), bkPintar: () => updateSheet(bkHtml()), cuadrarPistas, msgCargar, msgEst, msgKey, swLeer, swPlan, swCat, rendimientosDe, esRendimiento, savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
+window.__APP__ = {  bkNombre, bkGemelo, bkRepetidos, bkAMov, caraHtml, arcosMin, temaInformeTexto, grupoDe, temaPorId, iwPapeleraPreguntar: (i) => IW_PAPELERA.preguntar(i), bkPintar: () => updateSheet(bkHtml()), cuadrarPistas, msgCargar, msgEst, msgKey, swLeer, swPlan, swCat, rendimientosDe, esRendimiento, savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
 Object.assign(window.__APP__, { movsFiltrados, colorPersona, caraHtml, cargarPerfilesPub, perfilPubSync, perfilPubDatos, fotoPersona, degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
 if (!window.__NO_AUTOSTART__) main();
 })();

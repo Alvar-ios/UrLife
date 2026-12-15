@@ -1626,6 +1626,15 @@ html[data-look="nuevo"] .tema-q-bar i { display: block; height: 100%; border-rad
 html[data-look="nuevo"] .tema-cats { display: flex; gap: 2px; height: 10px; border-radius: 99px; overflow: hidden; }
 html[data-look="nuevo"] .tema-cats-l { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 12px; font-size: 12px; color: var(--text-muted); }
 html[data-look="nuevo"] .tema-cats-l i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+/* 15/12: «En qué se fue» se toca por categoría y la lista de abajo se filtra */
+html[data-look="nuevo"] .tema-cats > i { cursor: pointer; transition: opacity .2s; }
+html[data-look="nuevo"] .tema-cats.con-sel > i:not(.on) { opacity: .28; }
+html[data-look="nuevo"] .tema-cat-b { display: inline-flex; align-items: center; min-height: 32px; padding: 0 2px; margin: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; transition: opacity .2s; }
+html[data-look="nuevo"] .tema-cats-l.con-sel .tema-cat-b:not(.on) { opacity: .45; }
+html[data-look="nuevo"] .tema-cat-b.on { color: var(--text); font-weight: 700; }
+html[data-look="nuevo"] .tema-cat-filtro { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 8px; padding: 10px 14px; border-radius: 14px; background: var(--paper-raised); border: 1px solid var(--line); font-size: 13.5px; }
+html[data-look="nuevo"] .tema-cat-filtro i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+html[data-look="nuevo"] .tema-cat-filtro .link { flex: none; min-height: 32px; }
 html[data-look="nuevo"] .tema-saldos { margin: 0 0 12px; }
 html[data-look="nuevo"] .tema-anadir { margin-top: 10px; }
 html[data-look="nuevo"] .tema-menu { padding: 4px; margin-bottom: 12px; }
@@ -4179,7 +4188,9 @@ html[data-look="nuevo"] .tema-card-est.ahora { background: #16A37F; }
 html[data-look="nuevo"] .tema-card-est.fin { background: #F08A24; }
 html[data-look="nuevo"] .tema-portada { display: grid; place-items: center; overflow: hidden;
   background: radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, var(--tc) 85%, #fff) 0%, var(--tc) 40%, color-mix(in srgb, var(--tc) 55%, #000) 100%); }
-html[data-look="nuevo"] .tema-portada img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* 15/12: la foto ocupa toda la portada (con «height:100%» dentro de la rejilla, en iPhone salía media foto con el color de fondo encima) */
+html[data-look="nuevo"] .tema-portada { position: relative; }
+html[data-look="nuevo"] .tema-portada img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 html[data-look="nuevo"] .tema-portada-ic { color: rgba(255,255,255,.9); transform: translateY(-18px) rotate(-8deg); }
 html[data-look="nuevo"] .tema-portada-ic .i { width: 54px; height: 54px; }
 html[data-look="nuevo"] .tema-card.nuevo { background: transparent; border: 1.5px dashed color-mix(in srgb, var(--text) 22%, transparent); color: var(--text); display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 4px; padding: 14px; }
@@ -4250,3 +4261,21 @@ html[data-look="nuevo"] .tema-inf-dato.ok > .i { color: var(--income); } html[da
 html[data-look="nuevo"] .tema-inf-wa { margin-top: 12px; min-height: 48px; }
 html[data-look="nuevo"] .tema-hero .tema-portada-ic { transform: translate(110px, -46px) rotate(-10deg); opacity: .32; }
 html[data-look="nuevo"] .tema-inf-pers + .tema-sec, html[data-look="nuevo"] .tema-inf-dias + .rec-hint + .tema-sec, html[data-look="nuevo"] .tema-inf-kpis + .tema-sec { margin-top: 18px; }
+/* 15/12 · Saldos «Todo | Por planes» */
+html[data-look="nuevo"] .jv-sal-ver { margin: 0 0 12px; }
+html[data-look="nuevo"] .jv-plan-sal { margin: 0 0 14px; }
+html[data-look="nuevo"] .jv-plan-sal-t { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 2px 8px; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
+html[data-look="nuevo"] button.jv-plan-sal-t { cursor: pointer; } html[data-look="nuevo"] .jv-plan-sal-t > .i { width: 18px; height: 18px; color: var(--text-faint); flex: none; }
+html[data-look="nuevo"] .jv-plan-sal-t .tema-fila-x { flex: 1; min-width: 0; }
+html[data-look="nuevo"] .jv-saldos-plan { margin: 0; }
+/* 15/12 · Banco conectado: posibles repetidos */
+html[data-look="nuevo"] .bk-rep-f { padding: 12px 0; border-top: 1px solid var(--line); }
+html[data-look="nuevo"] .bk-rep-f:first-of-type { border-top: 0; }
+html[data-look="nuevo"] .bk-rep-par { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: start; }
+html[data-look="nuevo"] .bk-rep-l { display: flex; flex-direction: column; min-width: 0; font-size: 13px; }
+html[data-look="nuevo"] .bk-rep-l small { font-size: 11px; color: var(--text-faint); text-transform: uppercase; letter-spacing: .04em; }
+html[data-look="nuevo"] .bk-rep-l b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-look="nuevo"] .bk-rep-l span { color: var(--text-muted); font-size: 12px; }
+html[data-look="nuevo"] .bk-rep-b { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }
+html[data-look="nuevo"] .bk-rep-b .btn { min-height: 40px; }
+
