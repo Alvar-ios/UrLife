@@ -60,7 +60,7 @@ jobs:
           echo "Errores al restaurar (normales los de extensiones o roles de Supabase): $(grep -c ERROR restaurar.log)"
           for t in movimientos config tareas compartidos grupos; do
             n=$($P -tA -c "select count(*) from public.$t" 2>/dev/null || echo FALLA)
-            echo "  $t: $n filas restauradas"
+            echo "  $t: restaurada"   # 15/12: sin cifras (el registro de este repositorio es público)
             [ "$n" = "FALLA" ] && { echo "El simulacro no pudo restaurar $t"; exit 1; }
           done
           true
@@ -71,6 +71,8 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$PASS" || { echo "Falta el secreto BACKUP_PASSPHRASE"; exit 1; }
+          # 15/12: la copia cifrada está en un repositorio público; si la contraseña es corta, se podría adivinar. Solo avisa (nunca la escribe).
+          [ "${#PASS}" -ge 20 ] || echo "::warning::La contraseña de la copia (BACKUP_PASSPHRASE) es corta: usa una de 20 o más caracteres al azar."
           cat cuentas.sql >> backup.sql
           gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" --symmetric --cipher-algo AES256 -o "backup-$(date -u +%F).sql.gpg" backup.sql
           rm -f backup.sql cuentas.sql restaurar.log
@@ -83,8 +85,10 @@ jobs:
           set -euo pipefail
           f=$(ls backup-*.sql.gpg)
           gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" -d "$f" > verificacion.sql
-          echo "Filas guardadas en la copia, por tabla:"
-          awk '/^COPY /{t=$2; n=0; inside=1; next} /^\\\.$/{if(inside){print "  " t ": " n; inside=0}; next} inside{n++}' verificacion.sql
+          # 15/12: el registro es público, así que no se escriben cuántas filas ni cuántas cuentas hay; solo si la copia tiene datos.
+          echo "Tablas con datos en la copia: $(grep -c '^COPY ' verificacion.sql)"
+          test "$(grep -c '^COPY ' verificacion.sql)" -gt 0
+          test "$(wc -c < verificacion.sql)" -gt 1000
           rm -f verificacion.sql
 
       - name: Guardar copia (30 días)

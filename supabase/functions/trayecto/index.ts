@@ -23,11 +23,23 @@ const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 const CAMPOS_N: Record<string, string> = Object.fromEntries(Object.entries(CAMPOS).map(([k, v]) => [norm(k), v]));
 
 // Comprueba la sesión con Supabase (firma incluida), no solo leyendo el token: así no depende de que la función
-// se publique con la verificación de JWT activada.
-async function conSesion(req: Request): Promise<boolean> {
+// se publique con la verificación de JWT activada. Devuelve el id de la persona (o null).
+async function conSesion(req: Request): Promise<string | null> {
   const t = (req.headers.get('Authorization') || '').replace(/^Bearer /i, '');
-  if (!t) return false;
-  try { const { data, error } = await sb.auth.getUser(t); return !error && !!data?.user; } catch { return false; }
+  if (!t) return null;
+  try { const { data, error } = await sb.auth.getUser(t); return !error && data?.user?.id ? data.user.id : null; } catch { return null; }
+}
+// 15/12: tope de usos por persona y día (últimas 24 h), para que nadie gaste la cuota gratuita de rutas de todos.
+// Los números son generosos para un uso normal (una persona calcula unos pocos trayectos al día).
+const TOPE: Record<string, number> = { buscar: 400, distancia: 60, refrescar: 30 };
+async function pasaTope(uid: string, accion: string): Promise<boolean> {
+  const desde = new Date(Date.now() - 24 * 3600e3).toISOString();
+  const { count, error } = await sb.from('trayecto_uso').select('id', { count: 'exact', head: true }).eq('user_id', uid).eq('accion', accion).gte('created_at', desde);
+  if (error) { console.log('trayecto tope', error.message); return true; } // si no se puede contar, no se bloquea a nadie
+  if ((count || 0) >= TOPE[accion]) return false;
+  sb.from('trayecto_uso').insert({ user_id: uid, accion }).then(() => {}, () => {}); // sin esperar: no frena la respuesta
+  if (Math.random() < 0.02) sb.from('trayecto_uso').delete().lt('created_at', new Date(Date.now() - 3 * 86400e3).toISOString()).then(() => {}, () => {}); // limpieza de lo viejo
+  return true;
 }
 async function getJson(url: string, init: RequestInit = {}, ms = 30000) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
@@ -123,8 +135,10 @@ async function distancia(de: string, a: string, cDe: [number, number] | null, cA
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
-  if (!(await conSesion(req))) return json({ error: 'sin_sesion' }, 401);
+  const uid = await conSesion(req);
+  if (!uid) return json({ error: 'sin_sesion' }, 401);
   let b: any = {}; try { b = await req.json(); } catch { /* */ }
+  if (TOPE[b.accion] && !(await pasaTope(uid, b.accion))) return json({ error: 'limite' });
   if (b.accion === 'refrescar') return json(await refrescar());
   if (b.accion === 'distancia') {
     const de = String(b.de || '').trim().slice(0, 120), a = String(b.a || '').trim().slice(0, 120);
