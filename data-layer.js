@@ -759,9 +759,9 @@
     ['crear', 'editar', 'borrar'].forEach(function (k) { tc[k] = conRed(tc[k]); }); // sin conexión, lo compartido solo se mira
     return tc;
   }
-  var compartidos = tablaCompartida('compartidos', ['id', 'grupoId', 'fecha', 'tipo', 'categoria', 'subcategoria', 'descripcion', 'importe', 'pagadoPor', 'reparto', 'modo', 'objetivoId', 'articulos', 'carpetaId'], function (r) {
+  var compartidos = tablaCompartida('compartidos', ['id', 'grupoId', 'fecha', 'tipo', 'categoria', 'subcategoria', 'descripcion', 'importe', 'pagadoPor', 'reparto', 'modo', 'objetivoId', 'articulos', 'carpetaId', 'invitacion'], function (r) {
     return { id: r.id, grupoId: r.grupo_id, fecha: r.fecha, tipo: r.tipo, categoria: r.categoria || '', subcategoria: r.subcategoria || null, descripcion: r.descripcion || '',
-      importe: Number(r.importe), pagadoPor: r.pagado_por, reparto: r.reparto || {}, modo: r.modo || 'igual', objetivoId: r.objetivo_id || null, articulos: r.articulos || null, carpetaId: r.carpeta_id || null,
+      importe: Number(r.importe), pagadoPor: r.pagado_por, reparto: r.reparto || {}, modo: r.modo || 'igual', objetivoId: r.objetivo_id || null, articulos: r.articulos || null, carpetaId: r.carpeta_id || null, invitacion: r.invitacion && Array.isArray(r.invitacion.para) ? r.invitacion : null,
       creadoPor: r.creado_por, createdAt: r.created_at, updatedAt: r.updated_at, editadoPor: r.editado_por };
   }, ['grupo_id']);
   var objetivos = tablaCompartida('objetivos_compartidos', ['id', 'grupoId', 'tipo', 'nombre', 'objetivo', 'fechaObjetivo', 'previo', 'hitos', 'usos', 'conseguida', 'forma'], function (r) {

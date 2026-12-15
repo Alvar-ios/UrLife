@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
   // 1. Datos del evento
   let gid = '', dest: any[] = [], gasto: any = null, msg: any = null;
   if (ev?.evento === 'compartido' && UUID.test(String(ev.id || ''))) {
-    const { data: c, error } = await sb.from('compartidos').select('id,grupo_id,tipo,descripcion,categoria,importe,pagado_por,reparto,creado_por,borrado').eq('id', ev.id).maybeSingle();
+    const { data: c, error } = await sb.from('compartidos').select('id,grupo_id,tipo,descripcion,categoria,importe,pagado_por,reparto,creado_por,borrado,invitacion').eq('id', ev.id).maybeSingle();
     if (error) { console.error('gasto', error.code); return json({ error: 'interno' }, 500); }
     if (!c) return json({ ok: true, enviados: 0 });
     gid = c.grupo_id; gasto = c;

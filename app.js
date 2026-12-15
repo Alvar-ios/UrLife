@@ -579,7 +579,7 @@ function papeleraHtml() {
   const fila = (x) => {
     const c = x.copia, dias = Math.max(1, Math.ceil((x.en + PAPELERA_DIAS * 864e5 - Date.now()) / 864e5));
     const t = x.k === 'tarea' ? escapeHtml(c.nombre || 'Tarea') : escapeHtml(c.categoria || c.tipo || 'Movimiento') + (c.descripcion ? ' · ' + escapeHtml(c.descripcion) : '');
-    const d = x.k === 'tarea' ? 'Tarea' + (c.fechaLimite ? ' · para el ' + fechaCortaU(c.fechaLimite) : '') : (c.fecha ? fechaCortaU(c.fecha) + ' · ' : '') + money(c.importe);
+    const d = x.k === 'tarea' ? 'Tarea' + (c.fechaLimite ? ' · para el ' + fechaCortaU(c.fechaLimite) : '') : (c.fecha ? fechaCortaU(c.fecha) + ' · ' : '') + (c.grupoId && ocultoParaMi(c) ? 'Invitación' : money(c.importe));
     return '<div class="row static"><div class="main"><div class="ttl">' + t + '</div><div class="meta">' + d + ' · se borra del todo en ' + dias + (dias === 1 ? ' día' : ' días') + '</div></div>' +
       '<button class="btn sm accent" ' + act('papeleraRecuperar', x.k, x.id) + '>Recuperar</button></div>';
   };
@@ -3819,6 +3819,12 @@ function calcReparto(cp, imp, ms) {
   const tot = cents(imp);
   if (!(tot > 0)) return { error: 'Pon el importe total' };
   const ids = ms.map((m) => m.uid), rep = {};
+  if (cp.modo === 'invito') {
+    const para = ids.filter((u) => u !== cp.pagador && cp.incl && cp.incl[u]);
+    if (!para.length) return { error: 'Marca a quién invitas' };
+    if (!cp.pagador) return { error: 'Elige quién paga' };
+    return { reparto: { [cp.pagador]: tot / 100 }, invitados: para };
+  }
   if (cp.modo === 'porcentaje') {
     const p = {}; let sp = 0;
     ids.forEach((u) => { p[u] = Math.max(0, numCampo((cp.vals || {})[u])); sp += p[u]; });
@@ -3839,6 +3845,15 @@ function calcReparto(cp, imp, ms) {
   if (!Object.keys(out).length) return { error: 'El reparto está vacío' };
   return { reparto: out };
 }
+/* 15/12 · «Invito yo»: quien paga invita a otros del grupo. El gasto cuenta entero en el plan o viaje (el total es el de verdad),
+   pero a los invitados no les toca nada y, si «oculto», no ven el importe: les sale un regalo. Se guarda en compartidos.invitacion =
+   { para: [uid], oculto: true } con el reparto entero para quien pagó (modo «importe»). Solo se oculta en la app: el total del viaje lo incluye. */
+function invDe(c) { const v = c && c.invitacion; return v && Array.isArray(v.para) && v.para.length ? v : null; }
+function esInvitado(c, u) { const v = invDe(c); return !!(v && v.para.some((x) => aliasDe(c.grupoId, x) === aliasDe(c.grupoId, u))); }
+function ocultoParaMi(c) { const v = invDe(c); return !!(v && v.oculto !== false && !esMio(c.grupoId, c.pagadoPor) && esInvitado(c, miUid())); }
+function impComp(c, sinIcono) { return ocultoParaMi(c) ? '<span class="inv-regalo">' + (sinIcono ? '' : ic('gift')) + 'Invitación</span>' : money(c.importe); }
+function invTxt(c) { const v = invDe(c); if (!v) return ''; const n = (u) => (esMio(c.grupoId, u) ? 'ti' : nombreDe(c.grupoId, u));
+  return esMio(c.grupoId, c.pagadoPor) ? 'Invitas a ' + v.para.map((u) => nombreDe(c.grupoId, u)).join(', ') : nombreDe(c.grupoId, c.pagadoPor) + ' invita a ' + v.para.map(n).join(', '); }
 function compFormDesde(c) {
   const al = (u) => aliasDe(c.grupoId, u), rep = {};
   Object.keys(c.reparto || {}).forEach((u) => { rep[al(u)] = num(rep[al(u)]) + num(c.reparto[u]); });
@@ -3850,6 +3865,7 @@ function compFormDesde(c) {
   // 15/12 (Paloma): al abrir un gasto ya guardado «Por importe», el reparto que tenía se respeta. Antes, al pintar la cifra
   // (tecSync → onImporteInput) se repartía a partes iguales y al guardar quedaba a medias. Si cambias el total, se escala en proporción.
   if (cp.modo === 'importe') cp.base = { tot: cents(num(c.importe)) };
+  const iv = invDe(c); if (iv) { cp.modo = 'invito'; cp.incl = {}; iv.para.forEach((u) => { cp.incl[al(u)] = true; }); cp.ocultar = iv.oculto !== false; cp.vals = {}; delete cp.base; }
   return cp;
 }
 function claseComp(tipo) { return TIPO_OBJ[tipo] || 'gasto'; }
@@ -3906,6 +3922,8 @@ function compPintarVals(uids) { // pone en pantalla lo repartido, sin repintar (
 }
 function compCambiarModo(modo) {
   const cp = FORM.comp, ms = miembrosComp(), imp = importeForm();
+  if (modo === 'invito') { if (cp.modo !== 'invito') { cp.incl = {}; ms.forEach((m) => { cp.incl[m.uid] = m.uid !== cp.pagador; }); cp.ocultar = cp.ocultar !== false; } cp.modo = 'invito'; return; }
+  if (cp.modo === 'invito') { cp.modo = 'igual'; cp.incl = {}; ms.forEach((m) => { cp.incl[m.uid] = true; }); if (modo === 'igual') return; }
   const r = calcReparto(cp, imp, ms);
   cp.modo = modo;
   if (modo === 'porcentaje') {
@@ -3957,10 +3975,10 @@ function compFieldHtml() {
     h += '<div class="comp-lbl">' + (t === 'deuda' ? 'Deuda' : 'Meta') + '</div><div class="chips">' + huerf + os.map((o) => '<button type="button" class="chip ' + (cp.objetivo === o.id ? 'active' : '') + '" ' + act('compObjetivo', o.id) + '>' + escapeHtml(o.nombre) + '</button>').join('') + '</div>';
   }
   if (apuntarV2()) return h + '<div class="comp-lbl">' + (FORM.tipo === 'Ahorro' ? 'Aporta' : 'Pagó') + '</div>' + pagoCarasHtml(ms, cp.pagador, yo) +
-    '<div class="comp-lbl">Cómo se reparte</div><div class="segmented sm">' + [['igual', 'Iguales'], ['porcentaje', 'Por %'], ['importe', 'Por importe']].map(([id, l]) => '<button type="button" class="' + (cp.modo === id ? 'active' : '') + '" ' + act('compModo', id) + '>' + l + '</button>').join('') + '</div>' +
+    '<div class="comp-lbl">Cómo se reparte</div><div class="segmented sm">' + compModos(cp).map(([id, l]) => '<button type="button" class="' + (cp.modo === id ? 'active' : '') + '" ' + act('compModo', id) + '>' + l + '</button>').join('') + '</div>' +
     '<div id="compReparto">' + compRepartoHtml() + '</div>' + compAutorHtml(c) + comentariosGastoHtml(c, cp) + '</div>';
   return h + '<div class="comp-lbl">' + (FORM.tipo === 'Ahorro' ? 'Aporta' : 'Pagó') + '</div><div class="chips">' + ms.map((m) => '<button type="button" class="chip ' + (cp.pagador === m.uid ? 'active' : '') + '" ' + act('compPagador', m.uid) + '>' + (m.uid === yo ? 'Yo' : escapeHtml(m.nombre)) + '</button>').join('') + '</div>' +
-    '<div class="comp-lbl">Cómo se reparte</div><div class="segmented sm">' + [['igual', 'Iguales'], ['porcentaje', 'Por %'], ['importe', 'Por importe']].map(([id, l]) => '<button type="button" class="' + (cp.modo === id ? 'active' : '') + '" ' + act('compModo', id) + '>' + l + '</button>').join('') + '</div>' +
+    '<div class="comp-lbl">Cómo se reparte</div><div class="segmented sm">' + compModos(cp).map(([id, l]) => '<button type="button" class="' + (cp.modo === id ? 'active' : '') + '" ' + act('compModo', id) + '>' + l + '</button>').join('') + '</div>' +
     '<div id="compReparto">' + compRepartoHtml() + '</div>' + compAutorHtml(c) + comentariosGastoHtml(c, cp) + '</div>';
 }
 // docs/27 tanda 0: quién lo apuntó y quién lo cambió por última vez (sin tocar la base de datos)
@@ -3984,9 +4002,18 @@ function compAutorTxt(c) {
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
 }
 function compAutorHtml(c) { const t = compAutorTxt(c); return t ? '<div class="comp-autor">' + ic('history') + '<span>' + escapeHtml(t) + '</span></div>' : ''; }
+function compModos(cp) { const l = [['igual', 'Iguales'], ['porcentaje', 'Por %'], ['importe', 'Por importe']];
+  return FORM && FORM.tipo === 'Gasto' ? [l[0], l[1], ['importe', 'Importe'], ['invito', cp.pagador === miUid() ? 'Invito yo' : 'Invita']] : l; } // con 4, «Importe» corto para que no se parta
 function compRepartoHtml() {
   const cp = FORM.comp, ms = miembrosComp(), yo = miUid(), v2 = apuntarV2(), nom = (m) => (v2 ? caraHtml(m.uid, m.nombre, 'cv-mini') : '') + '<span class="nn">' + (m.uid === yo ? 'Yo' : escapeHtml(m.nombre)) + '</span>';
   let h;
+  if (cp.modo === 'invito') {
+    const otros = ms.filter((m) => m.uid !== cp.pagador);
+    return '<div class="comp-lbl inv-lbl">' + ic('gift') + (cp.pagador === yo ? ' ¿A quién invitas?' : ' ¿A quién invita?') + '</div><div class="comp-rows">' + otros.map((m) => '<label class="comp-row' + (v2 ? ' cv-fila' : '') + '"><input type="checkbox" ' + (cp.incl[m.uid] ? 'checked' : '') + ' ' + onChange('compIncl', m.uid) + '><span class="n">' + nom(m) + '</span><b class="tnum">0,00 €</b></label>').join('') + '</div>' +
+      '<label class="inv-ocultar"><input type="checkbox" ' + (cp.ocultar !== false ? 'checked' : '') + ' ' + onChange('compOcultar') + '><span><b>Ocultar el importe a ' + (otros.filter((m) => cp.incl[m.uid]).length === 1 ? escapeHtml(otros.find((m) => cp.incl[m.uid]).nombre) : 'los invitados') + '</b><small>Le saldrá un regalo en vez de la cifra.</small></span></label>' +
+      infoSola('Cómo funciona', 'Cuenta entero en el total del grupo y del viaje, pero a los invitados no les toca nada ni te deben nada. Con «Ocultar», en su app ven un regalo en vez del importe; como el total del viaje lo incluye, restando se podría calcular.') +
+      '<div id="compResumen" class="comp-resumen">' + compResumenHtml() + '</div>';
+  }
   if (cp.modo === 'igual') {
     const r = calcReparto(cp, importeForm(), ms);
     h = ms.map((m) => '<label class="comp-row' + (v2 ? ' cv-fila' : '') + '"><input type="checkbox" ' + (cp.incl[m.uid] ? 'checked' : '') + ' ' + onChange('compIncl', m.uid) + '><span class="n">' + nom(m) + '</span><b class="tnum">' + (cp.incl[m.uid] && r.reparto ? money(r.reparto[m.uid] || 0) : '—') + '</b></label>').join('');
@@ -4002,6 +4029,7 @@ function compResumenHtml() {
   const r = calcReparto(cp, imp, ms);
   if (r.error) return '<span style="color:var(--expense);">' + escapeHtml(r.error) + '</span>';
   const mia = r.reparto[yo] || 0, pag = ms.find((m) => m.uid === cp.pagador);
+  if (cp.modo === 'invito') return cp.pagador === yo ? 'Lo pagas tú entero: <b class="tnum">' + money(imp) + '</b> · nadie te debe nada por esto' : 'Invita ' + escapeHtml(pag ? pag.nombre : 'quien pagó') + ' · no te toca nada';
   let t = 'Tu parte: <b class="tnum">' + money(mia) + '</b>';
   if (cp.pagador === yo) { const d = r2(imp - mia); if (d > 0) t += ' · te deben <b class="tnum">' + money(d) + '</b>'; }
   else if (mia > 0) t += ' · debes <b class="tnum">' + money(mia) + '</b> a ' + escapeHtml(pag ? pag.nombre : 'quien pagó');
@@ -4029,8 +4057,16 @@ function openCompForm(cid) {
     if ($('#sheetBackdrop')) updateSheet(compInfoHtml(c)); else openSheet(compInfoHtml(c));
     return;
   }
+  if (ocultoParaMi(c)) { FORM = { kind: 'compInfo', id: cid, volverGrupo: S._volverGrupo || null }; if ($('#sheetBackdrop')) updateSheet(compInvitacionHtml(c)); else openSheet(compInvitacionHtml(c)); return; }
   const mio = S.movimientos.find((m) => m.compartidoId === cid);
   openMovForm(mio ? mio.id : null, { compId: cid });
+}
+function compInvitacionHtml(c) {
+  const g = grupoDe(c.grupoId), t = temaPorId(c.carpetaId), quien = nombreDe(c.grupoId, c.pagadoPor);
+  return '<div class="handle"></div><div class="inv-hoja"><span class="inv-hoja-ic">' + ic('gift') + '</span><h2>' + escapeHtml(quien) + ' te invitó</h2>' +
+    '<p><b>' + escapeHtml(c.descripcion || c.categoria || 'Un gasto') + '</b></p><p class="m">' + escapeHtml([fmtDateShort(c.fecha), c.categoria, t ? t.nombre : '', g ? nombreDestino(g) : ''].filter(Boolean).join(' · ')) + '</p>' +
+    '<p class="m">No te toca nada y no le debes nada por esto.</p></div>' + comentariosGastoHtml(c, { on: true, dest: 'g:' + c.grupoId }) +
+    '<div class="actions"><button class="btn ghost block" ' + act(FORM && FORM.volverGrupo ? 'grupoVer' : 'closeSheet', FORM && FORM.volverGrupo ? FORM.volverGrupo : '') + '>Cerrar</button></div>';
 }
 function compInfoHtml(c) {
   const g = grupoDe(c.grupoId), liq = c.tipo === 'Liquidación', a = Object.keys(c.reparto || {})[0];
@@ -4054,6 +4090,7 @@ async function saveCompartido(d) {
   const cp = FORM.comp, yo = miUid();
   if (!(d.importe > 0)) return toast('Un gasto compartido no puede ser negativo');
   if (!cp.dest) return toast('Elige con quién lo compartes');
+  if (cp.modo === 'invito' && FORM.tipo !== 'Gasto') compCambiarModo('igual');
   const r = calcReparto(cp, d.importe, miembrosComp());
   if (r.error) return toast(r.error);
   const t = TIPO_OBJ[FORM.tipo], previo = FORM.compId ? compPorId(FORM.compId) : null;
@@ -4070,8 +4107,10 @@ async function saveCompartido(d) {
       if (!g || g === true) return;
       grupoId = g;
     }
-    const datos = { fecha: d.fecha, tipo: FORM.tipo, categoria: ob ? ob.nombre : huerfana ? (previo.categoria || d.categoria) : d.categoria, subcategoria: ob ? null : (d.subcategoria || null), descripcion: d.descripcion, importe: r2(d.importe), pagadoPor: cp.pagador, reparto: r.reparto, modo: cp.modo, objetivoId: ob ? ob.id : huerfana ? previo.objetivoId : null };
+    const datos = { fecha: d.fecha, tipo: FORM.tipo, categoria: ob ? ob.nombre : huerfana ? (previo.categoria || d.categoria) : d.categoria, subcategoria: ob ? null : (d.subcategoria || null), descripcion: d.descripcion, importe: r2(d.importe), pagadoPor: cp.pagador, reparto: r.reparto, modo: cp.modo === 'invito' ? 'importe' : cp.modo, objetivoId: ob ? ob.id : huerfana ? previo.objetivoId : null };
     if (FORM.articulos) datos.articulos = FORM.articulos;
+    if (cp.modo === 'invito') datos.invitacion = { para: r.invitados.slice().sort(), oculto: cp.ocultar !== false };
+    else if (previo && invDe(previo)) datos.invitacion = null; // deja de ser invitación
     const temaG = temaParaGuardar(previo, grupoId); if (temaG !== undefined) datos.carpetaId = temaG;
     let c;
     try {
@@ -4163,8 +4202,8 @@ function compRowGrupo(c) {
   }
   const v2 = juntosV2() && c.descripcion, ttl = v2 ? c.descripcion : (c.categoria || c.tipo), sub = v2 ? (c.categoria || c.tipo) : c.descripcion;
   return '<div class="row" ' + act('compAbrir', c.id, c.grupoId) + '><span class="dot" style="background:var(--' + (TIPO_COLOR[c.tipo] || 'debt') + ')"></span><div class="main"><div class="ttl">' + escapeHtml(ttl) + '</div>' +
-    '<div class="meta">' + fmtDateShort(c.fecha) + (sub ? ' · ' + escapeHtml(sub) : '') + ' · ' + (c.tipo === 'Ahorro' ? (mio(c.pagadoPor) ? 'aportaste tú' : 'aportó ' + n(c.pagadoPor)) : (mio(c.pagadoPor) ? 'pagaste tú' : 'pagó ' + n(c.pagadoPor))) + (temaPorId(c.carpetaId) ? ' · ' + escapeHtml(temaPorId(c.carpetaId).nombre) : '') + '</div></div>' +
-    '<div class="amt tnum">' + money(c.importe) + '<div class="amt-sub">tu parte ' + money(miParte(c)) + '</div></div></div>';
+    '<div class="meta">' + fmtDateShort(c.fecha) + (sub ? ' · ' + escapeHtml(sub) : '') + ' · ' + (c.tipo === 'Ahorro' ? (mio(c.pagadoPor) ? 'aportaste tú' : 'aportó ' + n(c.pagadoPor)) : invDe(c) ? escapeHtml(invTxt(c)) : (mio(c.pagadoPor) ? 'pagaste tú' : 'pagó ' + n(c.pagadoPor))) + (temaPorId(c.carpetaId) ? ' · ' + escapeHtml(temaPorId(c.carpetaId).nombre) : '') + '</div></div>' +
+    '<div class="amt tnum">' + impComp(c) + '<div class="amt-sub">' + (ocultoParaMi(c) ? 'te invita' : invDe(c) && mio(c.pagadoPor) ? 'invitas tú' : 'tu parte ' + money(miParte(c))) + '</div></div></div>';
 }
 function cuentasGrupoHtml(g) {
   const yo = miUid(), cs = (S.compartidos || []).filter((c) => c.grupoId === g.id), ds = deudasDe(g.id);
@@ -7872,7 +7911,7 @@ function juntosActividadHtml(o) {
       : (camb ? (mio(c.editadoPor) ? 'Cambiaste' : n(c.editadoPor) + ' cambió') : yoQ ? 'Apuntaste' : n(quien) + ' apuntó') + ' «' + (c.descripcion || c.categoria || 'un gasto') + '»';
     return '<button type="button" class="jv-a tappable' + (esNueva(c) ? ' nueva' : '') + '" ' + act('openMovForm', 'c:' + c.id) + '>' + caraHtml(aliasDe(c.grupoId, camb ? c.editadoPor : caraDe), mio(camb ? c.editadoPor : caraDe) ? miNombre : n(camb ? c.editadoPor : caraDe)) +
       '<span class="jv-p-n"><b>' + (esNueva(c) ? '<i class="jv-punto" aria-hidden="true"></i><span class="sr-only">Nueva: </span>' : '') + escapeHtml(que) + '</b><span>' + escapeHtml((g ? nombreDestino(g) + ' · ' : '') + haceTxt(camb ? c.updatedAt : c.createdAt)) + '</span></span>' +
-      '<span class="jv-p-v"><b class="tnum">' + money(c.importe) + '</b><span>' + (liq ? '' : 'tu parte ' + money(parte)) + '</span></span></button>';
+      '<span class="jv-p-v"><b class="tnum">' + impComp(c, true) + '</b><span>' + (liq ? '' : ocultoParaMi(c) ? 'te invita' : 'tu parte ' + money(parte)) + '</span></span></button>';
   }).join('') + '</div>';
 }
 
@@ -8006,7 +8045,7 @@ function renderJuntosV2() {
     const que = liq ? (mio(c.pagadoPor) ? 'Pagaste a ' + n(a) : mio(a) ? n(c.pagadoPor) + ' te pagó' : n(c.pagadoPor) + ' pagó a ' + n(a))
       : (yoQ ? 'Apuntaste' : n(quien) + ' apuntó') + ' «' + (c.descripcion || c.categoria || 'un gasto') + '»';
     return '<button type="button" class="jv-a tappable" ' + act('openMovForm', 'c:' + c.id) + '>' + caraHtml(aliasDe(c.grupoId, liq ? c.pagadoPor : quien), n(liq ? c.pagadoPor : quien)) + '<span class="jv-p-n"><b>' + escapeHtml(que) + '</b><span>' + escapeHtml(nombreDestino(g) + ' · ' + haceTxt(c.createdAt)) + '</span></span>' +
-      '<span class="jv-p-v"><b class="tnum">' + money(c.importe) + '</b><span>' + (liq ? '' : 'tu parte ' + money(parte)) + '</span></span></button>';
+      '<span class="jv-p-v"><b class="tnum">' + impComp(c, true) + '</b><span>' + (liq ? '' : ocultoParaMi(c) ? 'te invita' : 'tu parte ' + money(parte)) + '</span></span></button>';
   }).join('') + '</div>';
   return h;
 }
@@ -8338,8 +8377,10 @@ function compRapidoHtml() {
     '<div class="field cr-que"><input id="crDesc" type="text" maxlength="80" placeholder="¿Qué fue? Cena, súper…" aria-label="Qué fue" value="' + escapeHtml(F.desc || '') + '" ' + onInput('crDesc') + '>' +
       '<select id="crCat" aria-label="Categoría" ' + onChange('crCat') + '>' + cats.map((c) => '<option' + (c === F.cat ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('') + '</select></div>' +
     (cp.dest ? '<div class="cr-lbl">Pagó</div><div class="cr-caras">' + ms.map((m) => '<button type="button" class="cr-cara' + (cp.pagador === m.uid ? ' on' : '') + '" ' + act('crPagador', m.uid) + '>' + caraHtml(m.uid, m.nombre) + '<span>' + escapeHtml(m.uid === yo ? 'Tú' : String(m.nombre).split(' ')[0]) + '</span></button>').join('') + '</div>' +
-      '<div class="cr-lbl">Para quién' + (cp.modo !== 'igual' ? ' <span class="hint">· ' + (cp.modo === 'porcentaje' ? 'como siempre (' + ms.map((m) => (cp.vals || {})[m.uid] || 0).join(' / ') + ' %)' : 'por importe') + '</span>' : ' <span class="hint">· a partes iguales</span>') + '</div>' +
-      '<div class="cr-caras" id="crPara">' + crParaHtml(ms, rep) + '</div>' : '') +
+      (cp.modo === 'invito' ? '<div class="cr-lbl">' + ic('gift') + (pago ? ' ¿A quién invitas?' : ' ¿A quién invita?') + '</div>' : '<div class="cr-lbl">Para quién' + (cp.modo !== 'igual' ? ' <span class="hint">· ' + (cp.modo === 'porcentaje' ? 'como siempre (' + ms.map((m) => (cp.vals || {})[m.uid] || 0).join(' / ') + ' %)' : 'por importe') + '</span>' : ' <span class="hint">· a partes iguales</span>') + '</div>') +
+      '<div class="cr-caras" id="crPara">' + crParaHtml(ms, rep) + '</div>' +
+      '<div class="cr-inv"><button type="button" class="chip' + (cp.modo === 'invito' ? ' active' : '') + '" aria-pressed="' + (cp.modo === 'invito') + '" ' + act('crInvito') + '>' + ic('gift') + (pago ? ' Invito yo' : ' Invita ' + escapeHtml(String((ms.find((m) => m.uid === cp.pagador) || {}).nombre || '').split(' ')[0])) + '</button>' +
+        (cp.modo === 'invito' ? '<label class="inv-ocultar mini"><input type="checkbox" ' + (cp.ocultar !== false ? 'checked' : '') + ' ' + onChange('compOcultar') + '><span>Ocultar el importe</span></label>' : '') + '</div>' : '') +
     '<div class="cr-res' + (r && r.error ? ' error' : '') + '" id="crRes">' + escapeHtml(res) + '</div>' +
     '<div class="field cr-pie"><input id="crFecha" aria-label="Fecha" type="date" value="' + escapeHtml(F.fecha || todayISO()) + '" ' + onChange('crFecha') + '>' +
       (hayVariasCuentas() && pago ? '<div class="chips" id="cuentaChips">' + cuentasCfg().map((c) => '<button type="button" class="chip' + (c.id === F.cuenta ? ' active' : '') + '" ' + act('pickCuenta', c.id) + '><span class="dot" style="background:' + colorCuenta(c) + '"></span>' + escapeHtml(c.nombre) + '</button>').join('') + '</div>' : '') + '</div>' +
@@ -8350,10 +8391,14 @@ function crResTxt(ms, imp, r) {
   if (!cp.dest) return 'Elige con quién lo compartes';
   if (!(imp > 0)) return 'Pon cuánto fue';
   if (r && r.error) return r.error;
+  if (cp.modo === 'invito') { const n = (r.invitados || []).map((u) => String((ms.find((m) => m.uid === u) || {}).nombre || '').split(' ')[0]).join(', ');
+    return cp.pagador === yo ? 'Invitas a ' + n + ' · nadie te debe nada por esto' : 'Invita ' + ((ms.find((m) => m.uid === cp.pagador) || {}).nombre || '') + ' · no te toca nada'; }
   return cp.pagador === yo ? 'Tu parte ' + money(parte) + ' · te deben ' + money(r2(imp - parte)) : 'Tu parte ' + money(parte) + ' · le debes ' + money(parte) + ' a ' + ((ms.find((m) => m.uid === cp.pagador) || {}).nombre || '');
 }
 function crParaHtml(ms, rep) {
   const cp = FORM.comp, yo = miUid();
+  if (cp.modo === 'invito') return ms.filter((m) => m.uid !== cp.pagador).map((m) => { const on = !!(cp.incl || {})[m.uid];
+    return '<button type="button" class="cr-cara' + (on ? ' on' : ' fuera') + '" ' + act('crIncl', m.uid) + '>' + caraHtml(m.uid, m.nombre) + '<span>' + escapeHtml(m.uid === yo ? 'Tú' : String(m.nombre).split(' ')[0]) + '</span><b class="tnum">' + (on ? ic('gift') : '—') + '</b></button>'; }).join('');
   return ms.map((m) => { const on = cp.modo === 'igual' ? !!(cp.incl || {})[m.uid] : num(rep[m.uid]) > 0;
     return '<button type="button" class="cr-cara' + (on ? ' on' : ' fuera') + '" ' + act('crIncl', m.uid) + '>' + caraHtml(m.uid, m.nombre) + '<span>' + escapeHtml(m.uid === yo ? 'Tú' : String(m.nombre).split(' ')[0]) + '</span><b class="tnum">' + (on && rep[m.uid] ? money(rep[m.uid]) : '—') + '</b></button>'; }).join('');
 }
@@ -9791,7 +9836,7 @@ function origenHtml(gid, volver) {
     if (Math.abs(ef) < 0.005 && !mio(c.pagadoPor) && !(parte > 0)) return '';
     const que = liq ? (mio(c.pagadoPor) ? 'Pagaste a ' + n(a) : mio(a) ? n(c.pagadoPor) + ' te pagó' : n(c.pagadoPor) + ' pagó a ' + n(a))
       : escapeHtml(c.descripcion || c.categoria || 'Gasto');
-    const como = liq ? 'para saldar cuentas' : (mio(c.pagadoPor) ? verbo + 'aste ' + money(c.importe) : n(c.pagadoPor) + ' ' + verbo + 'ó ' + money(c.importe)) + ' · tu parte ' + money(parte);
+    const como = liq ? 'para saldar cuentas' : ocultoParaMi(c) ? n(c.pagadoPor) + ' te invitó · no te toca nada' : (mio(c.pagadoPor) ? verbo + 'aste ' + money(c.importe) : n(c.pagadoPor) + ' ' + verbo + 'ó ' + money(c.importe)) + ' · tu parte ' + money(parte);
     return '<div class="og-f"><span class="og-x"><b>' + que + '</b><span>' + fmtDateShort(c.fecha) + ' · ' + nbEur(como) + '</span></span><b class="tnum" style="color:' + saldoColor(ef) + '">' + sg(ef) + '</b></div>';
   }).filter(Boolean);
   return '<div class="handle"></div><h2>¿De dónde sale?</h2><div class="rec-hint" style="margin-top:-4px;">' + escapeHtml(nombreDestino(g)) + '</div>' +
@@ -9893,7 +9938,12 @@ function histFraseHtml(f) {
 }
 function histLineaHtml(f) {
   const hora = new Date(f.en), hh = isFinite(hora) ? pad2(hora.getHours()) + ':' + pad2(hora.getMinutes()) : '';
-  const g = histGasto(f, 'despues');
+  const g = histGasto(f, 'despues'), cc = f.cid ? compPorId(f.cid) : null;
+  if (cc && ocultoParaMi(cc) && !f.lote) { // a quien invitan no se le enseña la cifra, tampoco en el historial
+    if (f.accion === 'editado') { const cs = histCambios(f).filter(([k]) => k !== 'importe' && k !== 'reparto'); if (!cs.length) return escapeHtml('Invitación · ' + hh);
+      const [k, l] = cs[0]; return escapeHtml(l) + ': <s>' + escapeHtml(histValor(f, k, f.antes[k])) + '</s> → <b>' + escapeHtml(histValor(f, k, f.despues[k])) + '</b>' + escapeHtml(' · ' + hh); }
+    return escapeHtml('Invitación · ' + hh);
+  }
   if (f.lote) return escapeHtml(f.lote.length > 1 ? f.lote.map(histNombreGasto).slice(0, 3).join(', ') + (f.lote.length > 3 ? '…' : '') + ' · ' + hh : hh);
   if (f.accion === 'editado') {
     const cs = histCambios(f); if (!cs.length) return escapeHtml(hh);
@@ -17105,7 +17155,7 @@ const H = {
   compDest: ([k]) => { compPrepararDestino(k); refrescarComp(); },
   compPagador: ([u]) => {
     const cp = FORM.comp, solo = cp.modo === 'igual' && Object.keys(cp.incl || {}).filter((k) => cp.incl[k]).join() === cp.pagador;
-    cp.pagador = u;
+    cp.pagador = u; if (cp.modo === 'invito') cp.incl[u] = false; // quien paga no se invita a sí mismo
     if (FORM.tipo === 'Ahorro' && solo) { cp.incl = {}; cp.incl[u] = true; } // la aportación sigue siendo de quien aporta
     refrescarComp();
   },
@@ -17146,6 +17196,7 @@ const H = {
   },
   compModo: ([m]) => { compCambiarModo(m); refrescarComp(); },
   compIncl: ([u], el) => { FORM.comp.incl[u] = !!el.checked; const r = $('#compReparto'); if (r) r.innerHTML = compRepartoHtml(); },
+  compOcultar: (_a, el) => { FORM.comp.ocultar = !!el.checked; sentir('tic'); },
   compVal: ([u], el) => {
     const cp = FORM.comp; cp.vals = cp.vals || {}; cp.vals[u] = el.value;
     if (cp.modo === 'importe') { cp.tocados = cp.tocados || {}; cp.tocados[u] = true; compPintarVals(compRepartirResto()); } // aunque la dejes vacía (0), cuenta como «tocada»: el resto se lo llevan las demás
@@ -17387,9 +17438,11 @@ const H = {
   crDesc: (_a, el) => { const F = FORM; if (!F) return; F.desc = el.value; if (!F.catTocada) { const c = sugerirCategoria(el.value.trim(), 'Gasto'); if (c && esCatGasto(c)) { F.cat = c; const sel = $('#crCat'); if (sel && [...sel.options].some((o) => o.value === c)) sel.value = c; } } },
   crCat: (_a, el) => { if (!FORM) return; FORM.cat = el.value; FORM.catTocada = true; },
   crFecha: (_a, el) => { if (!FORM) return; FORM.fecha = el.value; if (FORM.mon && FORM.mon.on) monCargarCambio(); if (FORM.kind === 'compRapido' && !FORM.temaTocado) { temaAutoAplicar(); const c = $('.tema-caja'); if (c) c.outerHTML = temaCajaHtml(); } },
-  crPagador: ([u]) => { const F = FORM; if (!F || F.kind !== 'compRapido') return; F.comp.pagador = u; updateSheet(compRapidoHtml()); },
+  crPagador: ([u]) => { const F = FORM; if (!F || F.kind !== 'compRapido') return; F.comp.pagador = u; if (F.comp.modo === 'invito') F.comp.incl[u] = false; updateSheet(compRapidoHtml()); },
+  crInvito: () => { const F = FORM; if (!F || F.kind !== 'compRapido') return; compCambiarModo(F.comp.modo === 'invito' ? 'igual' : 'invito'); sentir('tic'); updateSheet(compRapidoHtml()); },
   crIncl: ([u]) => {
     const F = FORM; if (!F || F.kind !== 'compRapido') return; const cp = F.comp, ms = miembrosComp();
+    if (cp.modo === 'invito') { if (u !== cp.pagador) { cp.incl[u] = !cp.incl[u]; sentir('tic'); updateSheet(compRapidoHtml()); } return; }
     const cambia = cp.modo !== 'igual';
     if (cambia) { const imp = numCampo(F.importe || ''), r = imp > 0 ? calcReparto(cp, imp, ms) : null; cp.modo = 'igual'; cp.incl = {}; ms.forEach((m) => { cp.incl[m.uid] = !r || !r.reparto || num(r.reparto[m.uid]) > 0; }); }
     cp.incl[u] = !cp.incl[u]; sentir('tic');

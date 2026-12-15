@@ -35,6 +35,11 @@ const FOTO = (() => { // JPEG cuadrado inventado: franja roja arriba, verde abaj
   await p.screenshot({ path: path.join(D, '2-categoria' + (OSC ? '-osc' : '') + '.png') });
   await p.evaluate(() => { const H = window.__APP__.H; H.temaVer(['']); H.grupoTab(['saldos']); H.saldosVer(['planes']); }); await p.waitForTimeout(500);
   await p.screenshot({ path: path.join(D, '3-saldos-planes' + (OSC ? '-osc' : '') + '.png') });
+  await p.evaluate(() => { const A = window.__APP__; A.H.closeSheet && A.H.closeSheet([]); A.H.compRapido(['g:g1']); const F = A.form(); F.importe = '48,50'; F.desc = 'Comida'; A.H.crInvito([]); }); await p.waitForTimeout(500);
+  await p.screenshot({ path: path.join(D, '4-invito-rapido' + (OSC ? '-osc' : '') + '.png') });
+  await p.evaluate(() => { const A = window.__APP__; A.H.closeSheet && A.H.closeSheet([]); A.H.compNuevoEn(['g1']); }); await p.waitForTimeout(500);
+  await p.evaluate(() => { const A = window.__APP__; const i = document.querySelector('#fImporte'); if (i) i.value = '48,50'; A.H.compModo(['invito']); const s = document.querySelector('#compField'); s && s.scrollIntoView(); }); await p.waitForTimeout(400);
+  await p.screenshot({ path: path.join(D, '5-invito-form' + (OSC ? '-osc' : '') + '.png') });
   console.log('desborde', await p.evaluate(() => document.documentElement.scrollWidth - innerWidth));
   await browser.close();
 })();

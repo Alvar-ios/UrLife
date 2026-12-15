@@ -4278,4 +4278,19 @@ html[data-look="nuevo"] .bk-rep-l b { overflow: hidden; text-overflow: ellipsis;
 html[data-look="nuevo"] .bk-rep-l span { color: var(--text-muted); font-size: 12px; }
 html[data-look="nuevo"] .bk-rep-b { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }
 html[data-look="nuevo"] .bk-rep-b .btn { min-height: 40px; }
+/* 15/12 · «Invito yo»: a quien invitan le sale un regalo en vez de la cifra */
+html[data-look="nuevo"] .inv-regalo { display: inline-flex; align-items: center; gap: 4px; color: #E2559B; font-weight: 700; white-space: nowrap; }
+html[data-look="nuevo"] .inv-regalo .i { width: 15px; height: 15px; }
+html[data-look="nuevo"] .inv-lbl { display: flex; align-items: center; gap: 6px; } html[data-look="nuevo"] .inv-lbl .i, html[data-look="nuevo"] .cr-lbl .i { width: 16px; height: 16px; color: #E2559B; }
+html[data-look="nuevo"] .inv-ocultar { display: flex; align-items: flex-start; gap: 10px; margin: 10px 0 4px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, #E2559B 9%, transparent); cursor: pointer; }
+html[data-look="nuevo"] .inv-ocultar input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: #E2559B; }
+html[data-look="nuevo"] .inv-ocultar span { display: flex; flex-direction: column; font-size: 14px; } html[data-look="nuevo"] .inv-ocultar small { font-size: 12px; color: var(--text-muted); }
+html[data-look="nuevo"] .inv-ocultar.mini { margin: 0; padding: 6px 10px; align-items: center; min-height: 40px; }
+html[data-look="nuevo"] .cr-inv { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 2px; }
+html[data-look="nuevo"] .cr-inv .chip .i { width: 16px; height: 16px; }
+html[data-look="nuevo"] .cr-cara b .i { width: 16px; height: 16px; color: #E2559B; }
+html[data-look="nuevo"] .inv-hoja { text-align: center; padding: 6px 8px 14px; }
+html[data-look="nuevo"] .inv-hoja-ic { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 22px; background: color-mix(in srgb, #E2559B 14%, transparent); color: #E2559B; margin-bottom: 8px; }
+html[data-look="nuevo"] .inv-hoja-ic .i { width: 32px; height: 32px; }
+html[data-look="nuevo"] .inv-hoja h2 { margin: 0 0 8px; } html[data-look="nuevo"] .inv-hoja p { margin: 4px 0; }
 

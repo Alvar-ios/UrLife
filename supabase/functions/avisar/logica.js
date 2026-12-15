@@ -40,11 +40,14 @@ export function destinatariosCompartido(c, miembros, invitados) {
     return out;
   }
   if (c.tipo !== 'Gasto') return [];
+  // 15/12 · «Invito yo»: a los invitados se les avisa sin importe («Álvaro te ha invitado a…»)
+  const inv = c.invitacion && Array.isArray(c.invitacion.para) ? new Set(c.invitacion.para.map((k) => real(alias, k))) : null;
   const partes = {};
   Object.keys(c.reparto || {}).forEach((k) => { const u = real(alias, k); partes[u] = r2((partes[u] || 0) + Number(c.reparto[k] || 0)); });
   Object.keys(act).forEach((u) => {
     if (u === autor) return;
     if (u === pagador) { if (r2(c.importe) > 0) out.push({ uid: u, rol: 'pagaste', importe: r2(c.importe), otro: autor, autor }); return; }
+    if (inv && inv.has(u)) { out.push({ uid: u, rol: 'invitado', otro: pagador, autor }); return; }
     if (partes[u] > 0) out.push({ uid: u, rol: 'parte', importe: partes[u], otro: autor, autor });
   });
   return out;
@@ -87,6 +90,7 @@ export function textoAviso(d, idioma, ctx) {
   switch (d.rol) {
     case 'parte': t = en ? `${quien(d.otro)} added ${que} · your share ${eur(d.importe)}` : `${quien(d.otro)} apuntó ${que} · te toca ${eur(d.importe)}`; break;
     case 'pagaste': t = en ? `${quien(d.otro)} added ${que}, paid by you · ${eur(d.importe)}` : `${quien(d.otro)} apuntó ${que}, que pagaste tú · ${eur(d.importe)}`; break;
+    case 'invitado': t = en ? `${quien(d.otro)} treated you to ${que} 🎁` : `${quien(d.otro)} te ha invitado a ${que} 🎁`; break;
     case 'te_pagan': t = en ? `${quien(d.otro)} paid you ${eur(d.importe)}` : `${quien(d.otro)} te ha pagado ${eur(d.importe)}`; break;
     case 'apunto_pago': t = d.otro && d.otro !== d.autor
       ? (en ? `${quien(d.autor)} noted you paid ${eur(d.importe)} to ${quien(d.otro)}` : `${quien(d.autor)} apuntó que pagaste ${eur(d.importe)} a ${quien(d.otro)}`)
