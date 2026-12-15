@@ -1,0 +1,37 @@
+# Limpiar ramas: borra las ramas que YA están fusionadas del todo en main (no pierden nada: todo su contenido está publicado).
+# Solo se lanza a mano (Actions → Limpiar ramas → Run workflow). Por defecto es un ENSAYO: enseña la lista y no borra nada.
+# Para borrar de verdad hay que marcar «borrar». Nunca toca main ni asc/revisar-2 (herramientas de App Store Connect).
+name: Limpiar ramas
+on:
+  workflow_dispatch:
+    inputs:
+      borrar:
+        description: 'Marca para borrar de verdad (sin marcar = solo enseña la lista)'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  limpiar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Ramas fusionadas en main
+        env:
+          BORRAR: ${{ inputs.borrar }}
+        run: |
+          git fetch --prune origin
+          git branch -r --merged origin/main | grep 'origin/' | grep -v 'origin/HEAD' | sed 's#.*origin/##' | tr -d ' ' \
+            | grep -vx -e main -e asc/revisar-2 > lista.txt || true
+          echo "Ramas fusionadas del todo en main: $(wc -l < lista.txt)"
+          cat lista.txt
+          if [ "$BORRAR" = "true" ]; then
+            while read -r b; do
+              [ -n "$b" ] || continue
+              git push origin --delete "$b" && echo "borrada: $b" || echo "NO se pudo borrar: $b"
+            done < lista.txt
+          else
+            echo "ENSAYO: no se ha borrado nada. Vuelve a lanzarlo marcando «borrar» si la lista te cuadra."
+          fi
