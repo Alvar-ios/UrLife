@@ -15,11 +15,19 @@ if b.uses_non_exempt_encryption.nil?
 end
 v = app.get_app_store_versions(filter: { platform: "IOS" }).find { |x| x.version_string == VER } or abort("No encuentro la versión")
 v.select_build(build_id: b.id); puts "Compilación #{BUILD} elegida para #{VER}"
-sub = Spaceship::ConnectAPI::ReviewSubmission.create(app_id: app.id, platform: "IOS") rescue nil
-sub ||= Spaceship::ConnectAPI.get_review_submissions(app_id: app.id, filter: { state: "READY_FOR_REVIEW", platform: "IOS" }).first
+subs = (Spaceship::ConnectAPI.get_review_submissions(app_id: app.id).to_models rescue [])
+subs.each { |x| puts "Envío existente: #{x.state} · #{x.platform}" }
+sub = app.get_ready_review_submission(platform: "IOS", includes: "items") rescue nil
+begin
+  sub ||= app.create_review_submission(platform: "IOS")
+rescue => e
+  puts "Crear envío: #{e.class}: #{e.message.to_s[0, 400]}"
+end
 abort("No he podido crear el envío") unless sub
-sub.add_app_store_version_to_review_items(app_store_version_id: v.id) rescue puts("(la versión ya estaba en el envío)")
-sub.submit_for_review
+puts "Envío listo: #{sub.state}"
+begin; sub.add_app_store_version_to_review_items(app_store_version_id: v.id); rescue => e; puts "Añadir versión: #{e.message.to_s[0, 400]}"; end
+begin; sub.submit_for_review; rescue => e; abort("Enviar: #{e.message.to_s[0, 600]}"); end
 sleep 10
 puts "Estado de la versión: " + app.get_app_store_versions(filter: { platform: "IOS" }).find { |x| x.version_string == VER }.app_store_state.to_s
 puts "ENVIADA A REVISIÓN."
+# reintento 15/12
