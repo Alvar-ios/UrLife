@@ -192,3 +192,4 @@ Amigos (13/10/2026): amigos_y_enlace_para_varios.
 - `2026-12-04_calendario_enlace.sql` — **APLICADA el 04/12/2026** (docs/62 B3). Tabla `calendario_enlaces` cerrada y funciones `calendario_enlace`, `calendario_renovar`, `calendario_quitar`; la función `calendario` (sin Verify JWT) sirve el .ics con el código secreto del enlace. `borrar-cuenta` borra el enlace. Deshacer: ver la cabecera del archivo.
 - `2026-12-14_carpetas_foto.sql` · APLICADA el 14/12/2026: columna opcional `foto` en `grupo_carpetas` (miniatura de un plan o viaje, como la del grupo).
 - 2026-12-14_seguridad_cerrar_funciones_y_anon: APLICADA (cierra 5 funciones, quita permisos de visitante sin sesión en 9 tablas, crea `trayecto_uso` cerrada).
+- 2026-12-15 · `2026-12-15_seo_datos_diario`: función `seo_datos_diario()` + cron `seo-datos-diario` (08:10 UTC) que llama a la función `seo-datos` (Google Search Console y Bing → `kpis_manual`, fuentes `gsc` y `bing`). APLICADA.

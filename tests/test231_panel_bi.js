@@ -6,7 +6,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const panel = fs.readFileSync(path.join(__dirname, '..', 'panel.html'), 'utf8');
 const script = panel.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
-const PAGS = ['vistazo', 'app', 'web', 'blog', 'redes', 'tiendas', 'sistema'];
+const PAGS = ['vistazo', 'app', 'web', 'blog', 'buscadores', 'redes', 'tiendas', 'sistema'];
 function entorno(url, rpc, manual) {
   const dom = new JSDOM('<main id="app"></main>', { url, runScripts: 'outside-only', pretendToBeVisual: true }), w = dom.window;
   const guardados = [];
@@ -29,10 +29,12 @@ const texto = (w) => w.document.body.textContent;
   ok(w.document.querySelectorAll('.kpi').length === 8, 'A · Vistazo: 8 cifras clave');
   ok(w.document.querySelector('.salud') && w.document.querySelector('.embudo') && w.document.querySelector('.cohort') && w.document.querySelector('.tabla'), 'A · Vistazo: salud, embudo, retención y canales');
   ok(w.document.querySelectorAll('.delta').length >= 6, 'A · comparación con el periodo anterior en las cifras');
-  ok(w.document.querySelectorAll('.nav button[data-pag]').length === 7 && w.document.querySelectorAll('.tabs-m button[data-pag]').length === 7, 'A · 7 páginas en la barra lateral y en las pestañas del móvil');
+  ok(w.document.querySelectorAll('.nav button[data-pag]').length === 8 && w.document.querySelectorAll('.tabs-m button[data-pag]').length === 8, 'A · 8 páginas en la barra lateral y en las pestañas del móvil');
   w.__panel.ir('app');
   ok(/Retención por cohortes/i.test(texto(w)) && /Qué usan/.test(texto(w)) && /Juntos/.test(texto(w)), 'A · App: retención, funciones y Juntos');
   ok(/Android, iPhone y web/.test(texto(w)) && !/Todavía no se mide/.test(texto(w)) && w.document.querySelectorAll('.barras').length >= 3, 'A · App (demo): Android/iPhone/web con barras y «Un aparato / Varios»');
+  w.__panel.ir('buscadores');
+  ok(/Clics desde buscadores/.test(texto(w)) && /Posición media en Google/.test(texto(w)) && /Páginas que más clics traen/.test(texto(w)) && /Qué buscan/.test(texto(w)), 'A · Buscadores (demo): clics, posición, páginas y búsquedas');
   // periodo
   w.document.querySelector('[data-per="90d"]').click(); await sleep(20);
   ok(w.__panel.ST.per === '90d' && /frente a los 90 días anteriores/.test(texto(w)), 'A · cambiar el periodo a 90 días');
@@ -97,6 +99,11 @@ const texto = (w) => w.document.body.textContent;
   w.document.querySelector('#apuntar').click(); await sleep(40);
   const sel = w.document.querySelector('#hC'); sel.value = 'seguidores'; w.document.querySelector('#hV').value = '140'; w.document.querySelector('#hG').click(); await sleep(30);
   ok(w.__guardados.length === 1 && w.__guardados[0].fuente === 'instagram' && w.__guardados[0].clave === 'seguidores' && w.__guardados[0].valor === 140, 'C · «Apuntar» guarda en kpis_manual (fuente, dato, valor)');
+  /* ---------- D. buscadores: la función y su tarea diaria existen y no llevan claves ---------- */
+  const fn = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'seo-datos', 'index.ts'), 'utf8');
+  ok(/GSC_CLAVE/.test(fn) && /BING_WMT_KEY/.test(fn) && /x-kpis-secreto/.test(fn) && !/BEGIN PRIVATE KEY/.test(fn), 'D · seo-datos lee las claves de los secretos y pide el secreto de la llamada');
+  ok(/onConflict: 'fecha,fuente,clave'/.test(fn) && /fuente: 'gsc'/.test(fn) && /fuente: 'bing'/.test(fn), 'D · seo-datos guarda en kpis_manual sin duplicar (gsc y bing)');
+  ok(fs.existsSync(path.join(__dirname, '..', 'supabase', 'migrations', '2026-12-15_seo_datos_diario.sql')), 'D · la tarea diaria de seo-datos está en una migración');
   console.log(fails ? '\n' + fails + ' FALLOS' : '\nTODO OK');
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -292,6 +292,7 @@
   const IC = {
     vistazo: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
     app: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
+    buscadores: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
     web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
     blog: '<path d="M4 4h12l4 4v12H4z"/><path d="M8 10h8M8 14h8M8 18h5"/>',
     redes: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9l7.6-3.8M8.2 13.1l7.6 3.8"/>',
@@ -330,16 +331,19 @@
       nota: ['Nota media', 'ultimo'], resenas: ['Reseñas', 'ultimo'], cierres_pct: ['Cierres inesperados (%)', 'ultimo', ' %'] } },
     app_store: { nombre: 'App Store', ic: 'apple', tienda: 1, claves: { visitas: ['Visitas a la ficha', 'suma'], instalaciones: ['Instalaciones', 'suma'], desinstalaciones: ['Desinstalaciones', 'suma'],
       nota: ['Nota media', 'ultimo'], resenas: ['Reseñas', 'ultimo'], cierres_pct: ['Cierres inesperados (%)', 'ultimo', ' %'] } },
+    gsc: { nombre: 'Google', ic: 'buscadores', buscador: 1, claves: { clics: ['Clics desde Google', 'suma'], impresiones: ['Veces que sales en Google', 'suma'], ctr_pct: ['Clics por cada 100 impresiones (%)', 'media', ' %'], posicion: ['Posición media', 'media'] },
+      prefijos: { pag_: 'Página', q_: 'Búsqueda' } },
+    bing: { nombre: 'Bing', ic: 'buscadores', buscador: 1, claves: { clics: ['Clics desde Bing', 'suma'], impresiones: ['Veces que sales en Bing', 'suma'], paginas_indexadas: ['Páginas que Bing conoce', 'ultimo'] } },
     coste: { nombre: 'Facturas', ic: 'sistema', claves: { usd: ['Importe (USD)', 'suma'] } },
   };
   // Color fijo por entidad (nunca por posición).
-  const COLOR = { activas: 'var(--s1)', altas: 'var(--s2)', cuentas: 'var(--s3)', instagram: 'var(--s5)', tiktok: 'var(--s3)', youtube: 'var(--s8)', linkedin: 'var(--s1)',
+  const COLOR = { gsc: 'var(--s1)', bing: 'var(--s3)', activas: 'var(--s1)', altas: 'var(--s2)', cuentas: 'var(--s3)', instagram: 'var(--s5)', tiktok: 'var(--s3)', youtube: 'var(--s8)', linkedin: 'var(--s1)',
     play: 'var(--s6)', app_store: 'var(--s1)', web: 'var(--s1)', blog: 'var(--s7)', app: 'var(--s7)' };
   const ORDEN_REP = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)'];
   /* Objetivos a 3 meses de publicar (docs/37 C.2; se revisan en abril con datos reales). */
   const OBJ = { activas: 80, altasMes: 65, grupos: 20, ret7: 30, ret30: 15, apuntan24: 50, grupo7: 30, diaMes: 15, invUsadas: 40, costeActiva: 0.10, mbPro: 350, cierres: 1, nota: 4.3, ticketsFallan: 5 };
   const PERIODOS = [['7d', 7, '7 días'], ['30d', 30, '30 días'], ['90d', 90, '90 días'], ['12m', 365, '12 meses']];
-  const PAGINAS = [['vistazo', 'Vistazo'], ['app', 'App'], ['web', 'Web'], ['blog', 'Blog'], ['redes', 'Redes'], ['tiendas', 'Tiendas'], ['sistema', 'Sistema']];
+  const PAGINAS = [['vistazo', 'Vistazo'], ['app', 'App'], ['web', 'Web'], ['blog', 'Blog'], ['buscadores', 'Buscadores'], ['redes', 'Redes'], ['tiendas', 'Tiendas'], ['sistema', 'Sistema']];
 
   /* ======================================================================
      3. Estado y carga
@@ -781,6 +785,29 @@
     return cifras + '<div class="grid g21 mt">' + evol + ori + '</div>' + '<div class="grid g2 mt">' + top + tarjeta('Apuntar cifras', 'Cada semana, 2 minutos', '<p class="muted" style="margin:0 0 12px;font-size:13px">Desde Vercel → Analytics copia páginas vistas, usuarios únicos de 7 y 30 días y orígenes. Las cifras de Vercel se guardan solas cada día. Lo que vuelvas a meter con la misma fecha se corrige, no se duplica.</p><div class="fila" style="display:flex;gap:8px;flex-wrap:wrap">' + enchufar(fuente) + '</div>') + '</div>' + extra;
   }
 
+  // Buscadores: lo que dicen Google Search Console y Bing Webmaster (los rellena cada día la función seo-datos)
+  function pagBuscadores() {
+    const g = hayFuente('gsc'), b = hayFuente('bing');
+    if (!g && !b) return paginaVacia('gsc', 'Los buscadores aún no tienen cifras', 'Cada día leo Google Search Console y Bing Webmaster y lo dejo aquí. Cuando Google acepte la cuenta de servicio y pasen 2-3 días, empezarán a salir clics, impresiones y posición. También puedes apuntar o importar a mano.');
+    const tot = (c) => suma([manAct('gsc', c), manAct('bing', c)]), totP = (c) => suma([manPrev('gsc', c), manPrev('bing', c)]);
+    const ser = (c) => { const a = manSerie('gsc', c).vals, bb = manSerie('bing', c).vals, lab = manSerie('gsc', c).labels.length >= manSerie('bing', c).labels.length ? manSerie('gsc', c).labels : manSerie('bing', c).labels;
+      return { labels: lab, vals: lab.map((_, i) => suma([a[i], bb[i]])) }; };
+    const sc = ser('clics'), si = ser('impresiones');
+    const cifras = '<div class="grid g4">' +
+      kpi({ titulo: 'Clics desde buscadores', valor: tot('clics'), prev: totP('clics'), serie: sc.vals, color: 'var(--s1)', nota: 'Google + Bing' }) +
+      kpi({ titulo: 'Veces que sales', valor: tot('impresiones'), prev: totP('impresiones'), serie: si.vals, color: 'var(--s3)', nota: 'impresiones' }) +
+      kpi({ titulo: 'Posición media en Google', valor: manAct('gsc', 'posicion'), prev: manPrev('gsc', 'posicion'), dec: 1, mejor: 'menos', serie: manSerie('gsc', 'posicion').vals, color: 'var(--s2)', nota: '1 = el primer resultado', vacio: 'Aún sin datos de Google.' }) +
+      kpi({ titulo: 'Páginas que Bing conoce', valor: manAct('bing', 'paginas_indexadas'), prev: manPrev('bing', 'paginas_indexadas'), serie: manSerie('bing', 'paginas_indexadas').vals, color: 'var(--s6)', vacio: 'Aún sin datos de Bing.' }) + '</div>';
+    const evol = tarjeta('Clics por semana', 'Últimas semanas', lineas({ labels: sc.labels, area: true, series: [
+      { n: 'Google', c: COLOR.gsc, vals: manSerie('gsc', 'clics').vals }, { n: 'Bing', c: COLOR.bing, vals: manSerie('bing', 'clics').vals }], alto: 230 }));
+    const reparto = tarjeta('Quién te trae', 'Clics en el periodo', partida([{ n: 'Google', v: manAct('gsc', 'clics') || 0, c: COLOR.gsc }, { n: 'Bing', v: manAct('bing', 'clics') || 0, c: COLOR.bing }].filter((x) => x.v > 0)) || vacio('Sin clics todavía', 'Aún no ha llegado nadie desde un buscador.', 'gsc', 'buscadores'));
+    const pg = desglose('gsc', 'pag_'), qs = desglose('gsc', 'q_');
+    const top = tarjeta('Páginas que más clics traen', 'Google, clics en el periodo', pg.length ? barras(pg, { c: COLOR.gsc, max: 10 }) : vacio('Sin páginas todavía', 'Salen cuando alguien llega desde Google.', 'gsc', 'buscadores'));
+    const bus = tarjeta('Qué buscan', 'Google, clics en el periodo', qs.length ? barras(qs, { c: COLOR.gsc, max: 10 }) : vacio('Sin búsquedas todavía', 'Google solo da las búsquedas que han llevado clics.', 'gsc', 'buscadores'));
+    const nota = '<p class="muted" style="font-size:12px;margin:12px 0 0">Google tarda 2-3 días en dar las cifras, así que los últimos días salen vacíos. Las lee la función seo-datos cada día.</p>';
+    return cifras + '<div class="grid g21 mt">' + evol + reparto + '</div><div class="grid g2 mt">' + top + bus + '</div>' + nota;
+  }
+
   function paginaVacia(fuente, titulo, texto) {
     return '<div class="card vacio-pag">' + vacio(titulo, texto, fuente, FUENTES[fuente] ? FUENTES[fuente].ic : 'enchufe') + '</div>';
   }
@@ -955,7 +982,7 @@
     chN = 0; Object.keys(CH).forEach((k) => delete CH[k]);
     let cuerpo;
     try {
-      cuerpo = ST.pag === 'app' ? pagApp() : ST.pag === 'web' ? pagFuera('web') : ST.pag === 'blog' ? pagFuera('blog') : ST.pag === 'redes' ? pagRedes() :
+      cuerpo = ST.pag === 'app' ? pagApp() : ST.pag === 'web' ? pagFuera('web') : ST.pag === 'blog' ? pagFuera('blog') : ST.pag === 'buscadores' ? pagBuscadores() : ST.pag === 'redes' ? pagRedes() :
         ST.pag === 'tiendas' ? pagTiendas() : ST.pag === 'sistema' ? pagSistema() : pagVistazo();
     } catch (e) { cuerpo = '<div class="card"><p class="err">No se pudo dibujar esta página: ' + esc(e && e.message) + '</p></div>'; }
     const nav = (cls) => PAGINAS.map((p) => '<button data-pag="' + p[0] + '"' + (p[0] === ST.pag ? ' aria-current="page"' : '') + '>' + ico(p[0]) + '<span>' + p[1] + '</span></button>').join('');
@@ -991,7 +1018,7 @@
     if (t.id === 'tema') { ST.tema = ST.tema === 'light' ? 'dark' : 'light'; guardar('panelTema', ST.tema); document.documentElement.dataset.theme = ST.tema; pintar(); return; }
     if (t.id === 'recargar') return cargar();
     if (t.id === 'copia') return exportarCopia(t);
-    if (t.id === 'apuntar' || t.id === 'apuntarS') return hojaApuntar(ST.pag === 'redes' ? 'instagram' : ST.pag === 'tiendas' ? 'play' : ST.pag === 'blog' ? 'blog' : 'web');
+    if (t.id === 'apuntar' || t.id === 'apuntarS') return hojaApuntar(ST.pag === 'redes' ? 'instagram' : ST.pag === 'tiendas' ? 'play' : ST.pag === 'blog' ? 'blog' : ST.pag === 'buscadores' ? 'gsc' : 'web');
     if (t.id === 'salir') { await sb.auth.signOut(); ST.R = null; return login(); }
     if (t.id === 'cerrarHoja' || t.classList.contains('velo')) return cerrarHoja();
   });
@@ -1130,6 +1157,10 @@
       MAN.push({ fecha: s, fuente: 'web', clave: 'rebote_pct', valor: Math.round((52 - k * 8 + (azar() - 0.5) * 6) * 10) / 10 });
       [['google', 0.46], ['directo', 0.22], ['instagram', 0.14], ['tiktok', 0.1], ['chatgpt', 0.05], ['otros', 0.03]].forEach(([o, p]) => push('web', 'origen_' + o, vis * p));
       [['inicio', 0.4], ['descargar', 0.18], ['funciones_juntos', 0.12], ['alternativa_splitwise', 0.1], ['blog', 0.09], ['seguridad', 0.05], ['ayuda', 0.04]].forEach(([o, p]) => push('web', 'pag_' + o, vis * p));
+      const gc = 4 + k * 70 + (azar() - 0.5) * 10; push('gsc', 'clics', gc); push('gsc', 'impresiones', gc * 38); MAN.push({ fecha: s, fuente: 'gsc', clave: 'ctr_pct', valor: Math.round((2.6 + azar()) * 10) / 10 }); MAN.push({ fecha: s, fuente: 'gsc', clave: 'posicion', valor: Math.round((34 - k * 14 + azar() * 3) * 10) / 10 });
+      [['inicio', 0.35], ['blog_regla_50_30_20', 0.3], ['funciones', 0.15], ['blog_gastos_en_pareja', 0.2]].forEach(([o, p]) => push('gsc', 'pag_' + o, gc * p));
+      [['dividir_gastos', 0.4], ['app_gastos_en_pareja', 0.35], ['palomapp', 0.25]].forEach(([o, p]) => push('gsc', 'q_' + o, gc * p));
+      push('bing', 'clics', gc * 0.12); push('bing', 'impresiones', gc * 3); push('bing', 'paginas_indexadas', 20 + i * 3);
       const bl = 60 + k * 520 + (azar() - 0.5) * 80; push('blog', 'visitas', bl); MAN.push({ fecha: s, fuente: 'blog', clave: 'tiempo_seg', valor: Math.round(150 + azar() * 60) }); push('blog', 'clics_app', bl * 0.05);
       [['regla_50_30_20', 0.32], ['gastos_en_pareja', 0.24], ['piso_compartido', 0.18], ['viaje_con_amigos', 0.15], ['gastos_que_se_apuntan_solos', 0.11]].forEach(([o, p]) => push('blog', 'art_' + o, bl * p));
       [['google', 0.71], ['chatgpt', 0.09], ['directo', 0.12], ['instagram', 0.08]].forEach(([o, p]) => push('blog', 'origen_' + o, bl * p));
