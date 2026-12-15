@@ -9,7 +9,7 @@ unless info
   begin; app.ensure_version!(ENV["VERSION"], platform: "IOS"); rescue => e; puts "No he podido crear la versión: #{e.message[0, 160]}"; end
   info = app.fetch_edit_app_info or abort("Sigue sin haber información editable")
 end
-URL = "https://www.palomapp.es/privacidad.html"
+URL = "https://www.palomapp.es/privacidad/"
 info.get_app_info_localizations.each do |l|
   next if l.locale == "en-US" # esa ya apunta a palomapp.es (?lang=en)
   puts "#{l.locale}: antes #{l.privacy_policy_url.inspect}"
