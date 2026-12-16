@@ -2545,6 +2545,9 @@ html[data-look="nuevo"] .desc-todo { margin: 14px 0 6px; }
 html[data-look="nuevo"] .sheet .actions.fija { bottom: calc(-1 * (var(--sp-6) + env(safe-area-inset-bottom, 0px))); margin: 18px calc(-1 * var(--sp-5)) calc(-1 * (var(--sp-6) + env(safe-area-inset-bottom, 0px))); padding: 12px var(--sp-5) calc(14px + var(--sp-2) + env(safe-area-inset-bottom, 0px)); border-radius: 0; }
 /* 11/11 (A5): el nombre del grupo cabe en dos líneas sin cortarse a la primera palabra */
 html[data-look="nuevo"] .jv-gcab-t h2 { font-size: 19px; line-height: 1.22; }
+/* 16/12: el nombre del grupo ya no se parte a mitad de palabra («Nochebuen / a»). El hueco para la X ya lo deja .jv-gcab,
+   así que el h2 no necesita el padding-right: 40px de .sheet h2; y solo se corta una palabra si de verdad no cabe en la línea. */
+html[data-look="nuevo"] .sheet .jv-gcab-t h2 { padding-right: 0; overflow-wrap: break-word; }
 /* 11/11 (A6): el nombre de la categoría en dos líneas, sin «…» («Supermercado», «Restaurantes» se leen enteros) */
 html[data-look="nuevo"] .tec-cat-n { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; hyphens: auto; text-align: center; font-size: 11px; line-height: 1.15; }
 @media (max-width: 375px) { html[data-look="nuevo"] .tec-cat-n { font-size: 10.5px; } }
