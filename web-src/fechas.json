@@ -28,36 +28,40 @@
   "f": "2026-12-15"
  },
  "blog/ahorro-y-presupuesto/index.html": {
-  "h": "955a5135c585",
-  "f": "2026-12-15"
+  "h": "4985e8a3d1e5",
+  "f": "2026-12-16"
  },
  "blog/amigos-y-viajes/index.html": {
   "h": "89c30e95ad22",
   "f": "2026-12-15"
  },
  "blog/apuntar-gastos-automaticamente/index.html": {
-  "h": "9e2f10b26576",
-  "f": "2026-12-15"
+  "h": "6d519a990f30",
+  "f": "2026-12-16"
+ },
+ "blog/cuanto-cuesta-la-navidad/index.html": {
+  "h": "aa85410ab95b",
+  "f": "2026-12-16"
  },
  "blog/dividir-gastos-viaje-amigos/index.html": {
-  "h": "c975401e720a",
-  "f": "2026-12-15"
+  "h": "d31cb70e7586",
+  "f": "2026-12-16"
  },
  "blog/gastos-piso-compartido/index.html": {
-  "h": "af2aa7759129",
-  "f": "2026-12-15"
+  "h": "8c431fb0f6cd",
+  "f": "2026-12-16"
  },
  "blog/index.html": {
-  "h": "31e433e39236",
-  "f": "2026-12-15"
+  "h": "506305ed3674",
+  "f": "2026-12-16"
  },
  "blog/loteria-navidad-compartida/index.html": {
-  "h": "285d71912555",
-  "f": "2026-12-15"
+  "h": "573cd78be5a0",
+  "f": "2026-12-16"
  },
  "blog/nuevos-billetes-de-euro-rios-y-aves/index.html": {
-  "h": "a9251dafd4a6",
-  "f": "2026-12-15"
+  "h": "7b1201cf1ecb",
+  "f": "2026-12-16"
  },
  "blog/pareja-y-casa/index.html": {
   "h": "76ffb9c1df27",
@@ -68,12 +72,12 @@
   "f": "2026-12-15"
  },
  "blog/regla-50-30-20/index.html": {
-  "h": "972baadda5bb",
-  "f": "2026-12-15"
+  "h": "496ccaa5a510",
+  "f": "2026-12-16"
  },
  "blog/repartir-gastos-en-pareja/index.html": {
-  "h": "8f02b77a77f4",
-  "f": "2026-12-15"
+  "h": "3905dbe8a327",
+  "f": "2026-12-16"
  },
  "borrar-cuenta/index.html": {
   "h": "9636b842d27b",
@@ -100,8 +104,8 @@
   "f": "2026-12-11"
  },
  "en/blog/50-30-20-rule-explained/index.html": {
-  "h": "33f58ae8155e",
-  "f": "2026-12-15"
+  "h": "5b80c3b271a8",
+  "f": "2026-12-16"
  },
  "en/blog/automatic-tracking/index.html": {
   "h": "09fd82d30557",
@@ -115,41 +119,45 @@
   "h": "de00d465a81c",
   "f": "2026-12-15"
  },
+ "en/blog/how-much-does-christmas-cost-spain/index.html": {
+  "h": "f2fd5b9a9fd6",
+  "f": "2026-12-16"
+ },
  "en/blog/how-to-split-expenses-as-a-couple/index.html": {
-  "h": "92b7cd4cd90d",
-  "f": "2026-12-15"
+  "h": "e418fc4953fa",
+  "f": "2026-12-16"
  },
  "en/blog/index.html": {
-  "h": "d2dc5922b625",
-  "f": "2026-12-15"
+  "h": "2ca5bfd06e6b",
+  "f": "2026-12-16"
  },
  "en/blog/new-euro-banknotes-rivers-and-birds/index.html": {
-  "h": "37c7c0691d50",
-  "f": "2026-12-15"
+  "h": "d1b591128ec2",
+  "f": "2026-12-16"
  },
  "en/blog/news/index.html": {
   "h": "00f8d51bd25c",
   "f": "2026-12-15"
  },
  "en/blog/savings-and-budgeting/index.html": {
-  "h": "640cb997b09b",
-  "f": "2026-12-15"
+  "h": "dd4037dbed35",
+  "f": "2026-12-16"
  },
  "en/blog/shared-christmas-lottery-how-much-each-gets/index.html": {
-  "h": "591d7cab4251",
-  "f": "2026-12-15"
+  "h": "cfe450f0344e",
+  "f": "2026-12-16"
  },
  "en/blog/shared-flat-expenses-without-arguments/index.html": {
-  "h": "3f5a3eb07bfa",
-  "f": "2026-12-15"
+  "h": "385cf8abb297",
+  "f": "2026-12-16"
  },
  "en/blog/split-trip-expenses-with-friends/index.html": {
-  "h": "b5af4ddf8cec",
-  "f": "2026-12-15"
+  "h": "10b749f2f94d",
+  "f": "2026-12-16"
  },
  "en/blog/track-expenses-automatically-bank-notifications/index.html": {
-  "h": "a23e84c9edef",
-  "f": "2026-12-15"
+  "h": "a24eaf79a728",
+  "f": "2026-12-16"
  },
  "en/couples-expenses/index.html": {
   "h": "23a23dd2809e",
@@ -196,8 +204,8 @@
   "f": "2026-12-11"
  },
  "en/index.html": {
-  "h": "0723fe0f239a",
-  "f": "2026-12-15"
+  "h": "15697ffac8e3",
+  "f": "2026-12-16"
  },
  "en/security/index.html": {
   "h": "21d1ce6721e9",
@@ -272,8 +280,8 @@
   "f": "2026-12-11"
  },
  "index.html": {
-  "h": "d75af676283e",
-  "f": "2026-12-15"
+  "h": "91b5516502a9",
+  "f": "2026-12-16"
  },
  "legal/aviso-legal/index.html": {
   "h": "30c93dae0c89",

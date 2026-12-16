@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://www.palomapp.es/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/"/>
   </url>
@@ -72,7 +72,7 @@
   </url>
   <url>
     <loc>https://www.palomapp.es/blog/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/"/>
   </url>
@@ -90,7 +90,7 @@
   </url>
   <url>
     <loc>https://www.palomapp.es/blog/ahorro-y-presupuesto/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/ahorro-y-presupuesto/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/savings-and-budgeting/"/>
   </url>
@@ -107,44 +107,50 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/news/"/>
   </url>
   <url>
+    <loc>https://www.palomapp.es/blog/cuanto-cuesta-la-navidad/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/cuanto-cuesta-la-navidad/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/how-much-does-christmas-cost-spain/"/>
+  </url>
+  <url>
     <loc>https://www.palomapp.es/blog/nuevos-billetes-de-euro-rios-y-aves/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/nuevos-billetes-de-euro-rios-y-aves/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/new-euro-banknotes-rivers-and-birds/"/>
   </url>
   <url>
     <loc>https://www.palomapp.es/blog/loteria-navidad-compartida/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/loteria-navidad-compartida/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/shared-christmas-lottery-how-much-each-gets/"/>
   </url>
   <url>
     <loc>https://www.palomapp.es/blog/repartir-gastos-en-pareja/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/repartir-gastos-en-pareja/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/how-to-split-expenses-as-a-couple/"/>
   </url>
   <url>
     <loc>https://www.palomapp.es/blog/dividir-gastos-viaje-amigos/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/dividir-gastos-viaje-amigos/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/split-trip-expenses-with-friends/"/>
   </url>
   <url>
     <loc>https://www.palomapp.es/blog/regla-50-30-20/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/regla-50-30-20/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/50-30-20-rule-explained/"/>
   </url>
   <url>
     <loc>https://www.palomapp.es/blog/apuntar-gastos-automaticamente/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/apuntar-gastos-automaticamente/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/track-expenses-automatically-bank-notifications/"/>
   </url>
   <url>
     <loc>https://www.palomapp.es/blog/gastos-piso-compartido/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/gastos-piso-compartido/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/shared-flat-expenses-without-arguments/"/>
   </url>
@@ -244,7 +250,7 @@
   </url>
   <url>
     <loc>https://www.palomapp.es/en/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/"/>
   </url>
@@ -310,7 +316,7 @@
   </url>
   <url>
     <loc>https://www.palomapp.es/en/blog/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/"/>
   </url>
@@ -328,7 +334,7 @@
   </url>
   <url>
     <loc>https://www.palomapp.es/en/blog/savings-and-budgeting/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/ahorro-y-presupuesto/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/savings-and-budgeting/"/>
   </url>
@@ -345,44 +351,50 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/news/"/>
   </url>
   <url>
+    <loc>https://www.palomapp.es/en/blog/how-much-does-christmas-cost-spain/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/cuanto-cuesta-la-navidad/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/how-much-does-christmas-cost-spain/"/>
+  </url>
+  <url>
     <loc>https://www.palomapp.es/en/blog/new-euro-banknotes-rivers-and-birds/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/nuevos-billetes-de-euro-rios-y-aves/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/new-euro-banknotes-rivers-and-birds/"/>
   </url>
   <url>
     <loc>https://www.palomapp.es/en/blog/shared-christmas-lottery-how-much-each-gets/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/loteria-navidad-compartida/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/shared-christmas-lottery-how-much-each-gets/"/>
   </url>
   <url>
     <loc>https://www.palomapp.es/en/blog/how-to-split-expenses-as-a-couple/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/repartir-gastos-en-pareja/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/how-to-split-expenses-as-a-couple/"/>
   </url>
   <url>
     <loc>https://www.palomapp.es/en/blog/split-trip-expenses-with-friends/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/dividir-gastos-viaje-amigos/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/split-trip-expenses-with-friends/"/>
   </url>
   <url>
     <loc>https://www.palomapp.es/en/blog/50-30-20-rule-explained/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/regla-50-30-20/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/50-30-20-rule-explained/"/>
   </url>
   <url>
     <loc>https://www.palomapp.es/en/blog/track-expenses-automatically-bank-notifications/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/apuntar-gastos-automaticamente/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/track-expenses-automatically-bank-notifications/"/>
   </url>
   <url>
     <loc>https://www.palomapp.es/en/blog/shared-flat-expenses-without-arguments/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.palomapp.es/blog/gastos-piso-compartido/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.palomapp.es/en/blog/shared-flat-expenses-without-arguments/"/>
   </url>
