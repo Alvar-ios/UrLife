@@ -1,0 +1,58 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:B;src:url(file:///tmp/wt-web/fonts/bricolage-grotesque.woff2) format('woff2');font-weight:200 800}
+@font-face{font-family:W;src:url(file:///tmp/wt-web/fonts/work-sans-latin-500-normal.woff2) format('woff2');font-weight:500}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000;font-family:B,system-ui;color:#fff}
+#chat{position:absolute;inset:0;background:#0d0e14}
+#cab{position:absolute;left:0;right:0;top:0;height:250px;background:#17181f;border-bottom:2px solid #24252e;display:flex;align-items:flex-end;padding:0 50px 34px;box-sizing:border-box;gap:28px}
+#cab .av{width:104px;height:104px;border-radius:50%;background:linear-gradient(135deg,#C9302C,#7d1015);display:flex;align-items:center;justify-content:center;font-size:56px;flex:none}
+#cab b{display:block;font-size:46px;font-weight:700}#cab small{display:block;font-size:30px;color:#8e90a3;font-family:W;margin-top:4px}
+#lista{position:absolute;left:0;right:0;top:250px;bottom:190px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 46px 24px;box-sizing:border-box;overflow:hidden}
+.m{display:flex;padding:9px 0;flex:none}.m.p{justify-content:flex-end}
+.bub{max-width:820px;font-family:W;font-size:52px;line-height:1.25;padding:22px 32px;border-radius:44px;transform-origin:bottom left}
+.bub .n{display:block;font-family:B;font-weight:700;font-size:32px;margin-bottom:4px}
+.m.p .bub{background:#4a3bb3;border-bottom-right-radius:14px;transform-origin:bottom right}
+.m.a .bub{background:#262833;border-bottom-left-radius:14px}
+.typing{display:flex;gap:12px;padding:30px 36px;background:#262833;border-radius:44px;border-bottom-left-radius:14px}
+.typing i{width:18px;height:18px;border-radius:50%;background:#9a9cb0;display:block}
+#barra{position:absolute;left:0;right:0;bottom:0;height:190px;background:#17181f;border-top:2px solid #24252e;display:flex;align-items:center;padding:0 40px;gap:26px;box-sizing:border-box}
+#barra div{flex:1;height:100px;border-radius:50px;background:#262833;font-family:W;font-size:38px;color:#6d6f82;display:flex;align-items:center;padding-left:40px}
+#barra span{width:100px;height:100px;border-radius:50%;background:#4a3bb3;flex:none}
+#gancho{position:absolute;left:0;right:0;top:300px;text-align:center;font-weight:800;font-size:92px;line-height:1;letter-spacing:-3px;text-shadow:0 10px 40px rgba(0,0,0,.6);z-index:3}
+#gancho em{font-style:normal;color:#FF5A5F}
+#lio{position:absolute;inset:0;background:radial-gradient(900px 700px at 50% 45%,rgba(201,48,44,.35),rgba(0,0,0,0) 70%),rgba(8,8,12,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:4;opacity:0}
+#lio b{font-weight:800;font-size:108px;line-height:.98;letter-spacing:-4px}#lio b em{font-style:normal;color:#FFC93C}
+#lio small{display:block;font-family:W;font-size:44px;color:#c9cbe0;margin-top:34px}
+#guir{position:absolute;left:0;top:0;z-index:5}
+</style></head><body>
+<div id="chat"><div id="cab"><div class="av">🎄</div><div><b>Nochebuena en casa</b><small>Mamá, Dani, Marta, tú</small></div></div><div id="lista"></div><div id="barra"><div>Mensaje</div><span></span></div></div>
+<div id="gancho"></div>
+<div id="lio"><b>Cada Nochebuena,<br><em>el mismo lío</em></b><small>¿Quién ha pagado qué?</small></div>
+<svg id="guir" width="1080" height="60"></svg>
+<script>
+// Guirnalda arriba (como en el carrusel)
+document.querySelector('#guir').innerHTML = '<path d="M0 8 Q540 60 1080 8" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/>' + Array.from({ length: 19 }, (_, i) => { const x = 30 + i * 57, y = 10 + Math.sin(i / 18 * Math.PI) * 22; return `<circle cx="${x}" cy="${y}" r="9" fill="${['#FF4D4D', '#FFC93C', '#2FBF71'][i % 3]}"/>`; }).join('');
+const MSG = [ // [segundo, quién (p = tú), nombre, texto]
+  [0.35, 'a', 'Marta', 'Yo llevo el turrón y los postres 🍫'],
+  [1.15, 'a', 'Dani', 'Vino y cava: 38,40 € 🍾'],
+  [1.95, 'p', '', 'Cordero y marisco… 96 € 🥲'],
+  [3.25, 'a', 'Mamá', '¿Y al final cuánto os debo?'],
+  [4.05, 'a', 'Dani', 'Haz tú las cuentas, que yo no sé 😅'],
+  [4.8, 'a', 'Marta', '¿Bizum a quién? 🤯'],
+];
+const COL = { Marta: '#E66BA3', Dani: '#5BC0EB', 'Mamá': '#FFC93C' };
+const ease = (k) => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
+function frame(t) {
+  const L = document.querySelector('#lista'); let h = '';
+  MSG.forEach(([s, q, n, x]) => { if (t < s) return; const k = ease((t - s) / .28), sc = .6 + .4 * k;
+    h += `<div class="m ${q}"><div class="bub" style="transform:scale(${sc});opacity:${k}">${n ? `<span class="n" style="color:${COL[n]}">${n}</span>` : ''}${x}</div></div>`; });
+  if (t > 2.55 && t < 3.25) { const d = [0, 1, 2].map((i) => `<i style="opacity:${.35 + .65 * Math.abs(Math.sin((t * 6 + i) ))}"></i>`).join(''); h += `<div class="m a"><div class="typing">${d}</div></div>`; }
+  L.innerHTML = h;
+  // temblor del chat al final
+  const sh = t > 5.45 && t < 5.85 ? Math.sin(t * 90) * 18 * (5.85 - t) / .4 : 0;
+  document.querySelector('#chat').style.transform = `translateX(${sh}px)`;
+  const g = document.querySelector('#lio'), kl = ease((t - 5.55) / .25);
+  g.style.opacity = kl; g.querySelector('b').style.transform = `scale(${1.6 - .6 * kl})`;
+  const s = g.querySelector('small'); s.style.opacity = ease((t - 6.2) / .3);
+}
+frame(0);
+</script></body></html>
