@@ -74,7 +74,7 @@ platform :ios do
     # 2) versión editable (la crea si no existe)
     v = app.get_edit_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
     if v.nil?
-      v = app.create_app_store_version(attributes: { platform: "IOS", versionString: ver })
+      v = Spaceship::ConnectAPI.post_app_store_version(app_id: app.id, attributes: { platform: "IOS", versionString: ver, releaseType: "MANUAL" }).to_models.first
     elsif v.version_string != ver
       v = v.update(attributes: { versionString: ver })
     end
