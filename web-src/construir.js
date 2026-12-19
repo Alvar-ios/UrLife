@@ -79,6 +79,7 @@ function construir(opc) {
   copiar(path.join(RAIZ, 'marca', 'icono.svg'), 'assets/icono.svg');
   copiar(path.join(RAIZ, 'marca', 'icono-180.png'), 'assets/icono-180.png');
   copiar(path.join(RAIZ, 'marca', 'icono-512.png'), 'assets/icono-512.png');
+  for (const f of ['icono-navidad.svg', 'icono-navidad-32.png', 'icono-navidad-180.png', 'icono-navidad-512.png']) copiar(path.join(RAIZ, 'marca', f), 'assets/' + f);
   copiar(path.join(WEB, 'img', 'og.png'), 'assets/og.png');
   copiar(path.join(WEB, 'img', 'qr-descargar.svg'), 'assets/qr-descargar.svg');
   // Imágenes de portada de los artículos (web-src/img/blog/*.jpg; el .html es su fuente).

@@ -229,6 +229,7 @@ ${urlEn ? `<link rel="alternate" hreflang="es" href="${urlEs}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${u('/assets/icono.svg')}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${u('/assets/icono-180.png')}">
+<script>(function(){var t=Date.now();if(t<Date.UTC(2026,11,18,23)||t>Date.UTC(2027,0,7,23))return;var l=document.querySelectorAll('link[rel~=icon],link[rel=apple-touch-icon]');for(var i=0;i<l.length;i++)l[i].href=l[i].getAttribute('href').replace(/icono(-\\d+)?\\.(svg|png)/,'icono-navidad$1.$2')})();</script>
 <link rel="preload" href="${u('/assets/fuentes/bricolage-grotesque.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${u('/assets/fuentes/work-sans-latin-400-normal.woff2')}" as="font" type="font/woff2" crossorigin>
 <script>(function(){try{var d=document.documentElement,t=localStorage.getItem('pw-tema'),c=localStorage.getItem('pw-paleta');if(t)d.setAttribute('data-tema',t);if(c)d.setAttribute('data-paleta',c)}catch(e){}document.documentElement.classList.add('js')})();</script>
