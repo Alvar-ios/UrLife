@@ -996,3 +996,8 @@ a.blog-t:hover { transform: translateY(-3px); border-color: color-mix(in srgb, v
 @media (min-width: 640px) { .visor { margin: 0; padding: 6px 0 10px; scroll-padding-left: 0; } .visor-t { flex-basis: calc((100% - 28px) / 2); } }
 @media (min-width: 960px) { .visor-t { flex-basis: calc((100% - 28px) / 3); } }
 @media (prefers-reduced-motion: reduce) { .visor { scroll-behavior: auto; } }
+
+/* 19/12/2026: logo de Navidad (bola roja) hasta el 7/1: el script de la cabecera pone la clase «navidad» en <html> solo entre esas fechas */
+.nv-n { display: none; }
+html.navidad .nv-n { display: inline; }
+html.navidad .nv-o { display: none; }

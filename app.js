@@ -1214,7 +1214,9 @@ function renderNuevaContrasena(msg) {
 }
 /* Logo de PalomApp (11/11, opción 7DA): las alas de un trazo y la moneda, sin el cuadrado del icono, para que quede integrado.
    Las alas toman el color del texto (marino en claro, blanco en oscuro). Decorativo: el nombre va siempre al lado en texto. */
-function marcaHtml(px, cls) { return '<svg class="marca-ico ' + (cls || '') + '" viewBox="70 180 374 206" width="' + px + '" height="' + Math.round(px * 206 / 374) + '" aria-hidden="true" focusable="false"><path d="M84 238 Q112 202 172 198 Q224 196 256 246 Q288 196 340 194 Q402 194 430 214" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="256" cy="334" r="48" fill="#FFC93C"/></svg>'; }
+// 19/12/2026: logo de Navidad (la moneda pasa a ser una bola roja) del 19/12 al 7/1; después vuelve solo.
+function navidadLogo() { const t = (window.__ahoraLogo || Date.now)(); return t >= Date.UTC(2026, 11, 18, 23) && t <= Date.UTC(2027, 0, 7, 23); }
+function marcaHtml(px, cls) { const nav = navidadLogo(); return '<svg class="marca-ico ' + (cls || '') + '" viewBox="70 180 374 206" width="' + px + '" height="' + Math.round(px * 206 / 374) + '" aria-hidden="true" focusable="false"><path d="M84 238 Q112 202 172 198 Q224 196 256 246 Q288 196 340 194 Q402 194 430 214" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>' + (nav ? '<path d="M256 256 L256 278" stroke="#FFC93C" stroke-width="5" stroke-linecap="round"/><rect x="240" y="276" width="32" height="16" rx="4" fill="#FFC93C"/><circle cx="256" cy="334" r="48" fill="#DB2336"/><ellipse cx="238" cy="314" rx="12" ry="8" fill="#fff" opacity=".45" transform="rotate(-30 238 314)"/></svg>' : '<circle cx="256" cy="334" r="48" fill="#FFC93C"/></svg>') ; }
 function renderLoginScreen(msg) {
   $('#app').innerHTML =
     '<div style="min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;">' +

@@ -58,7 +58,7 @@ const u = (r) => {
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // La paloma de la marca (marca/paloma-*.svg) con el trazo del color del texto.
-const paloma = (cls) => `<svg class="${cls || 'paloma'}" viewBox="70 180 374 206" aria-hidden="true"><path d="M84 238 Q112 202 172 198 Q224 196 256 246 Q288 196 340 194 Q402 194 430 214" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="256" cy="334" r="48" fill="#FFC93C"/></svg>`;
+const paloma = (cls) => `<svg class="${cls || 'paloma'}" viewBox="70 180 374 206" aria-hidden="true"><path d="M84 238 Q112 202 172 198 Q224 196 256 246 Q288 196 340 194 Q402 194 430 214" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle class="nv-o" cx="256" cy="334" r="48" fill="#FFC93C"/><g class="nv-n"><path d="M256 256 L256 278" stroke="#FFC93C" stroke-width="5" stroke-linecap="round"/><rect x="240" y="276" width="32" height="16" rx="4" fill="#FFC93C"/><circle cx="256" cy="334" r="48" fill="#DB2336"/><ellipse cx="238" cy="314" rx="12" ry="8" fill="#fff" opacity=".45" transform="rotate(-30 238 314)"/></g></svg>`;
 
 const FUNCIONES = [
   { id: 'movimientos', ic: 'list', t: 'Movimientos', d: 'Apunta en tres segundos' },
@@ -229,7 +229,7 @@ ${urlEn ? `<link rel="alternate" hreflang="es" href="${urlEs}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${u('/assets/icono.svg')}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${u('/assets/icono-180.png')}">
-<script>(function(){var t=Date.now();if(t<Date.UTC(2026,11,18,23)||t>Date.UTC(2027,0,7,23))return;var l=document.querySelectorAll('link[rel~=icon],link[rel=apple-touch-icon]');for(var i=0;i<l.length;i++)l[i].href=l[i].getAttribute('href').replace(/icono(-\\d+)?\\.(svg|png)/,'icono-navidad$1.$2')})();</script>
+<script>(function(){var t=Date.now();if(t<Date.UTC(2026,11,18,23)||t>Date.UTC(2027,0,7,23))return;document.documentElement.classList.add('navidad');var l=document.querySelectorAll('link[rel~=icon],link[rel=apple-touch-icon]');for(var i=0;i<l.length;i++)l[i].href=l[i].getAttribute('href').replace(/icono(-\\d+)?\\.(svg|png)/,'icono-navidad$1.$2')})();</script>
 <link rel="preload" href="${u('/assets/fuentes/bricolage-grotesque.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${u('/assets/fuentes/work-sans-latin-400-normal.woff2')}" as="font" type="font/woff2" crossorigin>
 <script>(function(){try{var d=document.documentElement,t=localStorage.getItem('pw-tema'),c=localStorage.getItem('pw-paleta');if(t)d.setAttribute('data-tema',t);if(c)d.setAttribute('data-paleta',c)}catch(e){}document.documentElement.classList.add('js')})();</script>
