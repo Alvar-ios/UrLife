@@ -1,0 +1,7 @@
+What's new:
+• Better Juntos: new "I'm treating" option to invite someone to a shared expense (they don't see the amount). Clearer balances for two: green and red bars per plan, and tapping a plan or category shows its transactions.
+• Plans: the plan photo shows in full, custom splits no longer reset, and "Where it went" is shown by category.
+• The group name no longer breaks in the middle of a word.
+• Cleaner bank names, with no duplicates.
+• More security: passwords now need at least 8 characters.
+• A festive touch: Christmas ornament logo and icon.

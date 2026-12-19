@@ -1,0 +1,7 @@
+Novedades de esta versión:
+• Juntos, mejorado: nueva opción «Invito yo» para invitar en un gasto compartido (la otra persona no ve el importe). Saldos de dos más claros: barras en verde y rojo por planes y, al tocar un plan o una categoría, ves sus movimientos.
+• Planes: la foto del plan se ve entera, el reparto especial ya no se reinicia y «En qué se fue» se ve por categorías.
+• El nombre del grupo ya no se parte a mitad de palabra.
+• Bancos con el nombre más limpio y sin duplicados.
+• Más seguridad: la contraseña pide al menos 8 caracteres.
+• Toque navideño: logo e icono con bola de Navidad.

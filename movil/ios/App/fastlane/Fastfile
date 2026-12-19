@@ -53,4 +53,45 @@ platform :ios do
       begin; delete_keychain(name: kc); rescue; end
     end
   end
+
+  # 19/12/2026: envía a revisión de Apple una versión ya subida a TestFlight (la pidió el dueño de forma expresa).
+  # Pone «Novedades de esta versión» (ES y EN), elige la compilación, deja la publicación MANUAL (la sueltas tú tras aprobarse) y lo manda a revisión.
+  lane :revision do
+    api = app_store_connect_api_key(key_id: ENV["ASC_KEY_ID"], issuer_id: ENV["ASC_ISSUER_ID"], key_filepath: ENV["ASC_KEY_PATH"], in_house: false)
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.from(hash: api)
+    ver = ENV["VERSION"]; num = ENV["BUILD"]
+    app = Spaceship::ConnectAPI::App.find("es.palomapp.finanzas")
+    UI.user_error!("No encuentro la app") unless app
+    # 1) esperar a que Apple termine de procesar la compilación
+    build = nil
+    40.times do
+      build = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: ver, build_number: num, sort: "-uploadedDate", limit: 5).first rescue nil
+      break if build && build.processing_state == "VALID"
+      UI.message("Compilación #{ver} (#{num}): #{build ? build.processing_state : 'aún no aparece'}. Espero…")
+      sleep 30
+    end
+    UI.user_error!("La compilación #{ver} (#{num}) no está lista") unless build && build.processing_state == "VALID"
+    # 2) versión editable (la crea si no existe)
+    v = app.get_edit_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
+    if v.nil?
+      v = app.create_app_store_version(attributes: { platform: "IOS", versionString: ver })
+    elsif v.version_string != ver
+      v = v.update(attributes: { versionString: ver })
+    end
+    v.update(attributes: { releaseType: "MANUAL" })
+    # 3) novedades en cada idioma que ya tenga la ficha
+    es = File.read(File.expand_path("../notas-es.txt", __FILE__)).strip
+    en = File.read(File.expand_path("../notas-en.txt", __FILE__)).strip
+    v.get_app_store_version_localizations.each do |l|
+      txt = l.locale.to_s.start_with?("es") ? es : en
+      l.update(attributes: { whatsNew: txt })
+      UI.message("Novedades puestas en #{l.locale}")
+    end
+    # 4) elegir la compilación y mandar a revisión
+    v.select_build(build_id: build.id)
+    sub = app.create_review_submission(platform: Spaceship::ConnectAPI::Platform::IOS)
+    sub.add_app_store_version_to_review_items(app_store_version_id: v.id)
+    sub.submit_for_review
+    UI.success("Versión #{ver} (#{num}) enviada a revisión de Apple. Publicación manual.")
+  end
 end

@@ -1,0 +1,36 @@
+# Envía a revisión de Apple una versión ya subida a TestFlight (19/12/2026). Solo a mano y solo si el dueño lo pide de forma expresa.
+# Pone las novedades (movil/ios/App/fastlane/notas-es.txt y notas-en.txt) y deja la publicación en MANUAL.
+name: iPhone a revisión
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versión (por ejemplo 1.1.2)'
+        required: true
+      build:
+        description: 'Número de compilación (el que salió al subirla a TestFlight)'
+        required: true
+permissions:
+  contents: read
+jobs:
+  revision:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enviar a revisión
+        working-directory: movil/ios/App
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          set -eo pipefail
+          KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          trap 'rm -f "$KEY"' EXIT
+          printf '%s' "$ASC_KEY_P8" > "$KEY"
+          export ASC_KEY_PATH="$KEY"
+          which fastlane >/dev/null 2>&1 || brew install fastlane
+          fastlane revision
