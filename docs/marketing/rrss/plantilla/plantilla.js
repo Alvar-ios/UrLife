@@ -1,7 +1,8 @@
 // Plantilla de carruseles informativos de PalomApp (1080 × 1350, Instagram y TikTok).
 // Uso: node docs/marketing/rrss/plantilla/plantilla.js <datos.js> <carpeta-salida>
 // El archivo de datos exporta { serie, color, fuente, paginas: [...] }. Tipos de página:
-//   portada  { titulo, acento, cifra, unidad, sub, desliza }
+//   portada  { titulo, acento, cifra, unidad, sub, desliza, tam? }  (tam = tamaño de la cifra grande en px)
+//   icono? en el archivo de datos: logo de arriba (por defecto assets/icono-512.png)
 //   barras   { titulo, sub, filas: [[nombre, valor, nota?]], total?, sufijo }
 //   cifra    { cifra, unidad, titulo, texto }
 //   duo      { titulo, a: {cifra, texto}, b: {cifra, texto} }
@@ -14,6 +15,7 @@ const [DATOS, OUT] = process.argv.slice(2);
 if (!DATOS || !OUT) { console.log('Uso: node plantilla.js <datos.js> <salida>'); process.exit(1); }
 const D = require(path.resolve(DATOS)); fs.mkdirSync(OUT, { recursive: true });
 const R = path.resolve(__dirname, '../../../..'), u = (f) => 'file://' + path.resolve(f);
+const ICO = u(R + '/' + (D.icono || 'assets/icono-512.png'));
 const C = D.color || '#6C4CE6', C2 = D.color2 || C, NAV = D.tema === 'navidad';
 // Decorado navideño: copos y estrellas finos repartidos (siempre los mismos: semilla fija), y una guirnalda de puntos arriba
 const deco = () => { if (!NAV) return ''; let r = 7, h = ''; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
@@ -58,16 +60,16 @@ h2{font:800 66px/1.02 B,sans-serif;letter-spacing:-.03em;margin:0 0 18px}
 .it{align-items:center}.it b{display:block;font:700 34px/1.2 W;margin-bottom:8px}.it span{font:500 27px/1.38 W;color:#4a4c60}.it .chip{display:inline-flex;align-items:center;gap:10px;font:600 24px W;color:${C2};background:${tinte2(.08)};border:2px solid ${tinte2(.35)};border-radius:99px;padding:5px 16px 5px 8px}.chip img{width:30px;height:30px;border-radius:8px}
 .firma{margin-top:44px;display:flex;align-items:center;gap:18px;font:500 27px/1.35 W;color:#4a4c60}.firma img{width:54px;height:54px;border-radius:14px}
 .movil{width:600px;height:470px;margin:44px auto 0;overflow:hidden;border:14px solid #22232B;border-bottom:0;border-radius:64px 64px 0 0;background:#0A0A0C;box-shadow:0 -6px 40px -18px rgba(20,22,43,.5);-webkit-mask-image:linear-gradient(#000 78%,transparent)}.movil img{width:100%;display:block}.centro{text-align:center;align-items:center}.centro .sub{margin-left:auto;margin-right:auto}`;
-const top = `<div class="top"><div class="marca"><img src="${u(R + '/assets/icono-512.png')}">PalomApp</div>${D.serie ? `<div class="serie">${esc(D.serie)}</div>` : '<div class="serie" style="background:none;color:#6b6d80;text-transform:none;letter-spacing:0">@palomapp_es</div>'}</div>`;
+const top = `<div class="top"><div class="marca"><img src="${ICO}">PalomApp</div>${D.serie ? `<div class="serie">${esc(D.serie)}</div>` : '<div class="serie" style="background:none;color:#6b6d80;text-transform:none;letter-spacing:0">@palomapp_es</div>'}</div>`;
 const html = (cuerpo, i, n, fuente) => `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body>${deco()}${top}<div class="cuerpo${cuerpo.c || ''}">${cuerpo.h}</div><div class="pie"><span>${esc(fuente)}</span><span class="n">${i}/${n}</span></div></body></html>`;
-const num = (v) => Number(v).toLocaleString('es-ES');
+const num = (v) => String(Math.round(Number(v))).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); // 6.000 también con punto (toLocaleString no lo pone con 4 cifras)
 const T = {
-  portada: (p) => ({ h: `<h1>${esc(p.titulo)}${p.acento ? `<br><span>${esc(p.acento)}</span>` : ''}</h1>${p.cifra ? `<div class="gran">${esc(p.cifra)}${p.unidad ? `<small>${esc(p.unidad)}</small>` : ''}</div>` : ''}${p.sub ? `<div class="sub">${p.sub}</div>` : ''}<div class="desliza">${esc(p.desliza || 'Desliza →')}</div>` }),
+  portada: (p) => ({ h: `<h1>${esc(p.titulo)}${p.acento ? `<br><span>${esc(p.acento)}</span>` : ''}</h1>${p.cifra ? `<div class="gran"${p.tam ? ` style="font-size:${p.tam}px"` : ''}>${esc(p.cifra)}${p.unidad ? `<small>${esc(p.unidad)}</small>` : ''}</div>` : ''}${p.sub ? `<div class="sub">${p.sub}</div>` : ''}<div class="desliza">${esc(p.desliza || 'Desliza →')}</div>` }),
   barras: (p) => { const max = Math.max(...p.filas.map((f) => f[1])); return { h: `<h2>${p.titulo}</h2>${p.sub ? `<div class="sub" style="margin-top:0">${p.sub}</div>` : ''}<div class="filas">${p.filas.map((f) => `<div class="fila"><div class="nom"><span>${esc(f[0])}${f[2] ? `<em>${esc(f[2])}</em>` : ''}</span><b>${num(f[1])}${esc(p.sufijo || '')}</b></div><div class="bar"><i style="width:${(f[1] / max * 100).toFixed(1)}%"></i></div></div>`).join('')}</div>${p.total ? `<div class="total"><span>${esc(p.total[0])}</span><b>${num(p.total[1])}${esc(p.sufijo || '')}</b></div>` : ''}` }; },
-  cifra: (p) => ({ h: `<div class="gran" style="margin:0">${esc(p.cifra)}${p.unidad ? `<small>${esc(p.unidad)}</small>` : ''}</div><h2 style="margin-top:40px">${p.titulo}</h2>${p.texto ? `<div class="sub" style="margin-top:0">${p.texto}</div>` : ''}` }),
+  cifra: (p) => ({ h: `<div class="gran" style="margin:0${p.tam ? `;font-size:${p.tam}px` : ''}">${esc(p.cifra)}${p.unidad ? `<small>${esc(p.unidad)}</small>` : ''}</div><h2 style="margin-top:40px">${p.titulo}</h2>${p.texto ? `<div class="sub" style="margin-top:0">${p.texto}</div>` : ''}` }),
   duo: (p) => ({ h: `<h2>${p.titulo}</h2><div class="duo">${[p.a, p.b].map((x) => `<div class="caja"><b>${esc(x.cifra)}</b><p>${x.texto}</p></div>`).join('')}</div>${p.nota ? `<div class="sub">${p.nota}</div>` : ''}` }),
-  lista: (p) => ({ h: `<h2>${p.titulo}</h2><div class="items">${p.items.map((x, i) => `<div class="it"><div class="k">${i + 1}</div><div><b>${esc(x[0])}</b>${x[2] ? `<span class=\"chip\"><img src=\"${u(R + '/assets/icono-512.png')}\">${esc(x[2])}</span>` : `<span>${x[1]}</span>`}</div></div>`).join('')}</div>` }),
-  cierre: (p) => ({ c: ' centro', h: `<h1 style="font-size:88px">${esc(p.titulo)}${p.acento ? `<br><span>${esc(p.acento)}</span>` : ''}</h1>${p.texto ? `<div class="sub">${p.texto}</div>` : ''}${p.llamada ? `<div class="desliza">${esc(p.llamada)}</div>` : ''}${p.movil ? `<div class="movil"><img src="${u(path.resolve(path.dirname(DATOS), p.movil))}"></div>` : ''}${p.firma ? `<div class="firma" style="justify-content:center"><img src="${u(R + '/assets/icono-512.png')}"><span>${p.firma}</span></div>` : ''}` }),
+  lista: (p) => ({ h: `<h2>${p.titulo}</h2><div class="items">${p.items.map((x, i) => `<div class="it"><div class="k">${i + 1}</div><div><b>${esc(x[0])}</b>${x[2] ? `<span class=\"chip\"><img src=\"${ICO}\">${esc(x[2])}</span>` : `<span>${x[1]}</span>`}</div></div>`).join('')}</div>` }),
+  cierre: (p) => ({ c: ' centro', h: `<h1 style="font-size:88px">${esc(p.titulo)}${p.acento ? `<br><span>${esc(p.acento)}</span>` : ''}</h1>${p.texto ? `<div class="sub">${p.texto}</div>` : ''}${p.llamada ? `<div class="desliza">${esc(p.llamada)}</div>` : ''}${p.movil ? `<div class="movil"><img src="${u(path.resolve(path.dirname(DATOS), p.movil))}"></div>` : ''}${p.firma ? `<div class="firma" style="justify-content:center"><img src="${ICO}"><span>${p.firma}</span></div>` : ''}` }),
 };
 (async () => {
   const b = await chromium.launch(), pg = await b.newPage({ viewport: { width: 1080, height: 1350 } }), n = D.paginas.length;
