@@ -1,6 +1,6 @@
 # Carrusel «Lotería de Navidad: lo que no sale en la tele» (22/12/2026)
 
-Serie «Curiosidades del dinero». 8 imágenes 1080 × 1350 con la plantilla (`../plantilla/plantilla.js`), tema navideño y logo de Navidad.
+Serie «Curiosidades del dinero». 9 imágenes, con mapa (`fuente/mapa.mjs` → `mapa.svg`) y dibujos (`fuente/dibujos.js`), 1080 × 1350 con la plantilla (`../plantilla/plantilla.js`), tema navideño y logo de Navidad.
 Texto para publicar en `TEXTO.txt`. Solo Instagram: TikTok ya retiró el vídeo de lotería (`../2026-12-loteria/`).
 
 Regenerar: `node docs/marketing/rrss/plantilla/plantilla.js docs/marketing/rrss/2026-12-loteria-carrusel/fuente/datos.js docs/marketing/rrss/2026-12-loteria-carrusel`
