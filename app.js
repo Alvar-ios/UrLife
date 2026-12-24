@@ -1563,7 +1563,10 @@ function periodoTxt(p) {
 const TA_DUR = 6500;
 function taAnio() { const t = todayISO(), y = Number(t.slice(0, 4)); return String(Number(t.slice(5, 7)) === 12 ? y : y - 1); }
 let _taMemo = null;
-function taHay(y) { y = String(y || taAnio()); const k = y + '|' + S.movimientos.length + '|' + (S.compartidos || []).length; if (_taMemo && _taMemo.k === k) return _taMemo.n; const n = taDatos(y).length; _taMemo = { k, n }; return n; }
+function taInfo(y) { y = String(y || taAnio()); const k = y + '|' + S.movimientos.length + '|' + (S.compartidos || []).length; if (_taMemo && _taMemo.k === k) return _taMemo;
+  const movs = movsEfectivos().filter((m) => m.fecha && mesDe(m.fecha).slice(0, 4) === y), meses = {}; movs.forEach((m) => { meses[mesDe(m.fecha)] = 1; });
+  _taMemo = { k, n: taDatos(y).length, movs: movs.length, meses: Object.keys(meses).length }; return _taMemo; }
+function taHay(y) { return taInfo(y).n; }
 const TA_LETRAS = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 const taSvg = (w, h, c) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" class="ta-svg" aria-hidden="true">' + c + '</svg>';
 const TA_FT = ' font-family="Work Sans, system-ui, sans-serif"';
@@ -1593,11 +1596,11 @@ function taVizMarcas(n, acc) {
   for (let i = 0; i < k; i++) s += '<rect x="' + ((i % por) * 15) + '" y="' + (Math.floor(i / por) * 26) + '" width="8" height="18" rx="4" fill="' + acc + '" opacity="' + (0.55 + 0.45 * ((i * 37) % 10) / 10).toFixed(2) + '"/>';
   return taSvg(300, filas * 26, s);
 }
-function taVizCalendario(y, dias, ult) {
+function taVizCalendario(y, dias, ult, desde) {
   const ini = parseISO(y + '-01-01'), off = (ini.getDay() + 6) % 7, hasta = ult; let s = '';
   for (let d = 0; d < 366; d++) { const f = new Date(ini.getTime() + d * 86400000); if (f.getFullYear() !== Number(y)) break;
     const i = d + off, c = Math.floor(i / 7), r = i % 7, iso = y + '-' + pad2(f.getMonth() + 1) + '-' + pad2(f.getDate());
-    const fill = f > hasta ? 'rgba(255,255,255,.07)' : dias[iso] ? 'rgba(255,255,255,.22)' : '#7DD3FC';
+    const fill = f > hasta || (desde && f < desde) ? 'rgba(255,255,255,.07)' : dias[iso] ? 'rgba(255,255,255,.22)' : '#7DD3FC';
     s += '<rect x="' + (c * 5.8) + '" y="' + (r * 5.8) + '" width="4.4" height="4.4" rx="1.2" fill="' + fill + '"/>'; }
   return taSvg(310, 41, s);
 }
@@ -1614,6 +1617,8 @@ function taVizIntro(meses, y) {
   let s = ''; TA_LETRAS.forEach((l, i) => { const on = meses[y + '-' + pad2(i + 1)]; s += '<circle cx="' + (13 + i * 26) + '" cy="14" r="9" fill="' + (on ? '#A78BFA' : 'rgba(255,255,255,.14)') + '"/><text x="' + (13 + i * 26) + '" y="44" text-anchor="middle" font-size="12" font-weight="600" fill="rgba(255,255,255,' + (on ? '.85' : '.35') + ')"' + TA_FT + '>' + l + '</text>'; });
   return taSvg(312, 50, s);
 }
+// el comercio de una descripción, solo si está en la lista de marcas conocidas (gana la más larga)
+function taMarca(desc) { const d = ' ' + normDesc(desc).replace(/\b\d+\b/g, ' ').replace(/\s+/g, ' ') + ' '; let mejor = null; for (let i = 0; i < MARCAS_IDX.length; i++) { const m = MARCAS_IDX[i]; if (d.indexOf(m[0]) >= 0 && (!mejor || m[2] > mejor[2])) mejor = m; } return mejor ? mejor[0].trim() : ''; }
 function taDatos(y) {
   y = String(y);
   const efect = movsEfectivos(), movs = efect.filter((m) => m.fecha && mesDe(m.fecha).slice(0, 4) === y);
@@ -1623,12 +1628,12 @@ function taDatos(y) {
   const meses = {}; movs.forEach((m) => { meses[mesDe(m.fecha)] = 1; });
   const R = { y, n: movs.length };
   const L = [{ k: 'intro', acc: '#A78BFA', ico: 'calendar', kick: 'Tu año en PalomApp', big: y, txt: taMil(movs.length) + ' movimientos apuntados en ' + Object.keys(meses).length + (Object.keys(meses).length === 1 ? ' mes' : ' meses') + '. Vamos a ver cómo ha ido.', viz: taVizIntro(meses, y) }];
-  const ini = parseISO(y + '-01-01'), hoy = parseISO(todayISO()), fin = parseISO(y + '-12-31'), ult = hoy < fin ? hoy : fin;
+  const f0 = movs.map((m) => m.fecha).sort()[0], ini0 = parseISO(y + '-01-01'), ini = f0 && parseISO(f0) > ini0 ? parseISO(f0) : ini0, hoy = parseISO(todayISO()), fin = parseISO(y + '-12-31'), ult = hoy < fin ? hoy : fin, desdeEnero = +ini === +ini0;
   if (totG > 0) {
     const pm = {}; gas.forEach((m) => { const k = mesDe(m.fecha); pm[k] = (pm[k] || 0) + num(m.importe); });
     const ks = Object.keys(pm).sort((a, b) => pm[b] - pm[a]), mx = ks[0], mn = ks.length >= 3 ? ks[ks.length - 1] : '';
-    R.mes = MESES[Number(mx.slice(5, 7)) - 1];
-    L.push({ k: 'mes', acc: '#FF7A66', ico: 'calendar', kick: 'Tu año, mes a mes', big: R.mes, txt: 'Fue tu mes más caro: se llevó el ' + Math.round(pm[mx] / totG * 100) + '\u00a0% de lo que gastaste en el año.', nota: mn ? 'El más tranquilo: ' + MESES[Number(mn.slice(5, 7)) - 1].toLowerCase() + '.' : '', viz: taVizMeses(pm, y, mx, mn, '#FF7A66') });
+    if (ks.length >= 3) R.mes = MESES[Number(mx.slice(5, 7)) - 1];
+    if (R.mes) L.push({ k: 'mes', acc: '#FF7A66', ico: 'calendar', kick: 'Tu año, mes a mes', big: R.mes, txt: 'Fue tu mes más caro: se llevó el ' + Math.round(pm[mx] / totG * 100) + '\u00a0% de lo que gastaste en el año.', nota: mn ? 'El más tranquilo: ' + MESES[Number(mn.slice(5, 7)) - 1].toLowerCase() + '.' : '', viz: taVizMeses(pm, y, mx, mn, '#FF7A66') });
     const pc = {}; gas.forEach((m) => { const c = m.categoria || 'Sin categoría'; pc[c] = (pc[c] || 0) + num(m.importe); });
     const top = Object.keys(pc).sort((a, b) => pc[b] - pc[a]), t5 = top.slice(0, 5).map((n) => ({ n, p: Math.round(pc[n] / totG * 100), col: colorCat(n) }));
     const p3 = Math.round(top.slice(0, 3).reduce((a, n) => a + pc[n], 0) / totG * 100);
@@ -1640,15 +1645,15 @@ function taDatos(y) {
     if (nA >= 3 && nB >= 3) { const a = Object.values(pmA).reduce((s, v) => s + v, 0) / nA, b = totG / nB, d = Math.round((b - a) / a * 100);
       if (Math.abs(d) >= 1) L.push({ k: 'comp', acc: d < 0 ? '#38BDF8' : '#FB923C', ico: 'chart', kick: 'Comparado con ' + yA, big: Math.abs(d) + '\u00a0% ' + (d < 0 ? 'menos' : 'más'), txt: (d < 0 ? 'Gastaste menos' : 'Gastaste más') + ' al mes, de media, que en ' + yA + '.', nota: d < 0 ? 'Buen trabajo.' : 'Al final te digo dónde verlo en euros.', viz: taVizComp(a, b, yA, y, d < 0 ? '#38BDF8' : '#FB923C') }); }
     // tu costumbre: el comercio que más se repite (descripciones cortas, para no sacar nombres de personas) y los gastos pequeños
-    const rep = {}; gas.filter((m) => !m.comp && m.descripcion && !/bizum|transfer|traspaso/i.test(m.descripcion) && String(m.descripcion).trim().split(/\s+/).length <= 2).forEach((m) => { const k = normDesc(m.descripcion); if (!k) return; (rep[k] = rep[k] || { n: 0, t: String(m.descripcion).trim() }).n++; });
+    const rep = {}; gas.filter((m) => !m.comp && m.descripcion && !/bizum|transfer|traspaso/i.test(m.descripcion)).forEach((m) => { const k = taMarca(m.descripcion); if (!k) return; (rep[k] = rep[k] || { n: 0, t: k.replace(/(^|\s)\S/g, (x) => x.toUpperCase()) }).n++; });
     const rk = Object.keys(rep).sort((a, b) => rep[b].n - rep[a].n)[0], peq = gas.filter((m) => num(m.importe) < 5), pPeq = Math.round(peq.reduce((a, m) => a + num(m.importe), 0) / totG * 100);
     const notaPeq = peq.length >= 15 ? 'Y ' + taMil(peq.length) + ' gastos de menos de 5 €: el ' + Math.max(1, pPeq) + '\u00a0% de lo que gastaste.' : '';
-    if (rk && rep[rk].n >= 3) { R.sitio = rep[rk].t.charAt(0).toUpperCase() + rep[rk].t.slice(1);
+    if (rk && rep[rk].n >= 3) { R.sitio = rep[rk].t;
       L.push({ k: 'comercio', acc: '#FBBF24', ico: 'tag', kick: 'Tu costumbre', big: R.sitio, txt: 'Lo apuntaste ' + rep[rk].n + ' veces este año.', nota: notaPeq, viz: taVizMarcas(rep[rk].n, '#FBBF24') }); }
     else if (peq.length >= 15) L.push({ k: 'pequenos', acc: '#FBBF24', ico: 'coin', kick: 'Los pequeños gastos', big: taMil(peq.length), txt: 'gastos de menos de 5 €: el ' + Math.max(1, pPeq) + '\u00a0% de lo que gastaste.', viz: taVizMarcas(peq.length, '#FBBF24') });
     const ds = {}; gas.forEach((m) => { ds[m.fecha] = 1; });
-    const dias = Math.round((ult - ini) / 86400000) + 1, sin = dias - Object.keys(ds).filter((f) => f.slice(0, 4) === y).length;
-    if (dias >= 30 && sin > 0) { R.sin = sin; L.push({ k: 'sin', acc: '#7DD3FC', ico: 'checkCircle', kick: 'Días sin gastar', big: String(sin), txt: 'días en los que no gastaste nada: el ' + Math.round(sin / dias * 100) + '\u00a0% del año.', viz: taVizCalendario(y, ds, ult) }); }
+    const dias = Math.round((ult - ini) / 86400000) + 1, sin = dias - Object.keys(ds).filter((f) => f.slice(0, 4) === y && parseISO(f) >= ini).length;
+    if (dias >= 30 && sin > 0) { R.sin = sin; L.push({ k: 'sin', acc: '#7DD3FC', ico: 'checkCircle', kick: 'Días sin gastar', big: String(sin), txt: 'días en los que no gastaste nada: el ' + Math.round(sin / dias * 100) + (desdeEnero ? '\u00a0% del año.' : '\u00a0% de los días desde que empezaste.'), viz: taVizCalendario(y, ds, ult, ini) }); }
   }
   const fechas = Object.keys(movs.reduce((a, m) => { a[m.fecha] = 1; return a; }, {})).sort();
   let racha = 1, mejor = 1; for (let i = 1; i < fechas.length; i++) { racha = Math.round((parseISO(fechas[i]) - parseISO(fechas[i - 1])) / 86400000) === 1 ? racha + 1 : 1; if (racha > mejor) mejor = racha; }
@@ -1690,7 +1695,7 @@ function taReloj() {
   const paso = () => { if (S._ta !== T) return; const sl = T.slides[T.i], b = document.querySelector('#tuAnio .ta-prog i.ahora b');
     const p = Math.min(1, (T.acum + (T.pausa ? 0 : Date.now() - T.ini)) / TA_DUR);
     if (b) b.style.width = (sl.quieta ? 100 : p * 100).toFixed(1) + '%';
-    if (!sl.quieta && p >= 1) { H.taIr([1]); return; }
+    if (!sl.quieta && p >= 1) { T.largo = false; H.taIr([1]); return; }
     _taRaf = requestAnimationFrame(paso); };
   _taRaf = requestAnimationFrame(paso);
 }
@@ -1705,7 +1710,7 @@ function taPintar() {
   const el = $('#tuAnio'), T = S._ta;
   // mantener el dedo para: se para; al soltar sigue (y ese toque no pasa de historia)
   el.addEventListener('pointerdown', (e) => { if (e.target.closest('button') && !e.target.closest('.ta-zona')) return; if (T.pausa) return; T.acum += Date.now() - T.ini; T.pausa = true; T.abajo = Date.now(); });
-  const soltar = () => { if (!T.pausa) return; T.pausa = false; T.ini = Date.now(); if (Date.now() - (T.abajo || 0) > 320) T.largo = true; };
+  const soltar = () => { if (!T.pausa) return; T.pausa = false; T.ini = Date.now(); if (Date.now() - (T.abajo || 0) > 320) { T.largo = true; setTimeout(() => { T.largo = false; }, 450); } };
   el.addEventListener('pointerup', soltar); el.addEventListener('pointercancel', soltar);
   taReloj(); taCuenta();
 }
@@ -1727,8 +1732,8 @@ async function taImagen(sl, y) {
   } else {
     g.fillStyle = '#fff'; const grande = String(sl.big).length >= 9 ? 120 : String(sl.big).length > 5 ? 170 : 250; g.font = '800 ' + grande + 'px ' + dsp; yy = envolver(sl.big, 540, 330 + grande + 60, 940, grande * 1.02);
     g.globalAlpha = .9; g.font = '500 50px ' + fam; yy = envolver(sl.txt, 540, yy + 110, 860, 66); g.globalAlpha = 1;
-    if (sl.viz) { try { const im = new Image(), src = sl.viz.replace('<svg ', '<svg style="font-family:sans-serif" '); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
-      await (im.decode ? im.decode() : new Promise((r, e) => { im.onload = r; im.onerror = e; }));
+    if (sl.viz) { try { const im = new Image(), src = sl.viz.replace('<svg ', '<svg style="font-family:sans-serif" ');
+      await new Promise((r, e) => { im.onload = r; im.onerror = e; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src); setTimeout(e, 3000); });
       const w = Math.min(860, im.width * 2.6), h = w * im.height / im.width; g.drawImage(im, 540 - w / 2, yy + 80, w, h); yy += 80 + h; } catch (e) { /* sin gráfico */ } }
     if (sl.nota) { g.globalAlpha = .75; g.font = '500 42px ' + fam; envolver(sl.nota, 540, yy + 100, 860, 56); g.globalAlpha = 1; }
   }
@@ -1739,7 +1744,7 @@ async function taImagen(sl, y) {
 // el aviso de Inicio (diciembre y enero, hasta que lo abres o lo cierras)
 function taAvisoHtml() {
   const m = Number(todayISO().slice(5, 7)); if (m !== 12 && m !== 1) return '';
-  const y = taAnio(); if (cfg().tuAnioVisto === y || taHay(y) < 5) return '';
+  const y = taAnio(); if (cfg().tuAnioVisto === y || basico()) return ''; const inf = taInfo(y); if (inf.movs < 30 || inf.meses < 3 || inf.n < 5) return '';
   return '<div class="card inf-ini inf-ini-1 ta-ini"><span class="inf-ini-ic">' + ic('sparkle') + '</span><button type="button" class="inf-ini-x tappable" ' + act('tuAnioAbrir') + '><b>Tu ' + y + ' en PalomApp ya está listo</b>' + ic('chevR') + '</button>' +
     '<button type="button" class="icon-btn sm" aria-label="Cerrar el aviso" ' + act('taAvisoNo') + '>' + ic('close') + '</button></div>';
 }
@@ -5670,7 +5675,7 @@ function renderTuV2() {
   const mas = [it('openMoneda', [], 'moneda', 'Moneda', '<span class="menu-extra">' + monedaCod() + ' ' + sym() + '</span>', 'euro dolar'),
     lista('metodosPago', 'card', 'tarjeta bizum efectivo'), lista('ingresos', 'arrowUp', 'nomina fuentes'), lista('categoriasTareas', 'checkCircle', 'tareas'),
     it('openLotes', [], 'history', 'Importaciones', '', 'deshacer importar'),
-    it('marcasIAToggle', [], 'tag', 'Categorías con IA', '<span class="menu-extra">' + (cfg().marcasIA !== false ? 'sí' : 'no') + '</span>', 'categoria sugerida ia comercio marcas anthropic privacidad')].concat(compararOn() ? [it('tuAnioAbrir', [], 'estrella', 'Tu año (prueba)', '', 'resumen anual wrapped historias compartir')] : []).concat(bas || Object.keys(VERSIONES).every((k) => VERSIONES[k].cerrada) ? [] : [
+    it('marcasIAToggle', [], 'tag', 'Categorías con IA', '<span class="menu-extra">' + (cfg().marcasIA !== false ? 'sí' : 'no') + '</span>', 'categoria sugerida ia comercio marcas anthropic privacidad')].concat(taHay() >= 3 ? [it('tuAnioAbrir', [], 'estrella', 'Tu ' + taAnio() + ' en PalomApp', '', 'resumen anual wrapped historias compartir tu año')] : []).concat(bas || Object.keys(VERSIONES).every((k) => VERSIONES[k].cerrada) ? [] : [
     it('compararToggle', [], 'comparar', 'Botón «Antes» (pruebas)', '<span class="menu-extra">' + (compararOn() ? 'sí' : 'no') + '</span>', 'comparar version anterior pruebas antes nueva')]);
   return '<div class="tu2-cab">' + avatarYoHtml('tu2-av') + '<div class="tu2-quien"><div class="t"><span class="t-n">' + escapeHtml(nombre) + '</span></div><div class="d">' + escapeHtml((S.user && S.user.email) || '') + '</div></div>' +
       '<button type="button" class="btn sm ghost tu2-editar" ' + act('tuNombreAbrir') + '>' + ic('edit') + ' Editar' + badgeDot('perfil') + '</button></div>' + // 11/11 (B8): la novedad en «Editar», no junto al nombre
@@ -5905,7 +5910,7 @@ function renderInicioNuevo() {
   if (agcOn() && !S._agcTs && !S._agcCargando && S.grupos) setTimeout(() => agcCargar(), 0); // para que «Privada» esté a mano desde el +
   const piezas = () => (inicioV3() ? inicioPiezasHtml() : insightsHtmlV2() + estosDiasHtml(true));
   if (basico()) { // docs/38 §2.1: una sola tarjeta de ayuda; las piezas, cuando ya no se ve «Primeros pasos»; al final, «Descubre PalomApp»
-    const promo = ppEstado() === 'tarjeta' ? '' : avisosPromoHtml(), avisoB = inv || taAvisoHtml() || promo || guiaInicioHtml() || tuMesSugHtml() || infAvisoHtml(), pp = avisoB ? '' : ppEstado(); // con «Primeros pasos» abierto, los avisos van dentro de él
+    const promo = ppEstado() === 'tarjeta' ? '' : avisosPromoHtml(), avisoB = inv || promo || guiaInicioHtml() || tuMesSugHtml() || infAvisoHtml(), pp = avisoB ? '' : ppEstado(); // con «Primeros pasos» abierto, los avisos van dentro de él
     const ayuda = avisoB || (pp === 'tarjeta' || pp === 'hecho' ? ppTarjetaHtml() : (pp === 'linea' ? ppLineaHtml() : '') + sugerenciaHtml());
     return heroMesHtmlV2() + avisosInicioHtml() + ayuda + (pp === 'tarjeta' && !S.inicioEd ? '' : piezas()) + descLineaHtml();
   }
