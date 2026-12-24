@@ -53,13 +53,23 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // un toque largo no pasa de historia
   H.tuAnioAbrir(); await sleep(20); S._ta.largo = true; H.taIr([1]); ok(S._ta.i === 0, 'soltar tras mantener el dedo no pasa de historia');
   H.taIr([1]); ok(S._ta.i === 1, 'el siguiente toque sí'); H.taCerrar();
+  // Calidad 24/12: «Compartir» sin argumento (act('taCompartir')) no rompe nada, ni en una historia ni en el cartel
+  let roto = null; H.tuAnioAbrir(); await sleep(20);
+  try { await H.taCompartir([]); S._ta.i = S._ta.slides.length - 1; A.taPintar(); await H.taCompartir([]); await H.taCompartir(['guardar']); } catch (err) { roto = err; }
+  ok(!roto && !!S._ta, '«Compartir» y «Guardar» sin argumentos no fallan'); H.taCerrar();
+  // Calidad 24/12: en «Editar Inicio» la tarjeta no sale (no es una pieza que se pueda mover)
+  S.inicioEd = true; A.render(); await sleep(20);
+  ok(!doc.querySelector('.ta-banner'), 'en «Editar Inicio» no sale la tarjeta de «Tu año»');
+  H.iwListo(); await sleep(20);
+  ok(!!doc.querySelector('.ta-banner'), 'al salir de «Editar Inicio» vuelve');
   // Tú: la fila está para todos (antes solo en pruebas)
   ok(A.taHay() >= 3, 'hay datos para la fila de Tú');
   // cerrar el aviso sin abrirlo
   const e2 = makeEnv({ cfg: { app: { categoriasGasto: [{ nombre: 'Supermercado' }] }, meta: { onboarded: true } }, movs, version: { inicio: 0 } }); await sleep(200);
   e2.w.__APP__.render(); await sleep(20);
   ok(!!e2.doc.querySelector('.ta-banner'), 'otra cuenta: el aviso sale');
-  e2.w.__APP__.H.taAvisoNo(); await sleep(30);
+  e2.doc.querySelector('.ta-banner .ta-bn-x').click(); await sleep(30); // tocando la X de verdad: no abre también «Tu año»
+  ok(!e2.doc.querySelector('#tuAnio') && e2.store.cfg.app.tuAnioVisto !== '2026', 'tocar la X no abre «Tu año»');
   ok(!e2.doc.querySelector('.ta-banner') && e2.store.cfg.app.tuAnioNo === '2026', 'la X la quita y no vuelve');
   // pocos datos: sin aviso (y sin «mes más caro» con un solo mes)
   const pocos = [1, 2, 3, 4, 5, 6].map((i) => ({ id: 'q' + i, tipo: 'Gasto', categoria: 'Supermercado', descripcion: 'Mercadona', importe: 10 + i, fecha: '2026-12-' + String(10 + i).padStart(2, '0') }));
