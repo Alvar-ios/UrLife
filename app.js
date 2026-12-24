@@ -1556,63 +1556,192 @@ function periodoTxt(p) {
   return '';
 }
 // Atajo: abre Movimientos con un filtro (tipo o grupo, periodo y categoría) y recuerda de dónde vienes para poder volver
-/* ---- «Tu año» (4/12, docs/62 A6): historias que se pasan tocando, para compartir como imagen. SOLO porcentajes, posiciones y cuentas de veces:
-   nunca importes, saldos ni nombres de personas. En pruebas: la fila sale en Tú → Más ajustes mientras esté el botón «Antes». ---- */
+/* ---- «Tu año» (4/12, docs/62 A6; rehecho el 24/12): historias como las de Instagram, cada una con su gráfico, una imagen resumen y un final con cosas que hacer.
+   SOLO porcentajes, posiciones y cuentas de veces: nunca importes, saldos ni nombres de personas (tampoco en la imagen para compartir).
+   Año: en diciembre, el que acaba; de enero a noviembre, el anterior (taAnio). Aviso en Inicio en diciembre y enero hasta que lo abres o lo cierras (cfg().tuAnioVisto = año).
+   Se pasan solas (TA_DUR), se paran manteniendo el dedo y la imagen resumen y el final se quedan quietos. ---- */
+const TA_DUR = 6500;
+function taAnio() { const t = todayISO(), y = Number(t.slice(0, 4)); return String(Number(t.slice(5, 7)) === 12 ? y : y - 1); }
+let _taMemo = null;
+function taHay(y) { y = String(y || taAnio()); const k = y + '|' + S.movimientos.length + '|' + (S.compartidos || []).length; if (_taMemo && _taMemo.k === k) return _taMemo.n; const n = taDatos(y).length; _taMemo = { k, n }; return n; }
+const TA_LETRAS = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+const taSvg = (w, h, c) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" class="ta-svg" aria-hidden="true">' + c + '</svg>';
+const TA_FT = ' font-family="Work Sans, system-ui, sans-serif"';
+const taMil = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+// los gráficos de cada historia: sin cifras de dinero, solo alturas relativas y porcentajes
+function taVizMeses(pm, y, mx, mn, acc) {
+  const vals = TA_LETRAS.map((l, i) => pm[y + '-' + pad2(i + 1)] || 0), top = Math.max(...vals, 1); let s = '';
+  vals.forEach((v, i) => { const h = v ? Math.max(6, Math.round(v / top * 130)) : 3, x = i * 26 + 4, k = y + '-' + pad2(i + 1);
+    const c = k === mx ? acc : k === mn ? '#E0E7FF' : 'rgba(255,255,255,.2)';
+    s += '<rect x="' + x + '" y="' + (138 - h) + '" width="18" height="' + h + '" rx="5" fill="' + c + '"/><text x="' + (x + 9) + '" y="160" text-anchor="middle" font-size="12" font-weight="600" fill="rgba(255,255,255,' + (k === mx || k === mn ? '.95' : '.5') + ')"' + TA_FT + '>' + TA_LETRAS[i] + '</text>'; });
+  return taSvg(316, 166, s);
+}
+function taVizCats(top) {
+  let x = 0, s = '<clipPath id="taCc"><rect x="0" y="0" width="300" height="20" rx="10"/></clipPath><g clip-path="url(#taCc)">';
+  top.forEach((c) => { const w = Math.max(2, c.p * 3); s += '<rect x="' + x + '" y="0" width="' + (w + .5) + '" height="20" fill="' + c.col + '"/>'; x += w; });
+  s += '</g>';
+  top.forEach((c, i) => { const y = 46 + i * 30; s += '<circle cx="7" cy="' + (y - 5) + '" r="6" fill="' + c.col + '"/><text x="22" y="' + y + '" font-size="15" font-weight="600" fill="#fff"' + TA_FT + '>' + escapeHtml(c.n.length > 22 ? c.n.slice(0, 21) + '…' : c.n) + '</text><text x="300" y="' + y + '" text-anchor="end" font-size="15" font-weight="700" fill="rgba(255,255,255,.85)"' + TA_FT + '>' + c.p + ' %</text>'; });
+  return taSvg(300, 46 + top.length * 30 - 14, s);
+}
+function taVizComp(a, b, ya, yb, acc) {
+  const top = Math.max(a, b, 1), ha = Math.round(a / top * 120), hb = Math.round(b / top * 120);
+  return taSvg(240, 160, '<rect x="40" y="' + (128 - ha) + '" width="64" height="' + ha + '" rx="12" fill="rgba(255,255,255,.25)"/><rect x="136" y="' + (128 - hb) + '" width="64" height="' + hb + '" rx="12" fill="' + acc + '"/>' +
+    '<text x="72" y="152" text-anchor="middle" font-size="14" font-weight="700" fill="rgba(255,255,255,.7)"' + TA_FT + '>' + ya + '</text><text x="168" y="152" text-anchor="middle" font-size="14" font-weight="700" fill="#fff"' + TA_FT + '>' + yb + '</text>');
+}
+function taVizMarcas(n, acc) {
+  const k = Math.min(n, 120), por = 20, filas = Math.ceil(k / por); let s = '';
+  for (let i = 0; i < k; i++) s += '<rect x="' + ((i % por) * 15) + '" y="' + (Math.floor(i / por) * 26) + '" width="8" height="18" rx="4" fill="' + acc + '" opacity="' + (0.55 + 0.45 * ((i * 37) % 10) / 10).toFixed(2) + '"/>';
+  return taSvg(300, filas * 26, s);
+}
+function taVizCalendario(y, dias, ult) {
+  const ini = parseISO(y + '-01-01'), off = (ini.getDay() + 6) % 7, hasta = ult; let s = '';
+  for (let d = 0; d < 366; d++) { const f = new Date(ini.getTime() + d * 86400000); if (f.getFullYear() !== Number(y)) break;
+    const i = d + off, c = Math.floor(i / 7), r = i % 7, iso = y + '-' + pad2(f.getMonth() + 1) + '-' + pad2(f.getDate());
+    const fill = f > hasta ? 'rgba(255,255,255,.07)' : dias[iso] ? 'rgba(255,255,255,.22)' : '#7DD3FC';
+    s += '<rect x="' + (c * 5.8) + '" y="' + (r * 5.8) + '" width="4.4" height="4.4" rx="1.2" fill="' + fill + '"/>'; }
+  return taSvg(310, 41, s);
+}
+function taVizAro(p, acc) {
+  const r = 62, L = 2 * Math.PI * r, f = Math.min(1, Math.max(0, p / 100));
+  return taSvg(160, 160, '<circle cx="80" cy="80" r="' + r + '" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="16"/><circle cx="80" cy="80" r="' + r + '" fill="none" stroke="' + acc + '" stroke-width="16" stroke-linecap="round" stroke-dasharray="' + (L * f).toFixed(1) + ' ' + L.toFixed(1) + '" transform="rotate(-90 80 80)"/>');
+}
+function taVizCaras(n) {
+  const cols = ['#F472B6', '#60A5FA', '#FBBF24', '#34D399', '#C084FC'], k = Math.min(5, Math.max(2, n)); let s = '';
+  for (let i = 0; i < k; i++) s += '<circle cx="' + (40 + i * 44) + '" cy="40" r="32" fill="' + cols[i] + '" stroke="#0B0B14" stroke-width="5"/><circle cx="' + (40 + i * 44) + '" cy="32" r="10" fill="rgba(255,255,255,.85)"/><path d="M' + (22 + i * 44) + ' 62 Q' + (40 + i * 44) + ' 42 ' + (58 + i * 44) + ' 62" fill="rgba(255,255,255,.85)"/>';
+  return taSvg(80 + (k - 1) * 44, 80, s);
+}
+function taVizIntro(meses, y) {
+  let s = ''; TA_LETRAS.forEach((l, i) => { const on = meses[y + '-' + pad2(i + 1)]; s += '<circle cx="' + (13 + i * 26) + '" cy="14" r="9" fill="' + (on ? '#A78BFA' : 'rgba(255,255,255,.14)') + '"/><text x="' + (13 + i * 26) + '" y="44" text-anchor="middle" font-size="12" font-weight="600" fill="rgba(255,255,255,' + (on ? '.85' : '.35') + ')"' + TA_FT + '>' + l + '</text>'; });
+  return taSvg(312, 50, s);
+}
 function taDatos(y) {
   y = String(y);
-  const movs = movsEfectivos().filter((m) => m.fecha && mesDe(m.fecha).slice(0, 4) === y);
+  const efect = movsEfectivos(), movs = efect.filter((m) => m.fecha && mesDe(m.fecha).slice(0, 4) === y);
   if (movs.length < 5) return [];
-  const gas = movs.filter((m) => (m.tipo === 'Gasto' || m.tipo === 'Factura') && num(m.importe) > 0), totG = gas.reduce((a, m) => a + num(m.importe), 0);
-  const L = [{ k: 'intro', ico: 'calendar', kick: 'Tu ' + y + ' en PalomApp', big: String(movs.length), txt: 'movimientos apuntados. Vamos a ver cómo ha ido el año.', c1: '#5B3DF5', c2: '#9B6BFF' }];
+  const esG = (m) => (m.tipo === 'Gasto' || m.tipo === 'Factura') && num(m.importe) > 0;
+  const gas = movs.filter(esG), totG = gas.reduce((a, m) => a + num(m.importe), 0);
+  const meses = {}; movs.forEach((m) => { meses[mesDe(m.fecha)] = 1; });
+  const R = { y, n: movs.length };
+  const L = [{ k: 'intro', acc: '#A78BFA', ico: 'calendar', kick: 'Tu año en PalomApp', big: y, txt: taMil(movs.length) + ' movimientos apuntados en ' + Object.keys(meses).length + (Object.keys(meses).length === 1 ? ' mes' : ' meses') + '. Vamos a ver cómo ha ido.', viz: taVizIntro(meses, y) }];
+  const ini = parseISO(y + '-01-01'), hoy = parseISO(todayISO()), fin = parseISO(y + '-12-31'), ult = hoy < fin ? hoy : fin;
   if (totG > 0) {
     const pm = {}; gas.forEach((m) => { const k = mesDe(m.fecha); pm[k] = (pm[k] || 0) + num(m.importe); });
-    const mx = Object.keys(pm).sort((a, b) => pm[b] - pm[a])[0], mi = Number(mx.slice(5, 7));
-    L.push({ k: 'mes', ico: 'calendar', kick: 'El mes que más gastaste', big: MESES[mi - 1], txt: 'En ese mes se fue el ' + Math.round(pm[mx] / totG * 100) + ' % de todo lo que gastaste en el año.', c1: '#E5484D', c2: '#FF8A5B' });
+    const ks = Object.keys(pm).sort((a, b) => pm[b] - pm[a]), mx = ks[0], mn = ks.length >= 3 ? ks[ks.length - 1] : '';
+    R.mes = MESES[Number(mx.slice(5, 7)) - 1];
+    L.push({ k: 'mes', acc: '#FF7A66', ico: 'calendar', kick: 'Tu año, mes a mes', big: R.mes, txt: 'Fue tu mes más caro: se llevó el ' + Math.round(pm[mx] / totG * 100) + '\u00a0% de lo que gastaste en el año.', nota: mn ? 'El más tranquilo: ' + MESES[Number(mn.slice(5, 7)) - 1].toLowerCase() + '.' : '', viz: taVizMeses(pm, y, mx, mn, '#FF7A66') });
     const pc = {}; gas.forEach((m) => { const c = m.categoria || 'Sin categoría'; pc[c] = (pc[c] || 0) + num(m.importe); });
-    const top = Object.keys(pc).sort((a, b) => pc[b] - pc[a]);
-    L.push({ k: 'cat', ico: iconoCat('Gasto', top[0]), kick: 'Tu categoría número 1', big: top[0], txt: 'Se llevó el ' + Math.round(pc[top[0]] / totG * 100) + ' % de tus gastos.' + (top[1] ? ' Después, ' + top[1] + (top[2] ? ' y ' + top[2] : '') + '.' : ''), c1: '#0E9F6E', c2: '#4ADE80' });
+    const top = Object.keys(pc).sort((a, b) => pc[b] - pc[a]), t5 = top.slice(0, 5).map((n) => ({ n, p: Math.round(pc[n] / totG * 100), col: colorCat(n) }));
+    const p3 = Math.round(top.slice(0, 3).reduce((a, n) => a + pc[n], 0) / totG * 100);
+    R.cat = top[0]; R.catP = t5[0].p;
+    L.push({ k: 'cat', acc: '#34D399', ico: iconoCat('Gasto', top[0]), kick: 'Tu categoría número 1', big: top[0], txt: 'Se llevó el ' + t5[0].p + '\u00a0% de tus gastos.', nota: top.length > 3 ? 'Tus tres primeras suman el ' + p3 + '\u00a0%.' : '', viz: taVizCats(t5) });
+    // comparado con el año anterior: gasto medio de los meses con datos, solo si los dos años tienen al menos 3 meses
+    const yA = String(Number(y) - 1), pmA = {}; efect.filter((m) => m.fecha && mesDe(m.fecha).slice(0, 4) === yA && esG(m)).forEach((m) => { const k = mesDe(m.fecha); pmA[k] = (pmA[k] || 0) + num(m.importe); });
+    const nA = Object.keys(pmA).length, nB = Object.keys(pm).length;
+    if (nA >= 3 && nB >= 3) { const a = Object.values(pmA).reduce((s, v) => s + v, 0) / nA, b = totG / nB, d = Math.round((b - a) / a * 100);
+      if (Math.abs(d) >= 1) L.push({ k: 'comp', acc: d < 0 ? '#38BDF8' : '#FB923C', ico: 'chart', kick: 'Comparado con ' + yA, big: Math.abs(d) + '\u00a0% ' + (d < 0 ? 'menos' : 'más'), txt: (d < 0 ? 'Gastaste menos' : 'Gastaste más') + ' al mes, de media, que en ' + yA + '.', nota: d < 0 ? 'Buen trabajo.' : 'Al final te digo dónde verlo en euros.', viz: taVizComp(a, b, yA, y, d < 0 ? '#38BDF8' : '#FB923C') }); }
+    // tu costumbre: el comercio que más se repite (descripciones cortas, para no sacar nombres de personas) y los gastos pequeños
     const rep = {}; gas.filter((m) => !m.comp && m.descripcion && !/bizum|transfer|traspaso/i.test(m.descripcion) && String(m.descripcion).trim().split(/\s+/).length <= 2).forEach((m) => { const k = normDesc(m.descripcion); if (!k) return; (rep[k] = rep[k] || { n: 0, t: String(m.descripcion).trim() }).n++; });
-    const rk = Object.keys(rep).sort((a, b) => rep[b].n - rep[a].n)[0];
-    if (rk && rep[rk].n >= 3) L.push({ k: 'comercio', ico: 'tag', kick: 'Tu sitio de siempre', big: rep[rk].t.charAt(0).toUpperCase() + rep[rk].t.slice(1), txt: 'Lo apuntaste ' + rep[rk].n + ' veces este año.', c1: '#F59E0B', c2: '#FDBA4D' });
+    const rk = Object.keys(rep).sort((a, b) => rep[b].n - rep[a].n)[0], peq = gas.filter((m) => num(m.importe) < 5), pPeq = Math.round(peq.reduce((a, m) => a + num(m.importe), 0) / totG * 100);
+    const notaPeq = peq.length >= 15 ? 'Y ' + taMil(peq.length) + ' gastos de menos de 5 €: el ' + Math.max(1, pPeq) + '\u00a0% de lo que gastaste.' : '';
+    if (rk && rep[rk].n >= 3) { R.sitio = rep[rk].t.charAt(0).toUpperCase() + rep[rk].t.slice(1);
+      L.push({ k: 'comercio', acc: '#FBBF24', ico: 'tag', kick: 'Tu costumbre', big: R.sitio, txt: 'Lo apuntaste ' + rep[rk].n + ' veces este año.', nota: notaPeq, viz: taVizMarcas(rep[rk].n, '#FBBF24') }); }
+    else if (peq.length >= 15) L.push({ k: 'pequenos', acc: '#FBBF24', ico: 'coin', kick: 'Los pequeños gastos', big: taMil(peq.length), txt: 'gastos de menos de 5 €: el ' + Math.max(1, pPeq) + '\u00a0% de lo que gastaste.', viz: taVizMarcas(peq.length, '#FBBF24') });
     const ds = {}; gas.forEach((m) => { ds[m.fecha] = 1; });
-    const ini = parseISO(y + '-01-01'), hoy = parseISO(todayISO()), fin = parseISO(y + '-12-31'), ult = hoy < fin ? hoy : fin;
-    const dias = Math.round((ult - ini) / 86400000) + 1, sin = dias - Object.keys(ds).length;
-    if (dias >= 30 && sin > 0) L.push({ k: 'sin', ico: 'checkCircle', kick: 'Días sin gastar', big: String(sin), txt: 'días en los que no gastaste nada: el ' + Math.round(sin / dias * 100) + ' % del año.', c1: '#0EA5E9', c2: '#67E8F9' });
+    const dias = Math.round((ult - ini) / 86400000) + 1, sin = dias - Object.keys(ds).filter((f) => f.slice(0, 4) === y).length;
+    if (dias >= 30 && sin > 0) { R.sin = sin; L.push({ k: 'sin', acc: '#7DD3FC', ico: 'checkCircle', kick: 'Días sin gastar', big: String(sin), txt: 'días en los que no gastaste nada: el ' + Math.round(sin / dias * 100) + '\u00a0% del año.', viz: taVizCalendario(y, ds, ult) }); }
   }
   const fechas = Object.keys(movs.reduce((a, m) => { a[m.fecha] = 1; return a; }, {})).sort();
   let racha = 1, mejor = 1; for (let i = 1; i < fechas.length; i++) { racha = Math.round((parseISO(fechas[i]) - parseISO(fechas[i - 1])) / 86400000) === 1 ? racha + 1 : 1; if (racha > mejor) mejor = racha; }
-  if (mejor >= 3) L.push({ k: 'racha', ico: 'check', kick: 'Tu mejor racha', big: mejor + ' días', txt: 'apuntando algo cada día, seguidos. Eso es constancia.', c1: '#7C3AED', c2: '#C084FC' });
+  if (mejor >= 3) { const sinSl = L.find((s) => s.k === 'sin'); const t = 'Tu mejor racha apuntando: ' + mejor + ' días seguidos.';
+    if (sinSl) sinSl.nota = t; else L.push({ k: 'racha', acc: '#C084FC', ico: 'check', kick: 'Tu mejor racha', big: mejor + ' días', txt: 'apuntando algo cada día, seguidos. Eso es constancia.' }); }
   const ing = movs.filter((m) => m.tipo === 'Ingreso').reduce((a, m) => a + num(m.importe), 0), ap = movs.filter((m) => m.tipo === 'Ahorro' || m.tipo === 'Inversión').reduce((a, m) => a + num(m.importe), 0);
-  if (ing > 0 && ap > 0) L.push({ k: 'apartado', ico: 'piggy', kick: 'Lo que apartaste', big: Math.round(ap / ing * 100) + ' %', txt: 'de lo que te entró lo apartaste o lo invertiste.', c1: '#2563EB', c2: '#60A5FA' });
+  if (ing > 0 && ap > 0) { R.ap = Math.round(ap / ing * 100); L.push({ k: 'apartado', acc: '#4ADE80', ico: 'piggy', kick: 'Lo que apartaste', big: R.ap + '\u00a0%', txt: 'de lo que te entró lo apartaste o lo invertiste.', nota: R.ap >= 20 ? 'Más de lo que suele aconsejarse (un 20 %).' : 'Una buena meta para el año que viene: llegar al 20 %.', viz: taVizAro(R.ap, '#4ADE80') }); }
   const nRend = movs.filter(esRendimiento).length;
-  if (nRend >= 1) L.push({ k: 'rend', ico: 'coin', kick: 'Tu dinero trabajando', big: String(nRend), txt: nRend === 1 ? 'vez te ha pagado tu dinero: dividendos, intereses o cashback.' : 'veces te ha pagado tu dinero: dividendos, intereses o cashback.', c1: '#0F766E', c2: '#34D399' });
+  if (nRend >= 1) L.push({ k: 'rend', acc: '#2DD4BF', ico: 'coin', kick: 'Tu dinero trabajando', big: String(nRend), txt: nRend === 1 ? 'vez te ha pagado tu dinero: dividendos, intereses o cashback.' : 'veces te ha pagado tu dinero: dividendos, intereses o cashback.' });
   const comp = movs.filter((m) => m.comp), gr = {}; comp.forEach((m) => { gr[m.comp.grupoId || '-'] = 1; });
-  if (comp.length) L.push({ k: 'juntos', ico: 'users', kick: 'Juntos', big: String(comp.length), txt: (comp.length === 1 ? 'gasto compartido' : 'gastos compartidos') + ' en ' + Object.keys(gr).length + (Object.keys(gr).length === 1 ? ' grupo.' : ' grupos.'), c1: '#DB2777', c2: '#F472B6' });
-  L.push({ k: 'fin', ico: 'heart', kick: 'Gracias por apuntar', big: y, txt: 'Un año más con las cuentas claras. Va por el siguiente.', c1: '#1E1B4B', c2: '#5B3DF5' });
+  if (comp.length) L.push({ k: 'juntos', acc: '#F472B6', ico: 'users', kick: 'Juntos', big: String(comp.length), txt: (comp.length === 1 ? 'gasto compartido' : 'gastos compartidos') + ' en ' + Object.keys(gr).length + (Object.keys(gr).length === 1 ? ' grupo.' : ' grupos.'), viz: taVizCaras(Object.keys(gr).length + 2) });
+  const fichas = [['Movimientos', taMil(R.n)], R.mes && ['Mes más caro', R.mes], R.cat && ['Categoría nº 1', R.cat], R.sin && ['Días sin gastar', String(R.sin)], R.ap && ['Apartado', R.ap + '\u00a0%'], R.sitio && ['Tu costumbre', R.sitio]].filter(Boolean).slice(0, 6);
+  if (fichas.length >= 3) L.push({ k: 'resumen', acc: '#A78BFA', ico: 'sparkle', kick: 'Tu ' + y + ' en una imagen', big: '', txt: '', fichas, quieta: true });
+  const sig = String(Number(y) + 1), acc = [['meta', 'flag', 'Ponte una meta para ' + sig]];
+  if (R.cat && catsGasto().some((c) => c.nombre === R.cat)) acc.push(['pres', 'target', 'Pon un límite a ' + R.cat]);
+  acc.push(['anio', 'chart', 'Mira tu ' + y + ' en euros']);
+  L.push({ k: 'fin', acc: '#FFC93C', ico: 'heart', kick: 'Gracias por apuntar', big: sig, txt: 'Un año más con las cuentas claras. Tres ideas para empezar el siguiente:', acciones: acc, quieta: true, top: R.cat || '' });
   return L;
 }
 function taHtml() {
   const T = S._ta; if (!T) return '';
-  const sl = T.slides[T.i];
-  return '<div class="ta" id="tuAnio" role="dialog" aria-modal="true" aria-label="Tu ' + T.y + '" style="--c1:' + sl.c1 + ';--c2:' + sl.c2 + '">' +
-    '<div class="ta-prog">' + T.slides.map((x, j) => '<i class="' + (j < T.i ? 'hecho' : j === T.i ? 'ahora' : '') + '"></i>').join('') + '</div>' +
-    '<button type="button" class="ta-x" aria-label="Cerrar" ' + act('taCerrar') + '>' + ic('close') + '</button>' +
-    '<button type="button" class="ta-zona ant" aria-label="Anterior" ' + act('taIr', -1) + '></button><button type="button" class="ta-zona sig" aria-label="Siguiente" ' + act('taIr', 1) + '></button>' +
-    '<div class="ta-cuerpo" key="' + T.i + '"><div class="ta-ico">' + ic(sl.ico) + '</div><div class="ta-kick">' + escapeHtml(sl.kick) + '</div><div class="ta-big' + (String(sl.big).length >= 8 ? ' largo' : '') + '">' + escapeHtml(sl.big) + '</div><div class="ta-txt">' + escapeHtml(sl.txt) + '</div></div>' +
-    '<div class="ta-pie"><button type="button" class="btn ta-comp" ' + act('taCompartir') + '>' + ic('share') + ' Compartir esta</button></div></div>';
+  const sl = T.slides[T.i], resumen = sl.k === 'resumen', fin = sl.k === 'fin';
+  const big = sl.big ? '<div class="ta-big' + (String(sl.big).length >= 9 ? ' largo' : '') + '"' + (sl.k !== 'intro' && sl.k !== 'fin' && /^\d+(\u00a0%)?$/.test(sl.big) ? ' data-cuenta="' + parseInt(sl.big, 10) + '"' : '') + '>' + escapeHtml(sl.big) + '</div>' : '';
+  const cuerpo = resumen
+    ? '<div class="ta-kick">' + escapeHtml(sl.kick) + '</div><div class="ta-fichas">' + sl.fichas.map((f) => '<div class="ta-ficha"><span>' + escapeHtml(f[0]) + '</span><b>' + escapeHtml(f[1]) + '</b></div>').join('') + '</div><div class="ta-firma">' + ic('sparkle') + ' PalomApp · palomapp.es</div>'
+    : '<div class="ta-kick">' + escapeHtml(sl.kick) + '</div>' + big + (sl.txt ? '<div class="ta-txt">' + escapeHtml(sl.txt) + '</div>' : '') + (sl.viz ? '<div class="ta-viz">' + sl.viz + '</div>' : '') + (sl.nota ? '<div class="ta-nota">' + escapeHtml(sl.nota) + '</div>' : '') +
+      (fin ? '<div class="ta-acc">' + sl.acciones.map((a) => '<button type="button" class="ta-acc-b" ' + act('taAccion', a[0]) + '>' + ic(a[1]) + '<span>' + escapeHtml(a[2]) + '</span>' + ic('chevR') + '</button>').join('') + '</div>' : '');
+  return '<div class="ta' + (fin ? ' ta-fin' : '') + '" id="tuAnio" role="dialog" aria-modal="true" aria-label="Tu ' + T.y + '" style="--acc:' + sl.acc + '">' +
+    '<div class="ta-prog">' + T.slides.map((x, j) => '<i class="' + (j < T.i ? 'hecho' : j === T.i ? 'ahora' : '') + '"><b></b></i>').join('') + '</div>' +
+    '<div class="ta-top"><span class="ta-marca">' + ic('sparkle') + 'Tu ' + escapeHtml(T.y) + '</span><button type="button" class="ta-x" aria-label="Cerrar" ' + act('taCerrar') + '>' + ic('close') + '</button></div>' +
+    '<button type="button" class="ta-zona ant" aria-label="Anterior" ' + act('taIr', -1) + '></button>' + (fin ? '' : '<button type="button" class="ta-zona sig" aria-label="Siguiente" ' + act('taIr', 1) + '></button>') +
+    '<div class="ta-cuerpo' + (resumen ? ' ta-resumen' : '') + '" key="' + T.i + '">' + cuerpo + '</div>' +
+    '<div class="ta-pie">' + (fin ? '' : '<button type="button" class="btn ta-comp' + (resumen ? ' fuerte' : '') + '" ' + act('taCompartir') + '>' + ic('share') + (resumen ? ' Compartir mi año' : ' Compartir') + '</button>') + '</div></div>';
 }
-function taPintar() { const antes = $('#tuAnio'); if (antes) antes.remove(); if (!S._ta) return; document.body.insertAdjacentHTML('beforeend', taHtml()); }
-// La imagen para compartir (1080×1920): solo lo que ya se ve en la historia, que no lleva importes ni nombres de personas
-function taImagen(sl, y) {
+let _taRaf = 0;
+function taReloj() {
+  if (typeof requestAnimationFrame !== 'function') return; cancelAnimationFrame(_taRaf);
+  const T = S._ta; if (!T) return; T.ini = Date.now(); T.acum = 0; T.pausa = false;
+  const paso = () => { if (S._ta !== T) return; const sl = T.slides[T.i], b = document.querySelector('#tuAnio .ta-prog i.ahora b');
+    const p = Math.min(1, (T.acum + (T.pausa ? 0 : Date.now() - T.ini)) / TA_DUR);
+    if (b) b.style.width = (sl.quieta ? 100 : p * 100).toFixed(1) + '%';
+    if (!sl.quieta && p >= 1) { H.taIr([1]); return; }
+    _taRaf = requestAnimationFrame(paso); };
+  _taRaf = requestAnimationFrame(paso);
+}
+function taCuenta() { // el número grande cuenta desde cero
+  const el = document.querySelector('#tuAnio [data-cuenta]'); if (!el || reduceMotion() || typeof requestAnimationFrame !== 'function') return;
+  const n = Number(el.dataset.cuenta), suf = /%/.test(el.textContent) ? '\u00a0%' : '', t0 = Date.now(), d = Math.min(1100, 500 + n * 4);
+  const f = () => { if (!el.isConnected) return; const p = Math.min(1, (Date.now() - t0) / d), e = 1 - Math.pow(1 - p, 3); el.textContent = taMil(Math.round(n * e)) + suf; if (p < 1) requestAnimationFrame(f); }; f();
+}
+function taPintar() {
+  const antes = $('#tuAnio'); if (antes) antes.remove(); if (!S._ta) { if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(_taRaf); return; }
+  document.body.insertAdjacentHTML('beforeend', taHtml());
+  const el = $('#tuAnio'), T = S._ta;
+  // mantener el dedo para: se para; al soltar sigue (y ese toque no pasa de historia)
+  el.addEventListener('pointerdown', (e) => { if (e.target.closest('button') && !e.target.closest('.ta-zona')) return; if (T.pausa) return; T.acum += Date.now() - T.ini; T.pausa = true; T.abajo = Date.now(); });
+  const soltar = () => { if (!T.pausa) return; T.pausa = false; T.ini = Date.now(); if (Date.now() - (T.abajo || 0) > 320) T.largo = true; };
+  el.addEventListener('pointerup', soltar); el.addEventListener('pointercancel', soltar);
+  taReloj(); taCuenta();
+}
+// la imagen para compartir (1080×1920): lo mismo que se ve en la historia (sin importes ni nombres de personas)
+async function taImagen(sl, y) {
   const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920; const g = cv.getContext && cv.getContext('2d'); if (!g) return null;
-  const gr = g.createLinearGradient(0, 0, 1080, 1920); gr.addColorStop(0, sl.c1); gr.addColorStop(1, sl.c2); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920);
-  const fam = (getComputedStyle(document.body).fontFamily || 'sans-serif'); g.fillStyle = '#fff'; g.textAlign = 'center';
+  g.fillStyle = '#0B0B14'; g.fillRect(0, 0, 1080, 1920);
+  const gr = g.createRadialGradient(540, 380, 40, 540, 380, 1250); gr.addColorStop(0, sl.acc + '88'); gr.addColorStop(.55, sl.acc + '22'); gr.addColorStop(1, '#0B0B1400'); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920);
+  const fam = (getComputedStyle(document.body).fontFamily || 'sans-serif'), dsp = (getComputedStyle(document.documentElement).getPropertyValue('--font-display') || '').trim() || fam;
   const envolver = (t, x, y0, w, lh) => { const pal = String(t).split(' '); let lin = '', yy = y0; pal.forEach((p) => { const pr = lin ? lin + ' ' + p : p; if (g.measureText(pr).width > w && lin) { g.fillText(lin, x, yy); yy += lh; lin = p; } else lin = pr; }); g.fillText(lin, x, yy); return yy; };
-  g.globalAlpha = .85; g.font = '600 54px ' + fam; envolver(sl.kick, 540, 520, 900, 66); g.globalAlpha = 1;
-  const grande = String(sl.big).length >= 8 ? 120 : String(sl.big).length > 5 ? 170 : 260; g.font = '800 ' + grande + 'px ' + fam; const yb = envolver(sl.big, 540, 900, 940, grande * 1.05);
-  g.globalAlpha = .92; g.font = '500 56px ' + fam; envolver(sl.txt, 540, yb + 130, 860, 74); g.globalAlpha = 1;
-  g.font = '700 48px ' + fam; g.fillText('PalomApp · Tu ' + y, 540, 1780);
+  g.textAlign = 'center'; g.fillStyle = sl.acc; g.font = '700 46px ' + fam; g.fillText(String(sl.kick).toUpperCase(), 540, 330);
+  let yy = 330;
+  if (sl.k === 'resumen') {
+    sl.fichas.forEach((f, i) => { const c = i % 2, r = Math.floor(i / 2), x = 90 + c * 465, y0 = 440 + r * 300;
+      g.fillStyle = 'rgba(255,255,255,.08)'; if (g.roundRect) { g.beginPath(); g.roundRect(x, y0, 435, 260, 40); g.fill(); } else g.fillRect(x, y0, 435, 260);
+      g.textAlign = 'left'; g.fillStyle = 'rgba(255,255,255,.7)'; g.font = '600 38px ' + fam; g.fillText(f[0], x + 40, y0 + 80);
+      g.fillStyle = '#fff'; let t = String(f[1]), fs = 80; g.font = '800 ' + fs + 'px ' + dsp; while (g.measureText(t).width > 360 && fs > 40) { fs -= 4; g.font = '800 ' + fs + 'px ' + dsp; } g.fillText(t, x + 40, y0 + 190); });
+    g.textAlign = 'center';
+  } else {
+    g.fillStyle = '#fff'; const grande = String(sl.big).length >= 9 ? 120 : String(sl.big).length > 5 ? 170 : 250; g.font = '800 ' + grande + 'px ' + dsp; yy = envolver(sl.big, 540, 330 + grande + 60, 940, grande * 1.02);
+    g.globalAlpha = .9; g.font = '500 50px ' + fam; yy = envolver(sl.txt, 540, yy + 110, 860, 66); g.globalAlpha = 1;
+    if (sl.viz) { try { const im = new Image(), src = sl.viz.replace('<svg ', '<svg style="font-family:sans-serif" '); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
+      await (im.decode ? im.decode() : new Promise((r, e) => { im.onload = r; im.onerror = e; }));
+      const w = Math.min(860, im.width * 2.6), h = w * im.height / im.width; g.drawImage(im, 540 - w / 2, yy + 80, w, h); yy += 80 + h; } catch (e) { /* sin gráfico */ } }
+    if (sl.nota) { g.globalAlpha = .75; g.font = '500 42px ' + fam; envolver(sl.nota, 540, yy + 100, 860, 56); g.globalAlpha = 1; }
+  }
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '700 44px ' + fam; g.fillText('PalomApp · Tu ' + y, 540, 1760);
+  g.fillStyle = 'rgba(255,255,255,.5)'; g.font = '500 34px ' + fam; g.fillText('palomapp.es', 540, 1820);
   return cv;
+}
+// el aviso de Inicio (diciembre y enero, hasta que lo abres o lo cierras)
+function taAvisoHtml() {
+  const m = Number(todayISO().slice(5, 7)); if (m !== 12 && m !== 1) return '';
+  const y = taAnio(); if (cfg().tuAnioVisto === y || taHay(y) < 5) return '';
+  return '<div class="card inf-ini inf-ini-1 ta-ini"><span class="inf-ini-ic">' + ic('sparkle') + '</span><button type="button" class="inf-ini-x tappable" ' + act('tuAnioAbrir') + '><b>Tu ' + y + ' en PalomApp ya está listo</b>' + ic('chevR') + '</button>' +
+    '<button type="button" class="icon-btn sm" aria-label="Cerrar el aviso" ' + act('taAvisoNo') + '>' + ic('close') + '</button></div>';
 }
 /* ---- Estadísticas del grupo (4/12, docs/62 A5): todo sale de los gastos compartidos que ya hay, no se guarda nada. «Quién ha adelantado más» en tono neutro, sin coronas. ---- */
 /* ---- Empezar con saldos e importar de Splitwise (4/12, docs/62 B1). Todo son gastos o pagos compartidos normales: sin migración.
@@ -5630,7 +5759,7 @@ function tuRamaFilas(id) {
     return [['', [contactoHay() ? it('escrAbrir', [], 'send', 'Escríbenos', tuExtra('¿Algo falla o una idea?'), 'escribenos contacto ayuda fallo idea sugerencia') : '',
       it('verNovedades', ['1'], 'megafono', 'Qué hay de nuevo', tuExtra(escapeHtml(parche)), 'novedades parche'),
       it('startOnboardingManually', [], 'replay', 'Volver a ver la bienvenida', '', 'empezar asistente bienvenida'),
-      (compararOn() ? it('tuAnioAbrir', [], 'estrella', 'Tu año (prueba)', '', 'resumen anual wrapped historias compartir') : ''),
+      (taHay() >= 3 ? it('tuAnioAbrir', [], 'estrella', 'Tu ' + taAnio() + ' en PalomApp', tuExtra('Historias para compartir'), 'resumen anual wrapped historias compartir tu año') : ''),
       basico() || Object.keys(VERSIONES).every((k) => VERSIONES[k].cerrada) ? '' : it('compararToggle', [], 'comparar', 'Botón «Antes» (pruebas)', tuExtra(compararOn() ? 'sí' : 'no'), 'comparar version anterior pruebas antes nueva')]]];
   }
   return [];
@@ -5776,11 +5905,11 @@ function renderInicioNuevo() {
   if (agcOn() && !S._agcTs && !S._agcCargando && S.grupos) setTimeout(() => agcCargar(), 0); // para que «Privada» esté a mano desde el +
   const piezas = () => (inicioV3() ? inicioPiezasHtml() : insightsHtmlV2() + estosDiasHtml(true));
   if (basico()) { // docs/38 §2.1: una sola tarjeta de ayuda; las piezas, cuando ya no se ve «Primeros pasos»; al final, «Descubre PalomApp»
-    const promo = ppEstado() === 'tarjeta' ? '' : avisosPromoHtml(), avisoB = inv || promo || guiaInicioHtml() || tuMesSugHtml() || infAvisoHtml(), pp = avisoB ? '' : ppEstado(); // con «Primeros pasos» abierto, los avisos van dentro de él
+    const promo = ppEstado() === 'tarjeta' ? '' : avisosPromoHtml(), avisoB = inv || taAvisoHtml() || promo || guiaInicioHtml() || tuMesSugHtml() || infAvisoHtml(), pp = avisoB ? '' : ppEstado(); // con «Primeros pasos» abierto, los avisos van dentro de él
     const ayuda = avisoB || (pp === 'tarjeta' || pp === 'hecho' ? ppTarjetaHtml() : (pp === 'linea' ? ppLineaHtml() : '') + sugerenciaHtml());
     return heroMesHtmlV2() + avisosInicioHtml() + ayuda + (pp === 'tarjeta' && !S.inicioEd ? '' : piezas()) + descLineaHtml();
   }
-  return heroMesHtmlV2() + avisosInicioHtml() + (inv || avisosPromoHtml() || guiaInicioHtml() || tuMesSugHtml() || aviso30Html() || infAvisoHtml()) + (S.movimientos.length ? '' : empiezaHtml()) + piezas() + herrPistaHtml('inicio');
+  return heroMesHtmlV2() + avisosInicioHtml() + (inv || taAvisoHtml() || avisosPromoHtml() || guiaInicioHtml() || tuMesSugHtml() || aviso30Html() || infAvisoHtml()) + (S.movimientos.length ? '' : empiezaHtml()) + piezas() + herrPistaHtml('inicio');
 }
 // la cifra grande, con los céntimos más pequeños
 function cifraHtml(v) { const t = money(v), i = t.lastIndexOf(','); return i < 0 ? escapeHtml(t) : escapeHtml(t.slice(0, i)) + '<small>' + escapeHtml(t.slice(i)) + '</small>'; }
@@ -16824,11 +16953,16 @@ const H = {
   heroResumen: () => { const im = inicioYM(); S.tab = 'movimientos'; S.movVista = 'resumen'; S.movPeriodo = mesClave(im.y, im.m); S.volverA = null; movLimpiarFiltros(); S.movCat = ''; S.movCuenta = ''; S._donutSel = ''; S._gcAbierta = ''; S._infoTeQueda = im.actual; S._entrando = true; render(); window.scrollTo(0, 0); },
   inicioMes: ([d]) => { const im = inicioYM(); let y = im.y, m = im.m + (Number(d) || 0); if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } const a = mesActual(); S.inicioMes = y === a.y && m === a.m ? '' : mesClave(y, m); S._inicioDir = Number(d) || 0; sentir('tic'); render(); },
   // las tarjetas de «Así vas» llevan delante insIr: quitan su etiqueta y hacen lo de siempre
-  tuAnioAbrir: () => { const y = String(mesActual().y), slides = taDatos(y); if (!slides.length) { toast('Aún hay pocos apuntes de ' + y + ' para armar tu año'); return; } S._ta = { y, i: 0, slides }; taPintar(); sentir('ok'); },
-  taIr: ([d]) => { const T = S._ta; if (!T) return; const i = T.i + (Number(d) || 0); if (i < 0) return; if (i >= T.slides.length) { H.taCerrar(); return; } T.i = i; sentir('tic'); taPintar(); },
+  tuAnioAbrir: () => { const y = taAnio(), slides = taDatos(y); if (!slides.length) { toast('Aún hay pocos apuntes de ' + y + ' para armar tu año'); return; } S._ta = { y, i: 0, slides }; taPintar(); sentir('ok'); if (cfg().tuAnioVisto !== y) saveConfig({ tuAnioVisto: y }); },
+  taIr: ([d]) => { const T = S._ta; if (!T) return; if (T.largo) { T.largo = false; return; } const i = T.i + (Number(d) || 0); if (i < 0) return; if (i >= T.slides.length) { H.taCerrar(); return; } T.i = i; sentir('tic'); taPintar(); },
   taCerrar: () => { S._ta = null; taPintar(); },
+  taAccion: ([k]) => { const T = S._ta; if (!T) return; const y = T.y, top = (T.slides[T.slides.length - 1] || {}).top; S._ta = null; taPintar(); sentir('tic');
+    if (k === 'meta') H.metaNueva();
+    else if (k === 'pres' && top) H.presEditar([top]);
+    else if (k === 'anio') { H.goTab(['movimientos']); S.movVista = 'resumen'; S.movPeriodo = 'y:' + y; render(); window.scrollTo(0, 0); } },
+  taAvisoNo: () => { saveConfig({ tuAnioVisto: taAnio() }); render(); },
   taCompartir: async () => {
-    const T = S._ta; if (!T) return; const sl = T.slides[T.i], cv = taImagen(sl, T.y); if (!cv) { toast('No he podido hacer la imagen'); return; }
+    const T = S._ta; if (!T) return; const sl = T.slides[T.i]; let cv = null; try { cv = await taImagen(sl, T.y); } catch (e) { cv = null; } if (!cv) { toast('No he podido hacer la imagen'); return; }
     const nombre = 'palomapp-tu-' + T.y + '-' + sl.k + '.png', N = window.__nativo;
     try {
       if (N && N.guardarArchivo) { await N.guardarArchivo(nombre, cv.toDataURL('image/png').split(',')[1], 'image/png', true); return; }
@@ -19068,6 +19202,6 @@ async function main() {
 }
 
 window.__APP__ = {  bkNombre, bkGemelo, bkRepetidos, bkAMov, caraHtml, arcosMin, temaInformeTexto, grupoDe, temaPorId, iwPapeleraPreguntar: (i) => IW_PAPELERA.preguntar(i), bkPintar: () => updateSheet(bkHtml()), cuadrarPistas, msgCargar, msgEst, msgKey, swLeer, swPlan, swCat, rendimientosDe, esRendimiento, savebackAportar, taeMes, INGRESOS_SERIE, ingStd, miaClave, miaCategoria, miaPedir, marcaCategoria, timbreIniciar, taDatos, taImagen, infTextoPlano, infTextoSecs, infInv, infPeriodo, invRentabTotal, juntosCircHtml, juntosAro, iwDestino, recortarFoto, recorteAjustar, recorteFuente, iwColocar, iwPuesto, LA, fotoValida, fotoReducir, cargarGrupos, herrOn, herrLista, obPasos, bvLista, bvPct, bvPiezas, bvSellosGanados, bvPpFilas, bvRecortes, bienvV2, tuRamas, tuRamaFilas, HERRAMIENTAS, descLista, parseN43, esNorma43, impArchivoEntrante, ticketsPocos, nivel, descubreN, descubierta, DESCUBRE, sugCandidatas, ppEstado, diasAlta, revisarNivel30, anotarPlataforma, plataformaActual, saldoCuenta, cuentaDeMeta, metaCuentaAviso, trCalc, trPrecio, impPropTras, VERSIONES, bancoTinta, agendaHoyN, invCorto, deudaEmojiSug, colorActivo, BADGES, badgeActivo, rangoTxt, tecPulsar, tecSync, tecladoOn, ticketsUso, guardarTicketsUso, errTicket, todayISO, uAdd, agRapidaCrear, toggleTarea, saveTarea, openTareaForm, openCrear, ticketsDisponible, crearTicketBandaHtml, gastosHabituales, escrMensaje, efectoMio, deudaStats, impNuevosConfig, metaEstado2, deudaEstado2, form: () => FORM, imp: () => IMP, toast, metasStats, statsMetaH, objStatsAny, metaOpciones, patrimonio, metaInvStats, S, main, render, kpisMes, H, cfg, aplicaEstado, parseNum, parseFechaImp, parseCSV, sugerirCategoria, reglaPara, ocurrencias, aprenderRegla, reglaTexto, siguienteFechaTarea, avisosRecurrentes, buscarResHtml, leerTicket, tkReparto, articulosTopHtml, movsEfectivos, deudasDe, calcReparto, saldosDe, objStats, patrimonio, saldoCuenta, enTusCuentas, compartidosCuenta, miSaldo, miParte, mesDe, rangoMes, previstoMes, mesActual, colorCat, donutDatos, avisoAMov, avisosMapa, catIngresoAviso, completarIngresosSerie, iconoCat, INGRESOS_SERIE, tabsBarra, insightsCatalogo, herrPistaHtml };
-Object.assign(window.__APP__, { movsFiltrados, colorPersona, caraHtml, cargarPerfilesPub, perfilPubSync, perfilPubDatos, fotoPersona, degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
+Object.assign(window.__APP__, { taAnio, taHay, taPintar, taImagen, taDatos, movsFiltrados, colorPersona, caraHtml, cargarPerfilesPub, perfilPubSync, perfilPubDatos, fotoPersona, degradePersona, contrasteConBlanco, recortarFoto, perfilCfg, perfilFotoValida, miAvatarDentro }); // 30/11: perfil con foto y degradados
 if (!window.__NO_AUTOSTART__) main();
 })();
