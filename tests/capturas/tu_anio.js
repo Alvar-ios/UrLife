@@ -34,13 +34,25 @@ let malos = 0; const mal = (m) => { malos++; console.log('  MAL ' + m); };
     console.log(V + ' historias: ' + n); if (!n) mal(V + ' no se abrió Tu año');
     for (let i = 0; i < n; i++) {
       if (ARG.capturas) { fs.mkdirSync(ARG.capturas, { recursive: true }); await p.screenshot({ path: path.join(ARG.capturas, 'ta-' + i + '-' + V + '.png') }); }
-      const r = await p.evaluate(() => { const c = document.querySelector('.ta-cuerpo'), b = c.getBoundingClientRect(), W = window.innerWidth; const fuera = [...c.querySelectorAll('*')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.left < -1 || q.right > W + 1); }).length; const big = document.querySelector('.ta-big'); return { fuera, sobra: big.scrollWidth > big.clientWidth + 1, kick: document.querySelector('.ta-kick').textContent }; });
+      const r = await p.evaluate(() => { const c = document.querySelector('.ta-cuerpo'), b = c.getBoundingClientRect(), W = window.innerWidth; const fuera = [...c.querySelectorAll('*:not(.tp-blob)')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.left < -1 || q.right > W + 1); }).length; const big = document.querySelector('.ta-big'), k = document.querySelector('.ta-kick'); return { fuera, sobra: !!big && big.scrollWidth > big.clientWidth + 1, kick: k ? k.textContent : 'cartel' }; });
       if (r.fuera || r.sobra) mal(V + ' historia ' + i + ' («' + r.kick + '») se sale por los lados');
       await p.evaluate(() => window.__APP__.H.taIr([1])); await p.waitForTimeout(450);
     }
-    const png = await p.evaluate(() => { const A = window.__APP__; A.H.tuAnioAbrir(); const T = A.S._ta, cv = A.taImagen(T.slides[1], T.y); return cv ? cv.toDataURL('image/png').length : 0; });
-    console.log(V + ' imagen para compartir: ' + png + ' caracteres'); if (png < 5000) mal(V + ' la imagen para compartir sale vacía');
-    if (ARG.capturas) { await p.evaluate(() => { const A = window.__APP__; const T = A.S._ta, cv = A.taImagen(T.slides[1], T.y); window.__png = cv.toDataURL('image/png'); }); const d = await p.evaluate(() => window.__png); fs.writeFileSync(path.join(ARG.capturas, 'imagen-' + V + '.png'), Buffer.from(d.split(',')[1], 'base64')); }
+    // la imagen de una historia y la del cartel final (24/12: taImagen es asíncrona)
+    const imgs = await p.evaluate(async () => { const A = window.__APP__; A.H.tuAnioAbrir(); const T = A.S._ta, a = await A.taImagen(T.slides[1], T.y), b = await A.taImagen(T.slides[T.slides.length - 1], T.y); return [a ? a.toDataURL('image/png') : '', b ? b.toDataURL('image/png') : '']; });
+    console.log(V + ' imagen para compartir: ' + imgs[0].length + ' / cartel: ' + imgs[1].length + ' caracteres'); if (imgs[0].length < 5000 || imgs[1].length < 5000) mal(V + ' una imagen para compartir sale vacía');
+    if (ARG.capturas) { fs.writeFileSync(path.join(ARG.capturas, 'ta-imagen-' + V + '.png'), Buffer.from(imgs[0].split(',')[1], 'base64')); fs.writeFileSync(path.join(ARG.capturas, 'ta-cartel-' + V + '.png'), Buffer.from(imgs[1].split(',')[1], 'base64')); }
+    // el cartel en pantalla: entero dentro, sin textos cortados por los lados y con sus dos botones
+    await p.evaluate(() => { const A = window.__APP__, T = A.S._ta; T.i = T.slides.length - 1; A.taPintar(); }); await p.waitForTimeout(700);
+    const rc = await p.evaluate(() => { const c = document.querySelector('#taCartel'), b = c.getBoundingClientRect(), pie = document.querySelector('.ta-pie').getBoundingClientRect(), bts = [...document.querySelectorAll('.ta-pie .ta-comp')].map((x) => x.getBoundingClientRect());
+      return { dentro: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= pie.top + 1, botones: bts.length, partidos: bts.some((x) => x.height > 56), w: Math.round(b.width), h: Math.round(b.height) }; });
+    console.log(V + ' cartel ' + rc.w + '×' + rc.h); if (!rc.dentro) mal(V + ' el cartel no cabe entero'); if (rc.botones !== 2 || rc.partidos) mal(V + ' los botones del cartel no caben');
+    if (ARG.capturas) await p.screenshot({ path: path.join(ARG.capturas, 'ta-cartel-pantalla-' + V + '.png') });
+    // la tarjeta grande de Inicio
+    await p.evaluate(() => { const A = window.__APP__; A.H.taCerrar(); A.S.tab = 'inicio'; A.render(); window.scrollTo(0, 0); }); await p.waitForTimeout(600);
+    const bn = await p.evaluate(() => { const b = document.querySelector('.ta-banner'); if (!b) return null; const r = b.getBoundingClientRect(), x = b.querySelector('.ta-bn-x').getBoundingClientRect(); return { top: Math.round(r.top + scrollY), h: Math.round(r.height), sale: r.right <= innerWidth + 1, x: Math.round(x.width) }; });
+    if (!bn) mal(V + ' no sale la tarjeta de «Tu año» en Inicio'); else { console.log(V + ' tarjeta en Inicio a ' + bn.top + ' px, alto ' + bn.h); if (!bn.sale) mal(V + ' la tarjeta se sale'); if (bn.x < 44) mal(V + ' la X es pequeña'); }
+    if (ARG.capturas && bn) { await p.evaluate((t) => window.scrollTo(0, Math.max(0, t - 120)), bn.top); await p.waitForTimeout(300); await p.screenshot({ path: path.join(ARG.capturas, 'ta-inicio-' + V + '.png') }); }
     if (err.length) mal(V + ' errores: ' + err.slice(0, 2).join(' | '));
     await ctx.close();
   }
