@@ -1,0 +1,152 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:B;src:url(file:///tmp/wt-web/fonts/bricolage-grotesque.woff2)}
+@font-face{font-family:W;font-weight:500;src:url(file:///tmp/wt-web/fonts/work-sans-latin-500-normal.woff2)}
+@font-face{font-family:W;font-weight:600;src:url(file:///tmp/wt-web/fonts/work-sans-latin-600-normal.woff2)}
+@font-face{font-family:W;font-weight:700;src:url(file:///tmp/wt-web/fonts/work-sans-latin-700-normal.woff2)}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0b0b12;font-family:W,system-ui;color:#fff}
+#bg{position:absolute;inset:0;background:radial-gradient(1000px 800px at 50% 28%,#26305f 0%,rgba(22,32,90,0) 70%),linear-gradient(170deg,#1a1d33,#07070b)}
+.abs{position:absolute}
+.capa{position:absolute;inset:0}
+#marca{left:70px;top:78px;display:flex;align-items:center;gap:18px;font:800 40px B;letter-spacing:-.5px}
+#marca img{width:64px;height:64px;border-radius:16px}
+#guir{left:0;top:0;width:1080px;height:70px}
+h1,h2,p{margin:0}
+.t1{font:800 330px/0.9 B;letter-spacing:-12px;text-align:center;width:1080px}
+.t2{font:800 92px/1 B;letter-spacing:-2px;text-align:center;width:1080px;color:#FFC93C}
+.t3{font:600 46px/1.25 W;text-align:center;width:1080px;color:#c8cbe0}
+#cab{left:90px;top:190px;width:900px}
+#cab h2{font:800 64px/1.05 B;letter-spacing:-1.5px}
+#cab p{font:500 32px/1.3 W;color:#aeb2cc;margin-top:12px}
+#cont{left:90px;top:350px;width:900px;display:flex;align-items:baseline;gap:24px}
+#contV{font:800 170px/1 B;letter-spacing:-5px}
+#contM{font:600 44px W;color:#c8cbe0}
+#graf{left:0;top:0;width:1080px;height:1920px}
+#fuente{left:90px;top:1352px;font:500 26px W;color:#7d819c}
+#pens{left:90px;top:1420px;width:900px;box-sizing:border-box;padding:30px 36px;border-radius:30px;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.12);font:600 44px/1.25 W}
+#pens b{color:#FFC93C;font-family:B;font-weight:800}
+#cesta{left:0;top:0;width:1080px;height:1920px}
+.frase{left:90px;width:900px;font:700 62px/1.15 B;letter-spacing:-1px}
+.frase em{font-style:normal;color:#FFC93C}
+#tel{left:220px;width:640px;height:900px;border-radius:70px;background:#000;border:14px solid #22253a;box-shadow:0 40px 120px rgba(0,0,0,.6);overflow:hidden}
+#tel img{width:100%;display:block;margin-top:40px}
+#tel:after{content:"";position:absolute;left:0;right:0;bottom:0;height:200px;background:linear-gradient(rgba(0,0,0,0),#000)}
+#preg{left:90px;top:230px;width:900px;text-align:center;font:800 88px/1.05 B;letter-spacing:-2px}
+#preg em{font-style:normal;color:#FFC93C}
+#fin{left:0;top:0;width:1080px;height:1920px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px}
+#fin img{width:230px;height:230px;border-radius:52px;box-shadow:0 30px 90px rgba(219,35,54,.35)}
+#fin .w{font:800 120px B;letter-spacing:-3px}
+#fin .s{font:600 46px W;color:#c8cbe0}
+canvas{position:absolute;left:0;top:0}
+</style></head><body>
+<div id="bg"></div>
+<svg id="guir" class="abs" viewBox="0 0 1080 70"></svg>
+<div id="marca" class="abs"><img src="file:///tmp/wt-web/marca/icono-navidad-512.png"><span>PalomApp</span></div>
+<div id="s1" class="capa"><div class="abs t1" id="t1" style="top:560px">2026</div><div class="abs t2" id="t2" style="top:900px">en 20 segundos</div><div class="abs t3" id="t3" style="top:1030px">lo que nos subió la vida</div></div>
+<div id="s2" class="capa">
+  <div id="cab" class="abs"><h2>Cuánto subían los precios</h2><p>Inflación de cada mes, comparada con el mismo mes del año anterior</p></div>
+  <div id="cont" class="abs"><span id="contV">2,9 %</span><span id="contM">diciembre</span></div>
+  <svg id="graf" class="abs" viewBox="0 0 1080 1920"></svg>
+  <div id="fuente" class="abs">Fuente: INE · IPC interanual, dic. 2025 – nov. 2026</div>
+  <div id="pens" class="abs">Por eso las pensiones suben un <b>3,5 %</b> en 2027</div>
+</div>
+<div id="s3" class="capa">
+  <div class="abs frase" id="f1" style="top:300px">Lo que en noviembre de 2025 costaba <em>100 €</em>…</div>
+  <svg id="cesta" class="abs" viewBox="0 0 1080 1920"></svg>
+  <div class="abs frase" id="f2" style="top:1330px">…un año después costaba <em>104 €</em></div>
+</div>
+<div id="s4" class="capa">
+  <div id="preg" class="abs">¿Y a ti, en qué se te fue <em>2026</em>?</div>
+  <div id="tel" class="abs"><img src="file:///home/claude/v2026/app-anio-crop.png"></div>
+</div>
+<div id="s5" class="capa"><div id="fin"><img src="file:///tmp/wt-web/marca/icono-navidad-512.png"><div class="w">PalomApp</div><div class="s">Tu año, en un vistazo</div></div></div>
+<canvas id="conf" width="1080" height="1920"></canvas>
+<script>
+const $ = (s) => document.querySelector(s);
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const eo = (x) => 1 - Math.pow(1 - cl(x), 3);
+const eb = (x) => { x = cl(x); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const fase = (t, a, d) => cl((t - a) / d);
+const MESES = ['dic', 'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov'];
+const LARGO = ['diciembre', 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre'];
+const IPC = [2.9, 2.3, 2.3, 3.4, 3.2, 3.2, 3.2, 3.6, 4.3, 4.9, 4.9, 4.0];
+const MEDIA = 3.5, T0 = 3.0, PASO = 0.6, BASE = 1260, ESC = 112, X0 = 120, SLOT = 72.5, BW = 48;
+const fmt = (v) => v.toFixed(1).replace('.', ',');
+const colV = (v) => { const k = cl((v - 2.2) / 2.8); const a = [87, 214, 141], b = [255, 201, 60], c = [255, 104, 92]; const m = k < .5 ? a.map((x, i) => x + (b[i] - x) * k * 2) : b.map((x, i) => x + (c[i] - x) * (k - .5) * 2); return 'rgb(' + m.map(Math.round).join(',') + ')'; };
+// guirnalda
+const G = $('#guir'); let gh = '<path d="M0 14 Q270 44 540 18 T1080 16" fill="none" stroke="#3a3e58" stroke-width="2"/>';
+const GC = ['#FF5A5F', '#FFC93C', '#57D68D', '#7AB8FF'];
+for (let i = 0; i < 24; i++) { const x = 20 + i * 45, y = 14 + Math.sin(i * .55) * 10 + 14; gh += `<circle class="luz" data-i="${i}" cx="${x}" cy="${y}" r="7" fill="${GC[i % 4]}"/>`; }
+G.innerHTML = gh;
+// confeti determinista
+let sem = 5; const rnd = () => { sem = (sem * 16807) % 2147483647; return sem / 2147483647; };
+const PART = Array.from({ length: 90 }, () => ({ a: rnd() * Math.PI - Math.PI, v: 500 + rnd() * 900, c: ['#FF5A5F', '#FFC93C', '#57D68D', '#7AB8FF', '#fff'][Math.floor(rnd() * 5)], w: 10 + rnd() * 12, r: rnd() * 6, s: (rnd() - .5) * 14 }));
+const CX = $('#conf').getContext('2d');
+function confeti(t, t0, x0, y0) {
+  const d = t - t0; if (d < 0 || d > 2.2) return;
+  PART.forEach((p) => { const vx = Math.cos(p.a) * p.v * .55, vy = Math.sin(p.a) * p.v; const x = x0 + vx * d, y = y0 + vy * d + 900 * d * d;
+    CX.save(); CX.globalAlpha = cl(1 - (d - 1.4) / .8); CX.translate(x, y); CX.rotate(p.r + p.s * d); CX.fillStyle = p.c; CX.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2); CX.restore(); });
+}
+function op(el, o, ty = 0, sc = 1) { el.style.opacity = o; el.style.transform = `translateY(${ty}px) scale(${sc})`; el.style.visibility = o <= 0.001 ? 'hidden' : 'visible'; }
+window.pintar = function (t) {
+  CX.clearRect(0, 0, 1080, 1920);
+  document.querySelectorAll('.luz').forEach((c) => { const i = +c.dataset.i; c.setAttribute('opacity', .45 + .55 * (0.5 + 0.5 * Math.sin(t * 4 + i * 1.3))); });
+  // escena 1: título
+  const s1in = eb(fase(t, .15, .55)), s1out = fase(t, 2.35, .3);
+  op($('#t1'), cl(s1in * 1.2) * (1 - s1out), -60 * s1out, .6 + .4 * s1in);
+  op($('#t2'), eo(fase(t, .55, .45)) * (1 - s1out), 40 * (1 - eo(fase(t, .55, .45))) - 60 * s1out);
+  op($('#t3'), eo(fase(t, .95, .45)) * (1 - s1out), 40 * (1 - eo(fase(t, .95, .45))) - 60 * s1out);
+  // escena 2: gráfico
+  const s2in = eo(fase(t, 2.55, .45)), s2out = fase(t, 13.5, .35);
+  const s2 = $('#s2'); op(s2, s2in * (1 - s2out), 0); s2.style.transform = `translateX(${-200 * eo(s2out)}px)`;
+  let svg = '';
+  // líneas de guía
+  [1, 2, 3, 4, 5].forEach((v) => { svg += `<line x1="${X0 - 20}" x2="${X0 + 12 * SLOT}" y1="${BASE - v * ESC}" y2="${BASE - v * ESC}" stroke="rgba(255,255,255,.07)" stroke-width="2"/><text x="${X0 + 12 * SLOT + 8}" y="${BASE - v * ESC + 9}" font-family="W" font-weight="600" font-size="24" fill="#5f637e">${v} %</text>`; });
+  svg += `<line x1="${X0 - 20}" x2="${X0 + 12 * SLOT}" y1="${BASE}" y2="${BASE}" stroke="rgba(255,255,255,.25)" stroke-width="3"/>`;
+  let ult = -1;
+  IPC.forEach((v, i) => { const a = T0 + i * PASO, k = eb(fase(t, a, .38)); if (t >= a) ult = i;
+    const x = X0 + i * SLOT + (SLOT - BW) / 2, h = v * ESC * k, y = BASE - h;
+    if (k > 0) svg += `<rect x="${x}" y="${y}" width="${BW}" height="${Math.max(0, h)}" rx="12" fill="${colV(v)}"/>`;
+    const lo = cl(fase(t, a + .18, .25));
+    const md0 = eo(fase(t, 10.5, .5));
+    if (lo > 0) svg += `<text x="${x + BW / 2}" y="${y - 16}" text-anchor="middle" font-family="W" font-weight="700" font-size="27" fill="#fff" opacity="${lo * (1 - .8 * md0)}">${fmt(v)}</text>`;
+    svg += `<text x="${x + BW / 2}" y="${BASE + 44}" text-anchor="middle" font-family="W" font-weight="600" font-size="25" fill="${t >= a ? '#c8cbe0' : '#4a4e68'}">${MESES[i]}</text>`; });
+  // pico
+  const pk = fase(t, T0 + 9 * PASO + .3, .35);
+  if (pk > 0 && t < 10.4) { const x = X0 + 9 * SLOT + SLOT / 2 - 40, y = BASE - 4.9 * ESC - 62; svg += `<g opacity="${eo(pk) * (1 - fase(t, 10.1, .3))}" transform="translate(${x} ${y - 30 * (1 - eb(pk))})"><rect x="-120" y="-50" width="240" height="64" rx="32" fill="#FF5A5F"/><text x="0" y="-7" text-anchor="middle" font-family="B" font-weight="800" font-size="34" fill="#fff">¡El pico!</text></g>`; }
+  // media
+  const md = eo(fase(t, 10.5, .7));
+  if (md > 0) { const y = BASE - MEDIA * ESC, x1 = X0 - 20, x2 = x1 + (12 * SLOT + 20) * md;
+    svg += `<line x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" stroke="#fff" stroke-width="5" stroke-dasharray="16 12"/>`;
+    const lo = eo(fase(t, 11.0, .35)); svg += `<g opacity="${lo}"><rect x="${X0 - 10}" y="${y - 96}" width="300" height="68" rx="34" fill="#fff"/><text x="${X0 + 140}" y="${y - 50}" text-anchor="middle" font-family="B" font-weight="800" font-size="36" fill="#14162B">Media: 3,5 %</text></g>`; }
+  $('#graf').innerHTML = svg;
+  if (ult >= 0) { const v = IPC[ult]; $('#contV').textContent = fmt(v) + ' %'; $('#contV').style.color = colV(v); $('#contM').textContent = LARGO[ult] + (ult === 0 ? ' 2025' : ''); }
+  const cin = eb(fase(t, T0, .3)); op($('#cont'), cl(cin), 0, 1); $('#cont').style.transformOrigin = 'left bottom';
+  if (ult >= 0) { const a = T0 + ult * PASO, pop = Math.sin(Math.PI * fase(t, a, .25)); $('#contV').style.transform = `scale(${1 + .08 * pop})`; $('#contV').style.transformOrigin = 'left bottom'; }
+  op($('#fuente'), eo(fase(t, 3.2, .4)));
+  op($('#pens'), eo(fase(t, 11.7, .45)), 40 * (1 - eo(fase(t, 11.7, .45))));
+  confeti(t, T0 + 9 * PASO + .25, X0 + 9 * SLOT + SLOT / 2, BASE - 4.9 * ESC);
+  // escena 3: la cesta
+  const s3in = eo(fase(t, 13.7, .4)), s3out = fase(t, 17.0, .3);
+  const s3 = $('#s3'); op(s3, s3in * (1 - s3out)); s3.style.transform = `translateX(${200 * (1 - s3in) - 200 * eo(s3out)}px)`;
+  op($('#f1'), eo(fase(t, 13.8, .45)), 40 * (1 - eo(fase(t, 13.8, .45))));
+  op($('#f2'), eo(fase(t, 15.4, .45)), 40 * (1 - eo(fase(t, 15.4, .45))));
+  const cuenta = 100 + 4 * eo(fase(t, 15.0, .9)), golpe = Math.sin(Math.PI * fase(t, 15.85, .3));
+  const ce = eb(fase(t, 14.0, .5));
+  $('#cesta').innerHTML = `<g transform="translate(540 860) scale(${.7 + .3 * ce})" opacity="${cl(ce)}">
+    <path d="M-250 -60 Q0 -330 250 -60" fill="none" stroke="#c8a46a" stroke-width="26" stroke-linecap="round"/>
+    <path d="M-300 -60 H300 L250 230 Q240 270 200 270 H-200 Q-240 270 -250 230 Z" fill="#E8C88E"/>
+    <path d="M-280 20 H280 M-262 110 H262 M-246 195 H246" stroke="#c8a46a" stroke-width="12"/>
+    <path d="M-150 -60 L-120 270 M0 -60 V270 M150 -60 L120 270" stroke="#c8a46a" stroke-width="12"/>
+    <circle cx="-150" cy="-110" r="70" fill="#FF5A5F"/><rect x="-40" y="-200" width="80" height="150" rx="18" fill="#57D68D"/><circle cx="140" cy="-100" r="62" fill="#FFC93C"/>
+    <g transform="translate(250 -190) rotate(12) scale(${1 + .12 * golpe})"><path d="M-150 -70 H110 L170 0 L110 70 H-150 Z" fill="#fff"/><circle cx="118" cy="0" r="12" fill="#1a1d33"/><text x="-20" y="26" text-anchor="middle" font-family="B" font-weight="800" font-size="78" fill="${cuenta > 100.05 ? '#FF5A5F' : '#14162B'}">${Math.round(cuenta)} €</text></g></g>`;
+  // escena 4: la app
+  const s4in = eo(fase(t, 17.05, .55)), s4out = fase(t, 19.55, .35);
+  op($('#s4'), cl(fase(t, 17.0, .2)) * (1 - s4out));
+  op($('#preg'), eo(fase(t, 17.2, .45)), 40 * (1 - eo(fase(t, 17.2, .45))));
+  $('#tel').style.top = (1920 - (1920 - 620) * s4in) + 'px';
+  // escena 5: final
+  const s5 = eb(fase(t, 19.7, .5)); op($('#s5'), cl(fase(t, 19.65, .3)), 0, .9 + .1 * s5);
+  op($('#marca'), 1 - fase(t, 19.5, .3));
+};
+window.pintar(0);
+</script></body></html>
