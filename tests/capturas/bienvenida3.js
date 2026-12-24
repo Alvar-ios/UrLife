@@ -26,6 +26,7 @@ const PANT = [
   ['deuda', IR('D1', 'ob.hist=["hola","obj","O3","P3"];ob.objs={deudas:true};ob.tecCampo="dq";')],
   ['tarea', IR('T1', 'ob.hist=["hola","obj","O3","P3"];ob.objs={agenda:true};')],
   ['invitacion', 'const ob=A.S.onboarding;ob.invite={token:"x",info:{valida:true,tipo:"grupo",nombre:"Piso de la calle Mayor",invita:"Ana",miembros:3}};ob.paso="I1";ob._pintado=null;A.render()'],
+  ['final-lleno', 'A.S.config=Object.assign({},A.S.config,{mesInicio:1,cuentas:[{id:"c1",nombre:"BBVA",banco:"bbva",tipo:"corriente",saldo:1234.5,fecha:"2026-12-14",principal:true}],ahorro:[{id:"m1",nombre:"Viaje a Lisboa",objetivo:1200}]});' + IR('F', 'ob.hist=["hola","obj"];ob.objs={gastos:true,metas:true};ob.objetivo="ahorrar";ob.nombre="Lucía";')],
   ['final', IR('F', 'ob.hist=["hola","obj"];ob.objs={gastos:true,metas:true};ob.objetivo="ahorrar";ob.nombre="Lucía";')],
 ];
 (async () => {

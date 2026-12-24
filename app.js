@@ -16161,12 +16161,40 @@ function bvFHtml(ob) {
     (falta.length ? '<div class="bv-falta-l">' + ic('clock') + '<span><span>Te falta:</span> ' + falta.map((x) => '<b>' + escapeHtml(x) + '</b>').join(' · ') + '</span></div>' : '') +
     (ap.length ? '<div class="bv-esperan">' + ic('sparkle') + '<span><b>' + ap.length + (ap.length === 1 ? ' herramienta más esperando' : ' herramientas más esperando') + ':</b> ' + ap.slice(0, 3).map((d) => '<span>' + d.n + '</span>').join(' · ') + (ap.length > 3 ? ' …' : '') + '</span><button type="button" class="link" ' + act('bvAfinar') + '>Encender</button></div>' : '');
 }
+// 24/12: el final enseña lo que ya ha quedado hecho (con sus datos, que solo ve la persona) y lo que le espera en Inicio. Sin maqueta de relleno.
+function bv3Hechos(ob) {
+  const c = cfg(), o = ob.objs || {}, H = [];
+  const pc = cuentaPrincipal(), v = pc ? saldoCuenta(pc) : null, nc = cuentasCfg().length;
+  if (pc) H.push(['bank', 'Tu banco', escapeHtml(pc.nombre) + (nc > 1 ? ' y ' + (nc - 1) + ' más' : '') + (v != null && conSaldo(pc) ? ' · ' + money(v) : '')]);
+  if (c.mesInicio) { const a = mesActual(); H.push(['calendar', 'Tu mes', mesPillTxt(a.y, a.m).replace(/^./, (x) => x.toUpperCase())]); }
+  const g = (S.grupos || []).find((x) => x.id === (ob.grupoId || ob.grupoCreado)) || (o.juntos ? (S.grupos || [])[0] : null);
+  if (g) H.push(['users', 'Tu grupo', escapeHtml(nombreDestino(g)) + ' · ' + g.miembros.length + (g.miembros.length === 1 ? ' persona' : ' personas')]);
+  const m = metasCfg()[metasCfg().length - 1];
+  if (m) H.push(['target', 'Tu meta', escapeHtml(m.nombre) + (m.objetivo ? ' · ' + moneyShort(m.objetivo) : '')]);
+  const d = (c.deudas || []).filter((x) => x && x.nombre).slice(-1)[0];
+  if (d) { const r = deudaStats(d); H.push(['deuda', 'Lo que debes', escapeHtml(d.nombre) + (r && r.acaba ? ' · acabas en ' + MESES[r.acaba.getMonth()].toLowerCase() + ' de ' + r.acaba.getFullYear() : '')]); }
+  const t = (S.tareas || []).find((x) => x.id === ob.tareaCreada);
+  if (t) H.push(['check', 'Tu primera tarea', escapeHtml(t.nombre)]);
+  return H;
+}
+// lo que falta de lo que eligió en la bienvenida (con lo de esta pantalla, que aún no está guardado en su configuración)
+function bv3Pendientes(ob) {
+  const o = ob.objs || {}, g = bvSellosGanados(ob), c = cfg(), L = [];
+  if (o.gastos && !g.banco) L.push({ ic: 'bank', t: 'Pon el saldo de tu banco' });
+  if (o.gastos && !g.mes) L.push({ ic: 'calendar', t: 'Elige cuándo empieza tu mes' });
+  if (!g.piloto && (avNat() || atajosNat()) && herrOn('avisosBanco')) L.push({ ic: 'bolt', t: 'Que se apunten solos tus pagos' });
+  if (o.juntos && !g.equipo) L.push({ ic: 'users', t: 'Crea tu grupo' });
+  if (o.metas && !g.meta) L.push({ ic: 'target', t: 'Crea tu primera meta' });
+  if (o.deudas && !(c.deudas || []).some((d) => d && d.nombre)) L.push({ ic: 'deuda', t: 'Apunta lo que debes' });
+  if (o.agenda && !(S.tareas || []).length) L.push({ ic: 'calendar', t: 'Apunta tu primera tarea' });
+  return L.length ? L : bvPpPendientes();
+}
 function bv3FHtml(ob) {
-  const n = String(cfg().nombre || ob.nombre || '').trim().split(' ')[0], o = BV3_OBJ.find((x) => x[0] === ob.objetivo), pp = bvPpPendientes().slice(0, 3);
-  return '<div class="bv-centro bv3-fin">' + marcaHtml(72, 'marca-ob bv-paloma aterriza') + '<h1 class="ob2-h">' + (n ? '¡Lista, <span>' + escapeHtml(n) + '</span>!' : '¡Todo listo!') + '</h1><p class="ob2-p">Tu PalomApp ya es tuya.</p></div>' +
+  const n = String(cfg().nombre || ob.nombre || '').trim().split(' ')[0], o = BV3_OBJ.find((x) => x[0] === ob.objetivo), pp = bv3Pendientes(ob).slice(0, 3), hechos = bv3Hechos(ob);
+  return '<div class="bv-centro bv3-fin">' + marcaHtml(72, 'marca-ob bv-paloma aterriza') + '<h1 class="ob2-h">' + (n ? '¡Todo listo, <span>' + escapeHtml(n) + '</span>!' : '¡Todo listo!') + '</h1><p class="ob2-p">' + (hechos.length ? 'Tu PalomApp ya está a tu medida.' : 'Puedes empezar ya: lo demás, cuando quieras.') + '</p></div>' +
     (o ? '<div class="bv3-meta"><span class="ob2-fic ' + o[6] + '">' + ic(o[1]) + '</span><span><small>Tu objetivo</small><b>' + o[2] + '</b></span></div>' : '') +
-    '<div class="bv3-fin-previa">' + bvPreviaHtml(ob, true) + '</div>' +
-    (pp.length ? '<div class="bv3-pasos"><small>Te espero en Inicio con</small>' + pp.map((f, i) => '<span class="bv3-paso" style="--d:' + (300 + i * 110) + 'ms"><i>' + ic(f.ic) + '</i>' + escapeHtml(f.t) + '</span>').join('') + '</div>' : '');
+    (hechos.length ? '<div class="bv3-hechos"><small>Ya está hecho</small>' + hechos.map((h, i) => '<span class="bv3-hecho" style="--d:' + (250 + i * 90) + 'ms"><i>' + ic(h[0]) + '</i><span><small>' + h[1] + '</small><b>' + h[2] + '</b></span><em>' + ic('check') + '</em></span>').join('') + '</div>' : '') +
+    (pp.length ? '<div class="bv3-pasos"><small>' + (hechos.length ? 'Y en Inicio te espera' : 'En Inicio te espera') + '</small>' + pp.map((f, i) => '<span class="bv3-paso" style="--d:' + (300 + (hechos.length + i) * 90) + 'ms"><i>' + ic(f.ic) + '</i>' + escapeHtml(f.t) + '</span>').join('') + '</div>' : '');
 }
 function bvPieHtml(ob) {
   const p = bvPaso(ob), sig = (t, extra) => '<button class="btn accent block" ' + act('bvSig') + (extra || '') + '>' + t + '</button>', dos = (t, a) => '<div class="ob2-dos"><button class="btn ghost" ' + act('bvSaltar') + '>Ahora no</button><button class="btn accent block" ' + a + '>' + t + '</button></div>';
