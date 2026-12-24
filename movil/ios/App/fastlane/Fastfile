@@ -94,4 +94,14 @@ platform :ios do
     sub.submit_for_review
     UI.success("Versión #{ver} (#{num}) enviada a revisión de Apple. Publicación manual.")
   end
+
+  # 24/12/2026: solo mira (no cambia nada): versiones de la app en App Store Connect y últimas compilaciones.
+  lane :estado do
+    api = app_store_connect_api_key(key_id: ENV["ASC_KEY_ID"], issuer_id: ENV["ASC_ISSUER_ID"], key_filepath: ENV["ASC_KEY_PATH"], in_house: false)
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.from(hash: api)
+    app = Spaceship::ConnectAPI::App.find("es.palomapp.finanzas")
+    app.get_app_store_versions(filter: { platform: "IOS" }, limit: 5).each { |v| UI.message("VERSION #{v.version_string} · #{v.app_store_state} · #{v.release_type}") }
+    Spaceship::ConnectAPI::Build.all(app_id: app.id, sort: "-uploadedDate", limit: 4).each { |b| UI.message("BUILD #{b.app_version} (#{b.version}) · #{b.processing_state}") }
+    (app.get_review_submissions(filter: { platform: "IOS" }) rescue []).first(5).each { |r| UI.message("ENVIO #{r.id} · #{r.state}") }
+  end
 end
