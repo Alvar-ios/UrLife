@@ -1,5 +1,5 @@
 # Envía a revisión de Apple una versión ya subida a TestFlight (19/12/2026). Solo a mano y solo si el dueño lo pide de forma expresa.
-# Pone las novedades (movil/ios/App/fastlane/notas-es.txt y notas-en.txt) y deja la publicación en MANUAL.
+# Pone las novedades (movil/ios/App/fastlane/notas-es.txt y notas-en.txt) y deja la publicación en MANUAL (o «auto» si el dueño pide que salga sola al aprobarse).
 name: iPhone a revisión
 on:
   workflow_dispatch:
@@ -10,6 +10,12 @@ on:
       build:
         description: 'Número de compilación (el que salió al subirla a TestFlight)'
         required: true
+      al_aprobar:
+        description: 'Al aprobarse: manual (la sueltas tú) o auto (sale sola)'
+        required: false
+        default: 'manual'
+        type: choice
+        options: [manual, auto]
 permissions:
   contents: read
 jobs:
@@ -26,6 +32,7 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           VERSION: ${{ inputs.version }}
           BUILD: ${{ inputs.build }}
+          AL_APROBAR: ${{ inputs.al_aprobar }}
         run: |
           set -eo pipefail
           KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
