@@ -32,7 +32,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(sl.every((s) => !s.viz || /<svg/.test(s.viz)), 'los gráficos son SVG');
   // «Para 2027»: las acciones
   S._ta.i = ks.indexOf('ideas'); H.taIr([0]); await sleep(10);
-  ok(doc.querySelectorAll('#tuAnio .ta-acc-b').length >= 2 && /Para 2027/i.test(doc.querySelector('#tuAnio .ta-kick').textContent), '«Para 2027» trae acciones');
+  ok(doc.querySelectorAll('#tuAnio .ta-acc-b').length >= 2 && doc.querySelector('#tuAnio .ta-big').textContent === '2027', '«Lo que viene: 2027» trae acciones');
   ok(!doc.querySelector('#tuAnio .ta-comp'), 'ahí no hay «Compartir»');
   // el cartel final (como el de Spotify)
   H.taIr([1]); await sleep(10);

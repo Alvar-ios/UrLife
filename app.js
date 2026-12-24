@@ -1670,7 +1670,7 @@ function taDatos(y) {
   const sig = String(Number(y) + 1), acc = [['meta', 'flag', 'Ponte una meta para ' + sig]];
   if (R.cat && catsGasto().some((c) => c.nombre === R.cat)) acc.push(['pres', 'target', 'Pon un límite a ' + R.cat]);
   acc.push(['anio', 'chart', 'Mira tu ' + y + ' en euros']);
-  L.push({ k: 'ideas', acc: '#FFC93C', ico: 'flag', kick: 'Para ' + sig, big: sig, txt: 'Tres ideas para empezar el año con buen pie:', acciones: acc, quieta: true, top: R.cat || '' });
+  L.push({ k: 'ideas', acc: '#FFC93C', ico: 'flag', kick: 'Lo que viene', big: sig, txt: 'Tres ideas para empezar el año con buen pie:', acciones: acc, quieta: true, top: R.cat || '' });
   const datos = [R.mes && ['Mes más caro', R.mes], R.sin && ['Días sin gastar', taMil(R.sin)], R.ap && ['Apartado', R.ap + '\u00a0%'], R.racha && ['Mejor racha', R.racha + ' días']].filter(Boolean).slice(0, 3);
   L.push({ k: 'fin', acc: '#C084FC', ico: 'heart', kick: 'Tu ' + y + ' en una imagen', big: '', txt: '', quieta: true, cartel: { y, n: R.n, cats: R.cats || [], sitios: R.sitios || [], datos } });
   return L;
